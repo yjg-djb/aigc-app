@@ -1,9 +1,11 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
 import { randomUUID } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { captureAgentFence,requireAgentScope } from "../../context/creative-agent-submission.ts";
 import { requireCreativeAgentId } from "../../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../../context/ai-generation.ts";
-import { displaySubmissionError,validateDisplaySubmission,type DisplaySubmission,type DisplaySubmissionRepository } from "../../context/display-agent-submission.ts";
+import { displaySubmissionError,validateDisplaySubmission,type DisplaySubmission,type DisplaySubmissionCommand,type DisplaySubmissionRepository } from "../../context/display-agent-submission.ts";
 import { isTryOnIntent } from "../../context/display-try-on.ts";
 import { assertTryOnAdmission } from "./display-try-on-repository.ts";
 
@@ -45,8 +47,58 @@ async function authority(tx:QueryExecutor,fence:GenerationAttemptFence,record:Di
 async function unique<T>(fn:()=>Promise<T>):Promise<T>{
  try{return await fn();}catch(error){if(error&&typeof error==="object"&&"code" in error&&error.code==="23505")throw displaySubmissionError("AI_DISPLAY_BINDING_CONFLICT");throw error;}
 }
-export function createPostgresDisplaySubmissionRepository(database:Database):DisplaySubmissionRepository {
+// The scheduler binding is selected at call time because Web and worker share these factories.
+export function routeDisplaySubmission(
+ database:Database, legacy:DisplaySubmissionRepository,
+ validate:(command:DisplaySubmissionCommand,actor:string)=>unknown,
+):DisplaySubmissionRepository {
+ function checkedLease(value:GenerationAttemptFence,scope:string) {
+  const fence=captureAgentFence(value);
+  const lease=agentExecutionLease(fence.userId,fence.generationId);
+  if(lease[2]!=="display" || lease[3]!==requireAgentScope(scope) || lease[4]!==fence.workerId || lease[5]!==fence.attemptCount)
+   throw displaySubmissionError("AI_DISPLAY_LEASE_INVALID");
+  return lease;
+ }
+ async function transition(lease:ReturnType<typeof agentExecutionLease>,operation:"dispatch"|"bind"|"unknown",token:string,taskId:string|null) {
+  const result=await database.query<Row>("select * from ido_agent_execution.display_transition($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+   [...lease,operation,requireCreativeAgentId(token,"派发凭据"),taskId]);
+  if(!result.rows[0])throw displaySubmissionError();
+  return map(result.rows[0]);
+ }
  return {
+  async prepare(fence,command) {
+   if(!isAgentSchedulerDatabase(database))return legacy.prepare(fence,command);
+   const lease=checkedLease(fence,command.scopeHash);
+   validate(command,lease[1]);
+   const result=await database.query<Row>("select * from ido_agent_execution.display_prepare($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)",
+    [...lease,command.idempotencyKey,command.intentJson,command.requestBody,command.requestFingerprint,command.designReferenceExpiresAt]);
+   if(!result.rows[0])throw displaySubmissionError();
+   return map(result.rows[0]);
+  },
+  async claim(fence,scope) {
+   if(!isAgentSchedulerDatabase(database))return legacy.claim(fence,scope);
+   const lease=checkedLease(fence,scope),token=randomUUID();
+   const submission=await transition(lease,"dispatch",token,null);
+   return {submission,dispatchToken:submission.dispatchToken===token?token:null};
+  },
+  async find(user,id) {
+   if(!isAgentSchedulerDatabase(database))return legacy.find(user,id);
+   const result=await database.query<Row>("select * from ido_agent_execution.display_submission($1,$2,$3,$4,$5,$6)",agentExecutionLease(user,id));
+   return result.rows[0]?map(result.rows[0]):null;
+  },
+  bind(user,id,token,taskId) {
+   if(!isAgentSchedulerDatabase(database))return legacy.bind(user,id,token,taskId);
+   return transition(agentExecutionLease(user,id),"bind",token,requireCreativeAgentId(taskId,"展示任务"));
+  },
+  markUnknown(user,id,token) {
+   if(!isAgentSchedulerDatabase(database))return legacy.markUnknown(user,id,token);
+   return transition(agentExecutionLease(user,id),"unknown",token,null);
+  },
+ };
+}
+
+export function createPostgresDisplaySubmissionRepository(database:Database):DisplaySubmissionRepository {
+ return routeDisplaySubmission(database,{
   prepare(value,command){
    const fence=captureAgentFence(value),captured=Object.freeze({...command});
    const intent=validateDisplaySubmission(captured,fence.userId);
@@ -95,12 +147,13 @@ export function createPostgresDisplaySubmissionRepository(database:Database):Dis
     if(!row)throw displaySubmissionError();return map(row);
    }));
   },
-  markUnknown(user,id,token){return database.run(async tx=>{
+  markUnknown(user,id,token){
+   return database.run(async tx=>{
    const prior=await owned(tx,user,id,true);
    if(!prior||prior.dispatchToken!==token||prior.state==="prepared")throw displaySubmissionError();
    if(prior.state!=="dispatching")return prior;
    const row=(await tx.query<Row>("update ai_display_agent_submissions set state='outcome_unknown' where generation_id=$1::uuid and user_id=$2::uuid returning *",[id,user])).rows[0];
    if(!row)throw displaySubmissionError();return map(row);
   });},
- };
+ },validateDisplaySubmission);
 }

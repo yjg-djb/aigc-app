@@ -28,6 +28,7 @@ import { createPostgresConfirmedDesignRepository } from "../storage/postgres/con
 import { createPostgresDisplayPreparationRepository } from "../storage/postgres/confirmed-design-display-repository.ts";
 import { createPostgresDisplaySubmissionRepository } from "../storage/postgres/display-agent-submission-repository.ts";
 import { createPostgresDisplayResultRepository } from "../storage/postgres/display-agent-result-repository.ts";
+import {withAgentExecutionLease} from "./agent-execution-lease.ts";
 import { createPostgresPrivateCleanupRepository } from "../storage/postgres/ai-private-cleanup-repository.ts";
 import { createPostgresDisplayCleanupRepository } from "../storage/postgres/display-agent-cleanup-repository.ts";
 import { createCreativeAgentSubmissionService } from "../orchestration/creative-agent-submission-service.ts";
@@ -139,6 +140,7 @@ export interface AgentAppRuntimeOptions {
   };
   readonly pruneMediaGrants?: () => Promise<number>;
   readonly cleanupCompanyAssets?: (signal: AbortSignal) => Promise<boolean>;
+  readonly reviewPersonalPhoto?: (signal:AbortSignal)=>Promise<boolean>;
   readonly pruneTryOnSourceGrants?: () => Promise<number>;
   authenticate(req: IncomingMessage): Promise<{ readonly accountId: string }>;
 }
@@ -164,7 +166,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     read: (...args) => timing.measure("artifact_read", () => options.displayArtifacts.read(...args), args[2]),
   };
   const timedLane = (agent: "creative" | "display", lane: AgentAppExecutionLane): AgentAppExecutionLane => ({ ...lane,
-    execute: (claim, signal) => timing.run(agent, claim.fence, signal, () => lane.execute(claim, signal)),
+    execute: (claim, signal) => withAgentExecutionLease(claim,()=>timing.run(agent, claim.fence, signal, () => lane.execute(claim, signal))),
   });
   if (options.designer?.generationFlowEnabled && !options.designerReferences) throw agentAppError("AI_DESIGNER_REFERENCE_CONFIGURATION_INVALID", 500);
   const access = createPostgresPlatformSupervisionRepository(database);
@@ -326,7 +328,7 @@ export function createAgentAppRuntime(options: AgentAppRuntimeOptions) {
     scheduler: { async runOnce(signal?: AbortSignal) {
       if (running) throw agentAppError("AI_AGENT_APP_WORKER_BUSY", 409); running = true;
       try {
-        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.(), options.wearable?.pruneGrants(), options.vehicleProduct?.pruneGrants(), options.designerReferences?.prune(), options.materials?.prune()]);
+        const outcomes = await Promise.allSettled([execution.runOnce(signal), designer?.runOnce(), cleanup.processNext(`${options.workerId}-primary`, 120, signal), displayCleanup.processNext(`${options.workerId}-display`, 120, signal), drafts.prune(), options.pruneMediaGrants?.(), options.cleanupCompanyAssets?.(signal ?? new AbortController().signal), options.tryOn?.personal.cleanupNext(signal ?? new AbortController().signal), options.reviewPersonalPhoto?.(signal ?? new AbortController().signal), options.pruneTryOnSourceGrants?.(), options.wearable?.pruneGrants(), options.vehicleProduct?.pruneGrants(), options.designerReferences?.prune(), options.materials?.prune()]);
         const failures = outcomes.filter((result): result is PromiseRejectedResult => result.status === "rejected");
         if (failures.length) throw new AggregateError(failures.map(result => result.reason), "Agent runtime pass incomplete");
         return { processed: true };

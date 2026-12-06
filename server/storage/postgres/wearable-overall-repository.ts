@@ -1,3 +1,4 @@
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { privateResultId, privateResultKey, validatePrivateResult, type PrivateResultRecord } from "../../context/ai-private-result.ts";
@@ -16,9 +17,12 @@ function object(value: unknown): Record<string, unknown> {
 }
 
 /** Caller can hold the parent locks in the same admission or dispatch transaction. */
-export async function readWearableOverall(tx: QueryExecutor, user: string, generation: string): Promise<{ record: WearableOverallRecord; asset: PrivateResultRecord }> {
+export async function readWearableOverall(tx: QueryExecutor, user: string, generation: string, leased = false): Promise<{ record: WearableOverallRecord; asset: PrivateResultRecord }> {
   const userId = privateResultId(user), generationId = privateResultId(generation);
-  const row = (await tx.query<Row>(`select s.user_id,s.generation_id,s.scope_hash,s.idempotency_key,s.intent_json,s.request_body,s.request_fingerprint,
+  const entry = leased ? (await tx.query<{entry:{asset:Row;items:Item[]}|null}>(
+    "select ido_agent_runtime.specialist_parent($1,$2,$3,$4,$5,$6,$7) entry", [...agentExecutionLease(userId),generationId])).rows[0]?.entry : null;
+  if (leased && !entry) throw unavailable();
+  const row = entry ? entry.asset : (await tx.query<Row>(`select s.user_id,s.generation_id,s.scope_hash,s.idempotency_key,s.intent_json,s.request_body,s.request_fingerprint,
     s.design_reference_expires_at,r.sha256,r.byte_length,r.content_type,r.expires_at,r.storage_identity,r.object_key
     from ai_display_agent_submissions s join ai_generation_jobs j on j.id=s.generation_id and j.user_id=s.user_id
     join ai_display_publications p on p.generation_id=s.generation_id and p.user_id=s.user_id
@@ -39,7 +43,7 @@ export async function readWearableOverall(tx: QueryExecutor, user: string, gener
   const body = object(object(JSON.parse(row.request_body)).wearable), person = object(body.person);
   if (!Array.isArray(body.items)) throw unavailable();
   const references: readonly unknown[] = body.items;
-  const items = (await tx.query<Item>(`select source,source_id,slot,garment_key,snapshot_json from ai_wearable_items
+  const items = entry ? entry.items : (await tx.query<Item>(`select source,source_id,slot,garment_key,snapshot_json from ai_wearable_items
     where generation_id=$1::uuid and user_id=$2::uuid order by position`, [generationId, userId])).rows;
   if (items.length !== intent.items.length || items.length !== references.length) throw unavailable();
   const sources = items.map((item, index) => {

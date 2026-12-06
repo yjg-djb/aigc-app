@@ -1,3 +1,5 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {claimSchedulerInput,finishSchedulerInput} from "./agent-scheduler-asset-cleanup.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { captureCompanyAsset, companyAssetSnapshot, type CompanyAssetRecord } from "../../context/agent-company-asset.ts";
@@ -55,6 +57,7 @@ export function createPostgresCompanyAssetRepository(database: Database) {
       if (!result.rowCount) throw unavailable();
     },
     async claimCleanup() {
+      if(isAgentSchedulerDatabase(database))return claimSchedulerInput(database,"company",companyAssetFromJson);
       return database.run(async tx => {
         const row = (await tx.query<{ source_json: string }>(`select a.source_json from ai_agent_company_assets a join profiles p on p.id=a.user_id
           where a.review_data_id is not null and (a.state='revoked' or a.expires_at<=clock_timestamp() or p.account_status<>'active')
@@ -66,6 +69,10 @@ export function createPostgresCompanyAssetRepository(database: Database) {
       });
     },
     async finishCleanup(source: CompanyAssetRecord, token: string) {
+      if(isAgentSchedulerDatabase(database)){
+        if(!await finishSchedulerInput(database,"company",source.assetId,companyAssetSnapshot(source),token))throw privateResultError("AI_COMPANY_CLEANUP_CLAIM_LOST",409);
+        return;
+      }
       // Repeat observations: a timed-out remote PUT can land after the first DELETE/HEAD.
       // A second absence at least four minutes after the first settles the asset for good (infinity).
       const result = await database.query(`update ai_agent_company_assets set cleanup_token=null,last_absence_at=clock_timestamp(),cleanup_after=case when last_absence_at is not null and last_absence_at<=clock_timestamp()-interval '4 minutes' then 'infinity'::timestamptz else clock_timestamp()+interval '5 minutes' end

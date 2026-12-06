@@ -107,7 +107,7 @@ const INDEXES = ["crowdfunding_campaigns_public", "crowdfunding_campaigns_due", 
 export async function verifyCrowdfundingSchema(database: Database): Promise<void> {
   const fail = (detail: string) => Object.assign(new Error(`Crowdfunding schema mismatch: ${detail}`), { code: "CROWDFUNDING_SCHEMA_UNSAFE" });
   const tables = (await database.query<{ name: string; columns: string; rls: boolean }>(`select class.relname name,
-      (select count(*)::text from information_schema.columns column_info where column_info.table_schema='public' and column_info.table_name=class.relname) columns,
+      (select count(*)::text from pg_catalog.pg_attribute a where a.attrelid=class.oid and a.attnum>0 and not a.attisdropped) columns,
       class.relrowsecurity rls
     from pg_class class join pg_namespace namespace on namespace.oid=class.relnamespace
     where namespace.nspname='public' and class.relkind='r' and class.relname=any($1::text[])`, [[...TABLES]])).rows;
@@ -120,4 +120,16 @@ export async function verifyCrowdfundingSchema(database: Database): Promise<void
   const indexes = (await database.query<{ count: string }>(`select count(*)::text count from pg_class class join pg_index index on index.indexrelid=class.oid
     where class.relname=any($1::text[]) and index.indisvalid`, [INDEXES])).rows[0];
   if (indexes?.count !== String(INDEXES.length)) throw fail("indexes");
+  if(process.env.WEB_CONSUMER_IDENTITY_SYNC==="restricted-v1"){
+    const row=(await database.query<{ready:boolean}>(`select row_security_active('public.crowdfunding_reservations')
+      and has_table_privilege(current_user,'ido_crowdfunding_consumer.cards','SELECT')
+      and has_table_privilege(current_user,'ido_crowdfunding_consumer.own_reservations','SELECT')
+      and has_function_privilege(current_user,'ido_crowdfunding_consumer.reserve(uuid,boolean,integer,jsonb)','EXECUTE')
+      and has_function_privilege(current_user,'ido_crowdfunding_consumer.creator_badge(uuid)','EXECUTE')
+      and has_function_privilege(current_user,'ido_crowdfunding_consumer.creator_page(uuid,text,timestamptz,uuid,integer,text,text,integer)','EXECUTE')
+      and not has_any_column_privilege(current_user,'public.crowdfunding_reservations','SELECT,INSERT,UPDATE')
+      and not has_any_column_privilege(current_user,'public.crowdfunding_campaigns','INSERT,UPDATE')
+      and not has_table_privilege(current_user,'public.crowdfunding_reservations','DELETE,TRUNCATE') ready`)).rows[0];
+    if(!row?.ready)throw fail("consumer crowdfunding projections or role privileges");
+  }
 }

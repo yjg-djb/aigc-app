@@ -55,9 +55,9 @@ class InMemoryCreativeProfileStore(CreativeProfileStore):
 class PostgresCreativeProfileStore(CreativeProfileStore):
     """Durable APP profile storage. The table is also provided as a migration."""
 
-    def __init__(self, session_factory: async_sessionmaker[AsyncSession]) -> None:
+    def __init__(self, session_factory: async_sessionmaker[AsyncSession], *, migrated: bool = False) -> None:
         self._session_factory = session_factory
-        self._initialized = False
+        self._initialized = migrated
         self._init_lock = asyncio.Lock()
 
     async def _initialize(self) -> None:

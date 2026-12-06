@@ -1,3 +1,5 @@
+import { isAgentSchedulerDatabase,isIsolatedAgentDatabase } from "../../candidates/agent-scheduler-binding.ts";
+import {createViewerAgentDrafts} from "./viewer-agent-drafts.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import type { AgentAppDraft, AgentAppDraftRepository } from "../../context/agent-app-draft.ts";
 import { agentAppError } from "../../context/agent-app-task.ts";
@@ -18,12 +20,15 @@ export async function assertAdmissionDraft(tx: QueryExecutor, userId: string, id
     throw agentAppError("AI_AGENT_DRAFT_UNAVAILABLE", 404);
 }
 export function createPostgresAgentAppDraftRepository(database: Database, scope: "legacy" | "wearable" | "vehicle_product" = "legacy"): AgentAppDraftRepository {
+  const viewer=createViewerAgentDrafts(database,scope);
+  const isViewer=()=>isIsolatedAgentDatabase(database) && !isAgentSchedulerDatabase(database);
   const predicate = scope === "wearable" ? "d.command_json::jsonb->'body'->'input'->>'mode'='wearable_v1'"
     : scope === "vehicle_product" ? "d.command_json::jsonb->'body'->'input'->>'mode'='vehicle_product_v1'"
     : "d.command_json::jsonb->'body'->'input'->>'mode' is distinct from 'wearable_v1' and d.command_json::jsonb->'body'->'input'->>'mode' is distinct from 'vehicle_product_v1'";
   return {
-    async session(userId) { await active(database, userId); return { accountId: userId }; },
+    async session(userId) { if(isViewer())return viewer.session(userId); await active(database, userId); return { accountId: userId }; },
     async save(userId, command, fingerprint) {
+      if(isViewer())return viewer.save(userId,command,fingerprint);
       const id = privateResultId(command.body.idempotencyKey), serialized = JSON.stringify(command);
       if (Buffer.byteLength(serialized) > 65536) throw agentAppError();
       return database.run(async tx => {
@@ -50,11 +55,13 @@ export function createPostgresAgentAppDraftRepository(database: Database, scope:
       });
     },
     async get(userId, id) {
+      if(isViewer())return viewer.get(userId,id);
       const row = (await database.query<Row>(`select d.* from ai_agent_app_drafts d join profiles p on p.id=d.user_id and p.account_status='active'
         where d.id=$1::uuid and d.user_id=$2::uuid and d.expires_at>clock_timestamp() and ${predicate}`, [privateResultId(id), privateResultId(userId)])).rows[0];
       if (!row) throw agentAppError("AI_AGENT_DRAFT_UNAVAILABLE", 404); return view(row);
     },
     async list(userId, after) {
+      if(isViewer())return viewer.list(userId,after);
       if (after !== undefined) privateResultId(after);
       return database.run(async tx => {
         await active(tx, userId);
@@ -68,6 +75,7 @@ export function createPostgresAgentAppDraftRepository(database: Database, scope:
       });
     },
     async retireUnadmitted(userId, id) {
+      if(isViewer())return viewer.retireUnadmitted(userId,id);
       return database.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${privateResultId(id)}`]);
         await active(tx, userId);
@@ -84,6 +92,10 @@ export function createPostgresAgentAppDraftRepository(database: Database, scope:
       });
     },
     async prune() {
+      if (isAgentSchedulerDatabase(database)) {
+        const result = await database.query<{count: number}>("select ido_agent_jobs.prune_drafts() as count");
+        return result.rows[0]!.count;
+      }
       return (await database.query(`delete from ai_agent_app_drafts where (expires_at<=clock_timestamp()
           and (expires_at<>created_at or created_at<=clock_timestamp()-interval '7 days'))
         or exists(select 1 from profiles p where p.id=user_id and p.account_status in ('deletion_executing','deleted'))`)).rowCount;

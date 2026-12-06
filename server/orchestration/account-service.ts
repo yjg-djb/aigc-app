@@ -10,16 +10,16 @@ import {
   type IdentityPrincipal,
 } from "../context/account.ts";
 
-/** `deletionAvailable` is true only while this process runs the deletion executor; new requests are refused otherwise. */
-export function createAccountService(repository: AccountRepository, options: { deletionAvailable?: () => boolean } = {}) {
-  const deletionAvailable = () => options.deletionAvailable?.() === true;
+/** The executor must be healthy before the API can accept a new deletion request. */
+export function createAccountService(repository: AccountRepository, options: { deletionAvailable?: () => boolean | Promise<boolean> } = {}) {
+  const deletionAvailable = async () => (await options.deletionAvailable?.()) === true;
   async function prepare(principal: IdentityPrincipal): Promise<void> {
     await repository.ensureIdentity(principal);
   }
   async function getCenter(principal: IdentityPrincipal) {
     await prepare(principal);
     const center = await repository.getCenter(principal.accountId);
-    return { ...center, account_id: principal.accountId, capabilities: { deletion_request_available: deletionAvailable() } };
+    return { ...center, account_id: principal.accountId, capabilities: { deletion_request_available: await deletionAvailable() } };
   }
   return {
     getCenter,
@@ -51,9 +51,9 @@ export function createAccountService(repository: AccountRepository, options: { d
     async requestDeletion(principal: IdentityPrincipal,body: Record<string,unknown>) {
       assertRecentAuthentication(principal);
       const idempotencyKey = requireAccountUuid(body.idempotency_key,"幂等键");
-      if (!deletionAvailable()) throw accountError("注销服务暂不可用，请稍后再试。",503,"ACCOUNT_DELETION_UNAVAILABLE");
+      if (!await deletionAvailable()) throw accountError("注销服务暂不可用，请稍后再试。",503,"ACCOUNT_DELETION_UNAVAILABLE");
       await prepare(principal);
-      return repository.requestDeletion(principal.accountId,idempotencyKey,accountActionFingerprint({ cooling_off_days:7 }));
+      return repository.requestDeletion(principal.accountId,idempotencyKey,accountActionFingerprint({ cooling_off_days:7 }),principal);
     },
     async cancelDeletion(principal: IdentityPrincipal,requestId: string,body: Record<string,unknown>) {
       const expectedVersion = requireAccountUpdateVersion(body.expected_version);
@@ -65,7 +65,7 @@ export function createAccountService(repository: AccountRepository, options: { d
         id,
         expectedVersion,
         idempotencyKey,
-        accountActionFingerprint({ request_id:id,expected_version:expectedVersion }),
+        accountActionFingerprint({ request_id:id,expected_version:expectedVersion }),principal,
       );
     },
   };

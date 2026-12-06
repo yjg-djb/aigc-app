@@ -1,9 +1,11 @@
+import { agentExecutionLease } from "../../candidates/agent-execution-lease.ts";
+import { isAgentSchedulerDatabase, isIsolatedAgentDatabase } from "../../candidates/agent-scheduler-binding.ts";
 import { createPostgresPrivateResultRepository } from "./ai-private-result-repository.ts";
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { contentFingerprint } from "../../context/content-community.ts";
-import { materialError, materialKey, type Material, type MaterialInput, type MaterialRepository } from "../../context/creative-material.ts";
+import { materialError, materialKey, type Material, type RevokedMaterial, type MaterialInput, type MaterialRepository } from "../../context/creative-material.ts";
 
 type Row = { id: string; owner_id: string; name: string; content_type: Material["contentType"]; byte_length: number; md5: string; object_key: string; public_url: string; state: Material["state"]; sha256: string | null };
 const view = (r: Row): Material => ({ id: r.id, ownerId: r.owner_id, name: r.name, contentType: r.content_type, byteLength: r.byte_length, md5: r.md5, objectKey: r.object_key, publicUrl: r.public_url, state: r.state, sha256: r.sha256 });
@@ -14,8 +16,28 @@ export async function requireMaterialAccess(tx: QueryExecutor, owner: string, id
   if (!row) throw materialError("NOT_AVAILABLE", 404); return view(row);
 }
 export function createMaterialRepository(db: Database, publicBase = ""): MaterialRepository {
+  async function webQuery<T>(owner: string,sql: string,params: readonly (string|number)[]) {
+    return db.run(async tx=>{
+      await tx.query("select set_config('app.account_id',$1,true)",[owner]);
+      return (await tx.query<{value:T|null}>(sql,params)).rows[0]?.value;
+    });
+  }
+  async function authorized(owner: string,id: string) {
+    if(!isIsolatedAgentDatabase(db)) return requireMaterialAccess(db,owner,id);
+    const row=isAgentSchedulerDatabase(db)
+      ? (await db.query<{value:Row|null}>("select ido_material_preview.job_asset($1,$2,$3,$4,$5,$6,$7) value",[...agentExecutionLease(owner),id])).rows[0]?.value
+      : await webQuery<Row>(owner,"select ido_material_preview.owner_asset($1) value",[id]);
+    if(!row) throw materialError("NOT_AVAILABLE",404);
+    return view(row);
+  }
   async function owned(owner: string, id: string) {
-    const row = (await db.query<Row>(`select m.* from creative_materials m join profiles p on p.id=m.owner_id
+    if(isAgentSchedulerDatabase(db))return authorized(owner,id);
+    const row = isIsolatedAgentDatabase(db) && !isAgentSchedulerDatabase(db)
+      ? await db.run(async tx => {
+        await tx.query("select set_config('app.account_id',$1,true)", [owner]);
+        return (await tx.query<Row>("select * from ido_agent_runtime.owned_material($1)", [id])).rows[0];
+      })
+      : (await db.query<Row>(`select m.* from creative_materials m join profiles p on p.id=m.owner_id
       where m.id=$1::uuid and m.owner_id=$2::uuid and p.account_status='active'`, [id,owner])).rows[0];
     if (!row || row.state === "revoked") throw materialError("NOT_AVAILABLE",404); return view(row);
   }
@@ -33,8 +55,23 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
       if (!(await db.query("select id from ai_design_confirmations where generation_id=$1::uuid and user_id=$2::uuid limit 1",[id,owner])).rows.length) throw materialError("WORK_NOT_FOUND",404);
       return createPostgresPrivateResultRepository(db).authorize(owner,id);
     },
-    owned, access: (owner: string,id: string) => requireMaterialAccess(db,owner,id),
+    owned, access: authorized,
     async reserve(owner: string,input: MaterialInput,key: string) {
+      if(isIsolatedAgentDatabase(db) && !isAgentSchedulerDatabase(db) && input.contentType.startsWith("image/")){
+        try{
+          const row=await webQuery<Row>(owner,"select ido_material_preview.reserve_photo($1,$2,$3,$4,$5,$6) value",
+            [key,input.name,input.contentType,input.byteLength,input.md5,contentFingerprint(input)]);
+          if(!row)throw materialError("NOT_AVAILABLE",404);
+          return view(row);
+        }catch(error){
+          const code=(error as {code?:string}).code;
+          if(code==="P4781")throw materialError("ACCOUNT_UNAVAILABLE",403);
+          if(code==="P4782")throw materialError("INPUT_INVALID",400);
+          if(code==="P4783")throw materialError("REQUEST_CONFLICT");
+          if(code==="P4784")throw materialError("DAILY_LIMIT",429);
+          throw error;
+        }
+      }
       return db.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`material-owner:${owner}`]);
         if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share",[owner])).rows.length) throw materialError("ACCOUNT_UNAVAILABLE",403);
@@ -50,6 +87,11 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
       });
     },
     async ready(owner: string,id: string,sha: string) {
+      if(isIsolatedAgentDatabase(db) && !isAgentSchedulerDatabase(db) && (await owned(owner,id)).contentType.startsWith("image/")){
+        const row=await webQuery<Row>(owner,"select ido_material_preview.finish_photo($1,$2) value",[id,sha]);
+        if(!row)throw materialError("COMPLETION_CONFLICT");
+        return view(row);
+      }
       const rows = await db.query(`update creative_materials set state='ready',sha256=$3 where id=$1::uuid and owner_id=$2::uuid
         and (state='reserved' or state='ready' and sha256=$3) and exists(select 1 from profiles where id=$2::uuid and account_status='active') returning id`, [id,owner,sha]);
       if (!rows.rows.length) throw materialError("COMPLETION_CONFLICT"); return owned(owner,id);
@@ -68,6 +110,24 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
         or (m.content_type like 'image/%' and exists(select 1 from profiles owner where owner.id=m.owner_id and owner.avatar_url=$2 and owner.account_status='active')))`,[id,publicUrl])).rows[0];
       if (!row) throw materialError("NOT_AVAILABLE",404); return view(row);
     },
+    ...(isAgentSchedulerDatabase(db) ? {
+      async purgeNextDeletedMaterial(remove: (material: RevokedMaterial) => Promise<void>) {
+        return db.run(async tx => {
+          const {rows} = await tx.query<Pick<Row, "id" | "owner_id" | "content_type" | "object_key">>(
+            "select * from ido_agent_jobs.next_revoked_material()");
+          const item=rows[0];
+          if (!item) return false;
+          const key=[item.id,item.owner_id,item.object_key];
+          // A concurrent catalogue adoption must lose the row lock or finish before this fresh snapshot.
+          if (!(await tx.query<{ok:boolean}>("select ido_agent_jobs.revoked_material_removable($1,$2,$3) ok",key)).rows[0]?.ok) return false;
+          const material={id:item.id,ownerId:item.owner_id,contentType:item.content_type,objectKey:item.object_key,state:"revoked" as const};
+          if (material.objectKey!==materialKey(material.ownerId,material.id,material.contentType)) throw materialError("STORAGE_INVALID",500);
+          await remove(material);
+          if (!(await tx.query<{ok:boolean}>("select ido_agent_jobs.forget_revoked_material($1,$2,$3) ok",key)).rows[0]?.ok) throw materialError("NOT_AVAILABLE",409);
+          return true;
+        });
+      },
+    } : {}),
     async deletedOwnerMaterials(limit: number) {
       const rows = await db.query<Row>(`select m.* from creative_materials m join profiles p on p.id=m.owner_id
         where p.account_status='deleted' and m.state='revoked' and not exists(select 1 from platform_ip_materials ip where ip.material_id=m.id)
@@ -83,13 +143,31 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
       });
     },
     async prune() {
+      if (isAgentSchedulerDatabase(db)) {
+        await db.query("select ido_agent_jobs.prune_previews()");
+        return;
+      }
       await db.query("delete from creative_material_previews where token_sha256 in (select token_sha256 from creative_material_previews where expires_at<clock_timestamp() order by expires_at limit 500)");
     },
     async issuePreview(owner: string,id: string,hash: string) {
-      await requireMaterialAccess(db,owner,id);
-      await db.query("insert into creative_material_previews(token_sha256,owner_id,material_id,expires_at) values($1,$2::uuid,$3::uuid,clock_timestamp()+interval '5 minutes')",[hash,owner,id]);
+      let expires:Date|undefined|null;
+      if(isAgentSchedulerDatabase(db)){
+        expires=(await db.query<{value:Date|null}>("select ido_material_preview.issue_job($1,$2,$3,$4,$5,$6,$7,$8) value",[...agentExecutionLease(owner),id,hash])).rows[0]?.value;
+      }else if(isIsolatedAgentDatabase(db)){
+        expires=await webQuery<Date>(owner,"select ido_material_preview.issue_owner($1,$2) value",[id,hash]);
+      }else{
+        await requireMaterialAccess(db,owner,id);
+        expires=(await db.query<{expires_at:Date}>("insert into creative_material_previews(token_sha256,owner_id,material_id,expires_at) values($1,$2::uuid,$3::uuid,date_trunc('milliseconds',clock_timestamp()+interval '5 minutes')) returning expires_at",[hash,owner,id])).rows[0]?.expires_at;
+      }
+      if(!expires)throw materialError("NOT_AVAILABLE",404);
+      return new Date(expires).toISOString();
     },
     async readPreview(hash: string) {
+      if(isIsolatedAgentDatabase(db)){
+        const row=(await db.query<{value:Row|null}>("select ido_material_preview.read_token($1) value",[hash])).rows[0]?.value;
+        if(!row)throw materialError("PREVIEW_EXPIRED",404);
+        return view(row);
+      }
       const row = (await db.query<{owner_id:string;material_id:string}>("select owner_id,material_id from creative_material_previews where token_sha256=$1 and expires_at>clock_timestamp()",[hash])).rows[0];
       if (!row) throw materialError("PREVIEW_EXPIRED",404); return requireMaterialAccess(db,row.owner_id,row.material_id);
     },

@@ -1,11 +1,15 @@
+import {agentProcessBinding,verifyAgentProcessLogin} from "./agent-scheduler-binding.ts";
 import { loadAiServiceAdmission } from "./ai-service-admission.ts";
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 import { createDesignerOrderHostSchemaVerifier } from "./designer-order-host-schema.ts";
 import { assertDisplayErasureCoverage } from "../storage/postgres/account-display-erasure.ts";
+import { externalDeletionAvailable, verifyDeletionLogin, webDeletionBinding } from "./account-deletion-process-binding.ts";
 import { createWearableResources } from "./wearable-resources.ts";
 import { createVehicleProductResources } from "./vehicle-product-resources.ts";
 import { createMaterialRepository } from "../storage/postgres/creative-material-repository.ts";
 import { readFile } from "node:fs/promises";
+import { createPersonPhotoReviewPass } from "../orchestration/person-photo-review-pass.ts";
+import { createPostgresPersonPhotoRuntime } from "../storage/postgres/person-photo-runtime.ts";
 import { createDisplayVehicleMaterialAdapter } from "../orchestration/display-vehicle-material-adapter.ts";
 import { createDisplayVehicleCatalog } from "../orchestration/display-vehicle-catalog.ts";
 import { createDisplayVehicleReferenceService } from "../orchestration/display-vehicle-reference-service.ts";
@@ -163,13 +167,24 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
     let tryOn: AgentAppHostResources["tryOn"];
     let wearable:AgentAppHostResources["wearable"],vehicleProduct:AgentAppHostResources["vehicleProduct"];
     let designerReferences: AgentAppHostResources["designerReferences"];
+    let reviewPersonalPhoto: AgentAppHostResources["reviewPersonalPhoto"];
     let pruneTryOnSourceGrants: AgentAppHostResources["pruneTryOnSourceGrants"];
     try {
+    const binding=agentProcessBinding(options.environment);
+    if(binding)await verifyAgentProcessLogin(database,binding);
     if(productsEnabled){
       const verifier=createDesignerOrderHostSchemaVerifier({environment:options.environment,database});
       if(!verifier)throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
       await verifier.verify();
-      if(!await assertDisplayErasureCoverage(database))throw agentAppError("AI_DISPLAY_ERASURE_REQUIRED",503);
+      const worker=binding?.mode==="worker";
+      const deletion = worker ? null : webDeletionBinding(options.environment);
+      if (deletion) await verifyDeletionLogin(database, deletion, false);
+      const covered = await assertDisplayErasureCoverage(database, (worker || deletion) ? "isolated-web" : "executor");
+      const workerCovered = !worker || (await database.query("select ido_agent_runtime.deletion_ready($1,$2) ready",
+        [binding.release,input.identity.issuer.replace(/\/$/u,"")])).rows[0]?.ready===true;
+      if (!covered || !workerCovered || (deletion && !await externalDeletionAvailable(database, deletion))) {
+        throw agentAppError("AI_DISPLAY_ERASURE_REQUIRED", 503);
+      }
     }
     if (options.environment.CREATIVE_MATERIALS_ENABLED === "true") {
       if (input.storage.provider !== "aliyun-oss" || !mediaConfiguration) throw agentAppError("MATERIAL_CONFIGURATION_REQUIRED", 500);
@@ -208,6 +223,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
         const sourceGrants = createTryOnSourceGrantService({ repository: createPostgresTryOnSourceGrantRepository(database),
           inspect: sources.inspect, readSource: imageMedia.readSource, ttlMs: mediaConfiguration.ttlMs });
         tryOn = { sources, personal, media: imageMedia, sourceGrants };
+        if(binding?.mode==="worker")reviewPersonalPhoto=createPersonPhotoReviewPass(createPostgresPersonPhotoRuntime(database),storage,companyReview,tryOnConfiguration.consentVersion,imageValidator);
         pruneTryOnSourceGrants = sourceGrants.pruneExpired;
         if(productsEnabled){
           if(!vehicles)throw agentAppError("AI_DISPLAY_PRODUCTS_CONFIGURATION_INVALID",500);
@@ -227,6 +243,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
       ...(vehicles && vehicleCatalog ? { vehicles, vehicleCatalog } : {}),
       ...(designerReferences ? { designerReferences } : {}),
       ...(tryOn ? { tryOn, pruneTryOnSourceGrants } : {}),
+      ...(reviewPersonalPhoto ? { reviewPersonalPhoto } : {}),
       ...(media ? { media, pruneMediaGrants: mediaRepository!.pruneExpiredGrants } : {}),
       ...(companyAssets ? { cleanupCompanyAssets: companyAssets.cleanupNext } : {}),
       async authenticate(request) { const principal = await identity.authenticate(request.headers.authorization); await access.assertAccess(principal.accountId); await accounts.ensurePrincipal(principal); return principal; },
@@ -255,7 +272,7 @@ export function createAgentAppResourceFactory(options: AgentAppResourceFactoryOp
 }
 
 /** One captured environment for host gates and resource binding; no default credentials or implicit activation. */
-export function startConfiguredAgentAppHost(options: AgentAppResourceFactoryOptions & { readonly logger?: Logger }) {
+export function startConfiguredAgentAppHost(options: AgentAppResourceFactoryOptions & { readonly logger?: Logger; readonly schedulerOwner?: {report(healthy:boolean):Promise<void>} }) {
   const environment = Object.freeze({ ...options.environment });
-  return startAgentAppHost({ environment, logger: options.logger, openResources: createAgentAppResourceFactory({ ...options, environment }) });
+  return startAgentAppHost({ environment, logger: options.logger, schedulerOwner:options.schedulerOwner, openResources: createAgentAppResourceFactory({ ...options, environment }) });
 }

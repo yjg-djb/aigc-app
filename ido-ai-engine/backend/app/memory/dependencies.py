@@ -13,5 +13,5 @@ from app.memory.creative_profiles import (
 def get_creative_profile_service() -> CreativeProfileService:
     settings = get_settings()
     if settings.creative_profile_store_backend == "postgres":
-        return CreativeProfileService(PostgresCreativeProfileStore(SessionFactory))
+        return CreativeProfileService(PostgresCreativeProfileStore(SessionFactory, migrated=bool(settings.ai_isolated_database_role)))
     return CreativeProfileService(InMemoryCreativeProfileStore())

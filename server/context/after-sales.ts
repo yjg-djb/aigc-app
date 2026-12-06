@@ -6,6 +6,27 @@ import type { AfterSaleRefundBlockReason, AfterSaleRefundEligibility } from "./a
 export type AfterSaleRole="consumer"|"merchant"|"platform";
 export type AfterSaleType="cancel_refund"|"refund_only"|"return_refund"|"exchange"|"reship";
 export type AfterSaleStatus="pending_merchant"|"awaiting_consumer"|"merchant_rejected"|"pending_platform"|"awaiting_consumer_return"|"return_in_transit"|"inspecting_return"|"approved_pending_refund"|"replacement_pending"|"replacement_shipped"|"refund_processing"|"refund_failed"|"refund_confirmed"|"resolved"|"rejected"|"withdrawn";
+export type AfterSaleProjectionRow = Pick<AfterSaleRequest,"id"|"request_no"|"order_id"|"fulfillment_id"|"request_type"|
+  "status"|"requested_amount"|"approved_amount"> & {readonly version:number|string} & Readonly<Record<string,unknown>>;
+
+export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Record<string,unknown>>{
+  // PostgreSQL returns bigint as text. The shared web and mobile contract requires a safe JSON integer.
+  const version=Number(item.version);
+  if(!Number.isSafeInteger(version)||version<1)throw afterSaleError("售后版本无效",500,"AFTER_SALE_VERSION_INVALID");
+  // Keep the consumer projection explicit. It includes the dates needed to render
+  // the lifecycle without exposing actor IDs, provider IDs, event payloads, or
+  // internal platform notes.
+  return {
+    id:item.id,request_no:item.request_no,order_id:item.order_id,fulfillment_id:item.fulfillment_id,
+    request_type:item.request_type,status:item.status,reason:String(item.reason??""),reason_code:String(item.reason_code??""),
+    requested_amount:item.requested_amount,approved_amount:item.approved_amount,version,
+    created_at:item.created_at,updated_at:item.updated_at,response_due_at:item.response_due_at??null,
+    return_due_at:item.return_due_at??null,refund_due_at:item.refund_due_at??null,
+    refund_confirmed_at:item.refund_confirmed_at??null,resolved_at:item.resolved_at??null,
+    store_name:item.store_name??null,fulfillment_status:item.fulfillment_status??null,
+  };
+}
+
 export interface AfterSaleRequest extends Readonly<Record<string,unknown>>{readonly id:string;readonly request_no:string;readonly order_id:string;readonly fulfillment_id:string;readonly user_id:string;readonly store_id:string;readonly request_type:AfterSaleType;readonly status:AfterSaleStatus;readonly requested_amount:number;readonly approved_amount:number|null;readonly version:number;}
 export const afterSaleEvidenceTypes={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as const;
 export type AfterSaleEvidenceContentType=keyof typeof afterSaleEvidenceTypes;

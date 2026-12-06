@@ -11,7 +11,7 @@ const inside = (base: string, file: string) => { const path = relative(base, fil
 /** Host assembly mounts a persistent 0700 journal directory and a separate 0400 base64 key credential.
  * No key in env/JSON, no creation/fallback, and partial configuration refuses startup.
  */
-export function loadAccountDeletionRecovery(environment: Readonly<Record<string, string | undefined>>, database: Database): AccountDeletionRecovery | undefined {
+export function loadAccountDeletionRecovery(environment: Readonly<Record<string, string | undefined>>, database: Database | AccountDeletionRecovery["inspectCompletion"]): AccountDeletionRecovery | undefined {
   const directory = environment.ACCOUNT_DELETION_JOURNAL_DIRECTORY, keyPath = environment.ACCOUNT_DELETION_JOURNAL_KEY_PATH,
     scope = environment.ACCOUNT_DELETION_JOURNAL_SCOPE, required = environment.ACCOUNT_DELETION_RECOVERY_REQUIRED;
   if (required !== undefined && required !== "true" && required !== "false") throw Error("DELETION_RECOVERY_CONFIGURATION_INVALID");
@@ -41,7 +41,7 @@ export function loadAccountDeletionRecovery(environment: Readonly<Record<string,
   try {
     const journal = createAccountDeletionJournal({ directory, key, scope });
     journal.coverage(); // Installing a key is not enough: a deliberate restore floor is mandatory.
-    return Object.freeze({ journal, inspectCompletion: (intent: DeletionIntent) => inspectAccountDeletionCompletion(database, intent) });
+    return Object.freeze({ journal, inspectCompletion: typeof database === "function" ? database : (intent: DeletionIntent) => inspectAccountDeletionCompletion(database, intent) });
   }
   finally { key.fill(0); }
 }

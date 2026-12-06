@@ -8,7 +8,10 @@ const unavailable = () => Error("ACCOUNT_DELETION_DISPLAY_COVERAGE_REQUIRED");
 
 /** No display extension on the accepted 0138 runtime. Partial installation, drift or missing
  * executor privileges must stop BEFORE identity removal, never silently skip new data. */
-export async function assertDisplayErasureCoverage(tx: QueryExecutor): Promise<boolean> {
+export async function assertDisplayErasureCoverage(
+  tx: QueryExecutor,
+  caller: "executor" | "isolated-web" = "executor",
+): Promise<boolean> {
   const present = (await tx.query<{ items: boolean; grants: boolean; vehicle: boolean }>(`select
     to_regclass('public.ai_wearable_items') is not null items,
     to_regclass('public.ai_wearable_source_grants') is not null grants,
@@ -30,7 +33,8 @@ export async function assertDisplayErasureCoverage(tx: QueryExecutor): Promise<b
   [functions.map(f => f.name)])).rows;
   if (actual.length !== functions.length || !functions.every(f => actual.some(row => {
     const eraser = f.name.startsWith("erase_display_");
-    return row.name === f.name && row.digest === f.digest && row.callable && row.definer === eraser
+    const mustBeCallable = !eraser || caller === "executor";
+    return row.name === f.name && row.digest === f.digest && row.callable === mustBeCallable && row.definer === eraser
       && (!eraser || (row.owner === "ido_display_source_eraser_v1" && !row.public_execute
         && row.config?.includes("search_path=pg_catalog, public")));
   }))) throw unavailable();

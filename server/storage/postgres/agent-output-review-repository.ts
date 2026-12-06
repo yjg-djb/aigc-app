@@ -1,3 +1,5 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { agentAppError } from "../../context/agent-app-task.ts";
@@ -16,7 +18,10 @@ export function createPostgresOutputReviewRepository(database: Database) {
   const scoped = (tx: QueryExecutor): Database => ({ query: (sql, p) => tx.query(sql, p), run: fn => fn(tx), health: () => database.health(), close: async () => {} });
   async function evidence(tx: QueryExecutor, metadata: OutputReviewMetadata, decision: OutputReviewDecision, taskVersion: number): Promise<AgentFailureEvidence> {
     if (decision.decision !== "review" || decision.sha256 !== metadata.sha256) throw agentAppError("AI_OUTPUT_REVIEW_RECEIPT_REQUIRED", 409);
-    const candidates = (await tx.query<JournalRow>(`select scope_hash,data_id,input_sha256 from ai_agent_safety_reviews
+    const candidates = tx===database && isAgentSchedulerDatabase(database)
+      ? (await database.query<JournalRow>("select scope_hash,data_id,input_sha256 from ido_agent_output.reviewed_decision($1,$2,$3,$4,$5,$6,$7,$8,$9,'review')",
+        [...agentExecutionLease(metadata.userId,metadata.generationId),metadata.artifactId,decision.reviewId,decision.policyVersion])).rows
+      : (await tx.query<JournalRow>(`select scope_hash,data_id,input_sha256 from ai_agent_safety_reviews
       where purpose='asset' and state='completed' and decision='review' and sha256=$1 and review_id=$2 and policy_version=$3`,
     [metadata.sha256, decision.reviewId, decision.policyVersion])).rows;
     const matches = candidates.map(row => ({ row, identity: outputReviewIdentity(metadata, row.scope_hash) }))
@@ -31,6 +36,9 @@ export function createPostgresOutputReviewRepository(database: Database) {
   }
   const record: OutputReviewSink = async (fence, metadata, decision, taskVersion) => {
     if (fence.generationId !== metadata.generationId || fence.userId !== metadata.userId) throw agentAppError("AI_OUTPUT_REVIEW_BINDING_INVALID", 409);
+    if(isAgentSchedulerDatabase(database)){
+      await createPostgresAgentAppFailureRepository(database).record(fence,await evidence(database,metadata,decision,taskVersion));return;
+    }
     await database.run(async tx => {
       await verifyOutputReviewSchema(tx);
       await createPostgresAgentAppFailureRepository(scoped(tx)).record(fence, await evidence(tx, metadata, decision, taskVersion));

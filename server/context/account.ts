@@ -99,8 +99,8 @@ export interface AccountRepository {
   updatePreferences(accountId: string, input: AccountPreferencesInput, fingerprint: string): Promise<AccountMutationResult<AccountPreferences>>;
   requestExport(accountId: string, idempotencyKey: string, fingerprint: string): Promise<AccountDataExport>;
   downloadExport(accountId: string, exportId: string): Promise<AccountExportDownload>;
-  requestDeletion(accountId: string, idempotencyKey: string, fingerprint: string): Promise<AccountDeletionRequest>;
-  cancelDeletion(accountId: string, requestId: string, expectedVersion: number, idempotencyKey: string, fingerprint: string): Promise<AccountDeletionRequest>;
+  requestDeletion(accountId: string, idempotencyKey: string, fingerprint: string, principal?: IdentityPrincipal): Promise<AccountDeletionRequest>;
+  cancelDeletion(accountId: string, requestId: string, expectedVersion: number, idempotencyKey: string, fingerprint: string, principal?: IdentityPrincipal): Promise<AccountDeletionRequest>;
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;

@@ -1,3 +1,8 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {leasedFilm,leasedSelection} from "./agent-specialist-inputs.ts";
+import type {VehicleDisplaySource} from "../../context/vehicle-product-display.ts";
+import {readSpecialistLibrary} from "./agent-specialist-read.ts";
+import {admitSpecialist,isSpecialistWeb} from "./agent-specialist-admission.ts";
 import { assertAdmissionDraft } from "./agent-app-draft-repository.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety } from "../../context/ai-generation.ts";
@@ -18,6 +23,10 @@ export function createPostgresVehicleProductAdmissionRepository(database: Databa
     async admit(user: string, request: unknown, rawPolicy: AgentAppPolicy, requireDraft = false) {
       const userId = privateResultId(user), command = captureVehicleProductAppCommand(request), policy = captureAgentAppPolicy(rawPolicy);
       const intent = captureVehicleProductIntent(command.input.display_agent);
+      if(isSpecialistWeb(database))return admitSpecialist(database,userId,command,policy,requireDraft,async tx=>{
+        const source=await resolveVehicleDisplaySource(tx,userId,intent.item);
+        return [source.snapshotJson];
+      });
       return database.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${command.id}`]);
         // Serialize admission with account deactivation so an older snapshot cannot write after deletion begins.
@@ -60,6 +69,7 @@ export function createPostgresVehicleProductAdmissionRepository(database: Databa
       });
     },
     async admitted(user: string, generation: string) {
+      if(isAgentSchedulerDatabase(database))return leasedFilm(database,user,generation);
       const userId = privateResultId(user), generationId = privateResultId(generation);
       return database.run(async tx => {
         const row = (await tx.query<{ intent: unknown; snapshot: unknown }>(`select j.input->'display_agent' intent,j.input->>'vehicle_product_source' snapshot
@@ -71,7 +81,8 @@ export function createPostgresVehicleProductAdmissionRepository(database: Databa
       });
     },
     resolve(user: string, item: { source: "work" | "favorite" | "cart"; id: string }) {
-      return database.run(tx => resolveVehicleDisplaySource(tx, privateResultId(user), item));
+      if(isAgentSchedulerDatabase(database))return leasedSelection<VehicleDisplaySource>(database,user,item);
+      return readSpecialistLibrary(database,user,tx => resolveVehicleDisplaySource(tx, privateResultId(user), item));
     },
   };
 }

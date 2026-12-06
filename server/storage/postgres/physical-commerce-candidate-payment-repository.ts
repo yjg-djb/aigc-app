@@ -5,8 +5,8 @@ import { createPostgresPaymentRepository } from "./payment-repository.ts";
 /** Conservative candidate policy: one original intent per order, including unknown/failed sends.
  * A new key or channel requires a separately approved business policy, never automatic fallback. */
 export function createPostgresPhysicalCommercePaymentRepository(database: Database,
-  alerts: Parameters<typeof createPostgresPaymentRepository>[1]): PaymentRepository & { reserveOriginalIntent: PaymentRepository["reserveIntent"] } {
-  const base = createPostgresPaymentRepository(database, alerts);
+  alerts: Parameters<typeof createPostgresPaymentRepository>[1], isolatedAccounting = false): PaymentRepository & { reserveOriginalIntent: PaymentRepository["reserveIntent"] } {
+  const base = createPostgresPaymentRepository(database, alerts, isolatedAccounting);
   return { ...base, reserveOriginalIntent(userId, orderId, input, key, fingerprint) {
     return database.run(async tx => {
       // Keep the generic reservation lock order to serialize with existing callers too.

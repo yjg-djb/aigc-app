@@ -1,3 +1,5 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {createSchedulerResultCleanup} from "./agent-scheduler-asset-cleanup.ts";
 import { randomUUID } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { requireAiGenerationLeaseSeconds,requireAiWorkerId } from "../../context/ai-generation.ts";
@@ -7,6 +9,7 @@ import { displayResultError } from "../../context/display-agent-result.ts";
 
 type Source={generation_id:string;user_id:string;object_key:string;storage_identity:string};
 export function createPostgresDisplayCleanupRepository(database:Database):PrivateCleanupRepository {
+ if(isAgentSchedulerDatabase(database))return createSchedulerResultCleanup(database,"display");
  async function eligible(tx:QueryExecutor,id:string,key:string){
   await tx.query("select id from ai_generation_jobs where id=$1::uuid for share",[id]);
   return (await tx.query<Source>("select * from ai_display_cleanup_sources where generation_id=$1::uuid and object_key=$2 and eligible_at<=clock_timestamp()",[id,key])).rows[0];

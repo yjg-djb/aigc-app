@@ -1,3 +1,4 @@
+import type { MobileAuthRetentionResult } from "../context/mobile-auth-retention.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { loadAccountDeletionRecovery } from "./account-deletion-recovery-runtime.ts";
 import type { AccountDeletionRecovery } from "../context/account-deletion-recovery.ts";
@@ -46,9 +47,11 @@ export function loadMobileNativeAuthConfiguration(environment: Readonly<Record<s
     const value: unknown = JSON.parse(readAlipayLocalText(path, 16384, true));
     if (!exact(value, TOP)) throw rejected();
     const input = value as Record<string, unknown>;
-    if (!text(input.gatewayClientId, /^[\w.-]{1,128}$/u) || !text(input.mobileClientId, /^[\w.-]{1,128}$/u) || !text(input.accountsClientId, /^[\w.-]{1,128}$/u)
-      || !text(input.gatewaySecret, /^[\x21-\x7e]{32,256}$/u) || !text(input.accountsSecret, /^[\x21-\x7e]{32,256}$/u)
-      || input.gatewayClientId === input.accountsClientId || input.gatewayClientId === input.mobileClientId) throw rejected();
+    if (environment.ACCOUNT_DELETION_MODE==="external" || environment.ACCOUNT_DELETION_MODE==="worker") throw rejected();
+    if (!text(input.gatewayClientId, /^[\w.-]{1,128}$/u) || !text(input.mobileClientId, /^[\w.-]{1,128}$/u)
+      || !text(input.gatewaySecret, /^[\x21-\x7e]{32,256}$/u) || input.gatewayClientId === input.mobileClientId) throw rejected();
+    if (!text(input.accountsClientId, /^[\w.-]{1,128}$/u) || !text(input.accountsSecret, /^[\x21-\x7e]{32,256}$/u)
+      || input.gatewayClientId===input.accountsClientId) throw rejected();
     const policy = input.policy as Record<string, unknown>;
     if (!exact(policy, ["version", "termsUrl", "privacyUrl"]) || !text(policy.version, /^[A-Za-z0-9._-]{1,64}$/u)) throw rejected();
     const sms = input.sms === null ? null : input.sms as Record<string, unknown>;
@@ -73,6 +76,8 @@ export async function createMobileNativeAuthRuntime(options: {
   /** Account deletion after the cooling-off period uses this realm's account service client. */
   reportDeletion: (event: AccountDeletionEvent) => void;
   deletionRecovery?: AccountDeletionRecovery;
+  /** When serving the isolated, authenticated socket, only the independent executor can process deletions. */
+  identityService?: {networkIdentity: (request: IncomingMessage)=>string|null; prune: ()=>Promise<MobileAuthRetentionResult>};
   /** Tests only: SMS delivery and identity transport replacements. */
   delivery?: Parameters<typeof createMobileSmsChallengeService>[0]["delivery"]; fetch?: typeof globalThis.fetch;
 }) {
@@ -89,33 +94,41 @@ export async function createMobileNativeAuthRuntime(options: {
   await options.database.query("SELECT id,phone,digest,binding,expires_at,attempts_left FROM mobile_auth.sms_challenges LIMIT 0");
   await options.database.query("SELECT quota_key,reserved_at FROM mobile_auth.sms_send_reservations LIMIT 0");
   await options.database.query("SELECT quota_key,reserved_at FROM mobile_auth.native_login_reservations LIMIT 0");
+
   const sms = configuration.sms;
   const handler = createMobileNativeGateway({
     issuer: options.issuer, gatewayClientId: configuration.gatewayClientId, gatewaySecret: configuration.gatewaySecret, mobileClientId: configuration.mobileClientId,
     quotaSecret: configuration.quotaSecret, quota: createPostgresNativeLoginQuota(options.database), publicBase: MOBILE_AUTH_BASE,
-    networkIdentity: request => { const address = requestClientAddress(request, options.trustedProxyHops); return address === "unknown" ? null : address; },
+    networkIdentity: options.identityService?.networkIdentity ?? (request => { const address = requestClientAddress(request, options.trustedProxyHops); return address === "unknown" ? null : address; }),
     ...(options.fetch ? { fetch: options.fetch } : {}),
     ...(sms ? { sms: {
       policyVersion: configuration.policy.version,
       challenges: createMobileSmsChallengeService({ store: createPostgresMobileSmsChallengeStore(options.database, configuration.quotaSecret), pepper: sms.pepper,
         delivery: options.delivery ?? createAliyunRegistrationSms({ keyId: sms.keyId, secret: sms.secret, signName: sms.signName, templateCode: sms.templateCode }) }),
-      registrar: createKeycloakNativeAccounts({ baseUrl: accountsBase, realm, clientId: configuration.accountsClientId,
-        clientSecret: configuration.accountsSecret, ...(options.fetch ? { transport: options.fetch } : {}) }),
+      registrar: createKeycloakNativeAccounts({ baseUrl: accountsBase, realm, clientId: configuration.accountsClientId!,
+        clientSecret: configuration.accountsSecret!, ...(options.fetch ? { transport: options.fetch } : {}) }),
     } } : {}),
   });
-  const retention = createMobileAuthRetentionWorker({ prune: () => pruneMobileAuthRecords(options.database), report: options.reportRetention });
-  const removal = createKeycloakAccountRemoval({ baseUrl: accountsBase, realm, clientId: configuration.accountsClientId,
-    clientSecret: configuration.accountsSecret, ...(options.fetch ? { transport: options.fetch } : {}) });
-  const deletionRecovery = options.deletionRecovery ?? loadAccountDeletionRecovery(process.env, options.database);
-  const deletion = createAccountDeletionWorker({ claim: () => claimDueAccountDeletion(options.database),
-    erase: (requestId, userId) => eraseAccountData(options.database, requestId, userId), defer: requestId => deferAccountDeletion(options.database, requestId),
-    removeIdentity: subject => removal.removeUser(subject), issuer: options.issuer, report: options.reportDeletion, ...(deletionRecovery ? { recovery: deletionRecovery } : {}) });
+  const retention = createMobileAuthRetentionWorker({ prune: options.identityService?.prune ?? (() => pruneMobileAuthRecords(options.database)), report: options.reportRetention });
+  function historicalDeletionWorker() {
+    const removal = createKeycloakAccountRemoval({ baseUrl: accountsBase, realm, clientId: configuration.accountsClientId!,
+      clientSecret: configuration.accountsSecret!, ...(options.fetch ? { transport: options.fetch } : {}) });
+    const recovery = options.deletionRecovery ?? loadAccountDeletionRecovery(process.env, options.database);
+    return createAccountDeletionWorker({
+      claim: () => claimDueAccountDeletion(options.database),
+      erase: (requestId, userId) => eraseAccountData(options.database, requestId, userId),
+      defer: requestId => deferAccountDeletion(options.database, requestId),
+      removeIdentity: subject => removal.removeUser(subject), issuer: options.issuer, report: options.reportDeletion,
+      ...(recovery ? { recovery } : {}),
+    });
+  }
+  const deletion = options.identityService ? null : historicalDeletionWorker();
   const availability = Object.freeze({ password: true, sms: Boolean(sms), policy: configuration.policy });
   return Object.freeze({
-    startRetention() { retention.start(); deletion.start(); },
-    deletionAvailable: () => deletion.available(),
-    async stop() { await Promise.all([retention.stop(), deletion.stop()]); },
-    snapshot: () => ({ configured: true, sms: Boolean(sms), policyVersion: configuration.policy.version, retention: retention.snapshot(), deletion: deletion.snapshot() }),
+    startRetention() { retention.start(); deletion?.start(); },
+    deletionAvailable: () => deletion?.available() === true,
+    async stop() { await Promise.all([retention.stop(), deletion?.stop()]); },
+    snapshot: () => ({ configured: true, sms: Boolean(sms), policyVersion: configuration.policy.version, retention: retention.snapshot(), deletion: deletion?.snapshot() ?? { mode: "external" } }),
     async dispatch({ req, res, url }: { req: IncomingMessage; res: ServerResponse; url: URL }) {
       if (url.pathname !== MOBILE_AUTH_BASE && !url.pathname.startsWith(`${MOBILE_AUTH_BASE}/`)) return false;
       if (req.method === "GET" && url.pathname === `${MOBILE_AUTH_BASE}/availability` && !url.search) { options.send(res, 200, availability); return true; }

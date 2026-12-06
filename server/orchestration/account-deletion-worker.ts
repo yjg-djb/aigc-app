@@ -15,7 +15,6 @@ export function createAccountDeletionWorker(options: {
   claim: () => Promise<DeletionClaim>;
   erase: (requestId: string, userId: string) => Promise<ErasureCounts>;
   defer: (requestId: string) => Promise<void>;
-  removeIdentity: (subject: string) => Promise<"removed" | "absent">;
   /** The consumer realm issuer; a profile linked to any other issuer is never guessed at. */
   issuer: string;
   report: (event: AccountDeletionEvent) => void;
@@ -23,7 +22,7 @@ export function createAccountDeletionWorker(options: {
   recovery?: AccountDeletionRecovery;
   intervalMs?: number;
   maxPerPass?: number;
-}) {
+} & ({ removeForRequest: (requestId:string,userId:string)=>Promise<"removed"|"absent"|"unlinked"> } | { removeIdentity: (subject:string)=>Promise<"removed"|"absent"> })) {
   const intervalMs = options.intervalMs ?? ACCOUNT_DELETION_EXECUTION.intervalMs, maxPerPass = options.maxPerPass ?? 20;
   let timer: ReturnType<typeof setTimeout> | null = null, running: Promise<void> | null = null;
   let started = false, stopped = false, lastResult: "not-run" | "idle" | "worked" | "failed" = "not-run", completed = 0;
@@ -39,9 +38,10 @@ export function createAccountDeletionWorker(options: {
       && (claim.identityIssuer !== options.issuer || claim.identitySubject === null)) throw Error("ACCOUNT_DELETION_IDENTITY_ISSUER_MISMATCH");
     const intent = options.recovery ? await options.recovery.journal.prepare(claim) : null;
     let identity: "removed" | "absent" | "unlinked" = "unlinked";
-    if (claim.identitySubject !== null || claim.identityIssuer !== null) {
-      if (claim.identityIssuer !== options.issuer || claim.identitySubject === null) throw Error("ACCOUNT_DELETION_IDENTITY_ISSUER_MISMATCH");
-      identity = await options.removeIdentity(claim.identitySubject);
+    if ("removeForRequest" in options) {
+      identity=await options.removeForRequest(claim.requestId,claim.userId);
+    } else if (claim.identitySubject !== null) {
+      identity=await options.removeIdentity(claim.identitySubject);
     }
     const counts = await options.erase(claim.requestId, claim.userId);
     if (intent && options.recovery) {
@@ -83,9 +83,11 @@ export function createAccountDeletionWorker(options: {
     }
     lastResult = worked ? "worked" : "idle";
   }
+  let lastFinishedAt = 0;
   function tick() {
     if (stopped || running) return;
     running = pass().finally(() => {
+      lastFinishedAt = Date.now();
       running = null;
       if (!stopped) { timer = setTimeout(tick, intervalMs); (timer as unknown as { unref?: () => void }).unref?.(); }
     });
@@ -93,7 +95,7 @@ export function createAccountDeletionWorker(options: {
   return Object.freeze({
     start() { if (!started && !stopped) { started = true; tick(); } },
     async stop() { stopped = true; if (timer) { clearTimeout(timer); timer = null; } await running; },
-    snapshot: () => ({ recoveryJournalConfigured: Boolean(options.recovery), started, stopped, running: Boolean(running), lastResult, completed }),
+    snapshot: () => ({ recoveryJournalConfigured: Boolean(options.recovery), started, stopped, running: Boolean(running), lastResult, lastFinishedAt, completed }),
     /** Accept new requests only while the executor runs and its last pass did not fail. */
     available: () => started && !stopped && lastResult !== "failed",
   });

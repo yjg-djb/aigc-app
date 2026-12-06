@@ -80,3 +80,28 @@ test('edge profile requires pinned immutable source-bound contract and rejects d
     writeFileSync(path, raw + '\n'); chmodSync(path, 0o444); assert.equal(inspectDesignerStartup(input).status, 'blocked');
   } finally { chmodSync(path, 0o644); rmSync(directory, { recursive: true }); }
 });
+
+test('0149 edge keeps the payment profile with a dedicated accounting channel and no Web signer', () => {
+  const directory=mkdtempSync(join(tmpdir(),'designer-0149-accounting-')),contract=join(directory,'contract.json');
+  const release='a'.repeat(40),scope='a'.repeat(64),schema='0149_ai_experience_admission';
+  const bytes=JSON.stringify({format:'ido-designer-edge-contract-v1',sourceCommit:release,submissionScope:scope,schema,
+    api:{host:'0.0.0.0',port:8787,publishedPorts:[]},edge:{host:'127.0.0.1',port:18443,admission:'required'}});
+  writeFileSync(contract,bytes,{mode:0o444});chmodSync(contract,0o444);
+  const input={...environment(),API_HOST:'0.0.0.0',API_PORT:'8787',APP_RELEASE_SHA:release,APP_SCHEMA_VERSION:schema,
+    CANDIDATE_DESIGNER_ORDER_HOST_PROFILE:'display-products-0149',CANDIDATE_DESIGNER_DEPLOYMENT_PROFILE:'staging-edge-0149',
+    DISPLAY_PRODUCTS_ENABLED:'true',VEHICLE_DISPLAY_ENABLED:'true',CREATIVE_MATERIALS_ENABLED:'true',
+    CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE:'alipay-edge-acceptance',DESIGNER_DEPLOYMENT_CONTRACT_PATH:contract,
+    DESIGNER_DEPLOYMENT_CONTRACT_SHA256:createHash('sha256').update(bytes).digest('hex'),
+    PAYMENT_RUNTIME_MODE:'external',PAYMENT_RUNTIME_DB_ROLE:'stage_accounting',PAYMENT_RUNTIME_DATABASE:'fixture_app',
+    PAYMENT_RUNTIME_TOKEN_FILE:join(directory,'token'),PAYMENT_RUNTIME_SOCKET:'/run/ido-fixture/accounting.sock'};
+  try {
+    assert.equal(inspectDesignerStartup(input).status,'configuration_passed');
+    assert.doesNotThrow(()=>validateAgentAppApiEnvironment(input,undefined,{...input}));
+    for(const patch of [{ALIPAY_SERVER_CONFIG_PATH:'/signing/merchant.json'},{PAYMENT_RUNTIME_DATABASE_URL_FILE:'/private/accounting.db'},
+      {PAYMENT_RUNTIME_MODE:'legacy'},{PAYMENT_RUNTIME_MODE:'accounting'},{PAYMENT_RUNTIME_SOCKET:'/run/../elsewhere.sock'},
+      {PAYMENT_RUNTIME_TOKEN_FILE:'relative-token'},{PAYMENT_RUNTIME_DB_ROLE:undefined},{CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE:undefined},
+      {DESIGNER_DEPLOYMENT_CONTRACT_SHA256:'0'.repeat(64)}])assert.equal(inspectDesignerStartup({...input,...patch}).status,'blocked');
+    for(const patch of [{PAYMENT_RUNTIME_DB_ROLE:'another_login'},{PAYMENT_RUNTIME_SOCKET:'/run/alternate.sock'},
+      {PAYMENT_RUNTIME_TOKEN_FILE:join(directory,'other')}])assert.throws(()=>validateAgentAppApiEnvironment(input,undefined,{...input,...patch}));
+  } finally {chmodSync(contract,0o644);rmSync(directory,{recursive:true});}
+});

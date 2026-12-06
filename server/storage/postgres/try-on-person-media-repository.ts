@@ -1,3 +1,7 @@
+import {readSpecialistLibrary} from "./agent-specialist-read.ts";
+import {specialistPhoto} from "./agent-specialist-media.ts";
+import {isAgentSchedulerDatabase,isIsolatedAgentDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {claimSchedulerInput,finishSchedulerInput} from "./agent-scheduler-asset-cleanup.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { capturePersonPhotoSource, personPhotoError, personPhotoId, personPhotoReviewInput, personPhotoSnapshot,
@@ -7,23 +11,42 @@ type Row = { source_json: string; state: PersonPhotoRecord["state"]; claim_token
   review_data_id: string | null; review_decision: PersonPhotoRecord["reviewDecision"];
   revoked_at: Date | string | null; last_absence_at: Date | string | null };
 const iso = (value: Date | string | null) => value === null ? null : new Date(value).toISOString();
+function decodeSource(json:string){
+  const source=capturePersonPhotoSource(JSON.parse(json) as PersonPhotoSource);
+  if(personPhotoSnapshot(source)!==json)throw personPhotoError("AI_PERSON_PHOTO_BINDING_INVALID",409);
+  return source;
+}
 function capture(row?: Row): PersonPhotoRecord {
   if (!row) throw personPhotoError();
-  const source = capturePersonPhotoSource(JSON.parse(row.source_json) as PersonPhotoSource);
-  if (personPhotoSnapshot(source) !== row.source_json) throw personPhotoError("AI_PERSON_PHOTO_BINDING_INVALID", 409);
+  const source = decodeSource(row.source_json);
   return { source, state: row.state, claimToken: row.claim_token, reviewDataId: row.review_data_id,
     reviewDecision: row.review_decision, revokedAt: iso(row.revoked_at), lastAbsenceAt: iso(row.last_absence_at) };
 }
 const active = "exists(select 1 from profiles p where p.id=m.owner_id and p.account_status='active')";
 const live = `${active} and m.expires_at>clock_timestamp() and m.revoked_at is null`;
 export function createPostgresTryOnPersonMediaRepository(database: Database): PersonPhotoRepository {
+  const restrictedWeb=()=>isIsolatedAgentDatabase(database) && !isAgentSchedulerDatabase(database);
+  async function ownRequest(actor:string,statement:string,args:readonly unknown[]){
+    try{return capture(await readSpecialistLibrary(database,personPhotoId(actor),async tx=>
+      (await tx.query<{entry:Row|null}>(statement,args)).rows[0]?.entry??undefined));}
+    catch(cause){
+      if(cause instanceof Error && (cause as {code?:string}).code==='P0001'){
+        if(cause.message==='AI_PERSON_PHOTO_IDEMPOTENCY_CONFLICT')throw personPhotoError(cause.message,409);
+        if(cause.message==='AI_PERSON_PHOTO_INPUT_INVALID')throw personPhotoError(cause.message,400);
+        if(cause.message==='AI_PERSON_PHOTO_UPLOAD_CLOSED')throw personPhotoError(cause.message,409);
+      }
+      throw cause;
+    }
+  }
   async function get(ownerId: string, id: string, tx: QueryExecutor = database) {
+    if(isIsolatedAgentDatabase(database))return capture(await specialistPhoto<Row>(database,personPhotoId(ownerId),personPhotoId(id)));
     return capture((await tx.query<Row>(`select m.* from ai_personal_try_on_media m where m.owner_id=$1::uuid and m.id=$2::uuid and ${active}`,
       [personPhotoId(ownerId), personPhotoId(id)])).rows[0]);
   }
   return {
     async begin(received) {
       const s = capturePersonPhotoSource(received);
+      if(restrictedWeb())return ownRequest(s.ownerId,"select ido_personal_photo.begin_photo($1) entry",[personPhotoSnapshot(s)]);
       return database.run(async tx => {
         // The owner row lock also serializes deletion against beginning an upload.
         const owner = await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [s.ownerId]);
@@ -42,6 +65,7 @@ export function createPostgresTryOnPersonMediaRepository(database: Database): Pe
       });
     },
     get,
+    ...(restrictedWeb()?{enqueueReview:(user:string,id:string)=>ownRequest(user,"select ido_personal_photo.request($1,'enqueue') entry",[personPhotoId(id)])}:{}),
     async claimReview(source, token) {
       const result = await database.query(`update ai_personal_try_on_media m set state='reviewing',claim_token=$2::uuid
         where m.source_json=$1 and m.state='uploading' and m.upload_expires_at>clock_timestamp() and ${live}`,
@@ -81,11 +105,15 @@ export function createPostgresTryOnPersonMediaRepository(database: Database): Pe
       return capture(result.rows[0]);
     },
     async revoke(ownerId, id) {
+      if(restrictedWeb())return ownRequest(ownerId,"select ido_personal_photo.request($1,'revoke') entry",[personPhotoId(id)]);
       return capture((await database.query<Row>(`update ai_personal_try_on_media m set state='revoked',revoked_at=coalesce(m.revoked_at,clock_timestamp())
         where m.owner_id=$1::uuid and m.id=$2::uuid and ${active} returning m.*`, [personPhotoId(ownerId), personPhotoId(id)])).rows[0]);
     },
     async createReadGrant(ownerId, id, tokenSha256, expiresAt) {
       if (!/^[a-f0-9]{64}$/u.test(tokenSha256) || !Number.isFinite(Date.parse(expiresAt))) throw personPhotoError();
+      if(isIsolatedAgentDatabase(database)){
+        if(!await specialistPhoto<Row>(database,personPhotoId(ownerId),personPhotoId(id),tokenSha256,expiresAt))throw personPhotoError();return;
+      }
       const inserted = await database.query(`insert into ai_personal_try_on_media_grants(token_sha256,photo_id,owner_id,source_json,expires_at)
         select $3,m.id,m.owner_id,m.source_json,$4::timestamptz from ai_personal_try_on_media m
         where m.owner_id=$1::uuid and m.id=$2::uuid and m.state='available' and ${live}`,
@@ -94,13 +122,14 @@ export function createPostgresTryOnPersonMediaRepository(database: Database): Pe
     },
     async authorizeReadGrant(tokenSha256) {
       if (!/^[a-f0-9]{64}$/u.test(tokenSha256)) throw personPhotoError();
-      const row = (await database.query<Row & { grant_expires_at: Date | string }>(`select m.*,g.expires_at grant_expires_at
+      const row = isIsolatedAgentDatabase(database) ? (await database.query<{entry:(Row & {grant_expires_at:string})|null}>("select ido_agent_runtime.specialist_photo_grant($1) entry",[tokenSha256])).rows[0]?.entry??undefined : (await database.query<Row & { grant_expires_at: Date | string }>(`select m.*,g.expires_at grant_expires_at
         from ai_personal_try_on_media_grants g join ai_personal_try_on_media m on m.id=g.photo_id and m.owner_id=g.owner_id
         where g.token_sha256=$1 and g.source_json=m.source_json and g.expires_at>clock_timestamp()
         and g.expires_at<=m.expires_at and m.state='available' and ${live}`, [tokenSha256])).rows[0];
       return { source: capture(row).source, expiresAt: iso(row!.grant_expires_at)! };
     },
     async claimCleanup() {
+      if(isAgentSchedulerDatabase(database))return claimSchedulerInput(database,"photo",decodeSource);
       return database.run(async tx => {
         const row = (await tx.query<Row>(`select m.* from ai_personal_try_on_media m
           where (m.state='revoked' or m.expires_at<=clock_timestamp() or not ${active})
@@ -113,6 +142,10 @@ export function createPostgresTryOnPersonMediaRepository(database: Database): Pe
       });
     },
     async finishCleanup(source, token) {
+      if(isAgentSchedulerDatabase(database)){
+        if(!await finishSchedulerInput(database,"photo",source.id,personPhotoSnapshot(source),personPhotoId(token)))throw personPhotoError("AI_PERSON_PHOTO_CLEANUP_CONFLICT",409);
+        return;
+      }
       // Re-observe absence later: an in-flight conditional PUT may finish after
       // revocation. Authorization is already closed throughout this interval.
       // A second absence at least four minutes after the first outlasts any upload

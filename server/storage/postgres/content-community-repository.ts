@@ -1,5 +1,7 @@
+import { synchronizeWebConsumer } from "./web-consumer-identity.ts";
 import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { randomUUID } from "node:crypto";
+import { lockConsumerProfile, restrictedConsumerWrites } from "./web-consumer-write-paths.ts";
 import { materialIds, materialError } from "../../context/creative-material.ts";
 import { requireMaterialAccess } from "./creative-material-repository.ts";
 import { readPublicContentEntity } from "./public-content-entity-repository.ts";
@@ -17,7 +19,7 @@ import { contentViewerBlocksAvailable, requireContentViewerBlocksSchema } from "
 /** A product the market would show right now: active, current rights, in an active and qualified store. */
 const ON_SALE = `product.status='active' and product.brand_rights_current and product.ip_rights_current
     and store.status='active' and store.qualification_expires_at>statement_timestamp() ${productPolicyAuthorityPredicate}`;
-const PUBLICLY_ON_SALE = `select product.id from products product join stores store on store.id=product.store_id
+const publiclyOnSale = () => restrictedConsumerWrites() ? "select id from ido_consumer_writes.linkable_product_ids where id=any($1::uuid[])" : `select product.id from products product join stores store on store.id=product.store_id
   where product.id=any($1::uuid[]) and ${ON_SALE}`;
 const LINKABLE = {
   bought: `select product.id::text id,product.name,product.cover_url,product.base_price,product.currency,max(o.created_at) at
@@ -33,7 +35,7 @@ export const MAX_RELATED_PRODUCTS = 6;
 export async function withOnSaleRelatedProducts<T extends Row>(executor: QueryExecutor, rows: readonly T[]): Promise<T[]> {
   const ids = [...new Set(rows.flatMap(row => Array.isArray(row.related_product_ids) ? row.related_product_ids.map(String) : []))];
   if (!ids.length) return [...rows];
-  const onSale = new Set((await executor.query<{ id: string }>(PUBLICLY_ON_SALE, [ids])).rows.map(row => String(row.id)));
+  const onSale = new Set((await executor.query<{ id: string }>(publiclyOnSale(), [ids])).rows.map(row => String(row.id)));
   return rows.map(row => Array.isArray(row.related_product_ids) ? { ...row, related_product_ids: row.related_product_ids.map(String).filter(id => onSale.has(id)) } : row);
 }
 import { enqueueVisibleComment } from "./content-comment-notifications.ts";
@@ -59,6 +61,7 @@ function validModerationAudit(row:Row,actorId:string,type:ContentResourceType,id
 async function ensureActor(tx:QueryExecutor,principal:IdentityPrincipal,purpose?:"recommendation"):Promise<void>{
   // A feed request synchronizes identity but has no credit or billing side effects.
   const provisionAiCredits = purpose !== "recommendation";
+  if (await synchronizeWebConsumer(tx, principal, { initializeCredits: provisionAiCredits })) return;
   await lockIdentityProfile(tx,principal,{provisionAiCredits});
   await tx.query(`insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url) values($1::uuid,$2,$3,$4,$5,$6) on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,email=excluded.email,display_name=excluded.display_name,avatar_url=excluded.avatar_url,updated_at=now()`,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);await synchronizeIdentityRole(tx,principal.accountId,principal.role);
   if (provisionAiCredits) await ensureAiCreditAccount(tx,principal.accountId);
@@ -113,11 +116,14 @@ async function prepareConsumerMutation(tx: QueryExecutor, command: ConsumerMutat
   await verifyContentMutationReceiptSchema(tx);
   await setAccount(tx, command.userId);
   await lock(tx, command.eventKey);
-  const profile = first(await tx.query<Row>("select account_status from public.profiles where id=$1::uuid for share", [command.userId]));
+  const profile = await lockConsumerProfile(tx, command.userId);
   if (!profile || profile.account_status !== "active") throw contentError("账号当前不可操作作品", 403, "CONTENT_ACCOUNT_INACTIVE");
 }
 async function ownedMutationTarget(tx: QueryExecutor, userId: string, id: string): Promise<Row> {
-  const current = first(await tx.query<Row>("select * from public.creation_projects where id=$1::uuid and user_id=$2::uuid for update", [id, userId]));
+  const query = restrictedConsumerWrites()
+    ? "select * from ido_consumer_writes.lock_creation($1::uuid) where user_id=$2::uuid"
+    : "select * from public.creation_projects where id=$1::uuid and user_id=$2::uuid for update";
+  const current = first(await tx.query<Row>(query, [id, userId]));
   if (!current) throw contentError("作品不存在或无权访问", 404, "CONTENT_PUBLICATION_NOT_FOUND");
   return current;
 }
@@ -174,7 +180,7 @@ async function assertPublicationReferences(tx: QueryExecutor, userId: string, cr
   if (input.contentKind === "video" && !input.videoAssetRef) throw contentError("视频作品缺少已上传的视频素材", 409, "CONTENT_VIDEO_ASSET_REQUIRED");
   if (input.relatedProductIds.length) {
     if (new Set(input.relatedProductIds).size > MAX_RELATED_PRODUCTS) throw contentError(`最多关联 ${MAX_RELATED_PRODUCTS} 件商品`, 422, "CONTENT_RELATED_PRODUCT_LIMIT");
-    const products = await tx.query<Row>(PUBLICLY_ON_SALE, [input.relatedProductIds]);
+    const products = await tx.query<Row>(publiclyOnSale(), [input.relatedProductIds]);
     if (products.rows.length !== new Set(input.relatedProductIds).size) throw contentError("关联商品不存在或已不可用", 409, "CONTENT_RELATED_PRODUCT_CONFLICT");
   }
   const references = [input.coverAssetRef, input.videoAssetRef].filter((value): value is string => Boolean(value));
@@ -193,6 +199,30 @@ async function assertVisibleVideoReference(tx: QueryExecutor, creation: Row): Pr
     contentKind: String(creation.content_kind), coverAssetRef: null,
     videoAssetRef: creation.video_asset_ref == null ? null : String(creation.video_asset_ref), relatedProductIds: [],
   });
+}
+async function restrictedInteraction(
+  tx: QueryExecutor, operation: "like" | "save" | "follow" | "block_author" | "hide_creation",
+  target: string, active: boolean, key: string, fingerprint: string,
+): Promise<ContentMutationResult | null> {
+  if (process.env.WEB_CONSUMER_IDENTITY_SYNC !== "restricted-v1") return null;
+  try {
+    const result = await tx.query<{ item: Readonly<Record<string, unknown>>; replayed: boolean }>(
+      "select item,replayed from ido_consumer_actions.interact($1,$2::uuid,$3,$4,$5)",
+      [operation,target,active,key,fingerprint],
+    );
+    if (!result.rows[0]) throw new Error("CONTENT_INTERACTION_RECEIPT_MISSING");
+    return mutation(result.rows[0].item,result.rows[0].replayed,200);
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? error.code : null;
+    if (code === "P4101") throw contentError("幂等键已用于其他互动",409,"CONTENT_INTERACTION_IDEMPOTENCY_CONFLICT");
+    if (code === "P4102") throw contentError("内容不存在或当前不可见",404,
+      operation === "hide_creation" ? "PUBLIC_CONTENT_NOT_FOUND" : "CONTENT_RESOURCE_NOT_FOUND");
+    if (code === "P4103") throw contentError(operation === "follow" ? "不能关注自己" : "不能屏蔽自己",400,
+      operation === "follow" ? "CONTENT_FOLLOW_SELF_INVALID" : "CONTENT_BLOCK_SELF_INVALID");
+    if (code === "P4104") throw contentError("创作者不存在",404);
+    if (code === "P4105") throw contentError("关注操作过于频繁",429,"CONTENT_FOLLOW_RATE_LIMITED");
+    throw error;
+  }
 }
 async function interactionReplay<T>(tx:QueryExecutor,eventKey:string,fingerprint:string):Promise<T|null>{const row=first(await tx.query<Row>("select request_fingerprint,response_payload from content_interaction_events where source_event_key=$1",[eventKey]));if(!row)return null;if(row.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他互动",409,"CONTENT_INTERACTION_IDEMPOTENCY_CONFLICT");return row.response_payload as T;}
 async function interactionEvent(tx:QueryExecutor,input:{eventKey:string;fingerprint:string;userId:string;creationId?:string|null;targetId?:string|null;action:string;response:unknown}):Promise<void>{await tx.query(`insert into content_interaction_events(user_id,creation_id,target_user_id,action,request_fingerprint,source_event_key,response_payload) values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6,$7::jsonb)`,[input.userId,input.creationId||null,input.targetId||null,input.action,input.fingerprint,input.eventKey,JSON.stringify(input.response)]);}
@@ -222,6 +252,12 @@ async function resource(tx:QueryExecutor,type:ContentResourceType,id:string,forU
 async function bindDraftMaterials(tx: QueryExecutor, user: string, creation: string, ids: unknown) {
   const selected = materialIds(ids, 2), images: string[] = [], videos: string[] = [];
   for (const id of selected) {
+    if (restrictedConsumerWrites()) {
+      const bound=(await tx.query<{public_url:string;content_type:string}>("select * from ido_consumer_writes.link_draft_material($1::uuid,$2::uuid)",[creation,id])).rows[0];
+      if(!bound)throw materialError("NOT_AVAILABLE",404);
+      (bound.content_type.startsWith("video/")?videos:images).push(bound.public_url);
+      continue;
+    }
     const material = await requireMaterialAccess(tx, user, id);
     if (material.ownerId !== user) throw materialError("OWNERSHIP_CONFLICT",403);
     const video=material.contentType.startsWith("video/");
@@ -274,7 +310,7 @@ export function createPostgresContentRepository(database:Database,options:{publi
   }
   return{
   ensurePrincipal(principal,purpose){return database.run(tx=>ensureActor(tx,principal,purpose));},
-  listCreations(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (updated_at,id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`select id,product_id,title,payload,status,content_kind,publication_status,publication_version,created_at,updated_at,updated_at::text cursor_at from creation_projects where user_id=$1::uuid ${cursorSql} order by updated_at desc,id desc limit $2`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:page.map(creationSummary),nextCursor:has&&last?encodeOwnedCollectionCursor("creation",last.cursor_at??last.updated_at,last.id,userId):null};});},
+  listCreations(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (updated_at,id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`select id,product_id,title,payload,status,content_kind,publication_status,publication_version,created_at,updated_at,updated_at::text cursor_at from ${restrictedConsumerWrites() ? "ido_consumer_writes.own_creations" : "public.creation_projects"} where user_id=$1::uuid ${cursorSql} order by updated_at desc,id desc limit $2`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:page.map(creationSummary),nextCursor:has&&last?encodeOwnedCollectionCursor("creation",last.cursor_at??last.updated_at,last.id,userId):null};});},
   saveCreation(userId,input,key,fingerprint){
     // The existing 64 KiB limit applies to payload, not its normalized envelope.
     const frozen = object(captureContentJson(input, 131072));
@@ -285,13 +321,14 @@ export function createPostgresContentRepository(database:Database,options:{publi
       if (replay) return replay;
       const productId = frozen.product_id ? String(frozen.product_id) : null;
       if (productId && !first(await tx.query<Row>("select id from products where id=$1::uuid and status='active'", [productId]))) throw contentError("关联商品不存在或已不可用", 409, "CREATION_PRODUCT_INVALID");
-      let row = first(await tx.query<Row>(`insert into creation_projects(user_id,product_id,title,payload,status,content_kind,publication_status,moderation_status,visibility)
+      const drafts = restrictedConsumerWrites() ? "ido_consumer_writes.private_drafts" : "creation_projects";
+      let row = first(await tx.query<Row>(`insert into ${drafts}(user_id,product_id,title,payload,status,content_kind,publication_status,moderation_status,visibility)
         values($1::uuid,$2::uuid,$3,$4::jsonb,'draft','design','draft','active','private') returning *`,
       [userId, productId, frozen.title || null, JSON.stringify(frozen.payload || {})]));
       if (!row) throw contentError("作品保存失败", 409);
       if (Array.isArray(object(frozen.payload).materialIds) && (object(frozen.payload).materialIds as unknown[]).length) {
         const refs=await bindDraftMaterials(tx,userId,String(row.id),object(frozen.payload).materialIds);
-        row=first(await tx.query<Row>("update creation_projects set cover_asset_ref=$2,video_asset_ref=$3 where id=$1::uuid returning *",[row.id,refs.cover,refs.video]));
+        row=first(await tx.query<Row>(`update ${drafts} set cover_asset_ref=$2,video_asset_ref=$3 where id=$1::uuid returning *`,[row.id,refs.cover,refs.video]));
         if(!row)throw contentError("作品保存失败",409);
       }
       const event = first(await tx.query<Row>(`insert into content_creation_events(user_id,creation_id,action,source_event_key,request_fingerprint)
@@ -305,9 +342,11 @@ export function createPostgresContentRepository(database:Database,options:{publi
       await setAccount(tx, userId);
       const eventKey = `content-draft-update:${userId}:${key}`;
       await lock(tx, eventKey);
-      const profile = first(await tx.query<Row>("select account_status from public.profiles where id=$1::uuid for share", [userId]));
+      const profile = await lockConsumerProfile(tx, userId);
       if (!profile || profile.account_status !== "active") throw contentError("账号当前不可操作作品", 403, "CONTENT_ACCOUNT_INACTIVE");
-      const replay = first(await tx.query<Row>("select actor_id,creation_id,action,request_fingerprint,metadata from public.content_publication_events where source_event_key=$1", [eventKey]));
+      const edits = restrictedConsumerWrites() ? "ido_consumer_writes.draft_edits" : "public.content_publication_events";
+      const drafts = restrictedConsumerWrites() ? "ido_consumer_writes.private_drafts" : "creation_projects";
+      const replay = first(await tx.query<Row>(`select actor_id,creation_id,action,request_fingerprint,metadata from ${edits} where source_event_key=$1`, [eventKey]));
       if (replay) {
         if (String(replay.actor_id) !== userId || String(replay.creation_id) !== id || replay.action !== "draft_update" || replay.request_fingerprint !== fingerprint) {
           throw contentError("幂等键已用于其他草稿保存", 409, "CONTENT_DRAFT_IDEMPOTENCY_CONFLICT");
@@ -326,13 +365,13 @@ export function createPostgresContentRepository(database:Database,options:{publi
       }
       if (input.relatedProductIds && input.relatedProductIds.length) {
         if (new Set(input.relatedProductIds).size > MAX_RELATED_PRODUCTS) throw contentError(`最多关联 ${MAX_RELATED_PRODUCTS} 件商品`, 422, "CONTENT_RELATED_PRODUCT_LIMIT");
-        const products = await tx.query<Row>(PUBLICLY_ON_SALE, [input.relatedProductIds]);
+        const products = await tx.query<Row>(publiclyOnSale(), [input.relatedProductIds]);
         if (products.rows.length !== new Set(input.relatedProductIds).size) throw contentError("关联商品不存在或已不可用", 409, "CONTENT_RELATED_PRODUCT_CONFLICT");
       }
       const nextVersion = version + 1;
       const timestamp = now();
       const row = first(await tx.query<Row>(
-        `update creation_projects
+        `update ${drafts}
          set title=$3,
              public_title=$3,
              public_body=$4,
@@ -351,14 +390,14 @@ export function createPostgresContentRepository(database:Database,options:{publi
       if (!row) throw contentError("草稿保存失败", 409);
       const item = privateCreation(row);
       await tx.query(
-        `insert into content_publication_events(creation_id,actor_id,actor_role,action,from_status,to_status,from_version,to_version,reason,policy_decision,source_event_key,request_fingerprint,metadata)
+        `insert into ${restrictedConsumerWrites() ? "ido_consumer_writes.draft_edits" : "content_publication_events"}(creation_id,actor_id,actor_role,action,from_status,to_status,from_version,to_version,reason,policy_decision,source_event_key,request_fingerprint,metadata)
          values($1::uuid,$2::uuid,'consumer','draft_update','draft','draft',$3,$4,'','allow',$5,$6,$7::jsonb)`,
         [id, userId, version, nextVersion, eventKey, fingerprint, JSON.stringify({ response_item: item })],
       );
       return mutation(item, false, 200);
     });
   },
-  getOwnedCreation(userId,id){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid",[id,userId]));return row?privateCreation(row):null;});},
+  getOwnedCreation(userId,id){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>(`select * from ${restrictedConsumerWrites() ? "ido_consumer_writes.own_creations" : "public.creation_projects"} where id=$1::uuid and user_id=$2::uuid`,[id,userId]));return row?privateCreation(row):null;});},
   listLinkableProducts(userId,source,limit){return database.run(async tx=>{await setAccount(tx,userId);
     return (await tx.query<Row>(LINKABLE[source],[userId,limit])).rows.map(row=>({id:String(row.id),name:String(row.name),cover_url:row.cover_url==null?null:String(row.cover_url),
       price:Number(row.base_price),currency:String(row.currency)}));});},
@@ -401,6 +440,8 @@ export function createPostgresContentRepository(database:Database,options:{publi
   setAuthorBlocked(userId,authorId,active,key,fingerprint){return database.run(async tx=>{
     await setAccount(tx,userId);
     await requireContentViewerBlocksSchema(tx);
+    const restricted = await restrictedInteraction(tx,"block_author",authorId,active,key,fingerprint);
+    if (restricted) return restricted;
     const eventKey=`content-interaction:${userId}:${key}`;
     await lock(tx,eventKey);
     const replay=await interactionReplay<Readonly<Record<string,unknown>>>(tx,eventKey,fingerprint);
@@ -420,6 +461,8 @@ export function createPostgresContentRepository(database:Database,options:{publi
   setCreationHidden(userId,creationId,active,key,fingerprint){return database.run(async tx=>{
     await setAccount(tx,userId);
     await requireContentViewerBlocksSchema(tx);
+    const restricted = await restrictedInteraction(tx,"hide_creation",creationId,active,key,fingerprint);
+    if (restricted) return restricted;
     const eventKey=`content-interaction:${userId}:${key}`;
     await lock(tx,eventKey);
     const replay=await interactionReplay<Readonly<Record<string,unknown>>>(tx,eventKey,fingerprint);
@@ -500,10 +543,15 @@ export function createPostgresContentRepository(database:Database,options:{publi
   reviewPublication(actorId,id,action,reason,key,fingerprint,expectedVersion){return database.run(async tx=>{const eventKey=`content-publication-review:${actorId}:${key}`,auditKey=`content-publication-review-audit:${actorId}:${key}`;await lock(tx,eventKey);if(await platformPublicationReplay(tx,eventKey,auditKey,fingerprint)){const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid",[id]));if(!row)throw contentError("作品不存在",404);return privateCreation(row);}if(first(await tx.query<Row>("select id from platform_admin_audit_events where source_event_key=$1",[auditKey])))throw contentError("发布治理审计键已被其他记录占用",409,"CONTENT_PUBLICATION_AUDIT_CONFLICT");const current=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid for update",[id]));if(!current||current.publication_status!=="pending_review"||(expectedVersion!==undefined&&numeric(current.publication_version)!==expectedVersion))throw contentError("审核状态已经变化",409,"CONTENT_PUBLICATION_REVIEW_CONFLICT");if(action==="approve")await assertVisibleVideoReference(tx,current);const next=action==="approve"?"published":"rejected",timestamp=now(),version=numeric(current.publication_version);await tx.query(`update creation_projects set publication_status=$2,publication_review_note=$3,publication_reviewed_by=$4::uuid,publication_reviewed_at=$5::timestamptz,published_at=case when $2='published' then $5::timestamptz else null end,status=case when $2='published' then 'published' else 'completed' end,updated_at=$5::timestamptz where id=$1::uuid`,[id,next,reason,actorId,timestamp]);const event=await publicationEvent(tx,{eventKey,fingerprint,creationId:id,actorId,role:"platform",action:`review_${action}`,fromStatus:"pending_review",toStatus:next,fromVersion:version,toVersion:version,reason});await platformContentAudit(tx,{actorId,action:`content_publication.review_${action}`,resourceType:"content_creation",resourceId:id,key:auditKey,reason,before:{publication_status:"pending_review",publication_version:version},after:{publication_status:next,publication_version:version},fingerprint,contentEventId:String(event.id)});await enqueue(tx,`${eventKey}:notification`,String(current.user_id),"content_publication",action==="approve"?"你的作品已通过发布审核":"你的作品发布审核未通过",reason,{creation_id:id,action});const row=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid",[id]));return privateCreation(row||current);});},
   submitPublicationAppeal(userId,id,version,reason,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-publication-appeal:${userId}:${key}`;await lock(tx,eventKey);const replay=first(await tx.query<Row>("select * from content_publication_appeals where source_event_key=$1",[eventKey]));if(replay){if(replay.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他申诉",409);return replay;}const creation=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid and user_id=$2::uuid for update",[id,userId]));if(!creation||creation.publication_status!=="rejected"||numeric(creation.publication_version)!==version)throw contentError("当前发布版本不能申诉",409,"CONTENT_PUBLICATION_APPEAL_STATE_CONFLICT");const row=first(await tx.query<Row>(`insert into content_publication_appeals(creation_id,publication_version,submitted_by,reason,request_fingerprint,source_event_key) values($1::uuid,$2,$3::uuid,$4,$5,$6) returning *`,[id,version,userId,reason,fingerprint,eventKey]));if(!row)throw contentError("申诉创建失败",409);return row;});},
   reviewPublicationAppeal(actorId,id,action,reason,key,fingerprint){return database.run(async tx=>{const eventKey=`content-publication-appeal-review:${actorId}:${key}`,auditKey=`content-publication-appeal-review-audit:${actorId}:${key}`;await lock(tx,eventKey);if(await platformPublicationReplay(tx,eventKey,auditKey,fingerprint)){const row=first(await tx.query<Row>("select * from content_publication_appeals where id=$1::uuid",[id]));if(!row)throw contentError("申诉不存在",404);return row;}if(first(await tx.query<Row>("select id from platform_admin_audit_events where source_event_key=$1",[auditKey])))throw contentError("发布申诉审计键已被其他记录占用",409,"CONTENT_PUBLICATION_AUDIT_CONFLICT");const appeal=first(await tx.query<Row>("select * from content_publication_appeals where id=$1::uuid for update",[id]));if(!appeal||appeal.status!=="pending")throw contentError("申诉状态已经变化",409);const creation=first(await tx.query<Row>("select * from creation_projects where id=$1::uuid for update",[appeal.creation_id]));if(!creation||creation.publication_status!=="rejected"||numeric(creation.publication_version)!==numeric(appeal.publication_version))throw contentError("申诉对应作品已变化",409);if(action==="approve")await assertVisibleVideoReference(tx,creation);const next=action==="approve"?"published":"rejected",version=numeric(appeal.publication_version);await tx.query("update content_publication_appeals set status=$2,reviewed_by=$3::uuid,reviewed_at=now(),resolution_note=$4,updated_at=now() where id=$1::uuid",[id,action==="approve"?"approved":"rejected",actorId,reason]);if(action==="approve")await tx.query("update creation_projects set publication_status='published',status='published',published_at=now(),updated_at=now() where id=$1::uuid",[appeal.creation_id]);const event=await publicationEvent(tx,{eventKey,fingerprint,creationId:String(appeal.creation_id),actorId,role:"platform",action:`appeal_${action}`,fromStatus:"rejected",toStatus:next,fromVersion:version,toVersion:version,reason});await platformContentAudit(tx,{actorId,action:`content_publication.appeal_${action}`,resourceType:"content_creation",resourceId:String(appeal.creation_id),key:auditKey,reason,before:{publication_status:"rejected",publication_version:version,appeal_id:id,appeal_status:"pending"},after:{publication_status:next,publication_version:version,appeal_id:id,appeal_status:action==="approve"?"approved":"rejected"},fingerprint,contentEventId:String(event.id)});await enqueue(tx,`${eventKey}:notification`,String(creation.user_id),"content_publication",action==="approve"?"你的发布申诉已通过":"你的发布申诉未通过",reason,{creation_id:appeal.creation_id,appeal_id:id,action});return first(await tx.query<Row>("select * from content_publication_appeals where id=$1::uuid",[id]))||appeal;});},
-  setFollow(userId,creatorId,active,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-interaction:${userId}:${key}`;await lock(tx,eventKey);const replay=await interactionReplay<Readonly<Record<string,unknown>>>(tx,eventKey,fingerprint);if(replay)return mutation(replay,true,200);if(userId===creatorId)throw contentError("不能关注自己",400,"CONTENT_FOLLOW_SELF_INVALID");if(!first(await tx.query<Row>("select id from profiles where id=$1::uuid",[creatorId])))throw contentError("创作者不存在",404);if(active){const count=first(await tx.query<{count:string}>("select count(*) from content_interaction_events where user_id=$1::uuid and action='follow' and created_at>now()-interval '1 hour'",[userId]));if(numeric(count?.count)>=30)throw contentError("关注操作过于频繁",429,"CONTENT_FOLLOW_RATE_LIMITED");await tx.query("insert into content_follows(follower_id,creator_id) values($1::uuid,$2::uuid) on conflict do nothing",[userId,creatorId]);}else await tx.query("delete from content_follows where follower_id=$1::uuid and creator_id=$2::uuid",[userId,creatorId]);const response={active};await interactionEvent(tx,{eventKey,fingerprint,userId,targetId:creatorId,action:active?"follow":"unfollow",response});if(active)await enqueue(tx,`${eventKey}:notification`,creatorId,"content_follow","有用户关注了你","你的创作获得了新的关注",{actor_id:userId},"follow_enabled");return mutation(response,false,200);});},
+  setFollow(userId,creatorId,active,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);
+    const restricted = await restrictedInteraction(tx,"follow",creatorId,active,key,fingerprint);
+    if (restricted) return restricted;
+    const eventKey=`content-interaction:${userId}:${key}`;await lock(tx,eventKey);const replay=await interactionReplay<Readonly<Record<string,unknown>>>(tx,eventKey,fingerprint);if(replay)return mutation(replay,true,200);if(userId===creatorId)throw contentError("不能关注自己",400,"CONTENT_FOLLOW_SELF_INVALID");if(!first(await tx.query<Row>("select id from profiles where id=$1::uuid",[creatorId])))throw contentError("创作者不存在",404);if(active){const count=first(await tx.query<{count:string}>("select count(*) from content_interaction_events where user_id=$1::uuid and action='follow' and created_at>now()-interval '1 hour'",[userId]));if(numeric(count?.count)>=30)throw contentError("关注操作过于频繁",429,"CONTENT_FOLLOW_RATE_LIMITED");await tx.query("insert into content_follows(follower_id,creator_id) values($1::uuid,$2::uuid) on conflict do nothing",[userId,creatorId]);}else await tx.query("delete from content_follows where follower_id=$1::uuid and creator_id=$2::uuid",[userId,creatorId]);const response={active};await interactionEvent(tx,{eventKey,fingerprint,userId,targetId:creatorId,action:active?"follow":"unfollow",response});if(active)await enqueue(tx,`${eventKey}:notification`,creatorId,"content_follow","有用户关注了你","你的创作获得了新的关注",{actor_id:userId},"follow_enabled");return mutation(response,false,200);});},
   setReaction(userId, creationId, kind, active, key, fingerprint) {
     return database.run(async tx => {
       await setAccount(tx, userId);
+    const restricted = await restrictedInteraction(tx,kind,creationId,active,key,fingerprint);
+    if (restricted) return restricted;
       const eventKey = `content-interaction:${userId}:${key}`;
       await lock(tx, eventKey);
       const replay = await interactionReplay<Readonly<Record<string, unknown>>>(tx, eventKey, fingerprint);

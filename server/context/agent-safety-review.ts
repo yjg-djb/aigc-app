@@ -3,6 +3,7 @@ import { privateResultError } from "./ai-private-result.ts";
 
 export interface SafetyDecision { readonly decision: "allow" | "review" | "block"; readonly sha256: string; readonly reviewId: string; readonly policyVersion: string; }
 export interface SafetyReviewInput {
+  readonly artifactBinding?: string;
   readonly dataId: string; readonly scopeHash: string; readonly inputSha256: string;
   readonly purpose: "asset" | "probe" | "company_asset" | "personal_photo"; readonly sha256: string; readonly policyVersion: string;
 }

@@ -31,7 +31,7 @@ export function createAgentSafetyReviewService(journal: SafetyReviewJournal, pro
     // Retention is not part of audit identity: re-downloading the same original image may have a new local expiry.
     const identity = outputReviewIdentity(captured, scopeHash);
     await journal.assertAcceptance(acceptanceId, scopeHash); signal.throwIfAborted();
-    return run({ dataId: identity.dataId, scopeHash, inputSha256: identity.inputSha256, purpose: "asset", sha256: captured.sha256, policyVersion }, bytes, signal);
+    return run({ dataId: identity.dataId, scopeHash, inputSha256: identity.inputSha256, artifactBinding: identity.bindingJson, purpose: "asset", sha256: captured.sha256, policyVersion }, bytes, signal);
   };
   return {
     review,

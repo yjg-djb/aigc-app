@@ -1,3 +1,6 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
+import {readConsumerAsset,revokeConsumerResult} from "./consumer-private-result.ts";
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import { requirePrivateStorageIdentity, assertPrivateStorageIdentity } from "../../context/ai-private-storage-identity.ts";
 import { privateResultError, privateResultId, privateResultKey, privateResultPath, validatePrivateResult, type PrivateResultRecord, type PrivateResultRepository } from "../../context/ai-private-result.ts";
@@ -12,6 +15,7 @@ async function locked(tx: QueryExecutor, userId: string, id: string) {
   await owner(tx, userId, id);
 }
 export function createPostgresPrivateResultRepository(database: Database): PrivateResultRepository {
+  const ordinaryWeb=process.env.WEB_CONSUMER_IDENTITY_SYNC==="restricted-v1"&&!isAgentSchedulerDatabase(database);
   return {
     async register(input) {
       const value = validatePrivateResult(input), key = privateResultKey(value);
@@ -30,7 +34,9 @@ export function createPostgresPrivateResultRepository(database: Database): Priva
     },
     async authorize(user, generation) {
       const userId = privateResultId(user), id = privateResultId(generation);
-      const row = (await database.query(`select r.* from ${await savedWorkReadTable(database)} r join profiles p on p.id=r.user_id join ai_generation_jobs j on j.id=r.generation_id and j.user_id=r.user_id
+      const row = isAgentSchedulerDatabase(database)
+        ? (await database.query<{asset:Record<string,unknown>|null}>("select ido_agent_execution.display_asset($1,$2,$3,$4,$5,$6,$7) asset",[...agentExecutionLease(userId),id])).rows[0]?.asset
+        : ordinaryWeb?await readConsumerAsset(database,userId,id):(await database.query(`select r.* from ${await savedWorkReadTable(database)} r join profiles p on p.id=r.user_id join ai_generation_jobs j on j.id=r.generation_id and j.user_id=r.user_id
         where r.generation_id=$1::uuid and r.user_id=$2::uuid and r.state='active' and r.expires_at>clock_timestamp() and p.account_status='active'
         and j.status='completed' and j.image_url=$3 and j.storage_path=r.object_key`, [id, userId, privateResultPath(id)])).rows[0];
       if (!row) throw privateResultError();
@@ -40,6 +46,7 @@ export function createPostgresPrivateResultRepository(database: Database): Priva
     },
     async revoke(user, generation) {
       const userId = privateResultId(user), id = privateResultId(generation);
+      if(ordinaryWeb)return revokeConsumerResult(database,userId,id);
       await database.run(async tx => {
         await locked(tx, userId, id);
         const prior = (await tx.query("select state from ai_private_results where generation_id=$1::uuid", [id])).rows[0];

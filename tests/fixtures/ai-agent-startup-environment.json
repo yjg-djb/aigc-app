@@ -6,6 +6,7 @@
   "DEBUG": "false",
   "DIRECT_ARK_ALLOWANCE_ID": "ai-staging-20260911-mobile-34bcd682",
   "DIRECT_ARK_ENABLED": "true",
+  "DIRECT_ARK_POLICY_VERSION": "6",
   "DIRECT_ARK_IMAGE_MODEL": "doubao-seedream-5-0-pro-260628",
   "DIRECT_ARK_REFERENCE_ORIGINS": "[\"https://staging.fcztcx.com\"]",
   "DIRECT_ARK_VISION_MAX_OUTPUT_TOKENS": "4000",

@@ -8,10 +8,9 @@ function boundedLimit(value:number):number{return Number.isInteger(value)?Math.m
 function deliveryWorker(value:string|undefined):string{const normalized=String(value||`notification-worker-${process.pid}`).normalize("NFKC").trim();return(normalized||`notification-worker-${process.pid}`).slice(0,120);}
 function count(value:unknown):number{return Number(value??0);}
 
-export async function dispatchNotificationOutbox(database:Database,kind:OutboxKind,limit:number,workerId?:string):Promise<NotificationOutboxDispatchResult>{
+export function notificationOutboxDispatchSql(kind:OutboxKind):string {
   const predicate=kind==="content"?"event_type='notification.content'":"event_type<>'notification.content'";
-  return database.run(async tx=>{
-    const row=(await tx.query<Row>(`
+  return `
 with candidates as (
   select * from commerce_outbox
   where ${predicate}
@@ -61,7 +60,12 @@ select count(*)::integer claimed,
   count(*) filter(where delivery_outcome='deduplicated')::integer deduplicated,
   count(*) filter(where delivery_outcome='suppressed_preference')::integer suppressed,
   count(*) filter(where delivery_outcome='dead_letter')::integer dead_lettered
-from completed`,[boundedLimit(limit),deliveryWorker(workerId)])).rows[0];
+from completed`;
+}
+
+export async function dispatchNotificationOutbox(database:Database,kind:OutboxKind,limit:number,workerId?:string):Promise<NotificationOutboxDispatchResult>{
+  return database.run(async tx=>{
+    const row=(await tx.query<Row>(notificationOutboxDispatchSql(kind),[boundedLimit(limit),deliveryWorker(workerId)])).rows[0];
     return{claimed:count(row?.claimed),delivered:count(row?.delivered),deduplicated:count(row?.deduplicated),suppressed:count(row?.suppressed),deadLettered:count(row?.dead_lettered)};
   });
 }

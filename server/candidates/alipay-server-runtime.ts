@@ -22,8 +22,11 @@ import { afterSaleError, assertAfterSaleApprovedAmount, normalizeAfterSaleAction
 type RouteDependencies = Parameters<typeof createAlipayPaymentCandidateRoutes>[0];
 interface Options extends Omit<RouteDependencies, "candidate"> {
   readonly database: Database;
+  readonly isolatedAccounting?: boolean;
   readonly merchant: Omit<AlipayPaymentCandidateOptions, "describeOrder">;
   readonly workerId: string;
+  /** An isolated accounting process only accepts existing, active identities with an exact OIDC binding. */
+  readonly verifyPrincipal?: ReturnType<typeof createPostgresPhysicalCommercePaymentRepository>["ensurePrincipal"];
   readonly pollMs?: number;
   readonly alerts: Parameters<typeof createPostgresPhysicalCommercePaymentRepository>[1];
   readonly maintenance?: Parameters<typeof createAlipayPaymentCandidate>[3];
@@ -32,19 +35,21 @@ interface Options extends Omit<RouteDependencies, "candidate"> {
 /** The real PostgreSQL/HTTP assembly, shared by the API bootstrap and integration acceptance.
  * No implicit network work until startWorkers or an authenticated route. Never closes the host's DB. */
 export function createAlipayServerRuntime(options: Options) {
-  const original = createPostgresPhysicalCommercePaymentRepository(options.database, options.alerts);
+  const original = createPostgresPhysicalCommercePaymentRepository(options.database, options.alerts, options.isolatedAccounting);
   const claim = createPostgresPhysicalCommerceQueryClaim(options.database);
   const scope = Object.freeze({ alipayAppId: options.merchant.appId, alipaySellerId: options.merchant.sellerId });
-  const repository = { ...original, reserveIntent: original.reserveOriginalIntent,
+  const repository = { ...original,...(options.verifyPrincipal?{ensurePrincipal:options.verifyPrincipal}:{}), reserveIntent: original.reserveOriginalIntent,
     claimQueryJob: (worker: string, lease: number, providers: readonly string[]) => claim(worker, lease, providers, scope) };
   const payments = createAlipayPaymentCandidate(repository, createPostgresAlipayOrderRepository(options.database), {
     ...options.merchant, describeOrder: () => "服装商品订单",
   }, options.maintenance);
-  const platform=createPostgresPlatformGovernanceRepository(options.database),refundBusiness=createPostgresAlipayRefundBusinessRepository(options.database);
+  const savedPlatform=createPostgresPlatformGovernanceRepository(options.database);
+  const platform=options.verifyPrincipal?{...savedPlatform,ensurePrincipal:options.verifyPrincipal}:savedPlatform;
+  const refundBusiness=createPostgresAlipayRefundBusinessRepository(options.database, options.isolatedAccounting);
   const refundReason="实物商品售后退款",refundPolicy=captureAlipayRefundPolicy(options.merchant,refundReason);
   const authorizeFinance=createRefundFinanceAuthorizer(platform);
-  const refunds = createAlipayRefundCandidate({ platform, commands: createPostgresAlipayRefundCommandRepository(options.database),
-    business: refundBusiness, operations: createPostgresAlipayRefundOperationsRepository(options.database),
+  const refunds = createAlipayRefundCandidate({ platform, commands: createPostgresAlipayRefundCommandRepository(options.database, options.isolatedAccounting),
+    business: refundBusiness, operations: createPostgresAlipayRefundOperationsRepository(options.database, options.isolatedAccounting),
   }, { ...options.merchant, reason: refundReason, workerId: options.workerId });
   const scheduler = createPhysicalCommerceCandidateScheduler({ payments: { alipay: payments }, refunds: { alipay: refunds },
     ...(options.maintenance ? { orders: options.maintenance } : {}) },
@@ -70,7 +75,8 @@ export function createAlipayServerRuntime(options: Options) {
       state.lastCycle.results.every(result => result.status === "fulfilled");
     return Object.freeze({ configured: true, provider: "alipay", contract: "alipay-server-v1", workerReady, stopping });
   }
-  const refundActions=Object.freeze<AfterSaleRefundActions>({prepare:(principalInput,idValue,inputValue)=>track(async()=>{
+  const prepareAfterSaleAction=(...args:Parameters<AfterSaleRefundActions["prepare"]>)=>track(async()=>{
+    const [principalInput,idValue,inputValue]=args;
     if(stopping)throw paymentError("支付宝服务正在停止",503,"ALIPAY_RUNTIME_STOPPING");
     const principal=Object.freeze({...principalInput,accountId:requireAfterSaleUuid(principalInput.accountId,"管理员")});
     const id=requireAfterSaleUuid(idValue,"售后单"),input=structuredClone(normalizeAfterSaleAction(inputValue,inputValue.idempotencyKey));
@@ -82,11 +88,11 @@ export function createAlipayServerRuntime(options: Options) {
     // A confirmed other channel keeps its own availability. Once Alipay is
     // selected, failures cannot fall through to Stripe or a new refund key.
     if(!snapshot().workerReady)throw paymentError("支付宝后台任务尚未就绪",503,"ALIPAY_WORKER_NOT_READY");
-    await refundBusiness.authorizeAction(principal.accountId,id,input,refundPolicy);
-    return true;
-  })});
+    return refundBusiness.authorizeAction(principal.accountId,id,input,refundPolicy);
+  });
+  const refundActions=Object.freeze<AfterSaleRefundActions>({prepare:async(...args)=>Boolean(await prepareAfterSaleAction(...args))});
   return Object.freeze({
-    snapshot,refundActions,
+    snapshot,refundActions,prepareAfterSaleAction,
     startWorkers() {
       if (started || stopping) throw paymentError("支付宝运行状态不允许启动", 503, "ALIPAY_RUNTIME_START_REJECTED");
       started = true;

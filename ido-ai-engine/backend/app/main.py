@@ -17,6 +17,18 @@ from app.tasks.queue import configured_task_queues
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     current_ai_service_admission(require_current=False)
+    if get_settings().ai_isolated_database_role:
+        from app.database.session import engine
+        from sqlalchemy import text
+        settings = get_settings()
+        async with engine.connect() as connection:
+            verified = await connection.scalar(text("""
+                SELECT current_user=session_user AND session_user=CAST(:role AS name)
+                    AND ido_agent_python.ready(:scope,:signature)
+            """), {"role": settings.ai_isolated_database_role, "scope": settings.direct_ark_allowance_id,
+                   "signature": settings.ai_operations_schema_sha256})
+            if verified is not True:
+                raise RuntimeError("AGENT_PYTHON_DB_BINDING_REQUIRED")
     validation_owner = ImageValidationOwner()
     application.state.image_validation_owner = validation_owner
     try:

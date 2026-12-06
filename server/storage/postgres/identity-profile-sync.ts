@@ -18,6 +18,8 @@ export async function lockIdentityProfile(transaction: QueryExecutor, principal:
   const domain = principal.accountDomain ?? "consumer";
   const conflict = () => accountError("账号身份与已登记资料不一致", 409, "ACCOUNT_IDENTITY_CONFLICT");
   if (domain !== "consumer" && principal.accountId !== managementAccountId(domain, principal.issuer, principal.subject)) throw conflict();
+  // Identity synchronization and account provisioning share the caller's RLS-scoped transaction.
+  await transaction.query("select set_config('app.account_id',$1,true)", [principal.accountId]);
   await lockIdentityProfileKeys(transaction, principal);
   if (options.provisionAiCredits !== false) await ensureAiCreditAccount(transaction, principal.accountId);
   const profile = (await transaction.query<{

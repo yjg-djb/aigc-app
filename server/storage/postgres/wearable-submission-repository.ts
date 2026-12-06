@@ -1,3 +1,4 @@
+import { routeDisplaySubmission } from "./display-agent-submission-repository.ts";
 import { createHash, randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { captureAgentFence, requireAgentScope } from "../../context/creative-agent-submission.ts";
@@ -57,7 +58,7 @@ async function unique<T>(fn: () => Promise<T>): Promise<T> {
 }
 /** Uses the existing immutable submission journal, but only the new database guard. */
 export function createPostgresWearableSubmissionRepository(database: Database): DisplaySubmissionRepository {
-  return {
+  return routeDisplaySubmission(database, {
     prepare(value, command) {
       const fence = captureAgentFence(value), captured = Object.freeze({ ...command }), intent = validateWearableSubmission(captured, fence.userId);
       const draft: DisplaySubmission = { ...captured, generationId: fence.generationId, userId: fence.userId,
@@ -113,5 +114,5 @@ export function createPostgresWearableSubmissionRepository(database: Database): 
       const row = (await tx.query<Row>("update ai_display_agent_submissions set state='outcome_unknown' where generation_id=$1::uuid and user_id=$2::uuid returning *", [id, user])).rows[0];
       if (!row) throw displaySubmissionError(); return map(row);
     }); },
-  };
+  }, validateWearableSubmission);
 }

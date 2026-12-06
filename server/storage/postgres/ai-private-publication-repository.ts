@@ -1,3 +1,6 @@
+import {originalPublication,finishPublication} from "../../candidates/agent-publication-db.ts";
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
 import { requirePrivateStorageIdentity, assertPrivateStorageIdentity } from "../../context/ai-private-storage-identity.ts";
 import { requireAiGenerationLeaseSeconds, requireAiWorkerId, type GenerationAttemptFence, type GenerationJob } from "../../context/ai-generation.ts";
 import { privateResultError, privateResultId, privateResultKey, privateResultPath, validatePrivateResult } from "../../context/ai-private-result.ts";
@@ -40,12 +43,21 @@ export function createPostgresPrivatePublicationRepository(database: Database): 
   return {
     async assertAttempt(value) {
       const fence = privatePublicationFence(value);
+      if(isAgentSchedulerDatabase(database)){
+        await database.query("select (ido_agent_execution.assert_lease($1,$2,$3,$4,$5,$6)).id",agentExecutionLease(fence.userId,fence.generationId));return;
+      }
       await database.run(async tx => { const job = await locked(tx, fence.userId, fence.generationId); await attempt(tx, job, fence, false); });
     },
     async prepare(inputFence, input) {
       const fence = privatePublicationFence(inputFence), value = validatePrivateResult(input);
       requirePrivateStorageIdentity(value.storageIdentity);
       if (value.userId !== fence.userId || value.generationId !== fence.generationId) throw conflict();
+      if(isAgentSchedulerDatabase(database)){
+        const prepared=await originalPublication(database,fence);
+        if(prepared.storageIdentity!==value.storageIdentity || prepared.sha256!==value.sha256 || prepared.byteLength!==value.byteLength
+          || prepared.contentType!==value.contentType || prepared.expiresAt!==value.expiresAt)throw conflict();
+        return prepared;
+      }
       return database.run(async tx => {
         const job = await locked(tx, fence.userId, fence.generationId), prior = await intent(tx, fence.userId, fence.generationId);
         if (prior) {
@@ -61,10 +73,12 @@ export function createPostgresPrivatePublicationRepository(database: Database): 
     },
     async find(inputFence) {
       const fence = privatePublicationFence(inputFence);
+      if(isAgentSchedulerDatabase(database))return originalPublication(database,fence);
       return database.run(async tx => { const job = await locked(tx, fence.userId, fence.generationId), value = await intent(tx, fence.userId, fence.generationId); if (!value) throw conflict(); await current(tx, job, fence, value); return value; });
     },
     async complete(inputFence) {
       const fence = privatePublicationFence(inputFence);
+      if(isAgentSchedulerDatabase(database))return finishPublication(database,fence);
       return database.run(async tx => {
         const job = await locked(tx, fence.userId, fence.generationId), value = await intent(tx, fence.userId, fence.generationId); if (!value) throw conflict();
         await current(tx, job, fence, value); if (job.status === "completed") return job;
@@ -83,6 +97,10 @@ export function createPostgresPrivatePublicationRepository(database: Database): 
     },
     async acquire(user, generation, worker, seconds) {
       const userId = privateResultId(user), id = privateResultId(generation), workerId = requireAiWorkerId(worker), leaseSeconds = requireAiGenerationLeaseSeconds(seconds);
+      if(isAgentSchedulerDatabase(database)){
+        const lease=agentExecutionLease(userId,id),fence={userId,generationId:id,workerId,attemptCount:lease[5]};
+        await originalPublication(database,fence);return fence;
+      }
       return database.run(async tx => {
         const job = await locked(tx, userId, id), value = await intent(tx, userId, id); if (!value || job.attempt_count !== value.attemptCount || job.provider !== value.provider || job.model !== value.model) throw conflict();
         const fence = { userId, generationId: id, workerId, attemptCount: value.attemptCount }; await future(tx, value.expiresAt);

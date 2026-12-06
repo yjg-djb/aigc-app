@@ -1,3 +1,5 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
 import { randomUUID } from "node:crypto";
 import { agentSubmissionError,captureAgentFence,requireAgentLeaseSeconds,requireAgentScope,type AgentSubmission,type AgentSubmissionRepository } from "../../context/creative-agent-submission.ts";
 import type { GenerationAttemptFence } from "../../context/ai-generation.ts";
@@ -37,9 +39,21 @@ async function uniqueConflict<T>(operation:()=>Promise<T>):Promise<T> {
 }
 
 export function createPostgresAgentSubmissionRepository(database:Database,options:{readonly markInvocationOnClaim?:boolean}={}):AgentSubmissionRepository {
+  const isolated=()=>isAgentSchedulerDatabase(database);
+  async function fixedRead(name:"creative_submission"|"creative_transition"|"creative_prepare",user:string,id:string,extra:readonly unknown[]=[]){
+    const args=[...agentExecutionLease(user,id),...extra];
+    const rows=(await database.query<Row>(`select * from ido_agent_execution.${name}(${args.map((_,i)=>"$"+(i+1)).join(",")})`,args)).rows;
+    return rows[0]?map(rows[0]):null;
+  }
   return {
     renewAttempt(value,scope,seconds){
       const fence=captureAgentFence(value),scopeHash=requireAgentScope(scope),leaseSeconds=requireAgentLeaseSeconds(seconds);
+      if(isolated()){
+        const lease=agentExecutionLease(fence.userId,fence.generationId);
+        if(lease[3]!==scopeHash || lease[4]!==fence.workerId || lease[5]!==fence.attemptCount)throw agentSubmissionError("AI_AGENT_LEASE_INVALID");
+        return database.query<{until:Date}>("select ido_agent_execution.renew_creative($1,$2,$3,$4,$5,$6,$7) as until",[...lease,leaseSeconds])
+          .then(({rows})=>{if(!rows[0]?.until)throw agentSubmissionError("AI_AGENT_LEASE_INVALID");return Object.freeze({...fence,leaseUntil:rows[0].until.toISOString()});});
+      }
       return database.run(async tx=>{
         await lockJob(tx,fence);
         const submission=await owned(tx,fence.userId,fence.generationId);
@@ -57,6 +71,8 @@ export function createPostgresAgentSubmissionRepository(database:Database,option
     },
     assertAttempt(value){
       const fence=captureAgentFence(value);
+      if(isolated())return database.query("select (ido_agent_execution.assert_lease($1,$2,$3,$4,$5,$6)).id",
+        agentExecutionLease(fence.userId,fence.generationId)).then(()=>{});
       // Release this short authority check before any upstream call; recording still validates the fence again.
       return database.run(async tx=>{await lockJob(tx,fence);});
     },
@@ -64,6 +80,9 @@ export function createPostgresAgentSubmissionRepository(database:Database,option
     findObservation:(userId,generationId)=>findAgentObservation(database,userId,generationId),
     prepare(value,command) {
       const fence=captureAgentFence(value),captured=Object.freeze({...command,scopeHash:requireAgentScope(command.scopeHash)});
+      if(isolated())return fixedRead("creative_prepare",fence.userId,fence.generationId,[captured.idempotencyKey,captured.requestBody,captured.requestFingerprint]).then(row=>{
+        if(!row || row.scopeHash!==captured.scopeHash)throw agentSubmissionError("AI_AGENT_COMMAND_CONFLICT");return row;
+      });
       return uniqueConflict(()=>database.run(async tx=>{
         const projectId=await lockJob(tx,fence);
         await tx.query(`insert into ai_agent_submissions(generation_id,user_id,project_id,scope_hash,idempotency_key,request_body,request_fingerprint,state)
@@ -78,6 +97,13 @@ export function createPostgresAgentSubmissionRepository(database:Database,option
     },
     claim(value,scope) {
       const fence=captureAgentFence(value),scopeHash=requireAgentScope(scope);
+      if(isolated()){
+        const token=randomUUID();
+        return fixedRead("creative_transition",fence.userId,fence.generationId,["dispatch",token,null]).then(row=>{
+          if(!row || row.scopeHash!==scopeHash)throw agentSubmissionError("AI_AGENT_SCOPE_CONFLICT");
+          return {submission:row,dispatchToken:row.dispatchToken===token?token:null};
+        });
+      }
       return database.run(async tx=>{
         if(options.markInvocationOnClaim && !(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share",[fence.userId])).rows.length)
           throw agentSubmissionError("AI_AGENT_GENERATION_NOT_FOUND",404);
@@ -99,8 +125,11 @@ export function createPostgresAgentSubmissionRepository(database:Database,option
         return {submission:map(row),dispatchToken:token};
       });
     },
-    find(userId,generationId){return owned(database,userId,generationId);},
+    find(userId,generationId){return isolated()?fixedRead("creative_submission",userId,generationId):owned(database,userId,generationId);},
     bind(userId,generationId,token,taskId) {
+      if(isolated())return fixedRead("creative_transition",userId,generationId,["bind",token,taskId]).then(row=>{
+        if(!row)throw agentSubmissionError("AI_AGENT_BINDING_CONFLICT");return row;
+      });
       return uniqueConflict(()=>database.run(async tx=>{
         const record=await owned(tx,userId,generationId,true);
         if(!record) throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);
@@ -115,6 +144,9 @@ export function createPostgresAgentSubmissionRepository(database:Database,option
       }));
     },
     markUnknown(userId,generationId,token) {
+      if(isolated())return fixedRead("creative_transition",userId,generationId,["unknown",token,null]).then(row=>{
+        if(!row)throw agentSubmissionError("AI_AGENT_DISPATCH_CONFLICT");return row;
+      });
       return database.run(async tx=>{
         const record=await owned(tx,userId,generationId,true);
         if(!record) throw agentSubmissionError("AI_AGENT_SUBMISSION_NOT_FOUND",404);

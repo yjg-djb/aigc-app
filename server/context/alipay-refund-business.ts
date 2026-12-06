@@ -4,6 +4,7 @@ import type { AfterSaleActionInput } from "./after-sales.ts";
 export interface AlipayRefundAuthorization {
   readonly refundId: string;
   readonly afterSaleId: string;
+  readonly actionItem?: Readonly<Record<string,unknown>>;
   readonly replayed: boolean;
 }
 export interface AlipayRefundProjection {

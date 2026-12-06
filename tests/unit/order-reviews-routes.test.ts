@@ -10,6 +10,7 @@ import {
 import { createOrderReviewsService } from "../../server/orchestration/order-reviews-service.ts";
 import { createPostgresOrderReviewsRepository } from "../../server/storage/postgres/order-reviews-repository.ts";
 import { orderReviewsSchemaSql } from "../../server/storage/postgres/order-reviews-schema.ts";
+import { transactionDatabase } from "../fixtures/transaction-database.ts";
 import type { QueryExecutor } from "../../server/core/database.ts";
 
 const principal = {
@@ -127,8 +128,8 @@ describe("order reviews routes and validation", () => {
         return { rows: [], rowCount: 0 };
       }) as QueryExecutor["query"],
     };
-    const missingRepo = createPostgresOrderReviewsRepository({ query: missingSchemaTx.query, run: async work => work(missingSchemaTx), close: async () => undefined });
-    await expect(missingRepo.listPending(principal.accountId, { tab: "pending", orderId: null, cursor: null, limit: 10 }))
+    const missingRepo = createPostgresOrderReviewsRepository(transactionDatabase(missingSchemaTx));
+    await expect(missingRepo.listPending(principal.accountId, { orderId: null, cursor: null, limit: 10 }))
       .rejects.toMatchObject({ code: "ORDER_REVIEWS_SCHEMA_REQUIRED", statusCode: 503 });
     expect(ddlCheckQueries.some(q => /create\s+table/iu.test(q))).toBe(false);
 
@@ -163,8 +164,8 @@ describe("order reviews routes and validation", () => {
         return { rows: [], rowCount: 0 };
       }) as QueryExecutor["query"],
     };
-    const validRepo = createPostgresOrderReviewsRepository({ query: validTx.query, run: async work => work(validTx), close: async () => undefined });
-    await validRepo.listPending(principal.accountId, { tab: "pending", orderId: null, cursor: null, limit: 10 });
+    const validRepo = createPostgresOrderReviewsRepository(transactionDatabase(validTx));
+    await validRepo.listPending(principal.accountId, { orderId: null, cursor: null, limit: 10 });
     const listSql = executedSql.find(entry => entry.sql.includes("from public.order_items oi"))!.sql;
     expect(listSql).toContain("o.status = 'completed'");
     expect(listSql).toContain("ofu.status = 'completed'");
@@ -212,7 +213,7 @@ describe("order reviews routes and validation", () => {
         return { rows: [], rowCount: 0 };
       }) as QueryExecutor["query"],
     };
-    const conflictRepo = createPostgresOrderReviewsRepository({ query: conflictTx.query, run: async work => work(conflictTx), close: async () => undefined });
+    const conflictRepo = createPostgresOrderReviewsRepository(transactionDatabase(conflictTx));
     await expect(conflictRepo.createReview(
       principal.accountId,
       orderId,
@@ -245,7 +246,7 @@ describe("order reviews routes and validation", () => {
         return { rows: [], rowCount: 0 };
       }) as QueryExecutor["query"],
     };
-    const cancelledRepo = createPostgresOrderReviewsRepository({ query: cancelledTx.query, run: async work => work(cancelledTx), close: async () => undefined });
+    const cancelledRepo = createPostgresOrderReviewsRepository(transactionDatabase(cancelledTx));
     await expect(cancelledRepo.createReview(
       principal.accountId,
       orderId,

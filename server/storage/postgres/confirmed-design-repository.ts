@@ -1,3 +1,5 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import { createHash,randomUUID } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
@@ -37,6 +39,11 @@ export function createPostgresConfirmedDesignRepository(database:Database){
       if(!brief||typeof brief!=="object"||Array.isArray(brief)||typeof brief.title!=="string"||!brief.title.trim()
         ||typeof brief.user_request!=="string"||!brief.user_request.trim()
         ||displayIdentityDigest(JSON.stringify(brief.identity_fingerprint))!==identitySha256)throw conflict();
+      if(isAgentSchedulerDatabase(database)){
+        const row=await database.query<{replayed:boolean}>("select ido_agent_output.design($1,$2,$3,$4,$5,$6,$7::jsonb,$8) as replayed",
+          [...agentExecutionLease(value.userId,value.generationId),JSON.stringify({...value,canonicalIdentity:JSON.stringify(JSON.parse(value.identityJson),Object.keys(JSON.parse(value.identityJson)).sort())}),identitySha256]);
+        if(!row.rows[0])throw conflict();return {identitySha256,replayed:row.rows[0].replayed};
+      }
       return database.run(async tx=>{
         if((await active(tx,value.userId,value.generationId)).sha256!==value.assetSha256)throw conflict();
         const params=[value.generationId,value.userId,value.projectId,value.taskId,value.taskVersion,value.briefJson,value.identityJson,identitySha256,value.assetSha256,value.qualityReviewId];
@@ -88,6 +95,11 @@ export function createPostgresConfirmedDesignRepository(database:Database){
     },
     async find(user:string,confirmation:string){
       const userId=privateResultId(user),id=privateResultId(confirmation);
+      if(isAgentSchedulerDatabase(database)){
+        const [record]=(await database.query<{source:(SourceRow & {id:string;confirmed_at:Date})|null}>(
+          "select ido_agent_execution.display_selection($1,$2,$3,$4,$5,$6,$7)->'source' source",[...agentExecutionLease(userId),id])).rows;
+        return record?.source??null;
+      }
       // Always reauthorize. Historical confirmations never revive revoked images.
       const row=(await database.query<SourceRow&{id:string;confirmed_at:Date}>(`select s.*,c.id,c.confirmed_at from ai_design_confirmations c
         join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id

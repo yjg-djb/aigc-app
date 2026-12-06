@@ -1,25 +1,12 @@
 import { assertRecentStoreAuthentication,requirePlatformAdmin,type IdentityPrincipal } from "../context/account.ts";
 import { createRefundFinanceAuthorizer, type RefundFinanceRepository } from "./refund-finance-authorizer.ts";
 import { createRefundInventoryAuthorizer } from "./refund-inventory-authorizer.ts";
-import { afterSaleError,afterSaleFingerprint,assertAfterSaleApprovedAmount,normalizeAfterSaleAction,normalizeAfterSaleCreate,normalizeAfterSaleEvidenceUpload,normalizeAfterSaleListQuery,normalizeAfterSaleMessage,normalizeAfterSaleMessageListQuery,normalizeAfterSaleMessageRead,normalizeRefundInventoryCompensation,normalizeRefundInventoryCompensationAction,normalizeRefundInventoryOperationsQuery,normalizeRefundInventoryPendingSlaMinutes,normalizeRefundInventoryWindowDays,requireAfterSaleUuid,type AfterSaleActionInput,type AfterSaleRequest,type AfterSaleRole,type AfterSalesRepository,type RefundGateway } from "../context/after-sales.ts";
+import { publicAfterSaleRequest as publicRequest,afterSaleError,afterSaleFingerprint,assertAfterSaleApprovedAmount,normalizeAfterSaleAction,normalizeAfterSaleCreate,normalizeAfterSaleEvidenceUpload,normalizeAfterSaleListQuery,normalizeAfterSaleMessage,normalizeAfterSaleMessageListQuery,normalizeAfterSaleMessageRead,normalizeRefundInventoryCompensation,normalizeRefundInventoryCompensationAction,normalizeRefundInventoryOperationsQuery,normalizeRefundInventoryPendingSlaMinutes,normalizeRefundInventoryWindowDays,requireAfterSaleUuid,type AfterSaleActionInput,type AfterSaleRole,type AfterSalesRepository,type RefundGateway } from "../context/after-sales.ts";
 
 // Agreeing to an after-sale (it then goes to a refund or replacement) and approving returned goods move money.
 const STORE_SENSITIVE_AFTER_SALE_ACTIONS: readonly string[] = ["accept", "approve_inspection"];
 
-function publicRequest(item:AfterSaleRequest):Readonly<Record<string,unknown>>{
-  // Keep the consumer projection explicit. It includes the dates needed to render
-  // the lifecycle without exposing actor IDs, provider IDs, event payloads, or
-  // internal platform notes.
-  return {
-    id:item.id,request_no:item.request_no,order_id:item.order_id,fulfillment_id:item.fulfillment_id,
-    request_type:item.request_type,status:item.status,reason:String(item.reason??""),reason_code:String(item.reason_code??""),
-    requested_amount:item.requested_amount,approved_amount:item.approved_amount,version:item.version,
-    created_at:item.created_at,updated_at:item.updated_at,response_due_at:item.response_due_at??null,
-    return_due_at:item.return_due_at??null,refund_due_at:item.refund_due_at??null,
-    refund_confirmed_at:item.refund_confirmed_at??null,resolved_at:item.resolved_at??null,
-    store_name:item.store_name??null,fulfillment_status:item.fulfillment_status??null,
-  };
-}
+
 
 export interface AfterSaleRefundActions {
   /** False only when this bridge does not own the payment channel. Errors must

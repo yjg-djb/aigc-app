@@ -28,7 +28,7 @@ export function createVehicleProductResources(options: { database: Database; sto
   const imageMedia = createVehicleProductMediaService({ inspect, storage: options.storage, media: options.media, models: options.models,
     personal: options.personal, catalog: options.catalog, origin: options.origin, pathPrefix: options.pathPrefix, ttlMs: options.ttlMs,
     issueSourceGrant: (...args) => grants.issue(...args) });
-  const grants = createSourceGrantService({ repository: createPostgresTryOnSourceGrantRepository(options.database), inspect,
+  const grants = createSourceGrantService({ repository: createPostgresTryOnSourceGrantRepository(options.database,"vehicle_product_v1"), inspect,
     readSource: imageMedia.readSource, ttlMs: options.ttlMs });
   return Object.freeze({ preparation: createVehicleProductPreparationService(repository, { source: imageMedia.materialize }, options.vehicles),
     sources: { resolve: repository.resolve, readSource: imageMedia.readSource }, grants, pruneGrants: grants.pruneExpired });

@@ -1,3 +1,4 @@
+import { lockRefundActor } from "./alipay-refund-actor.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import type { AlipayRefundCheckpoint, AlipayRefundCommandRepository, AlipayRefundPrepared, AlipayRefundPolicy } from "../../context/alipay-refund-command.ts";
@@ -77,7 +78,7 @@ async function validate(tx: QueryExecutor, prepared: AlipayRefundPrepared) {
   if (!stored || digest(stored) !== digest(prepared) || digest(state.request) !== digest(prepared.request)) throw fail();
   return state;
 }
-export async function prepareAlipayRefundCommandTx(tx: QueryExecutor, refundId: string, policy: AlipayRefundPolicy): Promise<AlipayRefundCheckpoint> {
+export async function prepareAlipayRefundCommandTx(tx: QueryExecutor, refundId: string, policy: AlipayRefundPolicy, isolated = false): Promise<AlipayRefundCheckpoint> {
         captureAlipayMerchant(policy); validateAlipayRefundReason(policy.reason);
         if (![policy.signatureKeySha256, policy.signingKeySha256].every(value => typeof value === "string" && /^[a-f0-9]{64}$/u.test(value))) throw fail();
         const state = await locked(tx, refundId, policy);
@@ -87,19 +88,18 @@ export async function prepareAlipayRefundCommandTx(tx: QueryExecutor, refundId: 
         if (existing) { if (digest(existing) !== digest(prepared)) throw fail(); }
         else {
           if (state.refund.provider_refund_id) throw fail();
-          const role = (await tx.query("select r.user_id from account_roles r join profiles p on p.id=r.user_id where r.user_id=$1::uuid and r.role='admin' and r.active=true and p.account_status='active' for share of r,p", [state.refund.requested_by])).rows;
-          if (!role.length) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
+          if (!await lockRefundActor(tx, String(state.refund.requested_by), isolated)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
           await insert(tx, state, "prepared", "alipay_candidate_prepared", prepared, prepared.fingerprint);
         }
         return checkpoint(tx, prepared);
 }
 /** Candidate journal in existing append-only financial evidence; no migration, worker activation or settlement. */
-export function createPostgresAlipayRefundCommandRepository(database: Database): AlipayRefundCommandRepository {
+export function createPostgresAlipayRefundCommandRepository(database: Database, isolated = false): AlipayRefundCommandRepository {
   return {
     prepare(refundId, policyInput) {
       const policy = structuredClone(policyInput);
       return database.run(async tx => {
-        return prepareAlipayRefundCommandTx(tx, refundId, policy);
+        return prepareAlipayRefundCommandTx(tx, refundId, policy, isolated);
       });
     },
     claim(input) {
@@ -107,7 +107,7 @@ export function createPostgresAlipayRefundCommandRepository(database: Database):
       return database.run(async tx => {
         const state = await validate(tx, prepared), current = await checkpoint(tx, prepared);
         if (current.dispatched) return { claimed: false, checkpoint: current };
-        if (state.refund.provider_refund_id || !(await tx.query("select r.user_id from account_roles r join profiles p on p.id=r.user_id where r.user_id=$1::uuid and r.role='admin' and r.active=true and p.account_status='active' for share of r,p", [state.refund.requested_by])).rows.length) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
+        if (state.refund.provider_refund_id || !await lockRefundActor(tx, String(state.refund.requested_by), isolated)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
         await insert(tx, state, "dispatched", "alipay_candidate_dispatched", { fingerprint: prepared.fingerprint }, prepared.fingerprint);
         return { claimed: true, checkpoint: { ...current, dispatched: true } };
       });

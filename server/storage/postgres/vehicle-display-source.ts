@@ -1,3 +1,4 @@
+import {isSpecialistLibraryRead,specialistWork,specialistProduct} from "./agent-specialist-read.ts";
 import type { QueryExecutor } from "../../core/database.ts";
 import { privateResultId, privateResultKey, validatePrivateResult, type PrivateResultRecord } from "../../context/ai-private-result.ts";
 import { displayIdentityDigest } from "../../context/display-agent-command.ts";
@@ -15,12 +16,12 @@ const object = (v: unknown): Record<string, unknown> => v && typeof v === "objec
 export async function resolveVehicleDisplaySource(tx: QueryExecutor, rawUserId: string,
   item: { readonly source: TryOnSource; readonly id: string }): Promise<VehicleDisplaySource> {
   const userId = privateResultId(rawUserId), source = tryOnSource(item.source), id = privateResultId(item.id);
-  if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [userId])).rows.length)
+  if (!isSpecialistLibraryRead(tx) && !(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [userId])).rows.length)
     throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
   let asset: VehicleDisplaySource["asset"], productId: string | null = null, variantId: string | null = null;
   let title: string, productKey: string, version: unknown;
   if (source === "work") {
-    const row = (await tx.query<Row>(`select r.*,r.expires_at::text expires_at_exact,s.brief_json,s.task_id,s.task_version,s.identity_sha256,s.quality_review_id
+    const row = isSpecialistLibraryRead(tx) ? await specialistWork(tx,id) : (await tx.query<Row>(`select r.*,r.expires_at::text expires_at_exact,s.brief_json,s.task_id,s.task_version,s.identity_sha256,s.quality_review_id
       from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
       join ai_confirmed_design_sources s on s.generation_id=j.id and s.user_id=j.user_id
       join ${await savedWorkReadTable(tx)} r on r.generation_id=j.id and r.user_id=j.user_id
@@ -48,7 +49,7 @@ export async function resolveVehicleDisplaySource(tx: QueryExecutor, rawUserId: 
       : "join cart_items relation on relation.product_id=product.id and relation.user_id=$2::uuid";
     const variant = source === "cart" ? "left join product_variants variant on variant.id=relation.variant_id and variant.product_id=product.id" : "left join product_variants variant on false";
     const where = source === "favorite" ? "product.id=$1::uuid" : "relation.id=$1::uuid and (relation.variant_id is null or variant.id is not null)";
-    const row = (await tx.query<Row>(`select product.id product_id,product.name,product.catalog_attributes,product.metadata,product.category,
+    const row = isSpecialistLibraryRead(tx) ? await specialistProduct(tx,source,id) : (await tx.query<Row>(`select product.id product_id,product.name,product.catalog_attributes,product.metadata,product.category,
       product.updated_at::text product_updated_at,product.price_version,product.cover_url,variant.id variant_id,variant.image_url,
       variant.attributes variant_attributes,variant.updated_at::text variant_updated_at,variant.price_version variant_price_version,
       relation.created_at::text relation_created_at,${source === "cart" ? "relation.updated_at::text relation_updated_at,relation.customization," : ""}
@@ -59,7 +60,7 @@ export async function resolveVehicleDisplaySource(tx: QueryExecutor, rawUserId: 
       for share of product,store,relation`, [id, userId])).rows[0];
     if (!row) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
     if (source === "cart" && !row.variant_id && Number(row.variant_count) > 0) throw tryOnError("AI_TRY_ON_VARIANT_REQUIRED", 409);
-    if (row.variant_id) {
+    if (row.variant_id && !isSpecialistLibraryRead(tx)) {
       const locked = (await tx.query<{ updated_at: string }>("select updated_at::text from product_variants where id=$1::uuid and product_id=$2::uuid for share", [row.variant_id, row.product_id])).rows[0];
       if (!locked || locked.updated_at !== row.variant_updated_at) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
     }

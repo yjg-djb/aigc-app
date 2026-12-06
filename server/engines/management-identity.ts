@@ -1,6 +1,6 @@
 import { createJwtIdentityProvider, type IdentityProvider } from "./identity-provider.ts";
 import { managementAccountError, type ManagementDomain } from "../context/management-account.ts";
-export function createManagementIdentityProvider(environment: NodeJS.ProcessEnv, domain: ManagementDomain): IdentityProvider | null {
+export function createManagementIdentityProvider(environment: NodeJS.ProcessEnv, domain: ManagementDomain, fetcher?:typeof fetch): IdentityProvider | null {
   const prefix = domain === "store" ? "STORE_OIDC_" : "PLATFORM_OIDC_";
   const read = (suffix: string) => environment[`${prefix}${suffix}`]?.trim();
   const issuer = read("ISSUER_URL")?.replace(/\/+$/u, ""), audience = read("AUDIENCE"), authorizedParty = read("CLIENT_ID"), jwksUrl = read("JWKS_URL");
@@ -12,7 +12,7 @@ export function createManagementIdentityProvider(environment: NodeJS.ProcessEnv,
     || authorizedParty === (environment[`${other}CLIENT_ID`]?.trim() || (other === "OIDC_" ? environment.OIDC_AUDIENCE?.trim() || "ido-web" : "")))) {
     throw new Error("用户、店铺、平台必须配置不同的身份 realm、audience 和客户端");
   }
-  return createJwtIdentityProvider({ issuer, audience, authorizedParty, accountDomain: domain, ...(jwksUrl ? { jwksUrl } : {}) });
+  return createJwtIdentityProvider({ issuer, audience, authorizedParty, accountDomain: domain, ...(jwksUrl ? { jwksUrl } : {}),...(fetcher?{fetch:fetcher}:{}) });
 }
 function normalizedScope(scope: string | string[] | undefined): ManagementDomain | undefined {
   if (scope === undefined) return undefined;

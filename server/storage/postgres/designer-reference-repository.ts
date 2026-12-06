@@ -1,3 +1,5 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {pruneSchedulerGrants} from "./agent-scheduler-asset-cleanup.ts";
 import { requireMaterialAccess } from "./creative-material-repository.ts";
 import { materialIds } from "../../context/creative-material.ts";
 import type { Database } from "../../core/database.ts";
@@ -69,6 +71,7 @@ export function createPostgresDesignerReferenceRepository(database: Database): D
         contentType: row.content_type, byteLength: row.byte_length, expiresAt: row.expires_at.toISOString(), urlPrefix: row.url_prefix } : null;
     },
     async prune() {
+      if(isAgentSchedulerDatabase(database))return pruneSchedulerGrants(database,"designer");
       return (await database.query(`delete from ai_designer_reference_grants where token_sha256 in
         (select token_sha256 from ai_designer_reference_grants where expires_at<=clock_timestamp() limit 1000) returning token_sha256`)).rows.length;
     },

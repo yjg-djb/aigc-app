@@ -1,3 +1,6 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {leasedSelection,leasedWearable,leasedOutfit} from "./agent-specialist-inputs.ts";
+import {isSpecialistLibraryRead,readSpecialistLibrary,specialistWork,specialistProduct,specialistListing} from "./agent-specialist-read.ts";
 import { readDisplayCatalogMetadata } from "./display-catalog-metadata.ts";
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -17,6 +20,7 @@ type Row = Record<string, unknown>;
 const obj = (value: unknown): Readonly<Record<string, unknown>> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 const iso = (value: unknown) => new Date(String(value)).toISOString();
 async function viewer(tx: QueryExecutor, userId: string) {
+  if (isSpecialistLibraryRead(tx)) return;
   if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [privateResultId(userId)])).rows.length) throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
 }
 type WearableSource = Omit<TryOnResolvedSource, "slot"> & { readonly slot: WearableSlot };
@@ -33,7 +37,7 @@ async function resolveDisplaySource(tx: QueryExecutor, userId: string, item: { r
   await viewer(tx, userId); const id = privateResultId(item.id), source = tryOnSource(item.source);
   let value: WearableSource;
   if (source === "work") {
-    const row = (await tx.query<Row>(`select r.*,r.expires_at::text expires_at_exact,s.brief_json,s.task_id,s.task_version,s.identity_sha256,s.quality_review_id
+    const row = isSpecialistLibraryRead(tx) ? await specialistWork(tx,id) : (await tx.query<Row>(`select r.*,r.expires_at::text expires_at_exact,s.brief_json,s.task_id,s.task_version,s.identity_sha256,s.quality_review_id
       from ai_generation_jobs j join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
       join ai_confirmed_design_sources s on s.generation_id=j.id and s.user_id=j.user_id
       join ${await savedWorkReadTable(tx)} r on r.generation_id=j.id and r.user_id=j.user_id
@@ -57,7 +61,7 @@ async function resolveDisplaySource(tx: QueryExecutor, userId: string, item: { r
       : "join cart_items relation on relation.product_id=product.id and relation.user_id=$2::uuid";
     const variant = source === "cart" ? "left join product_variants variant on variant.id=relation.variant_id and variant.product_id=product.id" : "left join product_variants variant on false";
     const where = source === "favorite" ? "product.id=$1::uuid" : "relation.id=$1::uuid and (relation.variant_id is null or variant.id is not null)";
-    const row = (await tx.query<Row>(`select product.id product_id,product.name,product.catalog_attributes,product.metadata,product.category,
+    const row = isSpecialistLibraryRead(tx) ? await specialistProduct(tx,source,id) : (await tx.query<Row>(`select product.id product_id,product.name,product.catalog_attributes,product.metadata,product.category,
       product.updated_at::text product_updated_at,product.price_version,product.cover_url,variant.id variant_id,variant.image_url,
       variant.attributes variant_attributes,variant.updated_at::text variant_updated_at,variant.price_version variant_price_version,
       relation.created_at::text relation_created_at,${source === "cart" ? "relation.updated_at::text relation_updated_at,relation.customization," : ""}
@@ -70,7 +74,7 @@ async function resolveDisplaySource(tx: QueryExecutor, userId: string, item: { r
     // A favorite selects the governed product cover, not an implicit color/variant.
     // A cart item must retain its exact variant whenever that product has variants.
     if (source === "cart" && !row.variant_id && Number(row.variant_count) > 0) throw tryOnError("AI_TRY_ON_VARIANT_REQUIRED", 409);
-    if (row.variant_id) {
+    if (row.variant_id && !isSpecialistLibraryRead(tx)) {
       const locked = (await tx.query<{ updated_at: string }>("select updated_at::text from product_variants where id=$1::uuid and product_id=$2::uuid for share", [row.variant_id, row.product_id])).rows[0];
       if (!locked || locked.updated_at !== row.variant_updated_at) throw tryOnError("AI_TRY_ON_SOURCE_CHANGED", 409);
     }
@@ -125,9 +129,9 @@ export async function assertWearableAdmission(tx: QueryExecutor, userId: string,
 }
 export function createPostgresWearablePreparationSources(database: Database): WearablePreparationSources {
   return {
-    admitted: (user, generation) => database.run(tx => assertWearableAdmission(tx, user, generation)),
-    resolve: (user, item) => database.run(tx => resolveWearableSource(tx, user, item)),
-    overall: (user, generation) => database.run(tx => readWearableOverall(tx, user, generation)),
+    admitted: (user, generation) => isAgentSchedulerDatabase(database) ? leasedWearable(database,user,generation) : database.run(tx => assertWearableAdmission(tx, user, generation)),
+    resolve: (user, item) => isAgentSchedulerDatabase(database) ? leasedSelection<WearableSource>(database,user,item) : database.run(tx => resolveWearableSource(tx, user, item)),
+    overall: (user, generation) => database.run(tx => readWearableOverall(tx, user, generation,isAgentSchedulerDatabase(database))),
   };
 }
 export async function captureTryOnSources(tx: QueryExecutor, userId: string, items: readonly TryOnItem[]): Promise<readonly TryOnResolvedSource[]> {
@@ -149,7 +153,7 @@ export function createPostgresTryOnSourceRepository(database: Database, options:
   return {
     async displayProfile(rawUserId, rawSource, rawId) {
       const userId = privateResultId(rawUserId), source = tryOnSource(rawSource), id = privateResultId(rawId);
-      return database.run(async tx => {
+      return readSpecialistLibrary(database,userId,async tx => {
         await viewer(tx, userId);
         let garment: TryOnResolvedSource | undefined;
         try { garment = await resolveTryOnSource(tx, userId, { source, id }); }
@@ -158,7 +162,7 @@ export function createPostgresTryOnSourceRepository(database: Database, options:
             || !["AI_TRY_ON_SLOT_UNAVAILABLE", "AI_TRY_ON_VARIANT_REQUIRED", "AI_TRY_ON_IMAGE_UNAVAILABLE"].includes(error.code)) throw error;
         }
         if (source === "work") {
-          const row = (await tx.query<Row>(`select s.brief_json,s.identity_sha256 from ai_generation_jobs j
+          const row = isSpecialistLibraryRead(tx) ? await specialistWork(tx,id) : (await tx.query<Row>(`select s.brief_json,s.identity_sha256 from ai_generation_jobs j
             join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
             join ai_confirmed_design_sources s on s.generation_id=j.id and s.user_id=j.user_id
             join ${await savedWorkReadTable(tx)} r on r.generation_id=j.id and r.user_id=j.user_id
@@ -175,7 +179,7 @@ export function createPostgresTryOnSourceRepository(database: Database, options:
           : "join cart_items relation on relation.product_id=product.id and relation.user_id=$2::uuid";
         const variant = source === "cart" ? "left join product_variants variant on variant.id=relation.variant_id and variant.product_id=product.id" : "left join product_variants variant on false";
         const where = source === "favorite" ? "product.id=$1::uuid" : "relation.id=$1::uuid and (relation.variant_id is null or variant.id is not null)";
-        const row = (await tx.query<Row>(`select product.category,product.catalog_attributes,variant.attributes variant_attributes from products product
+        const row = isSpecialistLibraryRead(tx) ? await specialistProduct(tx,source,id) : (await tx.query<Row>(`select product.category,product.catalog_attributes,variant.attributes variant_attributes from products product
           join stores store on store.id=product.store_id ${relation} ${variant}
           where ${where} and product.status='active' and product.resource_type='product' and product.brand_rights_current
             and product.ip_rights_current and store.status='active' and store.qualification_expires_at>clock_timestamp()
@@ -186,16 +190,16 @@ export function createPostgresTryOnSourceRepository(database: Database, options:
           garmentSlot: garment?.slot ?? null, canSelectGarment: !!garment });
       });
     },
-    inspect: (userId, source, id) => database.run(tx => resolveTryOnSource(tx, privateResultId(userId), { source, id })),
-    resolve: (userId, item) => database.run(tx => resolveTryOnSource(tx, privateResultId(userId), item)),
-    admitted: (userId, id) => database.run(tx => assertTryOnAdmission(tx, privateResultId(userId), privateResultId(id))),
+    inspect: (userId, source, id) => isAgentSchedulerDatabase(database) ? leasedSelection<TryOnResolvedSource>(database,userId,{source,id}) : readSpecialistLibrary(database,userId,tx => resolveTryOnSource(tx, privateResultId(userId), { source, id })),
+    resolve: (userId, item) => isAgentSchedulerDatabase(database) ? leasedSelection<TryOnResolvedSource>(database,userId,item) : readSpecialistLibrary(database,userId,tx => resolveTryOnSource(tx, privateResultId(userId), item)),
+    admitted: (userId, id) => isAgentSchedulerDatabase(database) ? leasedOutfit(database,userId,id) : database.run(tx => assertTryOnAdmission(tx, privateResultId(userId), privateResultId(id))),
     async list(userId, rawSource, after) {
       const source = tryOnSource(rawSource); privateResultId(userId); if (after) privateResultId(after);
-      return database.run(async tx => {
+      return readSpecialistLibrary(database,userId,async tx => {
         await viewer(tx, userId);
         // Reviewed source metadata is created by generation. Library membership requires
         // an explicit user confirmation; EXISTS prevents duplicate save receipts duplicating works.
-        const query = source === "work" ? `select j.id,j.completed_at sort_time from ai_generation_jobs j
+        const query = isSpecialistLibraryRead(tx) ? specialistListing(source) : source === "work" ? `select j.id,j.completed_at sort_time from ai_generation_jobs j
           join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
           where j.user_id=$1::uuid and j.status='completed'
             and exists(select 1 from ai_design_confirmations c where c.generation_id=j.id and c.user_id=j.user_id)`

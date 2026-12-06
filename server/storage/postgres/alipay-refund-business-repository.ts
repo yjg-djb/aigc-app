@@ -1,4 +1,5 @@
-import { afterSaleError, afterSaleFingerprint, assertAfterSaleAction, assertAfterSaleApprovedAmount, normalizeAfterSaleAction, type AfterSaleActionInput, type AfterSaleRequest, type AfterSaleStatus } from "../../context/after-sales.ts";
+import { lockRefundActor } from "./alipay-refund-actor.ts";
+import { publicAfterSaleRequest,afterSaleError, afterSaleFingerprint, assertAfterSaleAction, assertAfterSaleApprovedAmount, normalizeAfterSaleAction, type AfterSaleActionInput, type AfterSaleRequest, type AfterSaleProjectionRow, type AfterSaleStatus } from "../../context/after-sales.ts";
 import type { AlipayRefundBusinessRepository, AlipayRefundProjection } from "../../context/alipay-refund-business.ts";
 import type { AlipayRefundPolicy, AlipayRefundPrepared } from "../../context/alipay-refund-command.ts";
 import type { AlipayRefundObservation } from "../../integrations/alipay-refund.ts";
@@ -12,24 +13,52 @@ import { validateAlipayRefundObservation } from "../../context/alipay-refund-obs
 
 type Row = Record<string, unknown>;
 const fail = (code = "ALIPAY_REFUND_BUSINESS_CONFLICT") => afterSaleError("支付宝退款授权或业务证据不可用，请核对权威状态", 409, code);
-async function activeAdmin(tx: QueryExecutor, actorId: string) {
-  const rows = (await tx.query(`select p.id from profiles p join account_roles r on r.user_id=p.id
-    where p.id=$1::uuid and p.account_status='active' and r.role='admin' and r.active=true for share of p,r`, [actorId])).rows;
-  if (rows.length !== 1) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
-}
 async function notify(tx: QueryExecutor, sale: Row, key: string, status: string) {
   await tx.query(`insert into commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
     values($1,'after_sale.updated','after_sale',$2::uuid,$3::uuid,$4::jsonb)`,
   [key, sale.id, sale.user_id, JSON.stringify({ after_sale_id: sale.id, status })]);
 }
 
-export function createPostgresAlipayRefundBusinessRepository(database: Database): AlipayRefundBusinessRepository {
+async function actionItem(tx:QueryExecutor, afterSaleId:string) {
+  const {rows}=await tx.query<AfterSaleProjectionRow>(`select a.id,a.request_no,a.order_id,a.fulfillment_id,a.request_type,
+    a.status,a.reason,a.reason_code,a.requested_amount::float8 as requested_amount,a.approved_amount::float8 as approved_amount,
+    a.version,a.created_at,a.updated_at,a.response_due_at,a.return_due_at,a.refund_due_at,a.refund_confirmed_at,a.resolved_at,
+    f.store_name,f.status as fulfillment_status
+    from after_sale_requests a join order_fulfillments f on f.id=a.fulfillment_id and f.order_id=a.order_id
+    where a.id=$1::uuid`,[afterSaleId]);
+  if(!rows[0])throw fail("AFTER_SALE_NOT_FOUND");
+  return publicAfterSaleRequest(rows[0]);
+}
+
+/** Follow-up for the existing management UI. Only the original actor's verified action unlocks this sale. */
+export async function readIsolatedAlipayAction(database:Database,actorId:string,afterSaleId:string,key:string|null) {
+  return database.run(async tx=>{
+    // A different action or a sale that has never been handled here stays with the ordinary authorizer.
+    const {rows}=await tx.query<{idempotency_key:string}>(`select idempotency_key from payment_refund_events
+      where after_sale_id=$1::uuid and actor_id=$2::uuid and provider='alipay'
+      and event_type='alipay_after_sale_action_authorized' and ($3::uuid is null or idempotency_key=$3::uuid)
+      limit 2`,[afterSaleId,actorId,key]);
+    if(!rows.length)return null;
+    if(rows.length!==1 || !rows[0]?.idempotency_key)throw fail("REFUND_COMMAND_RECEIPT_INCOMPLETE");
+    if(!await lockRefundActor(tx,actorId,true))throw afterSaleError("退款操作权限已撤销",403,"PLATFORM_PERMISSION_DENIED");
+    const proof=await readAlipayAfterSaleActionReceipt(tx,actorId,afterSaleId,rows[0].idempotency_key);
+    if(!proof)throw fail("REFUND_COMMAND_RECEIPT_INCOMPLETE");
+    return key ? proof.receipt : actionItem(tx,afterSaleId);
+  });
+}
+
+export function createPostgresAlipayRefundBusinessRepository(database: Database, isolated = false): AlipayRefundBusinessRepository {
     function authorize(actorId: string, afterSaleId: string, idempotencyKey: string, policyInput: AlipayRefundPolicy, action?: AfterSaleActionInput) {
       const policy = structuredClone(policyInput), scope = action ? `action:${afterSaleId}` : `alipay-refund:${afterSaleId}`;
       const fingerprint = action ? afterSaleFingerprint({ id: afterSaleId, requested: "platform", ...action })
         : afterSaleFingerprint({ actorId, afterSaleId, policy, action: "prepare_alipay_refund" });
       return database.run(async tx => {
-        await activeAdmin(tx, actorId);
+        async function completed(refundId:string, replayed:boolean) {
+          const result = {refundId,afterSaleId,replayed};
+          if (!isolated || !action) return result;
+          return {...result,actionItem:await actionItem(tx,afterSaleId)};
+        }
+        if (!await lockRefundActor(tx, actorId, isolated)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`after-sale:intent:${actorId}:${idempotencyKey}`]);
         const receipts = (await tx.query<Row>("select * from after_sale_idempotency where actor_id=$1::uuid and idempotency_key=$2::uuid limit 2", [actorId, idempotencyKey])).rows;
         if (receipts.length) {
@@ -39,7 +68,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database)
             const proof = await readAlipayAfterSaleActionReceipt(tx, actorId, afterSaleId, idempotencyKey);
             if (!proof || proof.receipt.request_fingerprint !== fingerprint) throw fail("REFUND_COMMAND_RECEIPT_INCOMPLETE");
             if (proof.policyFingerprint !== afterSaleFingerprint(policy)) throw fail("ALIPAY_REFUND_COMMAND_CONFLICT");
-            return { refundId: proof.refundId, afterSaleId, replayed: true };
+            return completed(proof.refundId,true);
           }
           const refund = (await tx.query<Row>("select id from payment_refunds where id=$1::uuid and after_sale_id=$2::uuid and requested_by=$3::uuid and provider='alipay'", [receipt.response_id, afterSaleId, actorId])).rows[0];
           if (!refund) throw fail();
@@ -63,7 +92,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database)
         const refundId = String(refund.id);
         await insertRefundInventoryAuthorityItems(tx, refundId, inventory);
         // Same transaction: missing signed collection fact or oversubscribed amount rolls back every authorization write.
-        const checkpoint = await prepareAlipayRefundCommandTx(tx, refundId, policy);
+        const checkpoint = await prepareAlipayRefundCommandTx(tx, refundId, policy, isolated);
         await tx.query(`insert into after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id) values($1::uuid,$2,$3::uuid,$4,$5::uuid)`, [actorId, scope, idempotencyKey, fingerprint, action ? afterSaleId : refundId]);
         if (action) await tx.query(`insert into payment_refund_events(refund_id,after_sale_id,source_event_key,event_type,provider,payload_hash,signature_verified,occurred_at,metadata,actor_id,idempotency_key,request_fingerprint)
           values($1::uuid,$2::uuid,$3,'alipay_after_sale_action_authorized','alipay',$4,false,now(),$5::jsonb,$6::uuid,$7::uuid,$4)`,
@@ -74,7 +103,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database)
         [afterSaleId, actorId, sale.status, action?.note ?? policy.reason, JSON.stringify(action?.evidence ?? {}),
           action ? `after-sale:action:${actorId}:${idempotencyKey}` : `alipay-refund-authorized:${refundId}`]);
         await notify(tx, sale, `alipay-refund-authorized:${refundId}`, "refund_processing");
-        return { refundId, afterSaleId, replayed: false };
+        return completed(refundId,false);
       });
     }
   return {
@@ -84,9 +113,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database)
       assertAfterSaleApprovedAmount("platform", input);
       if (!["prepare_refund", "retry_refund"].includes(input.action)) throw fail("AFTER_SALE_TRANSITION_CONFLICT");
       return database.run(async tx => {
-        // No locks or writes: this is only routing, never admission or evidence of authorization.
-        const admins = (await tx.query("select p.id from profiles p join account_roles r on r.user_id=p.id where p.id=$1::uuid and p.account_status='active' and r.role='admin' and r.active=true", [actorId])).rows;
-        if (admins.length !== 1) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
+        if (!await lockRefundActor(tx, actorId, isolated)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
         const receipts = (await tx.query<Row>("select scope,request_fingerprint from after_sale_idempotency where actor_id=$1::uuid and idempotency_key=$2::uuid limit 2", [actorId, input.idempotencyKey])).rows;
         if (receipts.length && (receipts.length !== 1 || receipts[0]!.scope !== `action:${afterSaleId}`
           || receipts[0]!.request_fingerprint !== afterSaleFingerprint({ id: afterSaleId, requested: "platform", ...input }))) throw fail("AFTER_SALE_IDEMPOTENCY_CONFLICT");
@@ -121,7 +148,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database)
         const prepared = (await tx.query<Row>("select metadata from payment_refund_events where refund_id=$1::uuid and source_event_key=$2", [refundId, `alipay-refund-v1:${refundId}:prepared`])).rows[0]?.metadata as AlipayRefundPrepared | undefined;
         if (!prepared || prepared.refundId !== refundId) throw fail();
         // Revalidate original payment/approval bindings under the same lock order, even for waiting observations.
-        const checkpoint = await prepareAlipayRefundCommandTx(tx, refundId, prepared.policy);
+        const checkpoint = await prepareAlipayRefundCommandTx(tx, refundId, prepared.policy, isolated);
         const event = (await tx.query<Row>(`select * from payment_refund_events where refund_id=$1::uuid and provider='alipay'
           and event_type='alipay_candidate_observation' order by (metadata->>'revision')::bigint desc limit 1`, [refundId])).rows[0];
         const metadata = event?.metadata as { kind: string; revision: number; observation: AlipayRefundObservation } | undefined;
@@ -141,11 +168,13 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database)
         if (refund.fulfillment_refund_complete) await tx.query("update order_fulfillments set status='refunded',refunded_at=coalesce(refunded_at,now()),updated_at=now() where id=$1::uuid", [sale.fulfillment_id]);
         await tx.query(`update payments set status=case when (select coalesce(sum(amount),0) from payment_refunds where payment_id=$1::uuid and status='succeeded')>=amount then 'refunded' else 'partially_refunded' end,updated_at=now() where id=$1::uuid`, [refund.payment_id]);
         // Numeric arithmetic stays in Postgres; both ledger rows and inventory effect roll back together on error.
-        const ledger = await tx.query(`insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+        const ledger = isolated
+          ? await tx.query<{ added: number }>("select ido_alipay_runtime.append_confirmed_refund_entries($1::uuid) added", [refundId])
+          : await tx.query(`insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
           select s.id,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,'CNY',now(),v.source,jsonb_build_object('commission_rate',s.commission_rate)
           from stores s cross join lateral(values('refund',-$5::numeric,'refund:'||$4::text),('commission_refund',$5::numeric*s.commission_rate,'commission-refund:'||$4::text)) v(kind,amount,source)
           where s.id=$1::uuid returning id`, [sale.store_id, sale.order_id, sale.fulfillment_id, refundId, refund.amount]);
-        if (ledger.rows.length !== 2) throw fail("ALIPAY_REFUND_SETTLEMENT_WRITE_FAILED");
+        if ((isolated ? Number(ledger.rows[0]?.added) : ledger.rows.length) !== 2) throw fail("ALIPAY_REFUND_SETTLEMENT_WRITE_FAILED");
         const result: AlipayRefundProjection = { refundId, status: "succeeded", replayed: false, inventoryDecision: String(effect.decision_reason) };
         await tx.query(`insert into payment_refund_events(refund_id,after_sale_id,source_event_key,event_type,provider,signature_verified,payload_hash,occurred_at,metadata)
           values($1::uuid,$2::uuid,$3,'alipay_business_applied','alipay',true,$4,$5::timestamptz,$6::jsonb)`,

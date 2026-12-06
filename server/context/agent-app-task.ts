@@ -45,6 +45,7 @@ export interface AgentAppTaskRepository {
   list(userId: string, projectId: string): Promise<readonly AgentAppTaskView[]>;
   history(userId: string, query: AgentAppHistoryQuery): Promise<AgentAppHistoryPage>;
   claim(agent: AppAgentKind, scopeHash: string, workerId: string, leaseSeconds: number): Promise<AgentAppClaim | null>;
+  claimedTerminalState?(claim: AgentAppClaim): Promise<"cancelled" | "failed" | null>;
   defer(claim: AgentAppClaim, reason: string | null, seconds: number): Promise<void>;
 }
 /** Read separately: adding fields to TaskView would break installed strict decoders. */

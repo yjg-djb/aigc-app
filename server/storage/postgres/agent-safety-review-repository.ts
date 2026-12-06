@@ -1,12 +1,25 @@
+import {claimPersonPhotoReview,finishPersonPhotoReview} from "./person-photo-runtime.ts";
 import { randomUUID } from "node:crypto";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
+import {isAgentSchedulerDatabase,isIsolatedAgentDatabase} from "../../candidates/agent-scheduler-binding.ts";
 import type { Database } from "../../core/database.ts";
 import { safetyError, type SafetyDecision, type SafetyReviewInput, type SafetyReviewJournal } from "../../context/agent-safety-review.ts";
 import { reserveAiOperation } from "./ai-operations-repository.ts";
-import { verifyAiOperationsSchema } from "./ai-operations-schema.ts";
+import { aiOperationsChecksum,verifyAiOperationsSchema } from "./ai-operations-schema.ts";
 
 export function createPostgresSafetyReviewJournal(database: Database, operationsEnabled = false): SafetyReviewJournal {
   return {
     async claim(input, maxCalls) {
+      if(input.purpose==="personal_photo" && isIsolatedAgentDatabase(database) && !isAgentSchedulerDatabase(database))
+        throw safetyError("AI_PERSON_PHOTO_WORKER_REQUIRED");
+      if(isAgentSchedulerDatabase(database)){
+        if(operationsEnabled && input.purpose==="personal_photo")return claimPersonPhotoReview(database,input);
+        if(!operationsEnabled || input.purpose!=="asset" || !input.artifactBinding)throw safetyError("AI_SAFETY_BINDING_CONFLICT");
+        const b=JSON.parse(input.artifactBinding) as {userId:string;generationId:string};
+        const rows=await database.query<{result:Awaited<ReturnType<SafetyReviewJournal["claim"]>>}>("select ido_agent_output.review_request($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) result",
+          [...agentExecutionLease(b.userId,b.generationId),input.artifactBinding,input.scopeHash,input.dataId,input.inputSha256,input.sha256,input.policyVersion,randomUUID()]);
+        if(!rows.rows[0])throw safetyError("AI_SAFETY_BINDING_CONFLICT");return rows.rows[0].result;
+      }
       return database.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`agent-safety:${input.scopeHash}`]);
         if (!operationsEnabled) {
@@ -43,7 +56,16 @@ export function createPostgresSafetyReviewJournal(database: Database, operations
     async uncertain(input, token) { await finish(input, token, "uncertain"); },
     async assertAcceptance(dataId, scopeHash) {
       if (operationsEnabled) {
+        if(isAgentSchedulerDatabase(database)){
+          const proof=await database.query("select ido_agent_output.schema_ok($1) and ido_agent_runtime.review_accepted($2) as ok",[aiOperationsChecksum,scopeHash]);
+          if(proof.rows[0]?.ok!==true)throw safetyError("AI_SAFETY_ACCEPTANCE_REQUIRED");return;
+        }
         await verifyAiOperationsSchema(database);
+        if(isIsolatedAgentDatabase(database)){
+          const proof=await database.query("select ido_agent_runtime.review_accepted($1) ok",[scopeHash]);
+          if(proof.rows[0]?.ok!==true)throw safetyError("AI_SAFETY_ACCEPTANCE_REQUIRED");
+          return;
+        }
         // Continuous mode needs its OWN real activation probe under the new operations ledger.
         // Old short-lived acceptance is never reused. This attests the pinned integration;
         // every delivered image still receives its own actual provider moderation decision.
@@ -62,6 +84,17 @@ export function createPostgresSafetyReviewJournal(database: Database, operations
     },
   };
   async function finish(input: SafetyReviewInput, token: string, state: "completed" | "uncertain", result?: SafetyDecision) {
+    if(input.purpose==="personal_photo" && isIsolatedAgentDatabase(database) && !isAgentSchedulerDatabase(database))
+      throw safetyError("AI_PERSON_PHOTO_WORKER_REQUIRED");
+    if(isAgentSchedulerDatabase(database)){
+      if(operationsEnabled && input.purpose==="personal_photo")return finishPersonPhotoReview(database,input,token,state,result);
+      if(!input.artifactBinding || input.purpose!=="asset")throw safetyError("AI_SAFETY_BINDING_CONFLICT");
+      const b=JSON.parse(input.artifactBinding) as {userId:string;generationId:string;artifactId:string};
+      const args=[...agentExecutionLease(b.userId,b.generationId),b.artifactId,input.scopeHash,input.dataId,input.inputSha256,token,state,result?.decision??null,result?.reviewId??null];
+      const read=()=>database.query<{ok:boolean}>("select ido_agent_output.review_result($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) as ok",args);
+      let response;try{response=await read();}catch(cause){if(state!=="completed")throw cause;response=await read();}
+      if(response.rows[0]?.ok!==true)throw safetyError("AI_SAFETY_RECEIPT_CONFLICT");return;
+    }
     let updated;
     try {
       updated = await database.query(`update ai_agent_safety_reviews set state=$4,decision=$5,review_id=$6

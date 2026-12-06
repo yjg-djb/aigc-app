@@ -1,3 +1,6 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {leasedSelection} from "./agent-specialist-inputs.ts";
+import {isSpecialistLibraryRead,readSpecialistLibrary,specialistListing} from "./agent-specialist-read.ts";
 import { readDisplayCatalogMetadata } from "./display-catalog-metadata.ts";
 import type { Database } from "../../core/database.ts";
 import { privateResultId } from "../../context/ai-private-result.ts";
@@ -15,18 +18,19 @@ export function createPostgresWearableSourceRepository(database: Database, optio
   return {
     async inspect(user: string, sourceValue: TryOnSource, rawId: string) {
       const source = tryOnSource(sourceValue), id = privateResultId(rawId), userId = privateResultId(user);
-      return database.run(tx => resolveWearableSource(tx, userId, { source, id }));
+      if(isAgentSchedulerDatabase(database))return leasedSelection<WearableResolvedSource>(database,userId,{source,id});
+      return readSpecialistLibrary(database,userId,tx => resolveWearableSource(tx, userId, { source, id }));
     },
     async inspectView(user: string, sourceValue: TryOnSource, rawId: string) {
       const source = tryOnSource(sourceValue), id = privateResultId(rawId), userId = privateResultId(user);
-      return database.run(async tx => view(await resolveWearableSource(tx, userId, { source, id })));
+      return readSpecialistLibrary(database,userId,async tx => view(await resolveWearableSource(tx, userId, { source, id })));
     },
     async list(user: string, sourceValue: TryOnSource, after?: string) {
       const userId = privateResultId(user), source = tryOnSource(sourceValue); if (after) privateResultId(after);
-      return database.run(async tx => {
-        if (!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [userId])).rows.length)
+      return readSpecialistLibrary(database,userId,async tx => {
+        if (!isSpecialistLibraryRead(tx) && !(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share", [userId])).rows.length)
           throw tryOnError("AI_TRY_ON_SOURCE_UNAVAILABLE", 404);
-        const query = source === "work" ? `select j.id,j.completed_at sort_time from ai_generation_jobs j
+        const query = isSpecialistLibraryRead(tx) ? specialistListing(source) : source === "work" ? `select j.id,j.completed_at sort_time from ai_generation_jobs j
           join ai_agent_app_tasks a on a.generation_id=j.id and a.agent='creative'
           where j.user_id=$1::uuid and j.status='completed'
             and exists(select 1 from ai_design_confirmations c where c.generation_id=j.id and c.user_id=j.user_id)`

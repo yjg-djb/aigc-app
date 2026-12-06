@@ -1,3 +1,5 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
 import { agentSubmissionError,captureAgentFence,requireAgentScope,type AgentTaskObservation } from "../../context/creative-agent-submission.ts";
 import { requireCreativeAgentId,type CreativeAgentTask } from "../../context/creative-agent-task.ts";
 import type { GenerationAttemptFence } from "../../context/ai-generation.ts";
@@ -12,6 +14,10 @@ const map=(row:Row):AgentTaskObservation=>Object.freeze({generationId:row.genera
 
 export async function findAgentObservation(database:QueryExecutor,userId:string,generationId:string):Promise<AgentTaskObservation|null> {
   const owner=requireCreativeAgentId(userId,"用户"),id=requireCreativeAgentId(generationId,"生成任务");
+  if("run" in database && isAgentSchedulerDatabase(database as Database)){
+    const row=(await database.query<Row>("select * from ido_agent_execution.creative_observation($1,$2,$3,$4,$5,$6)",agentExecutionLease(owner,id))).rows[0];
+    return row?map(row):null;
+  }
   const row=(await database.query<Row>("select * from ai_agent_observations where generation_id=$1::uuid and user_id=$2::uuid",[id,owner])).rows[0];
   return row?map(row):null;
 }
@@ -19,6 +25,13 @@ export async function findAgentObservation(database:QueryExecutor,userId:string,
 export function recordAgentObservation(database:Database,value:GenerationAttemptFence,scopeValue:string,task:CreativeAgentTask):Promise<AgentTaskObservation> {
   const fence=captureAgentFence(value),scope=requireAgentScope(scopeValue),taskId=requireCreativeAgentId(task.taskId,"Agent 任务"),status=task.status;
   if(!["queued","processing","completed","failed"].includes(status))throw agentSubmissionError("AI_AGENT_OBSERVATION_STATE_CONFLICT",502);
+  if(isAgentSchedulerDatabase(database)){
+    const lease=agentExecutionLease(fence.userId,fence.generationId);
+    if(lease[3]!==scope || lease[4]!==fence.workerId || lease[5]!==fence.attemptCount)throw agentSubmissionError("AI_AGENT_LEASE_INVALID");
+    return database.query<Row>("select * from ido_agent_execution.observe_creative($1,$2,$3,$4,$5,$6,$7,$8)",[...lease,taskId,status]).then(result=>{
+      if(!result.rows[0])throw agentSubmissionError("AI_AGENT_OBSERVATION_WRITE_FAILED");return map(result.rows[0]);
+    });
+  }
   return database.run(async tx=>{
     const job=(await tx.query<{valid:boolean}>(`with locked as materialized (
       select status,attempt_count,lease_owner,lease_until from ai_generation_jobs where id=$1::uuid and user_id=$2::uuid for update

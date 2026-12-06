@@ -1,13 +1,15 @@
+import { isAgentSchedulerDatabase, isIsolatedAgentDatabase } from "../../candidates/agent-scheduler-binding.ts";
 import { experienceRuntimeInstalled } from "./ai-experience-runtime-schema.ts";
+import {admitSpecialist,isSpecialistWeb} from "./agent-specialist-admission.ts";
 import { assertAdmissionDraft } from "./agent-app-draft-repository.ts";
 import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety, requireAiGenerationLeaseSeconds, requireAiWorkerId } from "../../context/ai-generation.ts";
-import { AGENT_HISTORY_PAGE_SIZE, agentAppError, captureAgentAppHistoryQuery, type AgentAppTaskRepository, type AgentAppTaskView, type AppAgentKind, type AgentUndeliveredPolicy } from "../../context/agent-app-task.ts";
+import { AGENT_HISTORY_PAGE_SIZE, agentAppError, captureAgentAppHistoryQuery, type AgentAppClaim, type AgentAppTaskRepository, type AgentAppTaskView, type AppAgentKind, type AgentUndeliveredPolicy } from "../../context/agent-app-task.ts";
 import { captureDisplayManifest, displayAssetPath } from "../../context/display-agent-result.ts";
 import { privateResultId, privateResultPath } from "../../context/ai-private-result.ts";
 import { requireAgentScope } from "../../context/creative-agent-submission.ts";
-import { createPostgresAiGenerationRepository } from "./ai-generation-repository.ts";
+import { createPostgresAiGenerationRepository, generationJobFromRow } from "./ai-generation-repository.ts";
 import { captureTryOnIntent, isTryOnIntent, assertDisplaySourceProof, type TryOnResolvedSource } from "../../context/display-try-on.ts";
 import { captureTryOnSources } from "./display-try-on-repository.ts";
 import { assertGenerationOperations } from "./ai-operations-repository.ts";
@@ -74,12 +76,19 @@ function publicView(row: Row): AgentAppTaskView {
 }
 export function createPostgresAgentAppTaskRepository(database: Database, operationsEnabled = false): AgentAppTaskRepository {
   const scoped = (tx: QueryExecutor): Database => ({ query: (sql, p) => tx.query(sql, p), run: fn => fn(tx), health: () => database.health(), close: async () => {} });
+  type ObservationRow = Row & { created_at: Date; observed_at: Date; runtime_task_id: string | null };
+  const isolatedWeb = () => isIsolatedAgentDatabase(database) && !isAgentSchedulerDatabase(database);
+  async function ownedTask(ownerId: string, generationId: string) {
+    return database.run(async tx => {
+      await tx.query("select set_config('app.account_id',$1,true)", [privateResultId(ownerId)]);
+      return (await tx.query<ObservationRow>("select * from ido_designer_web.task_read($1::uuid)", [privateResultId(generationId)])).rows[0];
+    });
+  }
   return {
     async observe(user, id) {
-      type ObservationRow = Row & { created_at: Date; observed_at: Date; runtime_task_id: string | null };
       // One MVCC statement binds public delivery facts to the owned submission.
       // Neither request_body nor upstream result/image payloads are read here.
-      const row = (await database.query<ObservationRow>(`select v.*,clock_timestamp() observed_at,b.task_id runtime_task_id
+      const row = isolatedWeb() ? await ownedTask(user,id) : (await database.query<ObservationRow>(`select v.*,clock_timestamp() observed_at,b.task_id runtime_task_id
        from (${await viewSql(database, false)}) v left join lateral (
         select task_id from ai_agent_submissions where v.agent='creative' and generation_id=v.generation_id
          and user_id=v.user_id and project_id=v.project_id and scope_hash=v.scope_hash and state='bound'
@@ -87,12 +96,20 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
         select task_id from ai_display_agent_submissions where v.agent='display' and generation_id=v.generation_id
          and user_id=v.user_id and project_id=v.project_id and scope_hash=v.scope_hash and state='bound'
        ) b on true where v.user_id=$1::uuid and v.generation_id=$2::uuid`, [privateResultId(user), privateResultId(id)])).rows[0];
-      return row ? { item: publicView(row), admittedAt: row.created_at.toISOString(), observedAt: row.observed_at.toISOString(),
+      return row ? { item: publicView({ ...row, job_input: undefined }), admittedAt: row.created_at.toISOString(), observedAt: row.observed_at.toISOString(),
         binding: row.runtime_task_id ? { userId: row.user_id, projectId: row.project_id, taskId: row.runtime_task_id, scopeHash: row.scope_hash } : null } : null;
     },
     displaySource: (user, id) => readAgentDisplaySource(database, user, id),
     async admit(user, command, policy, sourceProof, requireDraft = false) {
       const userId = privateResultId(user);
+      const intent=command.input.display_agent;
+      if(isSpecialistWeb(database) && command.agent==="display" && isTryOnIntent(intent)){
+        return admitSpecialist(database,userId,command,policy,requireDraft,async tx=>{
+          const sources=await captureTryOnSources(tx,userId,intent.items);
+          assertDisplaySourceProof(sources,sourceProof);
+          return sources.map(s=>s.snapshotJson);
+        });
+      }
       return database.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${command.id}`]);
         // Admission locks credits before the profile below; do not invert the supervisor's lock order here.
@@ -146,7 +163,7 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
       });
     },
     async find(user, id) {
-      const row = (await database.query<Row>(`${await viewSql(database)} where a.user_id=$1::uuid and a.generation_id=$2::uuid`, [privateResultId(user), privateResultId(id)])).rows[0];
+      const row = isolatedWeb() ? await ownedTask(user,id) : (await database.query<Row>(`${await viewSql(database)} where a.user_id=$1::uuid and a.generation_id=$2::uuid`, [privateResultId(user), privateResultId(id)])).rows[0];
       return row ? publicView(row) : null;
     },
     async list(user, project) {
@@ -174,9 +191,21 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
       const items = rows.slice(0, AGENT_HISTORY_PAGE_SIZE).map(publicView);
       return { items, nextAfter: rows.length > AGENT_HISTORY_PAGE_SIZE ? items.at(-1)!.id : null };
     },
+    ...(isAgentSchedulerDatabase(database) ? { async claimedTerminalState(claim: AgentAppClaim) {
+      const result = await database.query<{state: "cancelled" | "failed" | null}>(
+        "select ido_agent_jobs.terminal_state($1,$2,$3,$4,$5,$6) as state",
+        [claim.fence.generationId, claim.fence.userId, claim.agent, claim.scopeHash, claim.fence.workerId, claim.fence.attemptCount]);
+      return result.rows[0]?.state ?? null;
+    } } : {}),
     async claim(agent, scope, worker, seconds) {
       const scopeHash = requireAgentScope(scope), workerId = requireAiWorkerId(worker), leaseSeconds = requireAiGenerationLeaseSeconds(seconds);
       if (agent !== "creative" && agent !== "display") throw agentAppError();
+      if (isAgentSchedulerDatabase(database)) {
+        const result = await database.query("select * from ido_agent_jobs.claim($1,$2,$3,$4)", [agent, scopeHash, workerId, leaseSeconds]);
+        if (!result.rows.length) return null;
+        const job = generationJobFromRow(result.rows[0]!);
+        return {agent, scopeHash, job, fence: {generationId: job.id, userId: job.user_id, attemptCount: job.attempt_count, workerId}};
+      }
       const candidates = await database.query<{ generation_id: string; user_id: string }>(`select a.generation_id,a.user_id from ai_agent_app_tasks a
        join ai_generation_jobs j on j.id=a.generation_id join profiles owner on owner.id=a.user_id and owner.account_status='active'
        where a.agent=$1 and a.scope_hash=$2 and a.next_check_at<=clock_timestamp()
@@ -218,6 +247,13 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
     },
     async defer(claim, reason, seconds) {
       if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > 300) throw agentAppError();
+      if (isAgentSchedulerDatabase(database)) {
+        const f = claim.fence;
+        const result = await database.query<{done: boolean}>("select ido_agent_jobs.defer_task($1,$2,$3,$4,$5,$6,$7,$8) as done",
+          [f.generationId, f.userId, claim.agent, claim.scopeHash, f.workerId, f.attemptCount, reason, seconds]);
+        if (!result.rows[0]?.done) throw agentAppError("AI_AGENT_APP_CLAIM_LOST", 409);
+        return;
+      }
       await database.run(async tx => {
         await tx.query("select id from ai_generation_jobs where id=$1::uuid for update", [claim.job.id]);
         const updated = await tx.query(`update ai_agent_app_tasks set reason=$3,next_check_at=clock_timestamp()+$4*interval '1 second'

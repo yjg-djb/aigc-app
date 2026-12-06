@@ -20,7 +20,7 @@ export interface DesignerRuntimeOptions {
 export function createDesignerSessionService(database:Database,creativePolicy:AgentAppPolicy,options:DesignerRuntimeOptions) {
   const repository=createPostgresDesignerRepository(database,options.operationsEnabled===true,options.generationFlowEnabled===true),allowance=captureDesignerAllowance(options.allowance),engine=options.engine;
   const provider=designerText(engine.guideProvider,100),model=designerText(engine.guideModel,200);
-  const continuation={allowanceId:allowance.id,provider,model,scopeHash:creativePolicy.scopeHash};
+  const continuation={allowanceId:allowance.id,provider,model,scopeHash:creativePolicy.scopeHash,generationEnabled:options.generationEnabled===true};
   function configured(){if(engine.guideConfigured!==true)throw designerError("NOT_CONFIGURED",503);}
   async function admit(owner:string,tx:QueryExecutor,command:AgentAppCommand){
     if(options.generationEnabled!==true)throw designerError("GENERATION_DISABLED",503);
@@ -37,7 +37,7 @@ export function createDesignerSessionService(database:Database,creativePolicy:Ag
       return repository.enqueue(privateResultId(user),privateResultId(id),input,allowance,provider,model,creativePolicy.scopeHash);},
     async generate(user:string,id:string,body:unknown){
       const owner=privateResultId(user),input=captureDesignerGenerate(body);
-      const receipt=await repository.generate(owner,privateResultId(id),input,(tx,command)=>admit(owner,tx,command));
+      const receipt=await repository.generate(owner,privateResultId(id),input,(tx,command)=>admit(owner,tx,command),options.generationEnabled===true);
       // The repository has committed the conversation/version before this 409.
       // It is a business clarification, never a successful or uncertain image task.
       if("guidanceRequired" in receipt)throw Object.assign(designerError("GUIDANCE_REQUIRED",409),{message:"请查看 AI 对话中的说明，调整后再继续创作。"});

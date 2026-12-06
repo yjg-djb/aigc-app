@@ -4,7 +4,8 @@ import {
   type ConversationDetail, type ConversationMessage, type ConversationPage, type InboxQuery, type MessageInboxItem,
   type MessageInboxPage, type MessageMutation, type MessageNotice, type MessageSummary, type MessageTarget,
 } from "../../context/message-center.ts";
-import { assertMessageCenterSchema } from "./message-center-schema.ts";
+import { messageDatabaseError,messageReadTable,mutateMemberMessage,usesMemberMessages } from "./message-member-runtime.ts";
+import { assertMessageCenterSchema,MESSAGE_CENTER_SCHEMA } from "./message-center-schema.ts";
 import { resolveMessageContext } from "./message-center-context.ts";
 
 type Row = Record<string, unknown>;
@@ -15,24 +16,31 @@ function message(row: Row, actor: string): ConversationMessage {
   return { id: String(row.id), conversationId: String(row.conversation_id), sequence: Number(row.sequence), mine: row.sender_id === actor, body: String(row.body), createdAt: iso(row.created_at) };
 }
 async function setActor(tx: QueryExecutor, actor: string) {
-  await assertMessageCenterSchema(tx);
   await tx.query("select set_config('app.account_id',$1,true)", [actor]);
+  if(usesMemberMessages()){
+    try{
+      const result=(await tx.query<{checksum:string}>("select ido_consumer_messages.start_session() checksum")).rows[0];
+      if(result?.checksum!==MESSAGE_CENTER_SCHEMA)throw messageError("消息数据结构校验失败",503,"MESSAGE_CENTER_SCHEMA_MISMATCH");
+      return;
+    }catch(error){messageDatabaseError(error);}
+  }
+  await assertMessageCenterSchema(tx);
   const profile = (await tx.query("select id from public.profiles where id=$1::uuid and account_status='active' for share", [actor])).rows[0];
   if (!profile) throw messageError("当前账号不可使用消息服务，请重新核对账号状态", 403, "MESSAGE_ACCOUNT_UNAVAILABLE");
 }
 async function membership(tx: QueryExecutor, actor: string, id: string, lock = false): Promise<Row> {
-  const row = (await tx.query<Row>(`select c.*,p.read_sequence from message_center.conversations c
-    join message_center.participants p on p.conversation_id=c.id and p.user_id=$2::uuid
+  const row = (await tx.query<Row>(`select c.*,p.read_sequence from ${messageReadTable("conversations")} c
+    join ${messageReadTable("participants")} p on p.conversation_id=c.id and p.user_id=$2::uuid
     where c.id=$1::uuid and $2::uuid in(c.a,c.b)${lock ? " for update of c" : ""}`, [id, actor])).rows[0];
   if (!row) throw missing();
   return row;
 }
 async function summary(tx: QueryExecutor, actor: string): Promise<MessageSummary> {
   const row = (await tx.query<{ conversation: number; interaction: number; notification: number }>(`select
-    (select count(*)::int from message_center.messages m join message_center.participants p on p.conversation_id=m.conversation_id
+    (select count(*)::int from ${messageReadTable("messages")} m join ${messageReadTable("participants")} p on p.conversation_id=m.conversation_id
       where p.user_id=$1::uuid and m.sequence>p.read_sequence and m.sender_id<>$1::uuid) conversation,
-    (select count(*)::int from public.notifications where user_id=$1::uuid and not is_read and type in ${interactions}) interaction,
-    (select count(*)::int from public.notifications where user_id=$1::uuid and not is_read and type not in ${interactions}) notification`, [actor])).rows[0];
+    (select count(*)::int from ${messageReadTable("notifications")} where user_id=$1::uuid and not is_read and type in ${interactions}) interaction,
+    (select count(*)::int from ${messageReadTable("notifications")} where user_id=$1::uuid and not is_read and type not in ${interactions}) notification`, [actor])).rows[0];
   if (!row) throw messageError("未读消息读取失败", 503, "MESSAGE_SUMMARY_UNAVAILABLE");
   return { ...row, total: row.conversation + row.interaction + row.notification };
 }
@@ -58,16 +66,16 @@ export function createMessageCenterRepository(database: Database) {
         select c.id,'c:'||c.id::text as key,'conversation' as kind,'conversation' as category,
           coalesce(nullif(peer.display_name,''),'用户') as title,case when coalesce(preferences.include_message_preview,true) then coalesce(last.body,'开始沟通') else '打开会话查看消息' end as preview,
           case when peer.account_status<>'active' then '不可用' else case (case when c.a=$1::uuid then c.b_role else c.a_role end) when 'merchant' then '商家' when 'creator' then '创作者' else '客户' end end as role,
-          (select count(*)::int from message_center.messages m where m.conversation_id=c.id and m.sequence>p.read_sequence and m.sender_id<>$1::uuid) unread,
+          (select count(*)::int from ${messageReadTable("messages")} m where m.conversation_id=c.id and m.sequence>p.read_sequence and m.sender_id<>$1::uuid) unread,
           c.updated_at as at,
           peer.id::text as peer_id
-        from message_center.conversations c join message_center.participants p on p.conversation_id=c.id and p.user_id=$1::uuid
-        join public.profiles peer on peer.id=case when c.a=$1::uuid then c.b else c.a end
-        left join public.notification_preferences preferences on preferences.user_id=$1::uuid
-        left join lateral(select body from message_center.messages where conversation_id=c.id order by sequence desc limit 1) last on true
+        from ${messageReadTable("conversations")} c join ${messageReadTable("participants")} p on p.conversation_id=c.id and p.user_id=$1::uuid
+        join ${messageReadTable("profiles")} peer on peer.id=case when c.a=$1::uuid then c.b else c.a end
+        left join ${messageReadTable("notification_preferences")} preferences on preferences.user_id=$1::uuid
+        left join lateral(select body from ${messageReadTable("messages")} where conversation_id=c.id order by sequence desc limit 1) last on true
         union all
         select n.id,'n:'||n.id::text,'notification',case when n.type in ${interactions} then 'interaction' else 'notification' end,
-          n.title,n.body,n.type,case when n.is_read then 0 else 1 end,n.created_at,null::text as peer_id from public.notifications n where n.user_id=$1::uuid
+          n.title,n.body,n.type,case when n.is_read then 0 else 1 end,n.created_at,null::text as peer_id from ${messageReadTable("notifications")} n where n.user_id=$1::uuid
       ) select *,to_char(at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at from inbox
         where ($2='all' or category=$2) and ($3::timestamptz is null or (at,key)<($3::timestamptz,$4::text))
         order by at desc,key desc limit $5`, [actor, query.filter, query.cursor?.at ?? null, query.cursor?.key ?? null, query.limit + 1])).rows;
@@ -78,7 +86,7 @@ export function createMessageCenterRepository(database: Database) {
       return { items, nextCursor: rows.length > query.limit && last ? inboxCursor(actor, query.filter, String(last.cursor_at), String(last.key)) : null, summary: await summary(tx, actor) };
     }),
     notice: (actor: string, id: string): Promise<MessageNotice> => run(actor, async tx => {
-      const row = (await tx.query<Row>("select id,type,title,body,data,is_read,created_at from public.notifications where id=$1::uuid and user_id=$2::uuid", [id, actor])).rows[0];
+      const row = (await tx.query<Row>(`select id,type,title,body,data,is_read,created_at from ${messageReadTable("notifications")} where id=$1::uuid and user_id=$2::uuid`, [id, actor])).rows[0];
       if (!row) throw missing();
       return { id, title: String(row.title), body: String(row.body), type: String(row.type), category: notificationCategory(String(row.type)), createdAt: iso(row.created_at), isRead: Boolean(row.is_read), target: notificationTarget(String(row.type), row.data) };
     }),
@@ -98,6 +106,9 @@ export function createMessageCenterRepository(database: Database) {
       return { read: true as const };
     })),
     open: (actor: string, target: MessageTarget, recipient: string, key: string, noticeId?: string) => run(actor, async tx => {
+      if(usesMemberMessages() && (target.kind==="content"||target.kind==="product")){
+        return mutateMemberMessage<{id:string}>(tx,key,{op:"open",id:target.id,kind:target.kind,recipient,notice:noticeId,comment:target.commentId});
+      }
       if (!["content", "product", "order"].includes(target.kind)) throw messageError("请从对应业务页面继续沟通", 409, "MESSAGE_CONTEXT_NOT_CHAT");
       const context = await resolveMessageContext(tx, actor, target, noticeId);
       const recipientRole = context.contacts.find(contact => contact.id === recipient)?.role;
@@ -119,7 +130,7 @@ export function createMessageCenterRepository(database: Database) {
     detail: (actor: string, id: string): Promise<ConversationDetail> => run(actor, async tx => {
       const conversation = await membership(tx, actor, id);
       const peerId = String(conversation.a === actor ? conversation.b : conversation.a);
-      const peer = (await tx.query<Row>("select display_name,account_status from public.profiles where id=$1::uuid", [peerId])).rows[0];
+      const peer = (await tx.query<Row>(`select display_name,account_status from ${messageReadTable("profiles")} where id=$1::uuid`, [peerId])).rows[0];
       if (!peer) throw missing();
       let context: Awaited<ReturnType<typeof resolveMessageContext>> | null;
       try { context = await resolveMessageContext(tx, actor, { kind: conversation.context_type as MessageTarget["kind"], id: String(conversation.context_id) }); }
@@ -129,16 +140,17 @@ export function createMessageCenterRepository(database: Database) {
     }),
     messages: (actor: string, id: string, before: number | null): Promise<ConversationPage> => run(actor, async tx => {
       await membership(tx, actor, id);
-      const rows = (await tx.query<Row>("select * from message_center.messages where conversation_id=$1::uuid and ($2::bigint is null or sequence<$2::bigint) order by sequence desc limit 41", [id, before])).rows;
+      const rows = (await tx.query<Row>(`select * from ${messageReadTable("messages")} where conversation_id=$1::uuid and ($2::bigint is null or sequence<$2::bigint) order by sequence desc limit 41`, [id, before])).rows;
       const selected = rows.slice(0, 40);
       return { items: [...selected].reverse().map(row => message(row, actor)), nextBefore: rows.length > 40 ? Number(selected.at(-1)!.sequence) : null, throughSequence: Number(selected[0]?.sequence ?? 0) };
     }),
     getMessage: (actor: string, id: string, messageId: string): Promise<ConversationMessage> => run(actor, async tx => {
       await membership(tx, actor, id);
-      const row = (await tx.query<Row>("select * from message_center.messages where conversation_id=$1::uuid and id=$2::uuid", [id, messageId])).rows[0];
+      const row = (await tx.query<Row>(`select * from ${messageReadTable("messages")} where conversation_id=$1::uuid and id=$2::uuid`, [id, messageId])).rows[0];
       if (!row) throw missing(); return message(row, actor);
     }),
     send: (actor: string, id: string, body: string, key: string): Promise<MessageMutation<ConversationMessage>> => run(actor, async tx => {
+      if(usesMemberMessages())return mutateMemberMessage<ConversationMessage>(tx,key,{op:"send",id,body});
       await membership(tx, actor, id);
       return mutation(tx, actor, key, "send", { id, body }, id, async () => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`message-send-rate:${actor}`]);
@@ -154,6 +166,7 @@ export function createMessageCenterRepository(database: Database) {
       });
     }),
     readConversation: (actor: string, id: string, through: number, key: string) => run(actor, async tx => {
+      if(usesMemberMessages())return mutateMemberMessage<{id:string;throughSequence:number}>(tx,key,{op:"conversation-read",id,through});
       const conversation = await membership(tx, actor, id);
       if (through > Number(conversation.next_sequence)) throw messageError("消息位置已变化，请刷新后重试");
       return mutation(tx, actor, key, "conversation-read", { id, through }, id, async () => {

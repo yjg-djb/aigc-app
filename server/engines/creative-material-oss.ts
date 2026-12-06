@@ -1,6 +1,6 @@
 import { signOssRequest, ossOrigin } from "./oss-private-transport.ts";
 import type { OssPrivateResultStorageConfig } from "./oss-private-result-storage.ts";
-import { materialError, materialKey, verifyMaterialBytes, type Material, type MaterialObjectStore } from "../context/creative-material.ts";
+import { materialError, materialKey, verifyMaterialBytes, type Material, type RevokedMaterial, type MaterialObjectStore } from "../context/creative-material.ts";
 
 /** Separate immutable prefix; the existing private-result storage policy is unchanged. */
 export function createMaterialOssStore(config: OssPrivateResultStorageConfig, privacy: (signal: AbortSignal) => Promise<void>, fetcher: typeof fetch = fetch): MaterialObjectStore {
@@ -34,7 +34,7 @@ export function createMaterialOssStore(config: OssPrivateResultStorageConfig, pr
         "x-oss-object-acl": "private", "x-oss-server-side-encryption": "AES256", "x-oss-forbid-overwrite": "true",
       } }) };
   }
-  async function remove(m: Material, signal: AbortSignal) {
+  async function remove(m: RevokedMaterial, signal: AbortSignal) {
     // Only revoked materials (account deletion); OSS answers 204 whether or not the object existed.
     if (m.objectKey !== materialKey(m.ownerId, m.id, m.contentType) || m.state !== "revoked") throw materialError("STORAGE_INVALID", 500);
     await privacy(signal);

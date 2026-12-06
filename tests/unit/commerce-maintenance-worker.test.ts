@@ -44,7 +44,7 @@ function harness(options: { failures?: number; staleHours?: number; disabled?: b
     return { unref: vi.fn() };
   });
   const dependencies = {
-    commerceRepository, contentRepository, apiLogger,
+    commerceRepository, contentRepository, apiLogger, remoteAlipay:false,
     process: { pid: 123, env: {
       COMMERCE_MAINTENANCE_INLINE_WORKER: options.disabled ? "false" : "true",
       NOTIFICATION_OUTBOX_MAX_AGE_HOURS: String(options.staleHours ?? 72),

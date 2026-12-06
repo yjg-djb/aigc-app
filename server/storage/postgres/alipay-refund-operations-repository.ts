@@ -1,3 +1,4 @@
+import { lockRefundActor } from "./alipay-refund-actor.ts";
 import { randomUUID } from "node:crypto";
 import { afterSaleFingerprint } from "../../context/after-sales.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -7,10 +8,6 @@ type Row = Record<string, unknown>;
 interface State { revision: number; attempt: number; status: AlipayRefundWorkStatus; token: string | null; nextAttemptAt: string | null; errorCode: string | null; }
 const fail = (code = "ALIPAY_REFUND_OPERATION_CONFLICT") => Object.assign(new Error("退款核对操作与当前权威状态不一致"), { code, statusCode: 409, expose: true });
 const initial = (): State => ({ revision: 0, attempt: 0, status: "scheduled", token: null, nextAttemptAt: null, errorCode: null });
-async function admin(tx: QueryExecutor, actorId: string) {
-  if (!(await tx.query(`select p.id from profiles p join account_roles r on r.user_id=p.id where p.id=$1::uuid and p.account_status='active'
-    and r.role='admin' and r.active=true for share of p,r`, [actorId])).rows.length) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
-}
 async function clock(tx: QueryExecutor) { return Date.parse(String((await tx.query<{ at: string }>("select to_char(clock_timestamp() at time zone 'UTC','YYYY-MM-DD\"T\"HH24:MI:SS.MS\"Z\"') as at")).rows[0]!.at)); }
 async function state(tx: QueryExecutor, id: string): Promise<State> {
   return (await tx.query<Row>("select metadata from payment_refund_events where refund_id=$1::uuid and event_type='alipay_refund_schedule' order by (metadata->>'revision')::bigint desc limit 1", [id])).rows[0]?.metadata as State | undefined ?? initial();
@@ -49,19 +46,19 @@ async function refund(tx: QueryExecutor, id: string, merchantKey: string) {
   if (!row) throw fail("ALIPAY_REFUND_OPERATION_NOT_FOUND");
   return row;
 }
-export function createPostgresAlipayRefundOperationsRepository(database: Database): AlipayRefundOperationsRepository {
+export function createPostgresAlipayRefundOperationsRepository(database: Database, isolated = false): AlipayRefundOperationsRepository {
   return {
     list(actorId, merchantKey, limit) { return database.run(async tx => {
       if (!Number.isInteger(limit) || limit < 1 || limit > 50) throw fail();
-      await admin(tx, actorId);
+      if (!await lockRefundActor(tx, actorId, isolated, false)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
       return (await tx.query<Row>(`${selection} order by r.created_at desc,r.id desc limit $2`, [merchantKey, limit])).rows.map(publicRow);
     }); },
     read(actorId, merchantKey, id) { return database.run(async tx => {
-      await admin(tx, actorId); const row = (await tx.query<Row>(`${selection} and r.id=$2::uuid`, [merchantKey, id])).rows[0];
+      if (!await lockRefundActor(tx, actorId, isolated, false)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE"); const row = (await tx.query<Row>(`${selection} and r.id=$2::uuid`, [merchantKey, id])).rows[0];
       if (!row) throw fail("ALIPAY_REFUND_OPERATION_NOT_FOUND"); return publicRow(row);
     }); },
     recheck(actorId, merchantKey, id, key, note) { return database.run(async tx => {
-      await admin(tx, actorId);
+      if (!await lockRefundActor(tx, actorId, isolated)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`after-sale:intent:${actorId}:${key}`]);
       const scope = `alipay-refund-recheck:${id}`, fingerprint = afterSaleFingerprint({ actorId, merchantKey, id, note });
       const prior = (await tx.query<Row>("select * from after_sale_idempotency where actor_id=$1::uuid and idempotency_key=$2::uuid limit 2", [actorId, key])).rows;

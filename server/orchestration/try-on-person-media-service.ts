@@ -93,6 +93,16 @@ export function createTryOnPersonMediaService(repository: PersonPhotoRepository,
     },
     async complete(ownerId: string, id: string, signal: AbortSignal) {
       const row = await get(ownerId, id), source = live(row);
+      if(repository.enqueueReview){
+        if(row.state==="uploading"){
+          if(Date.parse(source.uploadExpiresAt)<=now())throw personPhotoError("AI_PERSON_PHOTO_UPLOAD_CLOSED",409);
+          if(source.reviewScopeHash!==review.scopeHash || source.reviewPolicyVersion!==review.policyVersion)throw personPhotoError("AI_PERSON_PHOTO_REVIEW_POLICY_CHANGED",409);
+          const bytes=await read(source,true,signal);await validate(source,bytes,signal);signal.throwIfAborted();
+        }
+        if(["uploading","reviewing","publishing"].includes(row.state))
+          return personPhotoStatus(await repository.enqueueReview(ownerId,id),now());
+        return personPhotoStatus(row,now());
+      }
       // A prior uncertain write can only be recovered by verified read-back,
       // never by another provider call or another publication PUT.
       if (row.state === "publishing") {

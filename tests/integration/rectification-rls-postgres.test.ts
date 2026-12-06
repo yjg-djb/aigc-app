@@ -4,6 +4,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { contentFingerprint, decodeOwnedCollectionCursor } from "../../server/context/content-community.ts";
 import type { Database, DatabaseQueryResult, QueryExecutor } from "../../server/core/database.ts";
+import { createAccountService } from "../../server/orchestration/account-service.ts";
+import { createCommerceService } from "../../server/orchestration/commerce-service.ts";
+import { createPostgresAccountRepository } from "../../server/storage/postgres/account-repository.ts";
 import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
 import { createPostgresCommerceRepository } from "../../server/storage/postgres/commerce-repository.ts";
 import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
@@ -222,6 +225,43 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
       await serverAdminDb.close();
     }
   }, 30_000);
+
+  it("synchronizes preferences and credits on the authenticated account-center path under NOBYPASSRLS", async () => {
+    const accounts = createAccountService(createPostgresAccountRepository(appDb));
+    const user = makePrincipal(randomUUID(), "Account context test");
+    expect(await accounts.getCenter(user)).toMatchObject({
+      account_id: user.accountId, profile: { display_name: user.displayName },
+      preferences: { personalized_recommendations: true },
+    });
+    // Read the same user twice to cover pre-existing preferences and credit balance.
+    await ownerDb.query("update ai_credit_accounts set available_credits=17 where user_id=$1", [user.accountId]);
+    expect((await accounts.getCenter(user)).account_id).toBe(user.accountId);
+    const balance = await ownerDb.query("select available_credits from ai_credit_accounts where user_id=$1", [user.accountId]);
+    expect(balance.rows).toEqual([{ available_credits: 17 }]);
+    await expect(accounts.getCenter({ ...user, subject: "different-" + randomUUID() }))
+      .rejects.toMatchObject({ code: "ACCOUNT_IDENTITY_CONFLICT" });
+    // Transaction-scoped identity must not remain attached to a pooled connection.
+    expect((await appDb.query("select 1 from account_preferences where user_id=$1", [user.accountId])).rows).toEqual([]);
+  });
+
+  it("loads cart and orders via authenticated commerce services without mixing accounts under NOBYPASSRLS", async () => {
+    const commerce = createCommerceService(appCommerceRepo);
+    const buyer = makePrincipal(randomUUID(), "Cart buyer");
+    const peer = makePrincipal(randomUUID(), "Separate buyer");
+    expect((await commerce.listCart(buyer)).items).toEqual([]);
+    expect((await commerce.listCart(peer)).items).toEqual([]);
+    await commerce.addCart(buyer, { productId: prodAId, variantId: varAId, quantity: 2 }, randomUUID());
+    expect((await commerce.listCart(buyer)).items).toEqual([expect.objectContaining({ product_id: prodAId, quantity: 2 })]);
+    expect((await commerce.listCart(peer)).items).toEqual([]);
+    const orderId = randomUUID();
+    await ownerDb.query(
+      `insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,idempotency_key,checkout_request_fingerprint,completed_at)
+       values($1,$2,$3,'completed','paid',399,399,gen_random_uuid(),repeat('a',64),now())`,
+      [orderId, "OD-" + orderId, buyer.accountId],
+    );
+    expect((await commerce.listOrders(buyer, null, 10)).items).toEqual([expect.objectContaining({ id: orderId })]);
+    expect((await commerce.listOrders(peer, null, 10)).items).toEqual([]);
+  });
 
   it("#09: proves restricted NOBYPASSRLS role, fail-closed 503 before install, idempotent side-schema install, and RLS isolation", async () => {
     // 1. Prove the test role is strictly non-superuser, non-owner, and NOBYPASSRLS

@@ -8,6 +8,7 @@ export const materialTypes = { "image/jpeg": "jpg", "image/png": "png", "image/w
 export type MaterialType = keyof typeof materialTypes;
 export type MaterialInput = { readonly name: string; readonly contentType: MaterialType; readonly byteLength: number; readonly md5: string };
 export type Material = MaterialInput & { readonly id: string; readonly ownerId: string; readonly objectKey: string; readonly publicUrl: string; readonly state: "reserved" | "ready" | "revoked"; readonly sha256: string | null };
+export type RevokedMaterial = Pick<Material, "id" | "ownerId" | "objectKey" | "contentType" | "state">;
 export const materialError = (code: string, status = 409) => contentError("素材暂不可用，请重新选择或重试", status, `MATERIAL_${code}`);
 export function captureMaterial(value: unknown): MaterialInput {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw materialError("INPUT_INVALID", 400);
@@ -47,7 +48,7 @@ export interface MaterialObjectStore {
   read(material: Material, signal: AbortSignal): Promise<Uint8Array>;
   write(material: Material, bytes: Uint8Array, signal: AbortSignal): Promise<void>;
   /** Deletes the object and confirms it is absent (account deletion only). */
-  remove(material: Material, signal: AbortSignal): Promise<void>;
+  remove(material: RevokedMaterial, signal: AbortSignal): Promise<void>;
 }
 
 export interface MaterialRepository {
@@ -59,10 +60,11 @@ export interface MaterialRepository {
   isPublic(id: string, publicUrl: string): Promise<Material>;
   prune(): Promise<void>;
   /** Revoked materials of deleted accounts whose files still have to be removed. */
+  purgeNextDeletedMaterial?(remove: (material: RevokedMaterial) => Promise<void>): Promise<boolean>;
   deletedOwnerMaterials(limit: number): Promise<readonly Material[]>;
   /** After the file is confirmed absent: remove the record and its previews. */
   forget(material: Material): Promise<void>;
-  issuePreview(owner: string, id: string, hash: string): Promise<void>;
+  issuePreview(owner: string, id: string, hash: string): Promise<string>;
   readPreview(hash: string): Promise<Material>;
   works(owner: string): Promise<readonly {id: string; title: string}[]>;
   authorizeWork(owner: string, id: string): Promise<PrivateResultRecord>;

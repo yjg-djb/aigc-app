@@ -1,3 +1,4 @@
+import {schemaInstallOptions,verifySchemaInstallTarget} from "./schema-install-target.mjs";
 import { createPostgresDatabase } from "../server/storage/postgres/database.ts";
 import { installSavedCreationsReaderSchema } from "../server/storage/postgres/saved-creations-reader-schema.ts";
 
@@ -7,11 +8,11 @@ if (!connectionString) {
   process.exit(1);
 }
 
-const roleArgIndex = process.argv.indexOf("--grant-role");
-const grantRole = (roleArgIndex >= 0 ? process.argv[roleArgIndex + 1] : process.env.APP_DB_ROLE)?.trim() || undefined;
-
-const database = createPostgresDatabase({ connectionString });
+const options=schemaInstallOptions();
+const {grantRole}=options;
+const database=createPostgresDatabase({connectionString,maxConnections:1});
 try {
+  await verifySchemaInstallTarget(database,options);
   await installSavedCreationsReaderSchema(database, { grantRole });
   console.log(JSON.stringify({ ok: true, function: "public.read_viewer_saved_public_creations", grantRole: grantRole ?? null }));
 } finally {

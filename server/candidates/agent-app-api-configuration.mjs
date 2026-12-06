@@ -2,6 +2,7 @@ import { aiServiceAdmissionKeys, loadAiServiceAdmission } from "./ai-service-adm
 import { managementAppEnabled, MANAGEMENT_APP_SCHEMA } from "./management-app-configuration.mjs";
 import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts";
 import { loadDesignerOrderResourceConfiguration } from "./designer-order-configuration.ts";
+import { accountingConfiguration, paymentRuntimeKeys } from "./alipay-accounting-channel.ts";
 import { isAbsolute } from "node:path";
 import { deploymentKeys, designerDeploymentEnabled } from "./designer-deployment-profile.mjs";
 export const AGENT_APP_API_SCHEMA = "0116_oss_private_storage_candidate";
@@ -17,7 +18,7 @@ const keys = [...Object.keys(fixed), "MANAGEMENT_SUPERVISION_ENABLED", "MANAGEME
 keys.push("CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", "CANDIDATE_DESIGNER_ORDERS_ENABLED", "DESIGNER_ORDERS_STORAGE_IDENTITY", "AGENT_APP_STORAGE_IDENTITY");
 keys.push("CANDIDATE_DESIGNER_ORDER_API_ENABLED", "API_HOST", "API_PORT", "ALIPAY_SERVER_CONFIG_PATH", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
 keys.push("CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED", "CANDIDATE_AGENT_APP_ENABLED");
-keys.push("CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE");
+keys.push("CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE", ...paymentRuntimeKeys);
 keys.push(...aiServiceAdmissionKeys);
 keys.push(...deploymentKeys, "APP_RELEASE_SHA", "DISPLAY_PRODUCTS_ENABLED", "VEHICLE_DISPLAY_ENABLED", "CREATIVE_MATERIALS_ENABLED");
 const invalid = () => Object.assign(new Error("Agent App companion configuration is invalid."), { code: "AGENT_APP_API_CONFIGURATION_INVALID", statusCode: 500 });
@@ -39,15 +40,16 @@ export function assertAgentAppApiProfileSupported(environment) {
     { code: "DESIGNER_ORDER_API_INTEGRATION_REQUIRED", statusCode: 503 },
   );
   const resources = loadDesignerOrderResourceConfiguration(environment);
-  // Default remains payment-free and local acceptance remains loopback-only.
-  // A separate pinned deployment contract admits the edge lane. Bootstrap validates public key files
-  // and use the existing isolated signing socket; this is not release admission.
+  // The same pinned payment profile may use either its original local signer or the dedicated accounting service.
   const alipay = environment.ALIPAY_SERVER_CONFIG_PATH;
-  if (paymentProfile === undefined ? alipay !== undefined
-    : paymentProfile !== (deployed ? "alipay-edge-acceptance" : "alipay-loopback-acceptance") || typeof alipay !== "string"
-      || !isAbsolute(alipay) || alipay !== alipay.trim() || alipay.startsWith("//") || alipay.startsWith("\\\\")
-      || environment.CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED !== "local-acceptance-only"
-      || environment.CANDIDATE_AGENT_APP_ENABLED !== "local-acceptance-only") throw invalid();
+  const external = accountingConfiguration(environment,"external");
+  const local = typeof alipay === "string" && isAbsolute(alipay) && alipay === alipay.trim()
+    && !alipay.startsWith("//") && !alipay.startsWith("\\\\");
+  if (paymentProfile === undefined) {
+    if (alipay !== undefined || external) throw invalid();
+  } else if (paymentProfile !== (deployed ? "alipay-edge-acceptance" : "alipay-loopback-acceptance")
+    || (!external && !local) || environment.CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED !== "local-acceptance-only"
+    || environment.CANDIDATE_AGENT_APP_ENABLED !== "local-acceptance-only") throw invalid();
   if (Object.entries(fixed).some(([key, value]) => environment[key] !== value)
     || resources.databaseUrl !== environment.DATABASE_URL
     || resources.identity.issuer !== environment.OIDC_ISSUER_URL

@@ -1,3 +1,4 @@
+import {createCrowdfundingConsumerRuntime} from "./crowdfunding-consumer-runtime.ts";
 import { lockCrowdfundingPurchaseProducts } from "./crowdfunding-purchase-eligibility.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { DEFAULT_COMMUNITY_SETTINGS, communityError, normalizeCommunitySettings, type CommunitySettings, type CommunitySettingsRecord, type CreatorRules } from "../../context/community-settings.ts";
@@ -252,5 +253,6 @@ export function createPostgresCrowdfundingRepository(database: Database, indepen
       [userId, rules.minPublicWorks, rules.minAccountDays, rules.violationLookbackDays])).rows[0];
       return row?.qualified === true;
     },
+    ...(process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" ? createCrowdfundingConsumerRuntime(database) : {}),
   };
 }

@@ -50,7 +50,10 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
       return repository.saveSettings(principal.accountId, change.settings, change.expectedVersion, change.reason);
     },
     /** The creator level for a public profile; anyone can read it. */
-    async creatorQualified(userId: string) { return repository.creatorQualified(userId, (await repository.readSettings()).settings.creator); },
+    async creatorQualified(userId: string) {
+      if (repository.publicCreatorQualified) return repository.publicCreatorQualified(userId);
+      return repository.creatorQualified(userId, (await repository.readSettings()).settings.creator);
+    },
 
     async listStore(principal: IdentityPrincipal) {
       const owner = await store(principal);
@@ -120,7 +123,7 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
       await ensurePrincipal(principal);
       const item = await repository.publicCampaign(principal.accountId, id);
       if (!item) throw crowdfundingError("众筹不存在或暂不可见", 404, "CROWDFUNDING_NOT_FOUND");
-      return repository.reserve(principal.accountId, id, normalizeReservation(body, item.options as readonly CampaignOption[], Number(item.per_user_limit)));
+      return repository.reserve(principal.accountId, id, normalizeReservation(body, item.options as readonly CampaignOption[], Number(item.per_user_limit)), principal);
     },
     async myReservations(principal: IdentityPrincipal) { await ensurePrincipal(principal); return { items: await repository.listReservations(principal.accountId) }; },
     settle: (now?: Date) => repository.settle(now),

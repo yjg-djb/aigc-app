@@ -1,4 +1,5 @@
 import { COMMERCE_CHECKOUT_CAPABILITIES,ORDER_AUTO_RECEIPT_REMINDER_LEAD_DAYS,resolveOrderAutoReceiptDays } from "./context/commerce.ts";
+import { createIsolatedServiceIngress } from "./api/isolated-service-ingress.ts";
 import { createManagementOperationsAuthorization } from "./api/routes/management-operations-authorization.ts";
 import { createPhoneRegistrationRoutes } from "./api/routes/phone-registration-routes.ts";
 import { createStoreOnboardingRoutes, isStoreOnboardingRequest } from "./api/routes/store-onboarding-routes.ts";
@@ -92,6 +93,8 @@ import { createViewingHistoryRoutes } from "./api/routes/viewing-history-routes.
 import { createPostgresOrderReviewsRepository } from "./storage/postgres/order-reviews-repository.ts";
 import { createOrderReviewsService } from "./orchestration/order-reviews-service.ts";
 import { createOrderReviewsRoutes } from "./api/routes/order-reviews-routes.ts";
+import { crowdfundingWebWorkerMode, crowdfundingSettlementReadiness } from "./candidates/crowdfunding-settlement.ts";
+import { commerceMaintenanceReadiness } from "./candidates/commerce-maintenance.ts";
 import { verifyCrowdfundingSchema } from "./storage/postgres/crowdfunding-schema.ts";
 import { createPostgresCrowdfundingRepository } from "./storage/postgres/crowdfunding-repository.ts";
 import { createCrowdfundingService } from "./orchestration/crowdfunding-service.ts";
@@ -156,6 +159,9 @@ import { isManagedAgentPath, isAnonymousDesignerTemplateRead, isAnonymousMateria
 import { assertManagedPublicAiHost, loadAiServiceAdmission } from "./candidates/ai-service-admission.ts";
 import { loadAlipayServerConfiguration } from "./candidates/alipay-server-configuration.ts";
 import { createAlipayServerRuntime } from "./candidates/alipay-server-runtime.ts";
+import {accountingMode,createExternalAlipayRuntime,verifyExternalPaymentLogin} from "./candidates/alipay-accounting-channel.ts";
+import { webDeletionBinding } from "./candidates/account-deletion-process-binding.ts";
+import { createExternalMobileAuth } from "./candidates/native-identity-channel.ts";
 import { loadMobileNativeAuthConfiguration, createMobileNativeAuthRuntime } from "./candidates/mobile-native-auth-runtime.ts";
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
@@ -507,7 +513,7 @@ const publicCatalogService = postgresRuntime
   ? createPublicCatalogService(createPostgresCatalogReadRepository(postgresRuntime.database))
   : null;
 const accountService = postgresRuntime
-  ? createAccountService(createPostgresAccountRepository(postgresRuntime.database),{ deletionAvailable: () => mobileNativeAuth?.deletionAvailable() === true })
+  ? createAccountService(createPostgresAccountRepository(postgresRuntime.database),{ deletionAvailable: () => mobileNativeAuth?.deletionAvailable() ?? false })
   : null;
 const platformGovernanceRepository = postgresRuntime
   ? createPostgresPlatformGovernanceRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)
@@ -538,22 +544,27 @@ const commerceRepository = postgresRuntime
   ? createPostgresCommerceRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED)
   : null;
 const commerceService = commerceRepository ? createCommerceService(commerceRepository) : null;
+const accountingBinding = accountingMode(process.env,"external");
+const remoteAlipay = accountingBinding ? createExternalAlipayRuntime(accountingBinding) : null;
 const alipayConfiguration = loadAlipayServerConfiguration(process.env);
-if (alipayConfiguration && (!postgresRuntime || !configured.identity || PRESENTATION_DEMO_ENABLED)) {
+if ((remoteAlipay || alipayConfiguration) && (!postgresRuntime || !configured.identity || PRESENTATION_DEMO_ENABLED)) {
   throw Object.assign(new Error("支付宝服务端需要真实数据库和认证环境"), { code: "ALIPAY_SERVER_DATABASE_REQUIRED" });
 }
-const alipayRuntime = alipayConfiguration ? createAlipayServerRuntime({
+const alipayRuntime = remoteAlipay ?? (alipayConfiguration ? createAlipayServerRuntime({
   database: postgresRuntime.database, merchant: { ...alipayConfiguration.options(), fetcher: globalThis.fetch, timeoutMs: 5000 }, workerId: `alipay-${process.pid}`,
   alerts: { deploymentScope: DEPLOYMENT_SCOPE, providerCode: alertDeliveryEngine.state.providerCode || "unconfigured" },
   maintenance: commerceRepository, authenticate: authenticateIdentity, readJsonBody, send,
-}) : null;
+}) : null);
 // In-app sign-in (password, SMS, first-sign-in registration, SMS password reset): off unless its server-only
 // configuration file is named. Its tables are checked before the server listens (startServer).
+const externalDeletion = webDeletionBinding(process.env);
 const mobileNativeAuthConfiguration = loadMobileNativeAuthConfiguration(process.env);
-if (mobileNativeAuthConfiguration && (!postgresRuntime || !configured.identity || PRESENTATION_DEMO_ENABLED)) {
+if ((externalDeletion || mobileNativeAuthConfiguration) && (!postgresRuntime || !configured.identity || PRESENTATION_DEMO_ENABLED)) {
   throw Object.assign(new Error("应用内登录需要真实数据库和认证环境"), { code: "MOBILE_NATIVE_AUTH_DATABASE_REQUIRED" });
 }
-const mobileNativeAuthReady = mobileNativeAuthConfiguration ? createMobileNativeAuthRuntime({
+const mobileNativeAuthReady = externalDeletion
+  ? createExternalMobileAuth(process.env,postgresRuntime.database,externalDeletion,TRUST_PROXY_HOPS)
+  : mobileNativeAuthConfiguration ? createMobileNativeAuthRuntime({
   configuration: mobileNativeAuthConfiguration, database: postgresRuntime.database, issuer: OIDC_ISSUER_URL, trustedProxyHops: TRUST_PROXY_HOPS, send,
   // The public edge does not route the identity admin API; the runtime sets the internal identity service here.
   ...(process.env.MOBILE_NATIVE_ACCOUNTS_URL ? { accountsBaseUrl: process.env.MOBILE_NATIVE_ACCOUNTS_URL } : {}),
@@ -595,6 +606,7 @@ const contentRepository = postgresRuntime && platformGovernanceRepository
 // Crowdfunding phase 1 and community settings (user-approved 2026-11-04): side tables installed by
 // scripts/crowdfunding-schema.mjs, off unless enabled; the creator level then follows the platform's thresholds.
 const crowdfundingEnabled = process.env.CROWDFUNDING_ENABLED === "true";
+const crowdfundingWorkerMode = crowdfundingWebWorkerMode(process.env);
 if (crowdfundingEnabled && !contentRepository) throw new Error("CROWDFUNDING_DATABASE_REQUIRED");
 if (crowdfundingEnabled) await verifyCrowdfundingSchema(postgresRuntime.database);
 const crowdfundingRepository = crowdfundingEnabled ? createPostgresCrowdfundingRepository(postgresRuntime.database,MANAGEMENT_ACCOUNTS_ENABLED) : null;
@@ -611,6 +623,7 @@ const afterSalesRepository = postgresRuntime
 const afterSalesService = afterSalesRepository
   ? createAfterSalesService(afterSalesRepository,refundGateway,platformGovernanceRepository || undefined,alipayRuntime?.refundActions)
   : null;
+const afterSalesRoutes = afterSalesService ? createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send}) : null;
 const refundItemAllocationService = postgresRuntime
   ? createRefundItemAllocationService(createPostgresRefundItemAllocationRepository(postgresRuntime.database),platformGovernanceRepository || undefined)
   : null;
@@ -634,6 +647,15 @@ const orderService = createOrderService({
   notificationRepository,
   now: () => new Date().toISOString(),
   orderRepository,
+});
+const isolatedIngress = createIsolatedServiceIngress({
+  environment:process.env, payment:remoteAlipay,
+  ordinaryRateIdentity:requestIdentityResolver.resolveRateLimitIdentity,
+  async verifyToken(req,domain) {
+    if(domain)return authenticateManagementIdentity(domain==="store"?storeIdentityProvider:platformIdentityProvider,req.headers.authorization);
+    if(!identityProvider)throw Object.assign(new Error("身份服务尚未配置"),{statusCode:503,code:"IDENTITY_PROVIDER_NOT_CONFIGURED"});
+    return identityProvider.authenticate(req.headers.authorization);
+  },
 });
 const dispatchApiRoute = createRouter([
   // Development/preparation only until SMS, legal policy, realms and schema are accepted.
@@ -693,14 +715,14 @@ const dispatchApiRoute = createRouter([
   })] : []),
   async context => mobileNativeAuth ? mobileNativeAuth.dispatch(context) : false,
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
-  ...(alipayRuntime ? [alipayRuntime.dispatch] : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
+  ...(alipayRuntime ? (remoteAlipay ? [] : [alipayRuntime.dispatch]) : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(postgresRuntime ? [createMessageCenterRoutes({ service: createMessageCenterService(createMessageCenterRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(postgresRuntime ? [createOrderReviewsRoutes({ service: createOrderReviewsService(createPostgresOrderReviewsRepository(postgresRuntime.database), platformGovernanceRepository || undefined), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
   ...(viewingHistoryService ? [createViewingHistoryRoutes({ service:viewingHistoryService,authenticate:authenticateIdentity,send })] : []),
   ...(crowdfundingService ? [createCrowdfundingRoutes({ service:crowdfundingService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),
-  ...(afterSalesService ? [createAfterSalesRoutes({service:afterSalesService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
+  ...(afterSalesRoutes ? [remoteAlipay ? context => remoteAlipay.withAfterSaleRequest(context.req,()=>afterSalesRoutes(context)) : afterSalesRoutes] : []),
   ...(refundItemAllocationService ? [createRefundItemAllocationRoutes({service:refundItemAllocationService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(settlementService ? [createSettlementRoutes({service:settlementService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
   ...(categoryGovernanceService ? [createCategoryGovernanceRoutes({service:categoryGovernanceService,authenticate:authenticateIdentity,readJsonBody,send})] : []),
@@ -777,7 +799,7 @@ function startObservabilityWorker(){if(!observabilityService||String(process.env
 function startPaymentQueryWorker(){if(!paymentQueryScheduler||!paymentGateway.configured||!paymentGateway.state.configured||String(process.env.PAYMENT_QUERY_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(1_000,Number(process.env.PAYMENT_QUERY_POLL_MS||5_000)),workerId=`payment-query-${process.pid}`,tick=async()=>{if(paymentQueryBusy)return;paymentQueryBusy=true;try{await paymentQueryScheduler.processNext(workerId,60);}catch(error){apiLogger.warn("payment_query_worker_failed",{workerId,error});}finally{paymentQueryBusy=false;}};void tick();paymentQueryTimer=setInterval(()=>void tick(),interval);paymentQueryTimer.unref();}
 
 /** Ends crowdfunding campaigns at their deadline (and unpriced ones after the pricing window); reads never settle. */
-function startCrowdfundingWorker(){if(!crowdfundingService||String(process.env.CROWDFUNDING_INLINE_WORKER||"true").toLowerCase()==="false")return;const interval=Math.max(10_000,Number(process.env.CROWDFUNDING_SETTLE_POLL_MS||60_000)),tick=async()=>{if(crowdfundingBusy)return;crowdfundingBusy=true;try{const result=await crowdfundingService.settle();if(result.succeeded||result.failed)apiLogger.info("crowdfunding_settled",result);}catch(error){apiLogger.warn("crowdfunding_settle_failed",{error});}finally{crowdfundingBusy=false;}};void tick();crowdfundingTimer=setInterval(()=>void tick(),interval);crowdfundingTimer.unref();}
+function startCrowdfundingWorker(){if(!crowdfundingService||crowdfundingWorkerMode!=="inline")return;const interval=Math.max(10_000,Number(process.env.CROWDFUNDING_SETTLE_POLL_MS||60_000)),tick=async()=>{if(crowdfundingBusy)return;crowdfundingBusy=true;try{const result=await crowdfundingService.settle();if(result.succeeded||result.failed)apiLogger.info("crowdfunding_settled",result);}catch(error){apiLogger.warn("crowdfunding_settle_failed",{error});}finally{crowdfundingBusy=false;}};void tick();crowdfundingTimer=setInterval(()=>void tick(),interval);crowdfundingTimer.unref();}
 
 /** Notification delivery, pending-order expiry, receipt reminders and automatic receipt confirmation.
  * They ran only in server/worker.ts, which the live single-process deployment does not start, so order and after-sale
@@ -786,6 +808,10 @@ function startCrowdfundingWorker(){if(!crowdfundingService||String(process.env.C
  * Unlike the workers above this one also starts under a candidate configuration.
  * COMMERCE_MAINTENANCE_INLINE_WORKER=false disables it. */
 function startCommerceMaintenanceWorker(){
+  if(process.env.COMMERCE_MAINTENANCE_WORKER_MODE==="isolated-v1"){
+    if(process.env.COMMERCE_MAINTENANCE_INLINE_WORKER!=="false")throw Error("COMMERCE_MAINTENANCE_OWNER_CONFLICT");
+    return;
+  }
   if(!commerceRepository||String(process.env.COMMERCE_MAINTENANCE_INLINE_WORKER||"true").toLowerCase()==="false")return;
   const workerId=`commerce-maintenance-${process.pid}`,pollMs=Math.max(1_000,Number(process.env.NOTIFICATION_OUTBOX_POLL_MS||2_000)),receiptDays=resolveOrderAutoReceiptDays(process.env.ORDER_AUTO_RECEIPT_DAYS);
   // 0 disables the stale rule. 72 h: a notice that could not be delivered for three days is no longer news.
@@ -811,7 +837,7 @@ function startCommerceMaintenanceWorker(){
         const result=await guarded("notification_outbox_dispatch_failed",()=>repository.dispatchOutbox(100,workerId));
         if(result?.deadLettered>0)apiLogger.error("notification_outbox_dead_lettered",{workerId,channel,count:result.deadLettered});
       }
-      if(Date.now()-lastExpiry>=15_000){lastExpiry=Date.now();await guarded("commerce_pending_order_expiry_failed",()=>commerceRepository.expirePendingOrders(100));}
+      if(!remoteAlipay && Date.now()-lastExpiry>=15_000){lastExpiry=Date.now();await guarded("commerce_pending_order_expiry_failed",()=>commerceRepository.expirePendingOrders(100));}
       if(Date.now()-lastReceipts>=300_000){
         lastReceipts=Date.now();
         const reminded=await guarded("commerce_receipt_reminder_failed",()=>commerceRepository.remindUpcomingReceipts(100,receiptDays,ORDER_AUTO_RECEIPT_REMINDER_LEAD_DAYS));
@@ -829,6 +855,7 @@ export async function startServer(options = {}) {
   let runtime = null;
   let agentApp = null;
   let designerOrders = null;
+  if (accountingBinding) await verifyExternalPaymentLogin(postgresRuntime.database,accountingBinding);
   if (mobileNativeAuthReady) mobileNativeAuth = await mobileNativeAuthReady;
   async function stopManagedWorkers(reason) {
     const results = await Promise.allSettled([
@@ -903,11 +930,11 @@ export async function startServer(options = {}) {
       accountRateLimitMax: API_ACCOUNT_RATE_LIMIT_MAX,
       accountWriteRateLimitMax: API_ACCOUNT_WRITE_RATE_LIMIT_MAX,
       addressRateLimitCeiling: API_ADDRESS_RATE_LIMIT_CEILING,
-      resolveRateLimitIdentity: requestIdentityResolver.resolveRateLimitIdentity,
+      resolveRateLimitIdentity: isolatedIngress.resolveRateLimitIdentity,
       shutdownTimeoutMs: API_SHUTDOWN_TIMEOUT_MS,
       logger: apiLogger,
       hooks: { initializeRequestContext,send,sendError },
-      dispatch: privateOperationsRuntime ? async (req, res) => {
+      dispatch: isolatedIngress.before(privateOperationsRuntime ? async (req, res) => {
         if (req.method !== "OPTIONS") {
           const requestUrl = new URL(req.url, "http://127.0.0.1");
           const grantToken = requestUrl.searchParams.get("access_token") ?? "";
@@ -930,7 +957,7 @@ export async function startServer(options = {}) {
         if (agentApp && isManagedAgentPath(req.url)) { await agentApp.handleRequest(req, res); return; }
         if (await privateOperationsRuntime.handle({ req, res, url })) return;
         await handle(req, res);
-      } : handle,
+      } : handle),
       readiness: async () => {
         const postgresHealth = postgresRuntime ? await postgresRuntime.health() : null;
         const schemaGate = postgresRuntime
@@ -946,6 +973,10 @@ export async function startServer(options = {}) {
           : null;
         const alertDeliveryCompatible = !REQUIRE_ALERT_DELIVERY || alertDeliveryEngine.state.ready;
         const alipay = alipayRuntime?.snapshot() ?? null;
+        const crowdfundingSettlement = crowdfundingWorkerMode==="isolated"
+          ? await crowdfundingSettlementReadiness(postgresRuntime.database, APP_RELEASE_SHA) : null;
+        const commerceMaintenance = process.env.COMMERCE_MAINTENANCE_WORKER_MODE==="isolated-v1" && postgresRuntime
+          ? await commerceMaintenanceReadiness(postgresRuntime.database, APP_RELEASE_SHA) : null;
         const orderReadiness = designerOrders ? await designerOrders.readiness() : null;
         const agentReadiness = agentApp ? (typeof agentApp.readiness === "function" ? await agentApp.readiness() : agentApp.snapshot()) : null;
         const ok = (!postgresHealth || postgresHealth.reachable)
@@ -976,6 +1007,8 @@ export async function startServer(options = {}) {
             alertDeliveryRequired:REQUIRE_ALERT_DELIVERY,
             postgres: postgresHealth,
             alipay,
+            ...(crowdfundingSettlement ? { crowdfundingSettlement } : {}),
+            ...(commerceMaintenance ? { commerceMaintenance } : {}),
             ...(orderReadiness ? { designerOrders: orderReadiness } : {}),
             ...(agentReadiness ? { agentApp: { ...agentApp.snapshot(), ...agentReadiness } } : {}),
           },

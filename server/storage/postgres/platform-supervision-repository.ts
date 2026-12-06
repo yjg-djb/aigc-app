@@ -34,7 +34,22 @@ export function createPostgresPlatformSupervisionRepository(database: Database):
       const snapshot=(await tx.query("update platform_content_settings set require_publication_review=$1,version=version+1,updated_at=now() where singleton=true returning require_publication_review,version,updated_at",[requireReview])).rows[0];
       await tx.query("insert into platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata) values($1,'platform.content.configure','content.review_policy','content_settings','global',$2,$3,$4::jsonb,$5::jsonb,$6::jsonb)",[actor,eventKey,reason,JSON.stringify(before),JSON.stringify(snapshot),JSON.stringify({fingerprint,snapshot})]);return snapshot;
     }); },
-    async assertAccess(id) { const row = (await database.query<{ account_status: string; account_domain: string }>("select account_status,coalesce(to_jsonb(profiles)->>'account_domain','consumer') account_domain from profiles where id=$1", [id])).rows[0]; if (row && (row.account_domain!=="consumer" || ["suspended", "deletion_executing", "deleted"].includes(row.account_status))) throw governanceError("用户账号已停用、注销或不属于用户账号体系", 403, "ACCOUNT_ACCESS_DISABLED"); },
+    async assertAccess(id) {
+      let allowed: boolean;
+      if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
+        allowed = await database.run(async tx => {
+          await tx.query("select set_config('app.account_id',$1,true)", [id]);
+          const result = await tx.query<{ allowed: boolean }>("select ido_consumer_identity.login_allowed() allowed");
+          return result.rows[0]?.allowed === true;
+        });
+      } else {
+        const row = (await database.query<{account_status:string;account_domain:string}>(
+          "select account_status,coalesce(to_jsonb(profiles)->>'account_domain','consumer') account_domain from profiles where id=$1", [id],
+        )).rows[0];
+        allowed = !row || (row.account_domain === "consumer" && !["suspended","deletion_executing","deleted"].includes(row.account_status));
+      }
+      if (!allowed) throw governanceError("用户账号已停用、注销或不属于用户账号体系",403,"ACCOUNT_ACCESS_DISABLED");
+    },
     async users(query) { const result = await database.query<Row>(`select id,display_name,account_status,created_at,management_version,(select count(*) from ai_generation_jobs g where g.user_id=profiles.id and g.created_at>=(date_trunc('month',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) ai_month,(select count(*) from orders o where o.user_id=profiles.id) order_count from profiles where coalesce(to_jsonb(profiles)->>'account_domain','consumer')='consumer' and ($1='' or id::text=$1 or display_name ilike '%'||replace(replace(replace($1,'\\','\\\\'),'%','\\%'),'_','\\_')||'%' or (replace($1,'-','') ~* '^[0-9a-f]{6,32}$' and strpos(replace(id::text,'-',''),lower(replace($1,'-','')))=1)) and ($2::uuid is null or id<$2::uuid) order by id desc limit $3`, [query.query, query.cursor, query.limit + 1]); const items = result.rows.slice(0, query.limit).map(userView); return { items, has_more: result.rows.length > query.limit, next_cursor: result.rows.length > query.limit ? items.at(-1)?.id : null }; },
     user(id) { return database.run(tx => detail(tx, id)); },
     async publications(query) { if(query.status==="appeals"){const result=await database.query<Row>("select c.id,c.user_id,c.public_title,c.public_body,c.cover_asset_ref,c.video_asset_ref,c.publication_status,c.moderation_status,c.publication_version,c.publication_policy_decision,a.id appeal_id,a.reason appeal_reason from content_publication_appeals a join creation_projects c on c.id=a.creation_id where a.status='pending' and ($1::uuid is null or a.id<$1::uuid) order by a.id desc limit $2",[query.cursor,query.limit+1]);const items=result.rows.slice(0,query.limit);return {items,has_more:result.rows.length>query.limit,next_cursor:result.rows.length>query.limit?items.at(-1)?.appeal_id:null};} const result = await database.query<Row>(`select id,user_id,public_title,public_body,cover_asset_ref,video_asset_ref,publication_status,moderation_status,publication_version,publication_policy_decision,updated_at from creation_projects where publication_status<>'draft' and ($1='all' or publication_status=$1) and ($2::uuid is null or id<$2::uuid) order by id desc limit $3`, [query.status, query.cursor, query.limit + 1]); const items = result.rows.slice(0, query.limit); return { items, has_more: result.rows.length > query.limit, next_cursor: result.rows.length > query.limit ? items.at(-1)?.id : null }; },

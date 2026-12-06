@@ -1,3 +1,5 @@
+import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {createSchedulerResultCleanup} from "./agent-scheduler-asset-cleanup.ts";
 import { assertPrivateStorageIdentity, requirePrivateStorageIdentity } from "../../context/ai-private-storage-identity.ts";
 import { randomUUID } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
@@ -44,6 +46,7 @@ export async function pagePrivateCleanupOwnershipBlocks(database: QueryExecutor,
   return { items, nextCursor: rows.length > limit ? items.at(-1)!.generationId : null };
 }
 export function createPostgresPrivateCleanupRepository(database: Database): PrivateCleanupRepository {
+  if(isAgentSchedulerDatabase(database))return createSchedulerResultCleanup(database,"primary");
   async function eligible(tx: QueryExecutor, id: string) {
     await tx.query("select id from ai_generation_jobs where id=$1::uuid for share", [id]);
     return (await tx.query<{ generation_id: string; user_id: string; object_key: string; storage_identity: string | null }>("select s.generation_id,s.user_id,s.object_key,case when p.generation_id is not null then p.storage_identity else r.storage_identity end as storage_identity from ai_private_cleanup_sources s left join ai_private_publications p on p.generation_id=s.generation_id left join ai_private_results r on r.generation_id=s.generation_id where s.generation_id=$1::uuid and s.eligible_at<=clock_timestamp()", [id])).rows[0];

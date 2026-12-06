@@ -1,3 +1,5 @@
+import { restrictedDeletionAdmission } from "./web-deletion-admission.ts";
+import { synchronizeWebConsumer } from "./web-consumer-identity.ts";
 import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { createHash } from "node:crypto";
@@ -166,6 +168,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
   return {
     async ensureIdentity(principal) {
       await database.run(async transaction => {
+        if (await synchronizeWebConsumer(transaction, principal, { initializePreferences: true, allowInactiveLookup: true })) return;
         await lockIdentityProfile(transaction,principal);
         const synchronized = await transaction.query<{ readonly id: string }>(`
           insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url)
@@ -196,7 +199,9 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
       return database.run(async transaction => {
         await setAccountContext(transaction,accountId);
         const [profileResult,preferencesResult,exportsResult,deletionResult] = await Promise.all([
-          transaction.query<ProfileRow>(`
+          process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1"
+            ? transaction.query<ProfileRow>("select * from ido_consumer_identity.own_profile()")
+            : transaction.query<ProfileRow>(`
             select display_name,bio,avatar_url,profile_version,account_status,updated_at
             from profiles where id=$1
           `,[accountId]),
@@ -349,8 +354,11 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
       return download;
     },
 
-    async requestDeletion(accountId,idempotencyKey,fingerprint) {
+    async requestDeletion(accountId,idempotencyKey,fingerprint,principal) {
       return database.run(async transaction => {
+        if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
+          return restrictedDeletionAdmission(transaction,accountId,principal,idempotencyKey);
+        }
         await setAccountContext(transaction,accountId);
         await lockAction(transaction,accountId,"deletion.request",idempotencyKey);
         const replay = await existingAction<AccountDeletionRequest>(transaction,accountId,"deletion.request",idempotencyKey,fingerprint);
@@ -387,8 +395,11 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
       });
     },
 
-    async cancelDeletion(accountId,requestId,expectedVersion,idempotencyKey,fingerprint) {
+    async cancelDeletion(accountId,requestId,expectedVersion,idempotencyKey,fingerprint,principal) {
       return database.run(async transaction => {
+        if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
+          return restrictedDeletionAdmission(transaction,accountId,principal,idempotencyKey,{requestId,expectedVersion});
+        }
         await setAccountContext(transaction,accountId);
         await lockAction(transaction,accountId,"deletion.cancel",idempotencyKey);
         const replay = await existingAction<AccountDeletionRequest>(transaction,accountId,"deletion.cancel",idempotencyKey,fingerprint);

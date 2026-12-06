@@ -6,7 +6,13 @@ const unavailable = () => contentError("作品原操作回执结构未就绪", 5
 /** Trusted SQL expression for the fixed event alias; retain PG microseconds in UTC. */
 export const contentMutationEventSnapshotSql = `(to_jsonb(e) || jsonb_build_object('created_at',to_char(e.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')))`;
 // Keep the v1 definition exact so existing installations can be authenticated before upgrading.
-const completedErasureBranch = `  -- The worker holds both rows and finishes this request in the SAME transaction.
+// Each V3 permit is private to an owner-only fixed procedure and expires with this transaction.
+const isolatedPermit = ` or exists(
+     select 1 from account_deletion_runtime.erasure_permits permit
+      where permit.xid=pg_current_xact_id() and permit.request=r.id and permit.owner_id=r.user_id
+    )`;
+type ReceiptVersion = 1 | 2 | 3;
+const completedErasureBranch = (version: ReceiptVersion) => `  -- The worker holds both rows and finishes this request in the SAME transaction.
   -- An event-only delete, a forged setting or a direct receipt DELETE is insufficient.
   if pg_trigger_depth()>1 and exists(
    select 1 from public.account_deletion_requests r
@@ -15,7 +21,7 @@ const completedErasureBranch = `  -- The worker holds both rows and finishes thi
    join pg_catalog.pg_roles executor on executor.rolname=coalesce(nullif(current_setting('role'),'none'),session_user)
    join pg_catalog.pg_class requests on requests.oid='public.account_deletion_requests'::regclass
    where (executor.rolsuper or executor.rolbypassrls or
-    (not requests.relforcerowsecurity and pg_has_role(executor.oid,requests.relowner,'USAGE')))
+    (not requests.relforcerowsecurity and pg_has_role(executor.oid,requests.relowner,'USAGE'))${version === 3 ? isolatedPermit : ""})
     and r.id::text=current_setting('app.content_erasure_request',true)
     and r.user_id=old.owner_id and r.status='completed' and p.account_status='deleted'
     and c.publication_status='deleted' and c.visibility='private'
@@ -24,7 +30,7 @@ const completedErasureBranch = `  -- The worker holds both rows and finishes thi
    or (old.publication_event_id is not null and not exists(select 1 from public.content_publication_events where id=old.publication_event_id))
   ) then return old; end if;
 `;
-function receiptGuardBody(version: 1 | 2) {
+function receiptGuardBody(version: ReceiptVersion) {
   return `
 declare evidence record; current_creation public.creation_projects%rowtype;
 begin
@@ -35,7 +41,7 @@ begin
   if pg_trigger_depth()>1 and (
    not exists(select 1 from public.creation_projects where id=old.creation_id)
    or not exists(select 1 from public.profiles where id=old.owner_id)) then return old; end if;
-${version === 2 ? completedErasureBranch : ""}  raise exception 'CONTENT_MUTATION_RECEIPT_IMMUTABLE' using errcode='23514';
+${version >= 2 ? completedErasureBranch(version) : ""}  raise exception 'CONTENT_MUTATION_RECEIPT_IMMUTABLE' using errcode='23514';
  end if;
  if nullif(current_setting('app.account_id',true),'')::uuid is distinct from new.owner_id then
   raise exception 'CONTENT_MUTATION_RECEIPT_OWNER_INVALID' using errcode='23514'; end if;
@@ -72,7 +78,7 @@ ${version === 2 ? completedErasureBranch : ""}  raise exception 'CONTENT_MUTATIO
 end; `;
 }
 
-function receiptSchemaSql(version: 1 | 2) {
+function receiptSchemaSql(version: ReceiptVersion) {
   return `
 create schema content_mutation_receipts;
 create table content_mutation_receipts.schema_version(version integer primary key check(version=${version}),checksum text not null);
@@ -114,6 +120,8 @@ export const contentMutationReceiptV1Checksum = createHash("sha256").update(cont
 export const contentMutationReceiptSql = receiptSchemaSql(2);
 export const contentMutationReceiptChecksum = createHash("sha256").update(contentMutationReceiptSql).digest("hex");
 
+export const isolatedReceiptChecksum = createHash("sha256").update(receiptSchemaSql(3)).digest("hex");
+
 const columns = [
   ["source_event_key", "text", true, null], ["owner_id", "uuid", true, null], ["creation_id", "uuid", true, null],
   ["action", "text", true, null], ["creation_event_id", "uuid", false, null], ["publication_event_id", "uuid", false, null],
@@ -145,12 +153,12 @@ export async function verifyContentMutationReceiptSchema(tx: QueryExecutor): Pro
   await verifiedVersion(tx);
 }
 
-async function verifiedVersion(tx: QueryExecutor): Promise<1 | 2> {
+async function verifiedVersion(tx: QueryExecutor): Promise<ReceiptVersion> {
   try {
     if ((await tx.query<{ present: boolean }>("select to_regnamespace('content_mutation_receipts') is not null present")).rows[0]?.present !== true) throw unavailable();
     const ledger = (await tx.query<{ version: number; checksum: string }>("select version,checksum from content_mutation_receipts.schema_version")).rows;
     const version = ledger[0]?.version;
-    if (ledger.length !== 1 || (version !== 1 && version !== 2) || ledger[0]?.checksum !== (version === 1 ? contentMutationReceiptV1Checksum : contentMutationReceiptChecksum)) throw unavailable();
+    if (ledger.length !== 1 || (version !== 1 && version !== 2 && version !== 3) || ledger[0]?.checksum !== (version === 1 ? contentMutationReceiptV1Checksum : version === 2 ? contentMutationReceiptChecksum : isolatedReceiptChecksum)) throw unavailable();
     const ledgerFields = (await tx.query<{ name: string; type: string; required: boolean; initial: string | null }>(`select a.attname name,format_type(a.atttypid,a.atttypmod) type,a.attnotnull required,pg_get_expr(d.adbin,d.adrelid) initial
       from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
       where a.attrelid='content_mutation_receipts.schema_version'::regclass and a.attnum>0 and not a.attisdropped order by a.attnum`)).rows;
@@ -229,7 +237,7 @@ export async function assertContentReceiptErasureReady(tx: QueryExecutor): Promi
     to_regnamespace('content_mutation_receipts') is not null present,
     row_security_active('public.account_deletion_requests') restricted`)).rows[0];
   if (state?.present === false) return;
-  if (!state || state.restricted || await verifiedVersion(tx) !== 2) throw Error("ACCOUNT_DELETION_RECEIPT_COVERAGE_REQUIRED");
+  if (!state || state.restricted || await verifiedVersion(tx) < 2) throw Error("ACCOUNT_DELETION_RECEIPT_COVERAGE_REQUIRED");
 }
 
 /** Explicit operator only. Does not append to the shared migration ledger. */
@@ -238,7 +246,7 @@ export async function installContentMutationReceiptSchema(database: Database): P
     await tx.query("set local lock_timeout='5s'; set local statement_timeout='30s'; set local search_path=public,pg_catalog");
     await tx.query("select pg_advisory_xact_lock($1)", [1_908_202_632]);
     if ((await tx.query<{ present: boolean }>("select to_regnamespace('content_mutation_receipts') is not null present")).rows[0]?.present === true) {
-      if (await verifiedVersion(tx) === 2) return;
+      if (await verifiedVersion(tx) >= 2) return;
       // Never replace an unknown guard. Keep existing data and application grants during the upgrade.
       await tx.query(`create or replace function content_mutation_receipts.guard_receipt() returns trigger language plpgsql security definer
         set search_path=pg_catalog,public set row_security=off as $$${receiptGuardBody(2)}$$`);
@@ -252,5 +260,48 @@ export async function installContentMutationReceiptSchema(database: Database): P
     await tx.query(contentMutationReceiptSql);
     await tx.query("insert into content_mutation_receipts.schema_version(version,checksum) values(2,$1)", [contentMutationReceiptChecksum]);
     await verifyContentMutationReceiptSchema(tx);
+  });
+}
+
+/** Explicit isolated-worker install/rollback only. Ordinary V1→V2 installation never selects V3. */
+export async function selectIsolatedReceiptGuard(tx: QueryExecutor, enabled: boolean): Promise<void> {
+  const target = enabled ? 3 : 2;
+  await tx.query("select pg_advisory_xact_lock($1)", [1_908_202_632]);
+  const current = await verifiedVersion(tx);
+  if (current === target) return;
+  if (current === 1) throw Error("ACCOUNT_DELETION_RECEIPT_V2_INSTALL_REQUIRED");
+  await replaceVerifiedGuard(tx, current, target);
+}
+
+async function replaceVerifiedGuard(tx: QueryExecutor, current: ReceiptVersion, target: ReceiptVersion) {
+  await tx.query(`create or replace function content_mutation_receipts.guard_receipt() returns trigger language plpgsql security definer
+    set search_path=pg_catalog,public set row_security=off as $guard$${receiptGuardBody(target)}$guard$`);
+  await tx.query("alter table content_mutation_receipts.schema_version drop constraint schema_version_version_check");
+  await tx.query("update content_mutation_receipts.schema_version set version=$1,checksum=$2 where version=$3",
+    [target, target === 1 ? contentMutationReceiptV1Checksum : target === 2 ? contentMutationReceiptChecksum : isolatedReceiptChecksum, current]);
+  await tx.query(`alter table content_mutation_receipts.schema_version add constraint schema_version_version_check check(version=${target})`);
+  await verifiedVersion(tx);
+}
+
+/** Restore the verified V1 guard for the previous API in a stopped-write window. */
+export async function restoreLegacyReceiptGuard(database: Database, expectedDatabase: string): Promise<void> {
+  await database.run(async tx => {
+    if ((await tx.query<{ name: string }>("select current_database() name")).rows[0]?.name !== expectedDatabase) {
+      throw Error("ACCOUNT_DELETION_WRONG_DATABASE");
+    }
+    await tx.query("set local lock_timeout='5s'; set local statement_timeout='30s'; set local search_path=pg_catalog,public,pg_temp");
+    await tx.query("select pg_advisory_xact_lock(hashtextextended('account_deletion_runtime.install',0))");
+    await tx.query("select pg_advisory_xact_lock($1)", [1_908_202_632]);
+    if ((await tx.query<{ installed: boolean }>("select to_regnamespace('account_deletion_runtime') is not null installed")).rows[0]?.installed) {
+      throw Error("ACCOUNT_DELETION_REMOVE_RUNTIME_FIRST");
+    }
+    await tx.query(`lock table public.account_deletion_requests,public.profiles,public.creation_projects,
+      public.content_creation_events,public.content_publication_events,content_mutation_receipts.receipts,content_mutation_receipts.schema_version in access exclusive mode`);
+    const current=await verifiedVersion(tx);
+    if (current === 1) return;
+    if (current !== 2 || (await tx.query("select 1 from public.account_deletion_requests where status='executing' limit 1")).rows.length) {
+      throw Error("ACCOUNT_DELETION_ROLLBACK_NOT_QUIESCENT");
+    }
+    await replaceVerifiedGuard(tx, current, 1);
   });
 }

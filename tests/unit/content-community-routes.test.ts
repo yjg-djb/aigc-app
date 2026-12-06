@@ -5,7 +5,8 @@ import { createContentCommunityRoutes } from "../../server/api/routes/content-co
 import { decodeOwnedCollectionCursor,encodeCursor,encodeOwnedCollectionCursor,encodeOwnedPublicationCursor,encodePublicContentCommentCursor,encodePublicContentFeedCursor,normalizeOwnedCollectionQuery,normalizePublicContentCommentQuery,normalizePublicContentFeedQuery,parseCursor,parseOwnedPublicationCursor } from "../../server/context/content-community.ts";
 import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
 import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
-import type { Database, QueryExecutor } from "../../server/core/database.ts";
+import { transactionDatabase } from "../fixtures/transaction-database.ts";
+import type { QueryExecutor } from "../../server/core/database.ts";
 
 const principal={
   accountId:"90000000-0000-4000-8000-000000000001",subject:"consumer",issuer:"https://identity.example.test",
@@ -231,7 +232,7 @@ describe("content community idempotency receipts",()=>{
         return { rows: [], rowCount: 0 };
       }) as QueryExecutor["query"],
     };
-    const database: Database = { query: tx.query, run: async work => work(tx), close: async () => undefined };
+    const database = transactionDatabase(tx);
     const repo = createPostgresContentRepository(database);
     const service = createContentCommunityService({ ...repo, ensurePrincipal: vi.fn() });
     const send = vi.fn(), setHeader = vi.fn();
@@ -320,7 +321,7 @@ describe("content community idempotency receipts",()=>{
         return { rows: [], rowCount: 0 };
       }) as QueryExecutor["query"],
     };
-    const database: Database = { query: tx.query, run: async work => work(tx), close: async () => undefined };
+    const database = transactionDatabase(tx);
     const repo = createPostgresContentRepository(database);
 
     const page = await repo.listSavedCreations(principal.accountId, null, 10);
@@ -360,7 +361,7 @@ describe("content community idempotency receipts",()=>{
         return { rows: [], rowCount: 0 };
       }) as QueryExecutor["query"],
     };
-    const database: Database = { query: tx.query, run: async work => work(tx), close: async () => undefined };
+    const database = transactionDatabase(tx);
     const repo = createPostgresContentRepository(database);
     const recordShare = vi.fn().mockResolvedValue({ recorded: true, channel: "recommend" });
     const service = createContentCommunityService({ ...repo, ensurePrincipal: vi.fn(), recordShare });

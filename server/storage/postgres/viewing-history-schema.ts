@@ -38,6 +38,19 @@ export async function verifyViewingHistorySchema(database: Database): Promise<vo
   const indexes = (await database.query<{ count: string }>(`select count(*)::text count from pg_index index join pg_class class on class.oid=index.indexrelid
     where index.indrelid='public.viewing_history'::regclass and index.indisvalid and class.relname in ('viewing_history_pkey','viewing_history_recent','viewing_history_expiry')`)).rows[0];
   if (indexes?.count !== "3") throw fail("indexes");
+  if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
+    const result = await database.query<{ enabled: boolean }>(`select row_security_active('public.viewing_history')
+      and current_user=session_user
+      and has_table_privilege(current_user,'public.viewing_history','DELETE')
+      and has_column_privilege(current_user,'public.viewing_history','viewed_at','UPDATE')
+      and has_column_privilege(current_user,'public.viewing_history','resource_id','INSERT')
+      and has_table_privilege(current_user,'ido_consumer_writes.linkable_product_ids','SELECT')
+      and has_function_privilege(current_user,'public.read_visible_creations(uuid,timestamptz,uuid,boolean,integer)','EXECUTE')
+      and (select count(*)=2 from pg_policy where polrelid='public.viewing_history'::regclass
+          and polname in ('ido_history_viewer','ido_history_viewer_boundary') and polroles=array[current_user::regrole::oid]
+          and obj_description(oid,'pg_policy')='ido-viewing-history-v1:'||current_user::text) enabled`);
+    if (!result.rows[0]?.enabled) throw fail("restricted viewer grants or source filters");
+  }
 }
 
 /** Daily retention: rows older than the retention window. The per-user cap is enforced on every write. */

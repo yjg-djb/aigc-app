@@ -6,7 +6,7 @@ function boundary(){
  const unexpected=async():Promise<never>=>{throw new Error("Unexpected non-recommendation service call");};
  const service={
   recordRecommendation,dismissRecommendation,
-  listCreations:unexpected,saveCreation:unexpected,getCreation:unexpected,
+  listCreations:unexpected,listSavedCreations:unexpected,saveCreation:unexpected,getCreation:unexpected,
   listFavorites:unexpected,getFavorite:unexpected,addFavorite:unexpected,removeFavorite:unexpected,
   getPublicEntity:unexpected,listFeed:unexpected,getPublicCreation:unexpected,
   listLinkableProducts:unexpected,listFollowingStores:unexpected,listFollowingProducts:unexpected,

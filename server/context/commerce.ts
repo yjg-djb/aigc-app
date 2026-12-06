@@ -85,7 +85,7 @@ export interface CommerceRepository extends NotificationOutboxDispatcher {
   consumeOrderSubmissionIntent(userId:string,sessionBindingId:string,idempotencyKey:string):Promise<CommerceResult<CommerceMutationResult>>;
   createOrder(userId:string,input:CheckoutInput,idempotencyKey:string,fingerprint:string):Promise<CommerceResult<OrderRecord>>;
   getOrderByIdempotencyKey(userId:string,idempotencyKey:string):Promise<OrderRecord|null>;
-  expirePendingOrders(limit:number,userId?:string):Promise<number>;
+  expirePendingOrders(limit:number,userId?:string,isolatedAccounting?:boolean):Promise<number>;
   listOrders(userId:string,cursor:OrderCursor|null,limit:number,filter?:OrderListFilter):Promise<OrderPage>;
   getOrder(userId:string,orderId:string):Promise<OrderRecord|null>;
   listAdminOrders(actorId:string,query:AdminOrderQueueQuery):Promise<AdminOrderQueuePage>;

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { lockConsumerProfile, restrictedConsumerWrites, reviewFulfillments, reviewItems, visibleReviews } from "./web-consumer-write-paths.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import {
   encodeOrderReviewCursor,
@@ -46,13 +47,13 @@ async function setAccount(tx: QueryExecutor, userId: string): Promise<void> {
  *   historical items missing oi.fulfillment_id fall back to the same store's fulfillment on that order, or to parent order
  *   completion only when the order has no fulfillment rows at all)
  * - Item/fulfillment has no refund_confirmed after-sale request. */
-const FULFILLMENT_JOIN_SQL = `
-  left join public.order_fulfillments ofu
+const fulfillmentJoinSql = () => `
+  left join ${reviewFulfillments()} ofu
     on ofu.id = oi.fulfillment_id
     and ofu.order_id = o.id
 `;
 
-const ITEM_ELIGIBLE_SQL = `
+const itemEligibleSql = () => `
   o.status = 'completed'
   and oi.product_id is not null
   and (
@@ -61,11 +62,11 @@ const ITEM_ELIGIBLE_SQL = `
       oi.fulfillment_id is null
       and (
         exists (
-          select 1 from public.order_fulfillments sf
+          select 1 from ${reviewFulfillments()} sf
           where sf.order_id = o.id and sf.store_id = oi.store_id and sf.status = 'completed'
         )
         or not exists (
-          select 1 from public.order_fulfillments anyf
+          select 1 from ${reviewFulfillments()} anyf
           where anyf.order_id = o.id
         )
       )
@@ -89,11 +90,11 @@ async function readCounts(tx: QueryExecutor, userId: string, orderId: string | n
   const orderFilter = orderId ? (params.push(orderId), `and o.id = $${params.length}::uuid`) : "";
   const row = (await tx.query<{ pending: string; submitted: string }>(`
     select
-      (select count(*)::text from public.order_items oi
+      (select count(*)::text from ${reviewItems()} oi
         join public.orders o on o.id = oi.order_id
-        ${FULFILLMENT_JOIN_SQL}
+        ${fulfillmentJoinSql()}
         where o.user_id = $1::uuid ${orderFilter}
-          and ${ITEM_ELIGIBLE_SQL}
+          and ${itemEligibleSql()}
           and not exists (select 1 from public.order_item_reviews r where r.order_item_id = oi.id)) as pending,
       (select count(*)::text from public.order_item_reviews r
         join public.orders o on o.id = r.order_id
@@ -156,7 +157,8 @@ function mapModerationQueueItem(row: Row): OrderReviewModerationQueueItem {
   };
 }
 
-export function createPostgresOrderReviewsRepository(database: Database): OrderReviewsRepository {
+export function createPostgresOrderReviewsRepository(database: Database, managed = false): OrderReviewsRepository {
+  const moderationSchema = managed ? "ido_management_book" : "public";
   return {
     listPending(userId, query) {
       return database.run(async tx => {
@@ -166,7 +168,7 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
         const params: unknown[] = [userId, query.limit + 1];
         const filters = [
           "o.user_id = $1::uuid",
-          `(${ITEM_ELIGIBLE_SQL})`,
+          `(${itemEligibleSql()})`,
           "not exists (select 1 from public.order_item_reviews r where r.order_item_id = oi.id)",
         ];
         if (query.orderId) {
@@ -191,9 +193,9 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             o.currency,
             ${COMPLETED_AT_SQL} as completed_at,
             to_char(${COMPLETED_AT_SQL} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
-          from public.order_items oi
+          from ${reviewItems()} oi
           join public.orders o on o.id = oi.order_id
-          ${FULFILLMENT_JOIN_SQL}
+          ${fulfillmentJoinSql()}
           left join public.product_variants pv on pv.id = oi.variant_id
           where ${filters.join(" and ")}
           order by ${COMPLETED_AT_SQL} desc, oi.id desc
@@ -246,8 +248,8 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             pr.published_at,
             to_char(pr.published_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
           from public.order_item_reviews r
-          join public.product_reviews pr on pr.id = r.review_id
-          join public.order_items oi on oi.id = r.order_item_id
+          join ${visibleReviews()} pr on pr.id = r.review_id
+          join ${reviewItems()} oi on oi.id = r.order_item_id
           join public.orders o on o.id = r.order_id
           left join public.product_variants pv on pv.id = oi.variant_id
           where ${filters.join(" and ")}
@@ -293,8 +295,8 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             r.moderation_note,
             pr.published_at
           from public.order_item_reviews r
-          join public.product_reviews pr on pr.id = r.review_id
-          join public.order_items oi on oi.id = r.order_item_id
+          join ${visibleReviews()} pr on pr.id = r.review_id
+          join ${reviewItems()} oi on oi.id = r.order_item_id
           join public.orders o on o.id = r.order_id
           left join public.product_variants pv on pv.id = oi.variant_id
           where r.source_event_key = $1
@@ -306,16 +308,14 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
           return { status: 200, item: mapSubmitted(replay), replayed: true };
         }
 
-        const profile = (await tx.query<{ display_name: string | null; account_status: string }>(
-          "select display_name, account_status from public.profiles where id = $1::uuid for share",
-          [userId],
-        )).rows[0];
+        const profile = await lockConsumerProfile(tx,userId);
         if (!profile || profile.account_status !== "active") {
           throw orderReviewError("当前账号不可提交评价", 403, "ORDER_REVIEW_ACCOUNT_INACTIVE");
         }
 
         const order = (await tx.query<{ id: string; order_no: string; status: string }>(
-          "select id::text, order_no, status from public.orders where id = $1::uuid and user_id = $2::uuid for share",
+          restrictedConsumerWrites() ? "select * from ido_consumer_writes.lock_order($1::uuid) where $2::uuid=nullif(current_setting('app.account_id',true),'')::uuid" :
+            "select id::text, order_no, status from public.orders where id = $1::uuid and user_id = $2::uuid for share",
           [orderId, userId],
         )).rows[0];
         if (!order) {
@@ -335,10 +335,10 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             oi.product_name,
             oi.product_image,
             pv.name as variant_name,
-            (${ITEM_ELIGIBLE_SQL}) as eligible
-          from public.order_items oi
+            (${itemEligibleSql()}) as eligible
+          from ${reviewItems()} oi
           join public.orders o on o.id = oi.order_id
-          ${FULFILLMENT_JOIN_SQL}
+          ${fulfillmentJoinSql()}
           left join public.product_variants pv on pv.id = oi.variant_id
           where oi.id = $1::uuid and oi.order_id = $2::uuid and o.user_id = $3::uuid
         `, [input.orderItemId, orderId, userId])).rows[0];
@@ -364,22 +364,21 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
         const reviewStatus = decision === "review" ? "hidden" : "active";
         const moderationStatus: SubmittedOrderReviewStatus = decision === "review" ? "pending_review" : "active";
 
-        const inserted = (await tx.query<{ published_at: Date | string }>(`
-          insert into public.product_reviews(id, product_id, reviewer_name, rating, body, status)
-          values($1::uuid, $2::uuid, $3, $4, $5, $6)
-          returning published_at
-        `, [reviewId, item.product_id, reviewerName, input.rating, input.body, reviewStatus])).rows[0];
-        if (!inserted) {
-          throw orderReviewError("评价保存失败，请重试", 500, "ORDER_REVIEW_WRITE_FAILED");
-        }
-
+        let inserted: {published_at:Date|string} | undefined;
         try {
-          await tx.query(`
-            insert into public.order_item_reviews(
-              order_item_id, order_id, user_id, review_id, moderation_status, source_event_key, request_fingerprint
-            )
-            values($1::uuid, $2::uuid, $3::uuid, $4::uuid, $5, $6, $7)
-          `, [input.orderItemId, orderId, userId, reviewId, moderationStatus, eventKey, fingerprint]);
+          if (restrictedConsumerWrites()) {
+            inserted = (await tx.query<{published_at:Date|string}>(`select ido_consumer_writes.submit_review(
+              $1::uuid,$2::uuid,$3::uuid,$4::integer,$5::text,$6::boolean,$7::boolean,$8::text,$9::text) published_at`,
+              [orderId,input.orderItemId,reviewId,input.rating,input.body,input.anonymous,decision==="review",eventKey,fingerprint])).rows[0];
+          } else {
+            inserted = (await tx.query<{published_at:Date|string}>(`insert into public.product_reviews(id, product_id, reviewer_name, rating, body, status)
+              values($1::uuid,$2::uuid,$3,$4,$5,$6) returning published_at`,
+              [reviewId,item.product_id,reviewerName,input.rating,input.body,reviewStatus])).rows[0];
+            await tx.query(`insert into public.order_item_reviews(order_item_id,order_id,user_id,review_id,moderation_status,source_event_key,request_fingerprint)
+              values($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$7)`,
+              [input.orderItemId,orderId,userId,reviewId,moderationStatus,eventKey,fingerprint]);
+          }
+          if (!inserted) throw orderReviewError("评价保存失败，请重试",500,"ORDER_REVIEW_WRITE_FAILED");
         } catch (error) {
           if (pgCode(error) === "23505") {
             const constraint = pgConstraint(error);
@@ -421,7 +420,7 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
         let rows: readonly Row[];
         if (await orderReviewModerationHelperAvailable(tx)) {
           rows = (await tx.query<Row>(
-            "select * from public.read_order_review_moderation_queue($1::uuid, $2, $3::timestamptz, $4::uuid, $5::integer)",
+            `select * from ${moderationSchema}.read_order_review_moderation_queue($1::uuid, $2, $3::timestamptz, $4::uuid, $5::integer)`,
             [actorId, query.status, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1],
           )).rows;
         } else {
@@ -461,8 +460,8 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
               pr.published_at,
               to_char(r.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
             from public.order_item_reviews r
-            join public.product_reviews pr on pr.id = r.review_id
-            join public.order_items oi on oi.id = r.order_item_id
+            join ${visibleReviews()} pr on pr.id = r.review_id
+            join ${reviewItems()} oi on oi.id = r.order_item_id
             join public.orders o on o.id = r.order_id
             left join public.product_variants pv on pv.id = oi.variant_id
             ${whereSql}
@@ -490,7 +489,7 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
         if (await orderReviewModerationHelperAvailable(tx)) {
           try {
             const moderated = (await tx.query<Row & { replayed: boolean }>(
-              "select * from public.moderate_order_item_review($1::uuid, $2::uuid, $3, $4, $5, $6)",
+              `select * from ${moderationSchema}.moderate_order_item_review($1::uuid, $2::uuid, $3, $4, $5, $6)`,
               [actorId, reviewId, action, reason, auditKey, fingerprint],
             )).rows[0];
             if (!moderated) {
@@ -539,8 +538,8 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
               pr.reviewer_name, pr.rating, pr.body, pr.status,
               r.moderation_status, r.moderation_note, pr.published_at
             from public.order_item_reviews r
-            join public.product_reviews pr on pr.id = r.review_id
-            join public.order_items oi on oi.id = r.order_item_id
+            join ${visibleReviews()} pr on pr.id = r.review_id
+            join ${reviewItems()} oi on oi.id = r.order_item_id
             join public.orders o on o.id = r.order_id
             left join public.product_variants pv on pv.id = oi.variant_id
             where r.review_id = $1::uuid
@@ -557,8 +556,8 @@ export function createPostgresOrderReviewsRepository(database: Database): OrderR
             pv.name as variant_name, pr.reviewer_name, pr.rating, pr.body, pr.status,
             r.moderation_status, r.moderation_note, pr.published_at
           from public.order_item_reviews r
-          join public.product_reviews pr on pr.id = r.review_id
-          join public.order_items oi on oi.id = r.order_item_id
+          join ${visibleReviews()} pr on pr.id = r.review_id
+          join ${reviewItems()} oi on oi.id = r.order_item_id
           join public.orders o on o.id = r.order_id
           left join public.product_variants pv on pv.id = oi.variant_id
           where r.review_id = $1::uuid

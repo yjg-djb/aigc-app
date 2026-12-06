@@ -1,0 +1,38 @@
+[Unit]
+Description=IDO existing job private database and channel inputs
+Before=ido-mobile-candidate-v1.service
+PartOf=ido-mobile-candidate-v1.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=root
+Group=root
+UMask=0077
+RuntimeDirectory=ido-0149-successor
+RuntimeDirectoryMode=0700
+LoadCredentialEncrypted=db-native-auth:/etc/ido-mobile-candidate-v1/successor/db-native-auth.cred
+LoadCredentialEncrypted=db-deletion-worker:/etc/ido-mobile-candidate-v1/successor/db-deletion-worker.cred
+LoadCredentialEncrypted=db-accounting:/etc/ido-mobile-candidate-v1/successor/db-accounting.cred
+LoadCredentialEncrypted=db-management-book:/etc/ido-mobile-candidate-v1/successor/db-management-book.cred
+LoadCredentialEncrypted=db-agent-scheduler:/etc/ido-mobile-candidate-v1/successor/db-agent-scheduler.cred
+LoadCredentialEncrypted=db-crowdfunding-settler:/etc/ido-mobile-candidate-v1/successor/db-crowdfunding-settler.cred
+LoadCredentialEncrypted=db-commerce-maintenance:/etc/ido-mobile-candidate-v1/successor/db-commerce-maintenance.cred
+LoadCredentialEncrypted=token-identity-web:/etc/ido-mobile-candidate-v1/successor/token-identity-web.cred
+LoadCredentialEncrypted=token-identity-worker:/etc/ido-mobile-candidate-v1/successor/token-identity-worker.cred
+LoadCredentialEncrypted=token-pay-web:/etc/ido-mobile-candidate-v1/successor/token-pay-web.cred
+ExecStart=/usr/bin/python3 -I -B /usr/local/lib/ido-0149-scope-inputs/entry.py
+TimeoutStartSec=15
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+RestrictAddressFamilies=AF_UNIX
+LimitCORE=0
+

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer as createHttpServer } from "node:http";
@@ -25,6 +25,10 @@ const secrets = { gatewaySecret: randomBytes(32).toString("base64url"), accounts
 const setup = { realm: realmName, mobileClient: "ido-mobile", redirectUri: "fcztcx://oauth/callback", gatewayClient: "ido-native-gateway",
   accountsClient: "ido-native-accounts", passwordPolicy: "length(8) and maxLength(64) and regexPattern(^(?=.*[A-Za-z])(?=.*[0-9]).*$)", enabled: true };
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+if (process.env.DOCKER_HOST || process.env.DOCKER_CONTEXT ||
+    !/^(?:npipe:\/\/\/\/\.\/pipe\/|unix:\/\/\/)/u.test(docker("context","inspect","--format","{{.Endpoints.docker.Host}}"))) {
+  throw Error("LOCAL_DOCKER_REQUIRED");
+}
 const port = await new Promise(resolve => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => resolve(p)); }); });
 const origin = `http://127.0.0.1:${port}`, issuer = `${origin}/realms/${realmName}`, logical = "https://identity.example.invalid";
 await mkdir(path.join(root, ".tmp"), { recursive: true });
@@ -79,7 +83,9 @@ try {
     clients: [{ clientId: "ido-mobile", enabled: true, publicClient: true, protocol: "openid-connect", standardFlowEnabled: true, directAccessGrantsEnabled: false,
       redirectUris: ["fcztcx://oauth/callback"], attributes: { "pkce.code.challenge.method": "S256" } }],
     users: [{ id: randomUUID(), username: "+8613800138000", enabled: true, attributes: { phone_number: ["+8613800138000"], phone_number_verified: ["true"] },
-      credentials: [{ type: "password", value: "oldpass2026", temporary: false }] }] }));
+      credentials: [{ type: "password", value: "oldpass2026", temporary: false }] },
+      ...(process.argv.includes("--with-isolated-api") ? [{ id: "fbb02013-5902-4851-a5aa-e71c51543981",
+        username: "+8613800138063", enabled: true, credentials: [{ type: "password", value: "oldpass2026", temporary: false }] }] : [])] }));
   await writeFile(files.setup, JSON.stringify(setup)); await writeFile(files.secrets, JSON.stringify(secrets));
   // The Keycloak image runs as uid 1000; the live files are root-owned 0400 for uid 1000, here world-readable test files.
   for (const file of Object.values(files)) await chmod(file, 0o644);
@@ -120,7 +126,7 @@ try {
   const gateway = createMobileNativeGateway({ issuer: `${logical}/realms/${realmName}`, gatewayClientId: "ido-native-gateway", gatewaySecret: secrets.gatewaySecret,
     mobileClientId: "ido-mobile", quotaSecret: randomBytes(32), quota: { reserve: async () => true }, networkIdentity: () => "203.0.113.9", fetch: local, publicBase: "/api/mobile-auth",
     sms: { policyVersion: "2026-10", challenges: createMobileSmsChallengeService({ pepper: randomBytes(32), delivery: { sendVerificationCode: async input => { sms.push(input); } },
-      store: { reserve: async () => true, put: async row => { codes.set(row.id, row); }, remove: async id => { codes.delete(id); },
+      store: { reserve: async () => true, put: async row => { codes.set(row.id, { ...row, expiresAt: Date.now() + row.ttlMs }); }, remove: async id => { codes.delete(id); },
         consume: async ({ id, digest, binding, now }) => { const row = codes.get(id); codes.delete(id); return row && row.digest === digest && row.binding === binding && row.expiresAt > now ? { phone: row.phone } : null; } } }),
       // As in the runtime: the account client reaches the identity service directly (the public edge never routes /admin).
       registrar: createKeycloakNativeAccounts({ baseUrl: "http://identity", realm: realmName, clientId: "ido-native-accounts", clientSecret: secrets.accountsSecret,
@@ -172,6 +178,11 @@ try {
     assert.equal((await exchange(legacyPassword.body.authorization_code, attempt.verifier)).status, 200);
     cases.push("legacy-phone-username-account-bound-by-sms-then-password-sign-in");
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+  if (process.argv.includes("--with-isolated-api")) {
+    const { verifySeparatedLogin } = await import("./verify-separated-native-auth.mjs");
+    await verifySeparatedLogin({ root, network, keycloakContainer: kc, realmName, secrets, label, run });
+    cases.push("web-and-private-identity-services-with-real-keycloak-and-postgres");
+  }
   stopKeycloak(kc);
 
   // 3. A further start with the same files changes nothing.

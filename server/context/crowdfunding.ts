@@ -187,8 +187,9 @@ export interface CrowdfundingRepository {
   review(actorId: string, id: string, action: "approve" | "reject", note: string, expectedVersion: number, settings: CommunitySettings): Promise<Readonly<Record<string, unknown>>>;
   listPublic(viewerId: string | null, filter: PublicCampaignFilter, cursor: CampaignCursor | null, limit: number): Promise<{ readonly items: readonly Readonly<Record<string, unknown>>[]; readonly next: CampaignCursor | null }>;
   publicCampaign(viewerId: string | null, id: string): Promise<Readonly<Record<string, unknown>> | null>;
-  reserve(userId: string, id: string, input: ReservationInput): Promise<Readonly<Record<string, unknown>>>;
+  reserve(userId: string, id: string, input: ReservationInput, principal?: import("./account.ts").IdentityPrincipal): Promise<Readonly<Record<string, unknown>>>;
   listReservations(userId: string): Promise<readonly Readonly<Record<string, unknown>>[]>;
   settle(now?: Date): Promise<{ readonly succeeded: number; readonly failed: number }>;
+  publicCreatorQualified?(userId: string): Promise<boolean>;
   creatorQualified(userId: string, rules: import("./community-settings.ts").CreatorRules): Promise<boolean>;
 }

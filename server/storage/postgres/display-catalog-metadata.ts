@@ -1,3 +1,4 @@
+import {isSpecialistLibraryRead,specialistProduct} from "./agent-specialist-read.ts";
 import type { QueryExecutor } from "../../core/database.ts";
 import { privateResultId } from "../../context/ai-private-result.ts";
 import type { TryOnSource } from "../../context/display-try-on.ts";
@@ -7,6 +8,10 @@ import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
  * Ownership and catalog governance are still required; this does not grant generation. */
 export async function readDisplayCatalogMetadata(tx: QueryExecutor, userId: string, source: TryOnSource, id: string) {
   if (source === "work") return null;
+  if(isSpecialistLibraryRead(tx)){
+    const row=await specialistProduct(tx,source,privateResultId(id));
+    return row ? {productId:String(row.product_id),variantId:row.variant_id?String(row.variant_id):null,title:String(row.name)}:null;
+  }
   const relation = source === "favorite"
     ? "join product_favorites relation on relation.product_id=product.id and relation.user_id=$2::uuid"
     : "join cart_items relation on relation.product_id=product.id and relation.user_id=$2::uuid";

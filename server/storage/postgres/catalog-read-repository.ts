@@ -1,4 +1,5 @@
-import type { Database } from "../../core/database.ts";
+import type { Database, QueryExecutor } from "../../core/database.ts";
+import { restrictedConsumerWrites } from "./web-consumer-write-paths.ts";
 import { publicCustomizationView } from "../../context/manufacturing-constraints.ts";
 import { manufacturingConstraintsFromRow, manufacturingSourceSql, type ManufacturingSourceRow } from "./manufacturing-constraints-repository.ts";
 import { presentationStoreSql } from "./presentation-store-sql.ts";
@@ -282,7 +283,7 @@ const productSelectColumns = `
     store.status as store_status,store.owner_id as store_owner_id
 `;
 
-const productVisibilityFrom = `
+export const productVisibilityFrom = `
   from products product
   join stores store on store.id=product.store_id
   where product.status='active'
@@ -293,18 +294,30 @@ const productVisibilityFrom = `
     ${productPolicyAuthorityPredicate}
 `;
 
-const productListSelect = `
+const productListSelect = (from: string) => `
   select ${productSelectColumns},
     (select count(*)::integer from product_variants variant where variant.product_id=product.id) as variant_count
-  ${productVisibilityFrom}
+  ${from}
 `;
 
-const productDetailSelect = `
+const productDetailSelect = (from: string) => `
   select ${productSelectColumns}
-  ${productVisibilityFrom}
+  ${from}
 `;
 
-export function createPostgresCatalogReadRepository(database: Database): CatalogReadRepository {
+export function createPostgresCatalogReadRepository(base: Database): CatalogReadRepository {
+  const restricted=restrictedConsumerWrites();
+  function inPublicCatalog<T>(operation:(tx:QueryExecutor)=>Promise<T>) {
+    return base.run(async tx=>{
+      await tx.query("set local search_path=pg_catalog,ido_public_catalog,pg_temp");
+      return operation(tx);
+    });
+  }
+  const database:Database=restricted?{...base,run:inPublicCatalog,
+    query:<R extends object>(sql:string,parameters?:readonly unknown[])=>inPublicCatalog(tx=>tx.query<R>(sql,parameters))}:base;
+  // The restricted projections enforce the shared product policy and profile discovery rules in the database.
+  const from=restricted?"from products product join stores store on store.id=product.store_id where true":productVisibilityFrom;
+  const reviewTable=restricted?"ido_public_catalog.product_reviews":"public.product_reviews";
   return {
     async listCategories(cursor:ProductCategoryCursor|null,limit:number) {
       const parameters:unknown[]=[];
@@ -347,7 +360,7 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       if (cursor) parameters.push(cursor.at,cursor.id);
       parameters.push(limit+1);
       const result = await database.query<ProductListRow>(
-        `${productListSelect} ${cursorSql} order by product.created_at desc,product.id desc limit $${parameters.length}`,
+        `${productListSelect(from)} ${cursorSql} order by product.created_at desc,product.id desc limit $${parameters.length}`,
         parameters,
       );
       const hasMore = result.rows.length > limit;
@@ -373,7 +386,7 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
       }
       const result = await database.query<ProductDetailSnapshotRow>(`
         with product_detail as (
-          ${productDetailSelect} and product.id=$1 limit 1
+          ${productDetailSelect(from)} and product.id=$1 limit 1
         ), variant_summary as (
           select count(*)::text as variant_total from product_variants where product_id=$1
         ), variant_page as (
@@ -387,11 +400,11 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
           from variant_page page
         ), review_summary as (
           select round(avg(rating)::numeric,1)::text as average,count(*)::text as total
-          from product_reviews where product_id=$1 and status='active'
+          from ${reviewTable} where product_id=$1 and status='active'
         ), review_page as (
           select id,product_id,reviewer_name,rating,body,published_at,
             to_char(published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
-          from product_reviews
+          from ${reviewTable}
           where product_id=$1 and status='active' ${reviewCursorSql}
           order by published_at desc,id desc limit $3
         ), review_snapshot as (
@@ -440,7 +453,7 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
           from products product join stores store on store.id=product.store_id
           where $2 in ('all','product') and product.status='active' and product.brand_rights_current and product.ip_rights_current
             and store.status='active' and store.qualification_expires_at > now()
-            ${productPolicyAuthorityPredicate}
+            ${restricted ? "" : productPolicyAuthorityPredicate}
             and lower(concat_ws(' ',product.name,product.description,product.category,store.name)) like '%'||lower($1)||'%'
           union all
           select 'store',store.id::text,store.name,coalesce(store.description,'已认证 IDO 店铺'),store.logo_url,
@@ -472,11 +485,9 @@ export function createPostgresCatalogReadRepository(database: Database): Catalog
           ) latest on true
           where $2 in ('all','creator') and lower(concat_ws(' ',profile.display_name,profile.bio)) like '%'||lower($1)||'%'
             -- A store presentation identity is found as its store (the store row above), not as a second creator.
-            and ${presentationStoreSql("profile")} is null
-            -- Legacy profiles without preferences retain the schema's discovery default (true).
-            and not exists (
-              select 1 from account_preferences preference
-              where preference.user_id=profile.id and preference.discoverable_profile=false)
+            and ${restricted ? "profile.creator_discoverable" : `(${presentationStoreSql("profile")} is null
+              and not exists (select 1 from account_preferences preference
+                where preference.user_id=profile.id and preference.discoverable_profile=false))`}
         )
         select resource_type,resource_id,title,subtitle,image_ref,badge,score,sort_at,metadata
         from candidates

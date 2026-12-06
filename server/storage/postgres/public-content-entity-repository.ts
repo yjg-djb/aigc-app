@@ -101,10 +101,22 @@ select jsonb_build_object('type',$1::text,'id',identity.id,'title',identity.titl
 from identity cross join follow_target
 `;
 
+// This fixed specialization is also checked byte-for-byte against the operator's function in the real database test.
+export function publicCreatorStatement(): string {
+  const binding = ["", "'creator'::text", "$1", "nullif(current_setting('app.account_id',true),'')::uuid", "$2", "$3", "$4", "$5", "$6", "$7", "$8"];
+  return entitySql.replace(/\$(\d+)/gu, (_match, index: string) => binding[Number(index)]!).trim();
+}
+
 export async function readPublicContentEntity(database: Database, viewerId: string | null, type: PublicContentEntityType, id: string, query: PublicContentEntityQuery): Promise<PublicContentEntityPage | null> {
   // Counts and page contents share one PostgreSQL statement snapshot.
-  const row = (await database.query<EntityRow>(entitySql, [type, id, viewerId, query.tab, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1,
-    query.sort, query.q, query.offset])).rows[0];
+  const pageArgs = [query.tab, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1, query.sort, query.q, query.offset];
+  const result = type === "creator" && process.env.CROWDFUNDING_ENABLED === "true" && process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1"
+    ? await database.run(async tx => {
+        await tx.query("select set_config('app.account_id',$1,true)", [viewerId ?? ""]);
+        return tx.query<EntityRow>("select profile,items from ido_crowdfunding_consumer.creator_page($1,$2,$3,$4,$5,$6,$7,$8)", [id,...pageArgs]);
+      })
+    : await database.query<EntityRow>(entitySql, [type, id, viewerId,...pageArgs]);
+  const row = result.rows[0];
   if (!row) return null;
   const page = row.items.slice(0, query.limit), last = page.at(-1), more = row.items.length > query.limit && last;
   const ordered = query.sort !== "newest" || query.q !== null;

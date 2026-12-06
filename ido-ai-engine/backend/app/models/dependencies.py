@@ -48,6 +48,7 @@ def build_model_gateway(
             model_journal = PostgresModelJournal(
                 SessionFactory, settings.direct_ark_allowance_id,
                 operations_checksum=settings.ai_operations_schema_sha256 if settings.ai_operations_enabled else None,
+                isolated=bool(settings.ai_isolated_database_role),
             )
         if settings.ai_operations_enabled and not settings.ai_operations_schema_sha256:
             raise ValueError("continuous AI operations requires an explicit schema checksum")

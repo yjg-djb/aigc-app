@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ACCOUNT_DELETION_EXECUTION, eraseAccountData } from "../../server/storage/postgres/account-deletion-execution.ts";
-import type { Database, QueryExecutor } from "../../server/core/database.ts";
+import { transactionDatabase } from "../fixtures/transaction-database.ts";
+import type { QueryExecutor } from "../../server/core/database.ts";
 import { assertContentReceiptErasureReady } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
 import { contentMutationSchemaCatalog } from "../fixtures/content-mutation-schema-catalog.ts";
 
@@ -120,11 +121,7 @@ describe("account deletion review anonymization and viewer block cleanup (#04, #
       }) as QueryExecutor["query"],
     };
 
-    const database: Database = {
-      query: tx.query,
-      run: async <T>(work: (executor: QueryExecutor) => Promise<T>) => work(tx),
-      close: async () => undefined,
-    };
+    const database = transactionDatabase(tx);
 
     // First erasure run
     const counts1 = await eraseAccountData(database, requestId, userA);

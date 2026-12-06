@@ -1,3 +1,4 @@
+import {agentProcessBinding,currentAgentPass,verifyAgentProcessLogin} from "./agent-scheduler-binding.ts";
 import { aiServiceAdmissionKeys, assertAiServiceAdmissionCurrent } from "./ai-service-admission.ts";
 import { MANAGEMENT_APP_SCHEMA } from "./management-app-configuration.mjs";
 import type { AddressInfo } from "node:net";
@@ -38,6 +39,7 @@ export interface AgentAppHostOptions {
   /** Uses the host's verified OIDC principal, never a default/demo identity. Cleans partial opens on rejection. */
   openResources(configuration: AgentAppHostConfiguration): Promise<AgentAppHostResources>;
   readonly logger?: Logger;
+  readonly schedulerOwner?: {report(healthy:boolean):Promise<void>};
 }
 
 /** Dedicated local candidate host: no imports of the legacy bootstrap/worker, implicit migrations or signal handlers. */
@@ -59,6 +61,8 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
   const environment = Object.freeze({ ...options.environment });
   // Profile selection alone never starts workers: the loader requires a separate
   // explicit local worker opt-in, in addition to the complete shared contract.
+  const binding=agentProcessBinding(environment);
+  if((binding?.mode==="worker")!==Boolean(options.schedulerOwner))throw Error("AGENT_SCHEDULER_OWNER_REQUIRED");
   const profile = selectDesignerOrderHostProfile(environment);
   const configuration = loadAgentAppHostConfiguration(environment);
   const logger = options.logger ?? createJsonLogger("agent-app-candidate");
@@ -131,6 +135,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         }
       },
     });
+    if(binding)await verifyAgentProcessLogin(database,binding);
     await verifySchema();
     await verifyAgentAppPrices(database, configuration.policies);
     // Await every check before cleanup even if one fails; none may race resource destruction.
@@ -145,14 +150,21 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
         await verifySchema();
         await verifyAgentAppPrices(database, configuration.policies);
         controller.signal.throwIfAborted();
+        if(binding?.mode==="external"){
+          lastSuccessAt=await currentAgentPass(database,binding,configuration.workerStaleMs);
+          failed=lastSuccessAt===null;
+          return;
+        }
         const outcomes = await Promise.allSettled([
           Promise.resolve().then(() => runtime.scheduler.runOnce(controller.signal)), Promise.resolve().then(() => generic?.runOnce(controller.signal)),
         ]);
         const rejected = outcomes.flatMap(result => result.status === "rejected" ? [result.reason] : []);
         if (rejected.length) throw Object.assign(agentAppError("AI_AGENT_APP_HOST_WORKER_UNAVAILABLE", 503), { causes: rejected });
+        await options.schedulerOwner?.report(true);
         lastSuccessAt = Date.now(); failed = false;
       } catch (error) {
         failed = true;
+        if(options.schedulerOwner)try{await options.schedulerOwner.report(false);}catch{logger.warn("agent_scheduler_health_write_failed",{});}
         // Name what failed: the wrapper alone left the 2026-10-19 outage without a cause in the log.
         if (!stopping) logger.warn("agent_app_host_pass_failed", { error: serializeError(error, "AI_AGENT_APP_HOST_WORKER_UNAVAILABLE"),
           causes: passCauses(error).map(cause => serializeError(cause)) });
@@ -214,7 +226,7 @@ export async function startAgentAppHost(options: AgentAppHostOptions) {
       } },
       readiness,
       // This same tracked/sanitized handler can be mounted by the ordinary App API.
-      dispatch: handleRequest,
+      dispatch: binding?.mode==="worker" ? async (_req,res)=>{send(res,404,{code:"NOT_FOUND"});} : handleRequest,
     });
     await api.start();
     pass = poll();

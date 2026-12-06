@@ -1,3 +1,4 @@
+import {schemaInstallOptions,verifySchemaInstallTarget} from "./schema-install-target.mjs";
 import { createPostgresDatabase } from "../server/storage/postgres/database.ts";
 import { installOrderReviewsSchema } from "../server/storage/postgres/order-reviews-schema.ts";
 
@@ -7,11 +8,11 @@ if (!connectionString) {
   process.exit(1);
 }
 
-const roleArgIndex = process.argv.indexOf("--grant-role");
-const grantRole = (roleArgIndex >= 0 ? process.argv[roleArgIndex + 1] : process.env.APP_DB_ROLE)?.trim() || undefined;
-
-const database = createPostgresDatabase({ connectionString });
+const options=schemaInstallOptions();
+const {grantRole}=options;
+const database=createPostgresDatabase({connectionString,maxConnections:1});
 try {
+  await verifySchemaInstallTarget(database,options);
   await installOrderReviewsSchema(database, { grantRole });
   console.log(JSON.stringify({ ok: true, table: "public.order_item_reviews", grantRole: grantRole ?? null }));
 } finally {

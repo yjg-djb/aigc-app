@@ -12,6 +12,11 @@ export interface AgentAppExecutionLane {
 export function createAgentAppTaskWorker(repository: AgentAppTaskRepository, lanes: Readonly<Record<AppAgentKind, AgentAppExecutionLane>>, worker: string, termination: AgentAppTerminationRepository) {
   const name = requireAiWorkerId(worker), captured = { creative: { scopeHash: requireAgentScope(lanes.creative.scopeHash), execute: lanes.creative.execute }, display: { scopeHash: requireAgentScope(lanes.display.scopeHash), execute: lanes.display.execute } };
   let running = false;
+  async function terminalState(claim: AgentAppClaim) {
+    return repository.claimedTerminalState
+      ? repository.claimedTerminalState(claim)
+      : (await repository.find(claim.job.user_id, claim.job.id))?.state;
+  }
   async function tick(kind: AppAgentKind, signal: AbortSignal) {
     signal.throwIfAborted();
     await termination.expireDue(kind, captured[kind].scopeHash, signal);
@@ -25,11 +30,12 @@ export function createAgentAppTaskWorker(repository: AgentAppTaskRepository, lan
         await repository.defer(claim, "AI_AGENT_INPUT_REVIEW_REQUIRED", 300); return { agent: kind, state: "needs_review" as const };
       }
       const outcome = await captured[kind].execute(claim, signal);
-      if ((await repository.find(claim.job.user_id, claim.job.id))?.state === "failed") return { agent: kind, state: "failed" as const };
+      const terminal = await terminalState(claim);
+      if (terminal === "cancelled" || terminal === "failed") return { agent: kind, state: terminal };
       await repository.defer(claim, outcome === "receipt_pending" ? "AI_AGENT_RECEIPT_PENDING" : outcome === "upstream_failed" ? "AI_AGENT_UPSTREAM_FAILED" : null, 5);
       return { agent: kind, state: outcome };
     } catch (cause) {
-      const terminal = (await repository.find(claim.job.user_id, claim.job.id))?.state;
+      const terminal = await terminalState(claim);
       if (terminal === "cancelled" || terminal === "failed") return { agent: kind, state: terminal };
       const metadata = claim.job.status === "completed" || cause && typeof cause === "object" && "code" in cause && cause.code === "AI_AGENT_DESIGN_METADATA_REQUIRED";
       const contentReview = cause && typeof cause === "object" && "code" in cause && cause.code === "AI_AGENT_PRIVATE_REVIEW_REQUIRED";

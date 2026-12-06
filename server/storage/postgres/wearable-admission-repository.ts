@@ -1,3 +1,4 @@
+import {admitSpecialist,isSpecialistWeb} from "./agent-specialist-admission.ts";
 import { assertAdmissionDraft } from "./agent-app-draft-repository.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { assessGenerationSafety } from "../../context/ai-generation.ts";
@@ -20,6 +21,11 @@ export function createPostgresWearableAdmissionRepository(database: Database, op
     async admit(user: string, request: unknown, rawPolicy: AgentAppPolicy, sourceProof?: readonly DisplaySourceProof[], requireDraft = false) {
       const userId = privateResultId(user), command = captureWearableAppCommand(request), policy = captureAgentAppPolicy(rawPolicy);
       const intent = captureWearableIntent(command.input.display_agent);
+      if(isSpecialistWeb(database))return admitSpecialist(database,userId,command,policy,requireDraft,async tx=>{
+        const sources=await captureWearableSources(tx,userId,intent.items);
+        assertDisplaySourceProof(sources,sourceProof);
+        return sources.map(s=>s.snapshotJson);
+      });
       return database.run(async tx => {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-generation:${command.id}`]);
         // Serialize admission with account deactivation so an older snapshot cannot write after deletion begins.

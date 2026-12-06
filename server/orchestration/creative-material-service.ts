@@ -7,15 +7,21 @@ export function createCreativeMaterialService(options: { repository: MaterialRep
   const { repository: repo, store } = options;
   if (!/^https:\/\/[^/?#@]+(?:\/mobile-candidate\/app-api)?$/u.test(options.publicBase)) throw materialError("CONFIGURATION_INVALID",500);
   const digest = (value: string) => createHash("sha256").update(value).digest("hex");
-  async function dto(m: Material) {
+  async function dto(m: Material, viewer = m.ownerId) {
     const token = randomBytes(32).toString("base64url");
-    await repo.issuePreview(m.ownerId,m.id,digest(token));
+    const expiresAt=await repo.issuePreview(viewer,m.id,digest(token));
     return { id:m.id, name:m.name, contentType:m.contentType, byteLength:m.byteLength,
-      previewUrl:`${options.publicBase}/api/ai/materials/preview?token=${token}`, previewExpiresAt:new Date(Date.now()+300000).toISOString(), publicUrl:m.publicUrl };
+      previewUrl:`${options.publicBase}/api/ai/materials/preview?token=${token}`, previewExpiresAt:expiresAt, publicUrl:m.publicUrl };
   }
   return {
     async prune() {
       await repo.prune();
+      if (repo.purgeNextDeletedMaterial) {
+        for (let count = 0; count < 20; count++) {
+          if (!await repo.purgeNextDeletedMaterial(material => store.remove(material, AbortSignal.timeout(30_000)))) break;
+        }
+        return;
+      }
       // Account deletion revokes a deleted owner's materials; remove their files here, then the records.
       for (const material of await repo.deletedOwnerMaterials(20)) {
         await store.remove(material, AbortSignal.timeout(30_000));
@@ -32,9 +38,7 @@ export function createCreativeMaterialService(options: { repository: MaterialRep
       const ready = await repo.ready(owner,m.id,verifyMaterialBytes(m,bytes)); return dto(ready);
     },
     async preview(owner: string,id: string) { const m=await repo.access(owner,requireContentUuid(id,"素材"));
-      const token=randomBytes(32).toString("base64url");await repo.issuePreview(owner,id,digest(token));
-      return { id:m.id,name:m.name,contentType:m.contentType,byteLength:m.byteLength,publicUrl:m.publicUrl,
-        previewUrl:`${options.publicBase}/api/ai/materials/preview?token=${token}`,previewExpiresAt:new Date(Date.now()+300000).toISOString() };
+      return dto(m,owner);
     },
     async readPreview(token: string,signal: AbortSignal) {
       if (!/^[A-Za-z0-9_-]{43}$/u.test(token)) throw materialError("PREVIEW_EXPIRED",404);

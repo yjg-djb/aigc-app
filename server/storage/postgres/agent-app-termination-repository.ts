@@ -1,3 +1,4 @@
+import { isAgentSchedulerDatabase } from "../../candidates/agent-scheduler-binding.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { agentAppError } from "../../context/agent-app-task.ts";
 import type { AgentAppTermination, AgentAppTerminationRepository } from "../../context/agent-app-termination.ts";
@@ -39,6 +40,10 @@ export function createPostgresAgentAppTerminationRepository(database: Database):
     async expireDue(agent, scope, signal) {
       if (agent !== "creative" && agent !== "display") throw agentAppError();
       signal.throwIfAborted();
+      if (isAgentSchedulerDatabase(database)) {
+        const result = await database.query<{count: number}>("select ido_agent_jobs.expire_dispatches($1,$2) as count", [agent, requireAgentScope(scope)]);
+        return result.rows[0]!.count;
+      }
       const rows = await database.query<{ generation_id: string; user_id: string }>(`select generation_id,user_id from ai_agent_app_tasks
        where agent=$1 and scope_hash=$2 and dispatch_expires_at<=clock_timestamp() and agent_app_can_cancel(generation_id)
        order by dispatch_expires_at,generation_id limit 25`, [agent, requireAgentScope(scope)]);

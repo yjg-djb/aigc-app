@@ -63,7 +63,7 @@ class ModelClaim:
 
 
 class PostgresModelJournal:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession], allowance_id: str, *, operations_checksum: str | None = None) -> None:
+    def __init__(self, sessions: async_sessionmaker[AsyncSession], allowance_id: str, *, operations_checksum: str | None = None, isolated: bool = False) -> None:
         if not 1 <= len(allowance_id) <= 100:
             raise ValueError("explicit model allowance id required")
         self._sessions = sessions
@@ -71,12 +71,31 @@ class PostgresModelJournal:
         if operations_checksum is not None and not re.fullmatch(r"[0-9a-f]{64}", operations_checksum):
             raise ValueError("AI operations schema checksum is invalid")
         self.operations_checksum = operations_checksum
+        self.isolated = isolated
+        if isolated and operations_checksum is None:
+            raise ValueError("the isolated runtime requires operations accounting")
 
     async def claim(
         self, identity: InvocationIdentity, request_sha256: str, policy_sha256: str
     ) -> ModelClaim | ModelResponse:
         key = digest(identity.model_dump(mode="json"))
         params = {"scope": self.allowance_id, "key": key}
+        if self.isolated:
+            token = uuid4()
+            try:
+                async with self._sessions() as session, session.begin():
+                    result = (await session.execute(text("""
+                        SELECT ido_agent_python.claim(:scope,:policy,:schema,:key,:body,:task,:actor,:project,:cap,:token)
+                    """), {**params, "policy": policy_sha256, "schema": self.operations_checksum,
+                           "body": request_sha256, "task": identity.task_id, "actor": identity.user_id,
+                           "project": identity.project_id, "cap": identity.capability, "token": token})).scalar_one()
+            except SQLAlchemyError:
+                raise ModelAllowanceError("isolated model claim unavailable; no provider call") from None
+            if result is None:
+                return ModelClaim(key, request_sha256, token)
+            if not isinstance(result, dict) or digest(result.get("receipt")) != result.get("digest"):
+                raise ModelAllowanceError("model receipt integrity check failed")
+            return ModelResponse.model_validate(result["receipt"])
         async with self._sessions() as session, session.begin():
             allowance = (
                 (
@@ -177,6 +196,14 @@ class PostgresModelJournal:
         if len(encoded.encode()) > 11_900_000:
             raise ModelAllowanceError("model receipt exceeds retention limit")
         async with self._sessions() as session, session.begin():
+            if self.isolated:
+                written = (await session.execute(text("""
+                    SELECT ido_agent_python.complete(:scope,:key,:body,:token,CAST(:payload AS jsonb),:hash)
+                """), {"scope": self.allowance_id, "key": claim.invocation_sha256, "body": claim.request_sha256,
+                        "token": claim.token, "payload": encoded, "hash": digest(payload)})).scalar_one()
+                if written is not True:
+                    raise ModelAllowanceError("model receipt could not be committed")
+                return
             written = (
                 await session.execute(
                     text("""

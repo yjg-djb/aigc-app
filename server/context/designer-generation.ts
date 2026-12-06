@@ -4,7 +4,7 @@ import { captureDesignerGenerate, designerError, designerFingerprint, type Desig
 import { manufacturingConstraintLines, type ManufacturingConstraints } from "./manufacturing-constraints.ts";
 
 /** Only a persisted, validated dialogue result can enter this compiler. No shop identity comes from the model. */
-export function compileDesignerGeneration(session: DesignerSession, input: ReturnType<typeof captureDesignerGenerate>, previous?:{
+export function compileDesignerGeneration(session: Pick<DesignerSession,"id"|"version"|"template"|"design">, input: ReturnType<typeof captureDesignerGenerate>, previous?:{
   readonly taskId:string;readonly brief:Readonly<Record<string,unknown>>;readonly instruction:string;
 }, manufacturing?: ManufacturingConstraints, composition?: CompositionCommand): AgentAppCommand {
   const design=session.design;

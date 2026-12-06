@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     direct_ark_vision_model: str | None = None
     direct_ark_allowance_id: str | None = None
     ai_operations_enabled: bool = False
+    ai_isolated_database_role: str | None = None
     ai_operations_schema_sha256: str | None = None
     direct_ark_reference_origins: list[str] = Field(default_factory=list)
     direct_ark_vision_max_output_tokens: int = Field(default=4000, ge=1, le=4000)
