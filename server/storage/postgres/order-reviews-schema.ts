@@ -26,6 +26,15 @@ alter table public.order_item_reviews
   add column if not exists moderation_note text,
   add column if not exists moderated_by uuid references public.profiles(id) on delete set null,
   add column if not exists moderated_at timestamptz;
+-- The previous writer represented reviews awaiting moderation solely as hidden.
+-- Also repair rows already upgraded with the active default. A recorded decision
+-- or an explicit rejection must survive every subsequent installation.
+update public.order_item_reviews r
+set moderation_status = 'pending_review'
+from public.product_reviews pr
+where pr.id = r.review_id and pr.status = 'hidden'
+  and r.moderation_status = 'active'
+  and r.moderated_at is null and r.moderated_by is null and r.moderation_note is null;
 do $$ begin
   if not exists (
     select 1 from pg_constraint
@@ -319,7 +328,11 @@ revoke all on function public.moderate_order_item_review(uuid, uuid, text, text,
 /** Read-only fail-closed schema check for business requests (no runtime DDL). */
 export async function requireOrderReviewsSchema(tx: QueryExecutor): Promise<void> {
   const present = (await tx.query<{ present: boolean }>(
-    "select to_regclass('public.order_item_reviews') is not null present",
+    `select count(*) = 4 as present
+     from pg_catalog.pg_attribute
+     where attrelid = to_regclass('public.order_item_reviews')
+       and attname in ('moderation_status','moderation_note','moderated_by','moderated_at')
+       and attnum > 0 and not attisdropped`,
   )).rows[0]?.present;
   if (present !== true) {
     throw orderReviewError("订单评价表结构尚未安装，请联系运维执行安装脚本", 503, "ORDER_REVIEWS_SCHEMA_REQUIRED");
@@ -362,8 +375,12 @@ export async function installOrderReviewsSchema(
     await tx.query("select pg_advisory_xact_lock(hashtextextended('order-item-reviews-schema-v1',0))");
     await tx.query(orderReviewsSchemaSql);
     if (grantRole) {
-      await tx.query(`grant select, insert, update(moderation_status, moderation_note, moderated_by, moderated_at) on public.order_item_reviews to "${grantRole}"`);
-      await tx.query(`grant select, insert, update(reviewer_name, status) on public.product_reviews to "${grantRole}"`);
+      // The request role creates reviews. Moderation runs in the checked definer
+      // function; account erasure has its own executor. Keep existing grants intact.
+      await tx.query(`grant select, insert (order_item_id, order_id, user_id, review_id, moderation_status, source_event_key, request_fingerprint)
+        on public.order_item_reviews to "${grantRole}"`);
+      await tx.query(`grant select, insert (id, product_id, reviewer_name, rating, body, status)
+        on public.product_reviews to "${grantRole}"`);
       await tx.query(`grant execute on function public.read_order_review_moderation_queue(uuid, text, timestamptz, uuid, integer) to "${grantRole}"`);
       await tx.query(`grant execute on function public.moderate_order_item_review(uuid, uuid, text, text, text, text) to "${grantRole}"`);
     }

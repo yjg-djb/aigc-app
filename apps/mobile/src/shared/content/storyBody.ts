@@ -1,31 +1,18 @@
-const LEGACY_STAGING_HINT_LINES = [
-  /^\s*点击关联商品(?:查看配色、规格和测试价格|，查看商品详情或定制同款)[。！!]?\s*$/u,
-  /^\s*【店铺体验分享】\s*AI\s*生成(?:图片|视频|素材|内容)?，仅用于体验流程，不实际发货[。！!]?\s*$/u,
+// Exact fixture text from the experience catalog snapshot and the product-video manifest.
+const legacyCatalogDescriptions = [
+  "日常衣橱 · 体验店分享｜简洁圆领与自然廓形，正面留白适合探索图案设计。",
+  "日常衣橱 · 体验店分享｜完整裤型与清晰细节，适合体验规格选择和穿搭设计。",
+  "微光首饰 · 体验店分享｜细链与单一吊坠组合，体验不同配色和链长。",
+  "微光首饰 · 体验店分享｜以简洁线条呈现指间细节，体验不同色泽与圈号。",
+  "微光首饰 · 体验店分享｜用线条、表面质感与开口结构，探索腕间搭配。",
+  "雪线户外 · 体验店分享｜连帽轮廓与拼接细节，适合探索户外配色。",
 ];
+const catalogFooter = "\n点击关联商品查看配色、规格和测试价格。\n【店铺体验分享】AI 生成图片，仅用于体验流程，不实际发货。";
+const videoDescription = "连帽轮廓、拉链与拼接细节。";
+const legacyBodies = new Map(legacyCatalogDescriptions.map((text) => [text + catalogFooter, text]));
+legacyBodies.set(videoDescription + "点击关联商品，查看商品详情或定制同款。", videoDescription);
 
-const INLINE_STAGING_HINT = /\s*点击关联商品(?:查看配色、规格和测试价格|，查看商品详情或定制同款)[。！!]?\s*$/u;
-
-/** Strips exact legacy staging fixture helper lines while preserving genuine user copy, blank lines, and indentation. */
 export function cleanPublicContentBody(body: string | null | undefined): string {
   if (!body) return "";
-  const lines = body.split(/\r?\n/u);
-  const kept: string[] = [];
-  let strippedAny = false;
-  for (const line of lines) {
-    if (LEGACY_STAGING_HINT_LINES.some(pattern => pattern.test(line))) {
-      strippedAny = true;
-      continue;
-    }
-    if (INLINE_STAGING_HINT.test(line)) {
-      strippedAny = true;
-      const cleaned = line.replace(INLINE_STAGING_HINT, "");
-      if (cleaned.trim().length > 0) kept.push(cleaned);
-      continue;
-    }
-    kept.push(line);
-  }
-  if (strippedAny) {
-    while (kept.length > 0 && kept[kept.length - 1]!.trim().length === 0) kept.pop();
-  }
-  return kept.join("\n");
+  return legacyBodies.get(body.replace(/\r\n/g, "\n")) ?? body;
 }

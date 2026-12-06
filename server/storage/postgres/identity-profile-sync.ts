@@ -14,12 +14,12 @@ export async function lockIdentityProfileKeys(transaction: QueryExecutor, identi
  * Both unique identities are serialized across repositories without retrying a failed transaction.
  * Explicit management provisioning owns creation of store/platform profiles.
  */
-export async function lockIdentityProfile(transaction: QueryExecutor, principal: IdentityPrincipal): Promise<void> {
+export async function lockIdentityProfile(transaction: QueryExecutor, principal: IdentityPrincipal, options: { provisionAiCredits?: boolean } = {}): Promise<void> {
   const domain = principal.accountDomain ?? "consumer";
   const conflict = () => accountError("账号身份与已登记资料不一致", 409, "ACCOUNT_IDENTITY_CONFLICT");
   if (domain !== "consumer" && principal.accountId !== managementAccountId(domain, principal.issuer, principal.subject)) throw conflict();
   await lockIdentityProfileKeys(transaction, principal);
-  await ensureAiCreditAccount(transaction, principal.accountId);
+  if (options.provisionAiCredits !== false) await ensureAiCreditAccount(transaction, principal.accountId);
   const profile = (await transaction.query<{
     domain: string; identity_issuer: string | null; identity_subject: string | null;
   }>(`select coalesce(to_jsonb(p)->>'account_domain','consumer') as domain,identity_issuer,identity_subject

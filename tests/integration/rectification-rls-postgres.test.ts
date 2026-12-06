@@ -3,11 +3,12 @@ import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { contentFingerprint, decodeOwnedCollectionCursor } from "../../server/context/content-community.ts";
-import type { Database, DatabaseQueryResult } from "../../server/core/database.ts";
+import type { Database, DatabaseQueryResult, QueryExecutor } from "../../server/core/database.ts";
+import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
 import { createPostgresCommerceRepository } from "../../server/storage/postgres/commerce-repository.ts";
 import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
 import { createContentRecommendationRepository } from "../../server/storage/postgres/content-recommendation-repository.ts";
-import { installContentRecommendationSchema } from "../../server/storage/postgres/content-recommendation-schema.ts";
+import { installContentRecommendationSchema, verifyContentRecommendationSchema } from "../../server/storage/postgres/content-recommendation-schema.ts";
 import { installViewingHistorySchema } from "../../server/storage/postgres/viewing-history-schema.ts";
 import { installContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
 import { installContentViewerBlocksSchema, verifyContentViewerBlocksSchema } from "../../server/storage/postgres/content-viewer-blocks-schema.ts";
@@ -55,14 +56,17 @@ function makePrincipal(id: string, displayName: string, role: IdentityPrincipal[
   };
 }
 
-function interceptTx(target: Database, shouldFail: (statement: string) => boolean): Database {
+function interceptTx(target: Database, shouldFail: (statement: string) => boolean, beforeFailure?: (tx: QueryExecutor) => Promise<void>): Database {
   return {
     query: target.query.bind(target),
     health: target.health.bind(target),
     close: async () => {},
     run: operation => target.run(tx => operation({
       async query<Row extends object = Record<string, unknown>>(statement: string, parameters?: readonly unknown[]): Promise<DatabaseQueryResult<Row>> {
-        if (shouldFail(statement)) throw new Error("SYNTHETIC_SECOND_WRITE_FAILURE");
+        if (shouldFail(statement)) {
+          await beforeFailure?.(tx);
+          throw new Error("SYNTHETIC_SECOND_WRITE_FAILURE");
+        }
         return tx.query<Row>(statement, parameters);
       },
     })),
@@ -124,7 +128,7 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     ownerDb = createPostgresDatabase({ connectionString: replaceDbName(adminBaseUrl!, dbName), applicationName: "rect-owner", maxConnections: 8 });
     await applyPostgresMigrations(ownerDb, privateStorageCandidateMigrations);
     await installContentMutationReceiptSchema(ownerDb);
-    await installContentRecommendationSchema(ownerDb);
+    await installContentRecommendationSchema(ownerDb, { grantRole: appRole });
     await installViewingHistorySchema(ownerDb);
     await ownerDb.query(`
       create table if not exists public.creative_materials (
@@ -142,6 +146,11 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     // Grant ONLY runtime DML (never DDL or table ownership) to the restricted NOBYPASSRLS role.
     await ownerDb.query(`grant usage on schema public to "${appRole}"`);
     await ownerDb.query(`grant select, insert, update, delete on all tables in schema public to "${appRole}"`);
+    await ownerDb.query(`revoke all privileges on public.content_recommendation_sessions,
+      public.content_recommendation_items,public.content_recommendation_dismissals from "${appRole}"`);
+    // Bootstrap broad fixture DML for other modules; review privileges must come
+    // exclusively from the real installer on this newly-created test role.
+    await ownerDb.query(`revoke all privileges on public.product_reviews from "${appRole}"`);
     await ownerDb.query(`grant usage, select on all sequences in schema public to "${appRole}"`);
     await ownerDb.query(`grant usage on schema content_mutation_receipts to "${appRole}"`);
     await ownerDb.query(`grant select on content_mutation_receipts.schema_version to "${appRole}"`);
@@ -245,16 +254,75 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     await expect(appContentRepo.listViewerBlocks(userA.accountId))
       .rejects.toMatchObject({ statusCode: 503, code: "CONTENT_VIEWER_BLOCKS_SCHEMA_REQUIRED" });
 
+    // Upgrade the original, populated table as well as a brand-new installation.
+    const legacyOrder = randomUUID(), legacyFulfillment = randomUUID(), legacyItem = randomUUID(), legacyReview = randomUUID();
+    await ownerDb.query(`
+      create table public.order_item_reviews (
+        order_item_id uuid primary key references public.order_items(id) on delete cascade,
+        order_id uuid not null references public.orders(id) on delete cascade,
+        user_id uuid not null references public.profiles(id) on delete cascade,
+        review_id uuid not null unique references public.product_reviews(id) on delete cascade,
+        source_event_key text not null unique,
+        request_fingerprint text not null check (request_fingerprint ~ '^[0-9a-f]{64}$'),
+        created_at timestamptz not null default now()
+      )`);
+    await expect(appReviewsRepo.listSubmitted(userD.accountId, { cursor: null, limit: 20, orderId: null }))
+      .rejects.toMatchObject({ statusCode: 503, code: "ORDER_REVIEWS_SCHEMA_REQUIRED" });
+    await ownerDb.query(
+      `insert into orders(id, order_no, user_id, status, payment_status, subtotal, total, idempotency_key, checkout_request_fingerprint)
+       values ($1, 'UPGRADE-01', $2, 'completed', 'paid', 100, 100, gen_random_uuid(), repeat('f', 64))`, [legacyOrder, userD.accountId],
+    );
+    await ownerDb.query(
+      `insert into order_fulfillments(id, order_id, store_id, store_name, status, subtotal)
+       values ($1, $2, $3, 'upgrade store', 'completed', 100)`, [legacyFulfillment, legacyOrder, storeActiveId],
+    );
+    await ownerDb.query(
+      `insert into order_items(id, order_id, fulfillment_id, product_id, store_id, product_name, sku, unit_price, quantity, line_total, price_version)
+       values ($1, $2, $3, $4, $5, 'upgrade product', 'UPGRADE-SKU', 100, 1, 100, $6)`,
+      [legacyItem, legacyOrder, legacyFulfillment, prodAId, storeActiveId, priceVer],
+    );
+    await ownerDb.query(
+      `insert into product_reviews(id, product_id, reviewer_name, rating, body, status)
+       values ($1, $2, 'upgrade buyer', 4, 'legacy review', 'hidden')`, [legacyReview, prodAId],
+    );
+    await ownerDb.query(
+      `insert into public.order_item_reviews(order_item_id, order_id, user_id, review_id, source_event_key, request_fingerprint)
+       values ($1, $2, $3, $4, 'legacy-upgrade', repeat('f', 64))`, [legacyItem, legacyOrder, userD.accountId, legacyReview],
+    );
+
     // 4. Install all 3 additive side-schemas via installer role with explicit --grant-role, then re-install idempotently
     const migrationsBefore = (await ownerDb.query("select id, checksum from app_schema_migrations order by id")).rows;
     await installOrderReviewsSchema(ownerDb, { grantRole: appRole });
     await installSavedCreationsReaderSchema(ownerDb, { grantRole: appRole });
     await installContentViewerBlocksSchema(ownerDb, { grantRole: appRole });
+    const reviewGrants = await appDb.query(`
+      select has_table_privilege(current_user, 'public.product_reviews', 'SELECT') as can_read,
+        has_column_privilege(current_user, 'public.product_reviews', 'status', 'INSERT') as can_create,
+        has_column_privilege(current_user, 'public.order_item_reviews', 'review_id', 'INSERT') as can_link,
+        has_column_privilege(current_user, 'public.order_item_reviews', 'moderated_by', 'INSERT') as can_assign_moderator,
+        has_any_column_privilege(current_user, 'public.product_reviews', 'UPDATE') as can_edit_public,
+        has_any_column_privilege(current_user, 'public.order_item_reviews', 'UPDATE') as can_edit_link,
+        has_table_privilege(current_user, 'public.product_reviews', 'DELETE') as can_delete_public,
+        has_table_privilege(current_user, 'public.order_item_reviews', 'DELETE') as can_delete_link
+    `);
+    expect(reviewGrants.rows).toEqual([{
+      can_read: true, can_create: true, can_link: true, can_assign_moderator: false,
+      can_edit_public: false, can_edit_link: false, can_delete_public: false, can_delete_link: false,
+    }]);
+    const migrated = await appReviewsRepo.listSubmitted(userD.accountId, { cursor: null, limit: 20, orderId: legacyOrder });
+    expect(migrated.items).toEqual([expect.objectContaining({ id: legacyReview, status: "pending_review" })]);
+    const queue = await appReviewsRepo.listModerationQueue(moderator.accountId, { status: "pending_review", cursor: null, limit: 20 });
+    expect(queue.items.map(item => item.id)).toContain(legacyReview);
+    await appReviewsRepo.moderateReview(moderator.accountId, legacyReview, "reject", "legacy moderation", randomUUID(), "f".repeat(64));
+
     // Re-install idempotency check
     await installOrderReviewsSchema(ownerDb, { grantRole: appRole });
     await installSavedCreationsReaderSchema(ownerDb, { grantRole: appRole });
     await installContentViewerBlocksSchema(ownerDb, { grantRole: appRole });
     await verifyContentViewerBlocksSchema(ownerDb);
+    const afterReinstall = await appReviewsRepo.listSubmitted(userD.accountId, { cursor: null, limit: 20, orderId: legacyOrder });
+    expect(afterReinstall.items).toEqual([expect.objectContaining({ id: legacyReview, status: "rejected" })]);
+    expect((await ownerDb.query("select status from public.product_reviews where id = $1", [legacyReview])).rows).toEqual([{ status: "hidden" }]);
     const migrationsAfter = (await ownerDb.query("select id, checksum from app_schema_migrations order by id")).rows;
     expect(migrationsAfter).toEqual(migrationsBefore);
   });
@@ -287,20 +355,20 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     // Author re-reads from DB -> still private; User B cannot see in public feed, detail, or owned reads
     expect(await appContentRepo.getOwnedCreation(draftAuthor.accountId, draftId)).toMatchObject({ publication_status: "draft", visibility: "private", body: "重新打开后的第二次私密保存" });
     expect(await appContentRepo.getOwnedCreation(userB.accountId, draftId)).toBeNull();
-    expect(await ownerContentRepo.getPublicCreation(userB.accountId, draftId)).toBeNull();
-    expect((await ownerContentRepo.listFeed(userB.accountId, null, 20)).items.some(item => item.id === draftId)).toBe(false);
+    expect(await appContentRepo.getPublicCreation(userB.accountId, draftId)).toBeNull();
+    expect((await appContentRepo.listFeed(userB.accountId, null, 20)).items.some(item => item.id === draftId)).toBe(false);
 
     // Explicit publish transitions to public
     const pubInput = { expectedVersion: 2, contentKind: "product" as const, title: "正式公开作品", body: "确认公开后的正文", coverAssetRef: null, videoAssetRef: null, relatedProductIds: [prodAId] };
     const published = await appContentRepo.publish(draftAuthor.accountId, draftId, pubInput, randomUUID(), contentFingerprint({ draftId, pubInput }), "allow");
     expect(published.item).toMatchObject({ publication_status: "published", visibility: "public" });
-    expect(await ownerContentRepo.getPublicCreation(userB.accountId, draftId)).not.toBeNull();
+    expect(await appContentRepo.getPublicCreation(userB.accountId, draftId)).toMatchObject({ id: draftId, body: pubInput.body });
   });
 
   // Shared fixtures for #02, #05, #06, #04
   const ordCancelledCrossId = "96000000-0000-4000-8000-000000000001";
   const ordRefundedCrossId = "96000000-0000-4000-8000-000000000002";
-  const ordLegacyId = "96000000-0000-4000-8000-000000000003";
+  const ordSingleStoreId = "96000000-0000-4000-8000-000000000003";
   const ordModerationId = "96000000-0000-4000-8000-000000000004";
   const ordOtherUserCId = "96000000-0000-4000-8000-000000000005";
 
@@ -308,7 +376,7 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
   const itemB1Cancelled = "97000000-0000-4000-8000-000000000002";
   const itemA2Race = "97000000-0000-4000-8000-000000000003";
   const itemB2Refunded = "97000000-0000-4000-8000-000000000004";
-  const itemLegacyNullFulfillment = "97000000-0000-4000-8000-000000000005";
+  const itemSingleStore = "97000000-0000-4000-8000-000000000005";
   const itemModApprove = "97000000-0000-4000-8000-000000000006";
   const itemModReject = "97000000-0000-4000-8000-000000000007";
   const itemAnon = "97000000-0000-4000-8000-000000000008";
@@ -316,6 +384,12 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
   const itemUserC = "97000000-0000-4000-8000-000000000010";
 
   it("#02: enforces fulfillment-scoped review eligibility for cross-store cancelled/refunded items and normal single-store orders under NOBYPASSRLS", async () => {
+    // The shipping schema requires a fulfillment for every order item. This real-PG
+    // fixture covers a normal single-store order, not the legacy nullable-schema fallback.
+    const fulfillmentColumn = await appDb.query<{ attnotnull: boolean }>(
+      "select attnotnull from pg_catalog.pg_attribute where attrelid = 'public.order_items'::regclass and attname = 'fulfillment_id' and not attisdropped",
+    );
+    expect(fulfillmentColumn.rows).toEqual([{ attnotnull: true }]);
     const fulA1 = randomUUID(), fulB1Cancel = randomUUID(), fulA2 = randomUUID(), fulB2Refund = randomUUID(), fulSingle = randomUUID(), fulMod = randomUUID(), fulC = randomUUID();
     await ownerDb.query(
       `insert into orders(id, order_no, user_id, status, payment_status, subtotal, total, idempotency_key, checkout_request_fingerprint, completed_at) values
@@ -324,7 +398,7 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
        ($3::uuid, 'OD-SINGLE-01', $6::uuid, 'completed', 'paid', 399, 399, gen_random_uuid(), repeat('c', 64), now()),
        ($4::uuid, 'OD-MOD-01',    $6::uuid, 'completed', 'paid', 798, 798, gen_random_uuid(), repeat('d', 64), now()),
        ($5::uuid, 'OD-USER-C',    $7::uuid, 'completed', 'paid', 399, 399, gen_random_uuid(), repeat('e', 64), now())`,
-      [ordCancelledCrossId, ordRefundedCrossId, ordLegacyId, ordModerationId, ordOtherUserCId, userA.accountId, userC.accountId],
+      [ordCancelledCrossId, ordRefundedCrossId, ordSingleStoreId, ordModerationId, ordOtherUserCId, userA.accountId, userC.accountId],
     );
     await ownerDb.query(
       `insert into order_fulfillments(id, order_id, store_id, store_name, status, subtotal) values
@@ -335,7 +409,7 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
        ($5::uuid, $10::uuid, $13::uuid, '有效店铺 A', 'completed', 399),
        ($6::uuid, $11::uuid, $13::uuid, '有效店铺 A', 'completed', 798),
        ($7::uuid, $12::uuid, $13::uuid, '有效店铺 A', 'completed', 399)`,
-      [fulA1, fulB1Cancel, fulA2, fulB2Refund, fulSingle, fulMod, fulC, ordCancelledCrossId, ordRefundedCrossId, ordLegacyId, ordModerationId, ordOtherUserCId, storeActiveId, storeSecondId],
+      [fulA1, fulB1Cancel, fulA2, fulB2Refund, fulSingle, fulMod, fulC, ordCancelledCrossId, ordRefundedCrossId, ordSingleStoreId, ordModerationId, ordOtherUserCId, storeActiveId, storeSecondId],
     );
     // Mark fulfillment B2 as refunded via after_sale_requests
     await ownerDb.query(
@@ -356,9 +430,9 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
        ($9::uuid,  $14::uuid, $21::uuid, $22::uuid, $24::uuid, $26::uuid, '回滚验证项',   'SKU-RB', 201, 1, 201, $28::uuid),
        ($10::uuid, $15::uuid, $29::uuid, $22::uuid, $24::uuid, $26::uuid, '同名用户 C 项', 'SKU-UC', 399, 1, 399, $28::uuid)`,
       [
-        itemA1, itemB1Cancelled, itemA2Race, itemB2Refunded, itemLegacyNullFulfillment,
+        itemA1, itemB1Cancelled, itemA2Race, itemB2Refunded, itemSingleStore,
         itemModApprove, itemModReject, itemAnon, itemRollbackTest, itemUserC,
-        ordCancelledCrossId, ordRefundedCrossId, ordLegacyId, ordModerationId, ordOtherUserCId,
+        ordCancelledCrossId, ordRefundedCrossId, ordSingleStoreId, ordModerationId, ordOtherUserCId,
         fulA1, fulB1Cancel, fulA2, fulB2Refund, fulSingle, fulMod,
         prodAId, prodBId, varAId, varLowStockId, storeActiveId, storeSecondId, priceVer, fulC,
       ],
@@ -377,7 +451,7 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     expect(allPending.counts.pending).toBe(7);
     expect(allPending.items.map(i => i.order_item_id)).not.toContain(itemB1Cancelled);
     expect(allPending.items.map(i => i.order_item_id)).not.toContain(itemB2Refunded);
-    expect(allPending.items.map(i => i.order_item_id)).toContain(itemLegacyNullFulfillment);
+    expect(allPending.items.map(i => i.order_item_id)).toContain(itemSingleStore);
 
     // Submitting B1 (cancelled) & B2 (refunded) MUST be rejected with 409 and write 0 rows
     const beforePr = Number((await ownerDb.query<{ n: string }>("select count(*) n from product_reviews")).rows[0]!.n);
@@ -394,14 +468,14 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     expect(Number((await ownerDb.query<{ n: string }>("select count(*) n from product_reviews")).rows[0]!.n)).toBe(beforePr);
     expect(Number((await ownerDb.query<{ n: string }>("select count(*) n from order_item_reviews")).rows[0]!.n)).toBe(beforeOir);
 
-    // Valid item A1 & legacy null-fulfillment item L1 succeed once
+    // Valid cross-store item A1 and single-store item L1 succeed once
     const a1Input = { orderItemId: itemA1, rating: 5, body: "A1 实名评价正文", anonymous: false };
     const a1Res = await appReviewsRepo.createReview(userA.accountId, ordCancelledCrossId, a1Input, randomUUID(), orderReviewFingerprint(ordCancelledCrossId, a1Input), "allow");
     expect(a1Res.status).toBe(201);
     expect(a1Res.item.reviewer_name).toBe("同昵称用户");
 
-    const l1Input = { orderItemId: itemLegacyNullFulfillment, rating: 4, body: "历史订单可正常评价", anonymous: false };
-    const l1Res = await appReviewsRepo.createReview(userA.accountId, ordLegacyId, l1Input, randomUUID(), orderReviewFingerprint(ordLegacyId, l1Input), "allow");
+    const l1Input = { orderItemId: itemSingleStore, rating: 4, body: "历史订单可正常评价", anonymous: false };
+    const l1Res = await appReviewsRepo.createReview(userA.accountId, ordSingleStoreId, l1Input, randomUUID(), orderReviewFingerprint(ordSingleStoreId, l1Input), "allow");
     expect(l1Res.status).toBe(201);
 
     // RLS isolation on order_item_reviews: User C cannot see or forge User A's review rows
@@ -548,14 +622,25 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     );
     // W2 and W3 share the EXACT same microsecond timestamp for deterministic cursor tie-break testing
     const tiedAt = "2026-12-06T01:00:00.123456Z";
+    const setSaved = (accountId: string, id: string, active: boolean, key = randomUUID()) =>
+      appContentRepo.setReaction(accountId, id, "save", active, key, contentFingerprint({ id, kind: "save", active }));
+    const saveKey = randomUUID();
+    expect(await setSaved(userA.accountId, w1, true, saveKey)).toMatchObject({ replayed: false, item: { kind: "save", active: true } });
+    expect(await setSaved(userA.accountId, w1, true, saveKey)).toMatchObject({ replayed: true });
+    await setSaved(userA.accountId, w2, true);
+    await setSaved(userA.accountId, w3, true);
+    await setSaved(userC.accountId, w1, true);
+    await setSaved(userC.accountId, w4OnlyC, true);
+    const notification = await ownerDb.query(
+      "select user_id::text as recipient from public.commerce_outbox where event_key = $1",
+      [`content-interaction:${userA.accountId}:${saveKey}:notification`],
+    );
+    expect(notification.rows).toEqual([{ recipient: userB.accountId }]);
+    // Control only the sorting timestamps; the commits above exercised the user-facing save path.
     await ownerDb.query(
-      `insert into content_reactions(creation_id, user_id, reaction_kind, created_at) values
-       ($1::uuid, $5::uuid, 'save', '2026-12-06T01:01:00.000000Z'::timestamptz),
-       ($2::uuid, $5::uuid, 'save', $7::timestamptz),
-       ($3::uuid, $5::uuid, 'save', $7::timestamptz),
-       ($1::uuid, $6::uuid, 'save', '2026-12-06T01:02:00.000000Z'::timestamptz),
-       ($4::uuid, $6::uuid, 'save', '2026-12-06T01:03:00.000000Z'::timestamptz)`,
-      [w1, w2, w3, w4OnlyC, userA.accountId, userC.accountId, tiedAt],
+      `update public.content_reactions set created_at = case when creation_id = $2::uuid then
+       '2026-12-06T01:01:00.000000Z'::timestamptz else $3::timestamptz end
+       where user_id = $1::uuid and reaction_kind = 'save'`, [userA.accountId, w1, tiedAt],
     );
 
     // Under NOBYPASSRLS role: direct select from creation_projects with app.account_id=A sees 0 of B's works
@@ -585,14 +670,98 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     });
 
     // Unsave W3, make W2 private, hide W1 -> all take effect immediately
-    await ownerDb.query("delete from public.content_reactions where user_id=$1::uuid and creation_id=$2::uuid and reaction_kind='save'", [userA.accountId, w3]);
+    await setSaved(userA.accountId, w3, false);
     expect((await appContentRepo.listSavedCreations(userA.accountId, null, 20)).items.map(i => i.id)).toEqual([w1, w2]);
 
     await ownerDb.query("update public.creation_projects set visibility='private' where id=$1::uuid", [w2]);
     expect((await appContentRepo.listSavedCreations(userA.accountId, null, 20)).items.map(i => i.id)).toEqual([w1]);
+    const unsaveKey = randomUUID();
+    expect(await setSaved(userA.accountId, w2, false, unsaveKey)).toMatchObject({ replayed: false, item: { kind: "save", active: false } });
+    expect(await setSaved(userA.accountId, w2, false, unsaveKey)).toMatchObject({ replayed: true });
+    const unavailable = { statusCode: 404, code: "CONTENT_RESOURCE_NOT_FOUND" };
+    await expect(setSaved(userC.accountId, w2, true)).rejects.toMatchObject(unavailable);
+    await expect(setSaved(userC.accountId, w2, false)).rejects.toMatchObject(unavailable);
+    await expect(setSaved(userC.accountId, randomUUID(), false)).rejects.toMatchObject(unavailable);
 
     await ownerDb.query("update public.creation_projects set moderation_status='hidden' where id=$1::uuid", [w1]);
     expect((await appContentRepo.listSavedCreations(userA.accountId, null, 20)).items).toHaveLength(0);
+  });
+
+  it("#23: records an explicit recommendation from a restricted viewer without incrementing public shares", async () => {
+    const workId = randomUUID();
+    const privateId = randomUUID();
+    const author = userB.accountId;
+    const viewer = userC.accountId;
+    await ownerDb.query(
+      `insert into public.creation_projects(id, user_id, title, public_title, public_body, content_kind, publication_status, moderation_status, visibility, published_at)
+       values ($1, $3, '推荐目标', '推荐目标', '正文', 'scene', 'published', 'active', 'public', now()),
+              ($2, $3, '私密作品', '私密作品', '正文', 'scene', 'published', 'active', 'private', now())`,
+      [workId, privateId, author],
+    );
+    const recommend = (id: string, key: string) =>
+      appContentRepo.recordShare(viewer, id, "recommend", key, contentFingerprint({ id, channel: "recommend" }));
+    const key = randomUUID();
+    const receipt = { recorded: true, channel: "recommend" };
+    await expect(recommend(workId, key)).resolves.toEqual(receipt);
+    await expect(recommend(workId, key)).resolves.toEqual(receipt);
+    await expect(recommend(privateId, key)).rejects.toMatchObject({ statusCode: 409, code: "CONTENT_INTERACTION_IDEMPOTENCY_CONFLICT" });
+    await expect(recommend(privateId, randomUUID())).rejects.toMatchObject({ statusCode: 404, code: "CONTENT_RESOURCE_NOT_FOUND" });
+    const events = await ownerDb.query(
+      `select s.creation_id, s.user_id, s.channel, i.action from public.content_share_events s
+       join public.content_interaction_events i using (source_event_key) where s.creation_id in ($1, $2)`,
+      [workId, privateId],
+    );
+    expect(events.rows).toEqual([{ creation_id: workId, user_id: viewer, channel: "recommend", action: "recommend" }]);
+    const shareCount = async () => Number((await ownerDb.query<{ share_count: number }>(
+      "select share_count from public.creation_projects where id = $1", [workId],
+    )).rows[0]?.share_count);
+    expect(await shareCount()).toBe(0);
+    await appContentRepo.recordShare(author, workId, "link", randomUUID(), contentFingerprint({ id: workId, channel: "link" }));
+    expect(await shareCount()).toBe(1);
+    await ownerDb.query("update public.creation_projects set moderation_status = 'hidden' where id = $1", [workId]);
+    await expect(recommend(workId, randomUUID())).rejects.toMatchObject({ statusCode: 404, code: "CONTENT_RESOURCE_NOT_FOUND" });
+  });
+
+  it("#30: accepts reports on another author's public work and visible comment with a restricted role", async () => {
+    const creationId = randomUUID(), commentId = randomUUID();
+    await ownerDb.query(
+      `insert into public.creation_projects(id,user_id,title,publication_status,moderation_status,visibility)
+       values ($1,$2,'可举报的作品','published','active','public')`, [creationId, userB.accountId],
+    );
+    await ownerDb.query(
+      `insert into public.content_comments(id,creation_id,user_id,body,source_event_key)
+       values ($1,$2,$3,'可举报的评论',$4)`, [commentId, creationId, userC.accountId, randomUUID()],
+    );
+    const report = (userId: string, resourceType: "creation" | "comment", resourceId: string, key = randomUUID(), category = "spam") => {
+      const input = { resourceType, resourceId, category, details: "" };
+      return appContentRepo.submitReport(userId, input, key, contentFingerprint(input));
+    };
+    const workKey = randomUUID();
+    const receipt = await report(userA.accountId, "creation", creationId, workKey);
+    expect(receipt).toMatchObject({ resource_id: creationId, resource_type: "creation", category: "spam" });
+    expect(await report(userA.accountId, "creation", creationId, workKey)).toEqual(receipt);
+    await expect(report(userA.accountId, "creation", creationId, workKey, "privacy")).rejects.toMatchObject({ statusCode: 409 });
+    await expect(report(userB.accountId, "creation", creationId)).rejects.toMatchObject({ statusCode: 400, code: "CONTENT_REPORT_SELF_INVALID" });
+    await expect(report(userC.accountId, "comment", commentId)).rejects.toMatchObject({ statusCode: 400, code: "CONTENT_REPORT_SELF_INVALID" });
+    expect(await report(userA.accountId, "comment", commentId)).toMatchObject({ resource_type: "comment", resource_id: commentId });
+    await expect(report(userA.accountId, "creation", creationId)).rejects.toMatchObject({ statusCode: 409, code: "CONTENT_REPORT_ALREADY_PENDING" });
+
+    const unavailable = { statusCode: 404, code: "CONTENT_RESOURCE_NOT_REPORTABLE" };
+    await ownerDb.query("update public.content_comments set status='deleted' where id=$1", [commentId]);
+    await expect(report(userD.accountId, "comment", commentId)).rejects.toMatchObject(unavailable);
+    await ownerDb.query("update public.content_comments set status='published', moderation_status='reviewing' where id=$1", [commentId]);
+    await expect(report(userD.accountId, "comment", commentId)).rejects.toMatchObject(unavailable);
+    await ownerDb.query("update public.content_comments set moderation_status='active' where id=$1", [commentId]);
+    await ownerDb.query("update public.creation_projects set visibility='private' where id=$1", [creationId]);
+    await expect(report(userD.accountId, "comment", commentId)).rejects.toMatchObject(unavailable);
+    await expect(report(userD.accountId, "creation", creationId)).rejects.toMatchObject(unavailable);
+    await expect(report(userD.accountId, "comment", randomUUID())).rejects.toMatchObject(unavailable);
+    expect(await report(userA.accountId, "creation", creationId, workKey)).toEqual(receipt);
+    const events = await ownerDb.query(
+      "select id from public.content_moderation_events where resource_id = any($1::uuid[]) and action = 'report_submit'",
+      [[creationId, commentId]],
+    );
+    expect(events.rows).toHaveLength(2);
   });
 
   it("#26: aligns cart availability with checkout preflight rules for expired/inactive stores, stock shortage, and missing required variants", async () => {
@@ -655,7 +824,22 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     })).rejects.toMatchObject({ code: "42501" });
 
     // Feed & recommendation SQL filter out workB and workDHide for User A, while keeping workDKeep, and User C still sees all 3
-    const feedA = (await ownerContentRepo.listFeed(userA.accountId, null, 20)).items.map(i => i.id);
+    const feedA = (await appContentRepo.listFeed(userA.accountId, null, 20)).items.map(i => i.id);
+    expect(await appContentRepo.getPublicCreation(userA.accountId, workB)).toBeNull();
+    expect(await appContentRepo.getPublicCreation(userA.accountId, workDHide)).toBeNull();
+    expect(await appContentRepo.getPublicCreation(userA.accountId, workDKeep)).toMatchObject({ id: workDKeep });
+    expect(await appContentRepo.getPublicCreation(null, workB)).toMatchObject({ id: workB, viewer_saved: false, viewer_liked: false, viewer_following: false });
+    const rawHidden = await appDb.run(async tx => {
+      await tx.query("select set_config('app.account_id', $1, true)", [userA.accountId]);
+      return tx.query("select id from public.creation_projects where id = $1", [workDKeep]);
+    });
+    expect(rawHidden.rows).toHaveLength(0);
+    await appContentRepo.setFollow(userA.accountId, userD.accountId, true, randomUUID(), contentFingerprint({ follow: userD.accountId }));
+    const following = (await appContentRepo.listFeed(userA.accountId, null, 20, true)).items;
+    expect(following.map(item => item.id)).toContain(workDKeep);
+    expect(following.map(item => item.id)).not.toContain(workDHide);
+    expect(following.map(item => item.id)).not.toContain(workB);
+    expect(following.find(item => item.id === workDKeep)).toMatchObject({ viewer_following: true });
     expect(feedA).not.toContain(workB);
     expect(feedA).not.toContain(workDHide);
     expect(feedA).toContain(workDKeep);
@@ -665,9 +849,219 @@ suite.sequential("rectification real PostgreSQL (NOBYPASSRLS + concurrency + era
     expect(recA).not.toContain(workDHide);
     expect(recA).toContain(workDKeep);
 
-    const feedC = (await ownerContentRepo.listFeed(userC.accountId, null, 20)).items.map(i => i.id);
+    const feedC = (await appContentRepo.listFeed(userC.accountId, null, 20)).items.map(i => i.id);
     expect(feedC).toEqual(expect.arrayContaining([workB, workDHide, workDKeep]));
     expect(appRecommendationRepo).toBeDefined();
+  });
+
+  it("receives an unblocked public work through the actual limited-role recommendation session", async () => {
+    await installContentViewerBlocksSchema(ownerDb, { grantRole: appRole });
+    const viewer = makePrincipal(randomUUID(), "推荐用户");
+    const otherViewer = makePrincipal(randomUUID(), "另一位推荐用户");
+    const blockedAuthor = makePrincipal(randomUUID(), "被屏蔽的创作者");
+    const followedAuthor = makePrincipal(randomUUID(), "已关注的创作者");
+    for (const person of [viewer, otherViewer, blockedAuthor, followedAuthor]) await ownerContentRepo.ensurePrincipal(person);
+    const blocked = randomUUID(), hidden = randomUUID(), visible = randomUUID(), secondVisible = randomUUID();
+    await ownerDb.query(
+      `insert into public.creation_projects(id,user_id,title,public_title,content_kind,publication_status,moderation_status,visibility,published_at)
+       select w.id,w.author,'验收作品','验收作品','product','published','active','public',now()
+       from unnest($1::uuid[],$2::uuid[]) as w(id,author)`,
+      [[blocked, hidden, visible, secondVisible], [blockedAuthor.accountId, followedAuthor.accountId, followedAuthor.accountId, followedAuthor.accountId]],
+    );
+    await appContentRepo.setAuthorBlocked(viewer.accountId, blockedAuthor.accountId, true, randomUUID(), contentFingerprint({ author: blockedAuthor.accountId }));
+    await appContentRepo.setCreationHidden(viewer.accountId, hidden, true, randomUUID(), contentFingerprint({ creation: hidden }));
+    await appContentRepo.setFollow(viewer.accountId, followedAuthor.accountId, true, randomUUID(), contentFingerprint({ follow: followedAuthor.accountId }));
+
+    const grants = await appDb.query(
+      `select name,has_table_privilege(current_user,name,'SELECT,INSERT,UPDATE,DELETE') as direct_dml
+       from unnest($1::text[]) as t(name)`,
+      [["public.content_recommendation_sessions", "public.content_recommendation_items", "public.content_recommendation_dismissals"]],
+    );
+    expect(grants.rows).toHaveLength(3);
+    expect(grants.rows.every(row => row.direct_dml === false)).toBe(true);
+    await verifyContentRecommendationSchema(appDb); // Requires EXECUTE on every fixed runtime function.
+    await ownerDb.query(
+      `insert into public.account_preferences(user_id,personalized_recommendations,analytics_consent)
+       values($1,true,true),($2,true,true) on conflict(user_id) do update set
+       personalized_recommendations=true, analytics_consent=true, version=account_preferences.version+1`,
+      [viewer.accountId, otherViewer.accountId],
+    );
+
+    const service = createContentCommunityService(appContentRepo, undefined, appRecommendationRepo);
+    const feed = await service.listFeed(viewer, { feed: "recommend", cursor: null, limit: 20 });
+    expect(feed).toMatchObject({ strategy: "rules-v1" });
+    expect(feed.items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: visible, viewer_following: true, recommendation: expect.objectContaining({ tracking: true }) }),
+    ]));
+    const page = await appRecommendationRepo.list(viewer.accountId, null, 20);
+    const ids = page.items.map(item => item.id);
+    expect(ids).toContain(visible);
+    expect(ids).not.toContain(blocked);
+    expect(ids).not.toContain(hidden);
+    const own = page.items.find(item => item.id === visible)!;
+    const sessionId = String(own.recommendation.session_id);
+    const signal = { sessionId, contentId: visible, watchMs: 1000, productOpened: false };
+    expect(await appRecommendationRepo.record(viewer.accountId, signal)).toEqual({ recorded: true });
+
+    const peer = createContentRecommendationRepository(appDbPeer);
+    const peerPage = await peer.list(otherViewer.accountId, null, 20);
+    expect(peerPage.items.map(item => item.id)).toEqual(expect.arrayContaining([blocked, hidden, visible]));
+    expect(peerPage.items.find(item => item.id === visible)).toMatchObject({ viewer_following: false });
+    expect(peerPage.items[0]!.recommendation.session_id).not.toBe(sessionId);
+    await expect(peer.record(otherViewer.accountId, signal)).rejects.toMatchObject({ code: "CONTENT_RECOMMENDATION_EVENT_EXPIRED" });
+
+    const first = await peer.list(otherViewer.accountId, null, 1);
+    expect(first.nextCursor).toBeTruthy();
+    await expect(appRecommendationRepo.list(viewer.accountId, first.nextCursor, 20))
+      .rejects.toMatchObject({ code: "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" });
+    const laterId = [blocked, hidden, visible].find(id => id !== first.items[0]!.id)!;
+    const tailBefore = await peer.list(otherViewer.accountId, first.nextCursor, 20);
+    expect(tailBefore.items.map(item => item.id)).toContain(laterId);
+    expect(tailBefore.items.map(item => item.id)).not.toContain(first.items[0]!.id);
+    await appContentRepo.setCreationHidden(otherViewer.accountId, laterId, true, randomUUID(), contentFingerprint({ laterId, active: true }));
+    const tailAfter = await peer.list(otherViewer.accountId, first.nextCursor, 20);
+    expect(tailAfter.items.map(item => item.id)).not.toContain(laterId);
+    await appContentRepo.setCreationHidden(otherViewer.accountId, laterId, false, randomUUID(), contentFingerprint({ laterId, active: false }));
+
+    const ownFirst = await appRecommendationRepo.list(viewer.accountId, null, 1);
+    expect(ownFirst.nextCursor).toBeTruthy();
+    await ownerDb.query("update public.account_preferences set personalized_recommendations=false, version=version+1 where user_id=$1", [viewer.accountId]);
+    await expect(appRecommendationRepo.list(viewer.accountId, ownFirst.nextCursor, 20))
+      .rejects.toMatchObject({ code: "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" });
+    expect(await appRecommendationRepo.record(viewer.accountId, signal)).toEqual({ recorded: false, reason: "consent-disabled" });
+    const optedOut = await appRecommendationRepo.list(viewer.accountId, null, 20);
+    expect(optedOut.items.map(item => item.id)).toContain(visible);
+    expect(optedOut.items.every(item => item.recommendation.tracking === false)).toBe(true);
+    expect(optedOut.items.map(item => item.id)).not.toContain(blocked);
+    expect(optedOut.items.map(item => item.id)).not.toContain(hidden);
+
+    const guest = await appRecommendationRepo.list(null, null, 20);
+    expect(guest.items.map(item => item.id)).toEqual(expect.arrayContaining([blocked, hidden, visible]));
+    for (const item of guest.items) {
+      expect(item).toMatchObject({ viewer_liked: false, viewer_saved: false, viewer_following: false, recommendation: { tracking: false } });
+      expect(item.recommendation.session_id).not.toBe(sessionId);
+    }
+  });
+
+  it("completes erasure for the same author whose draft has a real creation receipt", async () => {
+    await installContentViewerBlocksSchema(ownerDb, { grantRole: appRole });
+    const author = makePrincipal(randomUUID(), "已存草稿的用户");
+    const control = makePrincipal(randomUUID(), "对照作者");
+    for (const person of [author, control]) await ownerContentRepo.ensurePrincipal(person);
+    const uid = author.accountId;
+    const assetLinks = (id: string) => ({ cover_asset_ref: `https://assets.example.test/${id}/cover.webp`, video_asset_ref: `https://assets.example.test/${id}/clip.mp4` });
+    const registerAssets = async (id: string, refs = assetLinks(id)) => {
+      await ownerDb.query(
+        "insert into public.creation_assets(id,project_id,asset_type,url) values($1,$2,'image',$3),($4,$2,'video',$5)",
+        [randomUUID(), id, refs.cover_asset_ref, randomUUID(), refs.video_asset_ref],
+      );
+      return refs;
+    };
+    // This fixture has no uploader. Seed the persisted pointers for drafts; the published work goes through real asset validation.
+    const attachDraftAssets = async (id: string, refs = assetLinks(id)) => {
+      await registerAssets(id, refs);
+      await ownerDb.query("update public.creation_projects set cover_asset_ref=$2,video_asset_ref=$3 where id=$1", [id, refs.cover_asset_ref, refs.video_asset_ref]);
+      return refs;
+    };
+    const draft = { product_id: null, title: "私密草稿", payload: { story: "erasure-original-" + randomUUID() } };
+    const key = randomUUID(), fingerprint = contentFingerprint(draft);
+    const created = await appContentRepo.saveCreation(uid, draft, key, fingerprint);
+    const draftId = String(created.item.id);
+    const draftAssets = await attachDraftAssets(draftId);
+    const changed = { expectedVersion: 0, title: "修订后", body: "erasure-revision-" + randomUUID() };
+    await appContentRepo.updateCreation(uid, draftId, changed, randomUUID(), contentFingerprint(changed));
+    // A second owner deliberately saves identical content. Erasure must scope by owner even on replay.
+    const otherKey = randomUUID();
+    const other = await appContentRepo.saveCreation(control.accountId, draft, otherKey, fingerprint);
+    const otherId = String(other.item.id);
+    const otherAssets = await attachDraftAssets(otherId, draftAssets);
+    // Also preserve and withdraw a work with a real publication receipt.
+    const publicDraft = { product_id: null, title: "准备发布", payload: {} };
+    const saved = await appContentRepo.saveCreation(uid, publicDraft, randomUUID(), contentFingerprint(publicDraft));
+    const publicId = String(saved.item.id);
+    const publishedAssets = await registerAssets(publicId);
+    const publication = { expectedVersion: 0, contentKind: "video" as const, title: "已发布", body: "公开的原文",
+      coverAssetRef: publishedAssets.cover_asset_ref, videoAssetRef: publishedAssets.video_asset_ref, relatedProductIds: [prodAId] };
+    await appContentRepo.publish(uid, publicId, publication, randomUUID(), contentFingerprint(publication), "allow");
+    expect(await appContentRepo.getPublicCreation(control.accountId, publicId)).toMatchObject({ id: publicId, body: publication.body });
+    const readMedia = (tx: QueryExecutor = ownerDb) => tx.query(
+      "select id,cover_asset_ref,video_asset_ref from public.creation_projects where id=any($1::uuid[]) order by id", [[draftId, publicId, otherId]],
+    );
+    const mediaBefore = (await readMedia()).rows;
+    expect(mediaBefore).toHaveLength(3);
+    expect(mediaBefore).toEqual(expect.arrayContaining([
+      { id: draftId, ...draftAssets }, { id: publicId, ...publishedAssets }, { id: otherId, ...otherAssets },
+    ]));
+    const readEvidence = (tx: QueryExecutor = ownerDb) => tx.query<{ receipts: number; creations: number; revisions: number }>(
+      `select (select count(*)::int from content_mutation_receipts.receipts where owner_id=$1) receipts,
+              (select count(*)::int from public.content_creation_events where user_id=$1) creations,
+              (select count(*)::int from public.content_publication_events
+               where actor_id=$1 and action='draft_update' and metadata ? 'response_item') revisions`, [uid],
+    );
+    const readLinks = (tx: QueryExecutor = ownerDb) => tx.query<{ project_id: string; asset_type: string; url: string }>(
+      "select project_id,asset_type,url from public.creation_assets where project_id=any($1::uuid[]) order by project_id,asset_type", [[draftId, publicId, otherId]],
+    );
+    const linksBefore = (await readLinks()).rows;
+    expect(linksBefore).toHaveLength(6);
+    for (const [id, refs] of [[draftId, draftAssets], [publicId, publishedAssets], [otherId, otherAssets]] as const) {
+      expect(linksBefore.filter(link => link.project_id === id)).toEqual([
+        { project_id: id, asset_type: "image", url: refs.cover_asset_ref },
+        { project_id: id, asset_type: "video", url: refs.video_asset_ref },
+      ]);
+    }
+    const controlLinks = linksBefore.filter(link => link.project_id === otherId);
+    const evidence = (await readEvidence()).rows[0]!;
+    expect(evidence.receipts).toBeGreaterThan(0);
+    expect(evidence.creations).toBeGreaterThan(0);
+    expect(evidence.revisions).toBeGreaterThan(0);
+    const existing = await ownerDb.query("select 1 from content_mutation_receipts.receipts where owner_id=$1 and creation_event_id is not null and creation_id=$2", [uid, draftId]);
+    expect(existing.rows).toHaveLength(1);
+    await ownerDb.query("update profiles set account_status='deletion_executing' where id=$1::uuid", [uid]);
+    const request = await ownerDb.query<{ id: string }>(
+      "insert into account_deletion_requests(user_id,subject_hash,status,scheduled_for) values($1::uuid,$2,'executing',now()-interval '1 minute') returning id",
+      [uid, createHash("sha256").update(uid).digest("hex")],
+    );
+    const requestId = request.rows[0]!.id;
+    const requestState = () => ownerDb.query(
+      "select p.account_status,r.status from profiles p join account_deletion_requests r on r.user_id=p.id where p.id=$1::uuid and r.id=$2::uuid",
+      [uid, requestId],
+    );
+
+    // The completion audit is the last write. Observe the cleared histories within this transaction before failing it.
+    const interrupted = interceptTx(ownerDb, sql => sql.includes("insert into account_security_events"), async tx => {
+      expect((await readEvidence(tx)).rows[0]).toEqual({ receipts: 0, creations: 0, revisions: 0 });
+      expect((await readLinks(tx)).rows).toEqual(controlLinks);
+    });
+    await expect(eraseAccountData(interrupted, requestId, uid)).rejects.toThrow("SYNTHETIC_SECOND_WRITE_FAILURE");
+    expect((await readEvidence()).rows[0]).toEqual(evidence);
+    expect((await readMedia()).rows).toEqual(mediaBefore);
+    expect((await readLinks()).rows).toEqual(linksBefore);
+    expect((await requestState()).rows[0]).toEqual({ account_status: "deletion_executing", status: "executing" });
+    expect(await appContentRepo.getOwnedCreation(uid, draftId)).toMatchObject({ body: changed.body, publication_status: "draft" });
+
+    await eraseAccountData(ownerDb, requestId, uid);
+    expect((await requestState()).rows[0]).toEqual({ account_status: "deleted", status: "completed" });
+    expect((await readEvidence()).rows[0]).toEqual({ receipts: 0, creations: 0, revisions: 0 });
+    expect((await readLinks()).rows).toEqual(controlLinks);
+    const mediaAfter = (await readMedia()).rows;
+    expect(mediaAfter).toEqual(expect.arrayContaining([
+      { id: draftId, cover_asset_ref: null, video_asset_ref: null },
+      { id: publicId, cover_asset_ref: null, video_asset_ref: null },
+      { id: otherId, ...otherAssets },
+    ]));
+    const withdrawn = await ownerDb.query<{ id: string; publication_status: string; visibility: string; content: string }>(
+      "select id,publication_status,visibility,row_to_json(c)::text content from public.creation_projects c where id=any($1::uuid[])", [[draftId, publicId]],
+    );
+    expect(withdrawn.rows).toHaveLength(2);
+    for (const row of withdrawn.rows) {
+      expect(row).toMatchObject({ publication_status: "deleted", visibility: "private" });
+      expect(row.content).not.toContain(draft.payload.story);
+      expect(row.content).not.toContain(changed.body);
+      expect(await appContentRepo.getPublicCreation(control.accountId, row.id)).toBeNull();
+    }
+    const replay = await appContentRepo.saveCreation(control.accountId, draft, otherKey, fingerprint);
+    expect(replay.replayed).toBe(true);
+    expect(replay.item).toEqual(other.item);
   });
 
   it("#04 & #29 erasure: account deletion anonymizes only the deleted user's named public reviews, preserves anonymous & same-named others, cleans viewer blocks, and is retry-idempotent", async () => {

@@ -5,6 +5,7 @@ import { rememberContentPreview } from "./contentPreviews.ts";
 import {
   decodeContentActiveReceipt,
   decodeContentReactionReceipt,
+  decodeContentShareReceipt,
   decodeDeletedContentComment,
   decodePublicContent,
   decodePublicContentComment,
@@ -485,7 +486,12 @@ export function createPublicContentRepository(
           traceId: response.traceId,
         });
       }
-      return { recorded: true, channel };
+      const recorded = decodedWithTrace(
+        (payload) => decodeContentShareReceipt(payload, channel),
+        response.data,
+        response.traceId,
+      );
+      return { recorded, channel };
     },
 
     async listViewerBlocks() {

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
+import { assertContentReceiptErasureReady } from "./content-mutation-receipt-schema.ts";
 import { assertDisplayErasureCoverage, displayTasksPending, eraseDisplayData } from "./account-display-erasure.ts";
 import { ACCOUNT_DELETION_EXECUTION, type DeletionBlocker, type DeletionClaim, type ErasureCounts } from "../../context/account-deletion-execution.ts";
 
@@ -28,7 +29,6 @@ export const ACCOUNT_DELETION_TABLES: readonly { readonly table: string; readonl
   { table: "public.content_comments", owner: ["user_id"] },
   { table: "public.content_share_events", owner: ["user_id"] },
   { table: "public.content_interaction_events", owner: ["user_id", "target_user_id"] },
-  { table: "public.content_creation_events", owner: ["user_id"] },
   { table: "public.content_recommendation_sessions", owner: ["viewer_id"] },
   { table: "public.content_recommendation_dismissals", owner: ["user_id"] },
   { table: "public.viewing_history", owner: ["user_id"] },
@@ -95,6 +95,7 @@ export async function claimDueAccountDeletion(database: Database): Promise<Delet
       await tx.query("update account_deletion_requests set updated_at=clock_timestamp() where id=$1", [requestId]);
       return { kind: "deferred", requestId, reason: "display_tasks_pending" } as const;
     }
+    await assertContentReceiptErasureReady(tx);
     if (row.status === "scheduled") {
       await tx.query("update account_deletion_requests set status='executing',version=version+1,updated_at=now() where id=$1", [requestId]);
       await tx.query("update profiles set account_status='deletion_executing',updated_at=now() where id=$1", [userId]);
@@ -113,11 +114,20 @@ export async function eraseAccountData(database: Database, requestId: string, us
     const current = (await tx.query("select 1 from account_deletion_requests r join profiles p on p.id=r.user_id where r.id=$1 and r.user_id=$2::uuid and r.status='executing' and p.account_status='deletion_executing' for update of r,p",
       [requestId, userId])).rows;
     if (current.length !== 1) throw Error("ACCOUNT_DELETION_STATE_CHANGED");
+    await assertContentReceiptErasureReady(tx);
     const counts: Record<string, number> = displayCovered ? await eraseDisplayData(tx, requestId, userId) : {};
     // Same transitions a user makes when deleting their own work or saved result; existing cleanup removes the files.
     counts.privateResultsRevoked = (await tx.query("update ai_private_results set state='revoked' where user_id=$1::uuid and state='active'", [userId])).rowCount;
     counts.worksWithdrawn = (await tx.query(`update creation_projects set publication_status='deleted',visibility='private',publication_version=publication_version+1,
       published_at=null,deleted_at=coalesce(deleted_at,now()),updated_at=now() where user_id=$1::uuid and publication_status<>'deleted'`, [userId])).rowCount;
+    // Keep project IDs for moderation/appeals. Remove authored content even from previously withdrawn work.
+    counts.workContentCleared = (await tx.query(`update public.creation_projects set title=null,public_title='',public_body='',payload='{}'::jsonb,
+      cover_asset_ref=null,video_asset_ref=null where user_id=$1::uuid and (title is not null or public_title<>'' or
+      public_body<>'' or payload<>'{}'::jsonb or cover_asset_ref is not null or video_asset_ref is not null)`, [userId])).rowCount;
+    // These rows link a project to a media URL. The object cleanup worker uses the separate
+    // material owner and object key, so an identical URL on another project remains untouched.
+    counts.workAssetLinksCleared = (await tx.query(`delete from public.creation_assets a using public.creation_projects c
+      where a.project_id=c.id and c.user_id=$1::uuid`, [userId])).rowCount;
     counts.materialsRevoked = (await tx.query("update creative_materials set state='revoked' where owner_id=$1::uuid and state<>'revoked'", [userId])).rowCount;
     for (const { table, owner } of ACCOUNT_DELETION_TABLES) {
       // Fixed identifiers from the reviewed list above; only the account id is a parameter.
@@ -159,6 +169,13 @@ export async function eraseAccountData(database: Database, requestId: string, us
     await tx.query(`update profiles set display_name=$2,bio=null,avatar_url=null,email=null,identity_issuer=null,identity_subject=null,
       account_status='deleted',profile_version=profile_version+1,updated_at=now() where id=$1::uuid`, [userId, ACCOUNT_DELETION_EXECUTION.anonymousName]);
     await tx.query("update account_deletion_requests set status='completed',version=version+1,updated_at=now() where id=$1", [requestId]);
+    // Only FK cascades from the original consumer events can erase content receipts. The guard
+    // also requires this request and the final states above; all changes roll back together.
+    await tx.query("select set_config('app.content_erasure_request',$1,true)", [requestId]);
+    counts["public.content_creation_events"] = (await tx.query("delete from public.content_creation_events where user_id=$1::uuid", [userId])).rowCount;
+    counts.consumerPublicationEventsCleared = (await tx.query(`delete from public.content_publication_events e
+      using public.creation_projects c where e.creation_id=c.id and c.user_id=$1::uuid
+      and e.actor_id=$1::uuid and e.actor_role='consumer' and e.action in ('draft_update','publish','delete')`, [userId])).rowCount;
     await event(tx, userId, "deletion.completed", { request_id: requestId, counts });
     return Object.freeze(counts);
   });

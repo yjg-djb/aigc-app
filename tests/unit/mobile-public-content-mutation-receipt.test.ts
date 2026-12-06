@@ -14,4 +14,21 @@ describe("mobile public-content mutation receipts",()=>{
     const comment={id:"50000000-0000-4000-8000-000000000003",creation_id:contentId,parent_id:null,author:{id:contentId,name:"用户",avatar_url:"/avatar.webp"},body:"评论",moderation_status:"active",presentation_state:"active",viewer_can_delete:true,created_at:"2026-09-04T01:00:00Z"};
     await expect(createPublicContentRepository({request:vi.fn(),requestWithMetadata:vi.fn().mockResolvedValue(response(comment,"server-comment",201))} as MobileApiClient,{publicAssetOrigin:"https://staging.example.test"}).createComment(contentId,"评论",null,key)).resolves.toMatchObject({value:{id:comment.id,author:{avatarUrl:"https://staging.example.test/avatar.webp"}},requestId:"server-comment"});
   });
+
+  it.each([200, 201])("reads the server recommendation result for HTTP %i", async status => {
+    for (const recorded of [true, false]) {
+      const payload = { recorded, channel: "recommend" };
+      await expect(repository(response(payload, "server-share", status)).recordShare(contentId, "recommend", key))
+        .resolves.toEqual(payload);
+    }
+  });
+
+  it.each([null, {}, { recorded: "true", channel: "recommend" }, { recorded: true, channel: "system_share" }])(
+    "rejects a missing or mismatched recommendation receipt (%j)",
+    async payload => {
+      await expect(repository(response(payload)).recordShare(contentId, "recommend", key))
+        .rejects.toMatchObject({ code: "INVALID_PUBLIC_CONTENT_RESPONSE", traceId: "trace-write" });
+    },
+  );
+
 });

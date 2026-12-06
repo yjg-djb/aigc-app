@@ -141,6 +141,12 @@ export function decodeContentActiveReceipt(value: unknown): boolean {
   return booleanValue(record(value, "interaction").active, "interaction.active");
 }
 
+export function decodeContentShareReceipt(value: unknown, expectedChannel: string): boolean {
+  const receipt = record(value, "share");
+  if (receipt.channel !== expectedChannel) invalid("share.channel");
+  return booleanValue(receipt.recorded, "share.recorded");
+}
+
 export function decodeContentReactionReceipt(value: unknown, expectedKind: "like" | "save"): boolean {
   const source = record(value, "reaction");
   if (source.kind !== expectedKind) invalid("reaction.kind");

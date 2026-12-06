@@ -175,6 +175,22 @@ it("scopes manage-mode batch delete strictly to visible filtered rows and never 
   expect(boundary.execute.mock.calls[0]![0]).toMatchObject({ operation: "commerce-cart-delete", targetId: "three" });
 });
 
+it("retains the merchant's conditions, exclusions and shipping costs on seven-day returns", () => {
+  const summaries = [
+    "七天无理由退货（仅限未拆封）",
+    "七天无理由退货，定制款除外",
+    "支持7天无理由退货，买家承担运费",
+  ];
+  boundary.state = {
+    status: "content",
+    data: { items: summaries.map((afterSalesSummary, index) =>
+      item(`conditional-${index}`, `商品 ${index}`, { afterSalesSummary })), version: "v4" },
+  };
+  const view = render(<ConnectedCartScreen {...props()} />);
+  for (const summary of summaries) expect(view.getByText(summary)).toBeDefined();
+  expect(view.queryByText("七天无理由")).toBeNull();
+});
+
 it("never rewrites negative or exchange-only after-sales summaries into 七天无理由 (#21)", () => {
   const restrictedItems = [
     item("r1", "定制羽绒服", { storeId: "s1", storeName: "极地工坊", afterSalesSummary: "定制商品不支持七天无理由退货" }),

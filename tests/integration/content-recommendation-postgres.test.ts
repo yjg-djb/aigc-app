@@ -102,4 +102,19 @@ suite.sequential("recommendations PostgreSQL",()=>{
   expect(await pruneContentRecommendations(db)).toBeGreaterThan(0);
   expect((await db.query("select 1 from content_recommendation_items where session_id=$1::uuid",[sessionId])).rowCount).toBe(0);
  });
+ it("loads the authenticated feed on first sign-in without creating an AI balance and rejects a conflicting identity",async()=>{
+  const fresh=principal(randomUUID());
+  try {
+   const feed=await service.listFeed(fresh,{feed:"recommend",cursor:null,limit:2});
+   expect(feed.strategy).toBe("rules-v1");
+   expect(feed.items.length).toBeGreaterThan(0);
+   const balance=await db.query("select 1 from ai_credit_accounts where user_id=$1::uuid",[fresh.accountId]);
+   expect(balance.rowCount).toBe(0);
+   await expect(service.listFeed({...fresh,subject:randomUUID()},{feed:"recommend",cursor:null,limit:2}))
+    .rejects.toMatchObject({code:"ACCOUNT_IDENTITY_CONFLICT"});
+  } finally {
+   await db.query("delete from profiles where id=$1::uuid",[fresh.accountId]);
+  }
+ });
+
 });

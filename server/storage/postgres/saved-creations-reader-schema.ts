@@ -5,11 +5,36 @@ import { presentationStoreSql } from "./presentation-store-sql.ts";
 
 const PG_ROLE_IDENTIFIER = /^[a-z_][a-z0-9_]{0,62}$/u;
 
+const PUBLISHED_WORK = "c.publication_status='published' and c.moderation_status='active' and c.visibility='public'";
+
+// Shared with the legacy owner-operated read path so its visibility rules stay identical.
+export const publicInteractionAuthorSql = `
+  select c.user_id as author_id from public.creation_projects c
+  where $1::text = 'creation' and c.id = $2::uuid and ${PUBLISHED_WORK}
+  union all
+  select r.user_id as author_id from public.content_comments r
+  join public.creation_projects c on c.id = r.creation_id
+  where $1::text = 'comment' and r.id = $2::uuid and r.status='published'
+    and r.moderation_status='active' and ${PUBLISHED_WORK}`;
+
 /** Additive side-schema installer (outside the frozen 0093/0149 migration ledger) providing a narrowly
  * scoped SECURITY DEFINER reader so non-owner / NOBYPASSRLS runtime roles can list the authenticated
  * viewer's own saved public works (including works authored by other users and accurate total save_count)
  * without relaxing row-level security on creation_projects or content_reactions. */
 export const savedCreationsReaderSchemaSql = `
+-- Saves and reports need only the author of a currently public work or visible comment.
+create or replace function public.read_public_interaction_author_id(text, uuid)
+returns uuid
+language sql
+stable
+security definer
+set search_path = pg_catalog
+as $$
+  select visible.author_id from (${publicInteractionAuthorSql}) visible
+  where nullif(current_setting('app.account_id', true), '') is not null
+$$;
+revoke all on function public.read_public_interaction_author_id(text, uuid) from public;
+
 create or replace function public.read_viewer_saved_public_creations(
   p_viewer_id uuid,
   p_cursor_at timestamptz,
@@ -172,6 +197,7 @@ export async function installSavedCreationsReaderSchema(
     await tx.query(savedCreationsReaderSchemaSql);
     if (grantRole) {
       await tx.query(`grant execute on function public.read_viewer_saved_public_creations(uuid, timestamptz, uuid, integer) to "${grantRole}"`);
+      await tx.query(`grant execute on function public.read_public_interaction_author_id(text, uuid) to "${grantRole}"`);
     }
   });
 }

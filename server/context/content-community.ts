@@ -40,7 +40,7 @@ export interface PublicContentEntityPage {
 }
 export interface ViewerContentBlocks{readonly blocked_author_ids:readonly string[];readonly hidden_creation_ids:readonly string[];}
 export interface ContentRepository extends NotificationOutboxDispatcher{
-  ensurePrincipal(principal:IdentityPrincipal):Promise<void>;
+  ensurePrincipal(principal:IdentityPrincipal,purpose?:"recommendation"):Promise<void>;
   listCreations(userId:string,cursor:OwnedCollectionCursor|null,limit:number):Promise<OwnedCollectionPage>;
   saveCreation(userId:string,input:Readonly<Record<string,unknown>>,key:string,fingerprint:string):Promise<ContentMutationResult>;
   updateCreation?(userId:string,id:string,input:DraftUpdateInput,key:string,fingerprint:string):Promise<ContentMutationResult>;

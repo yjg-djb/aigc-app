@@ -29,20 +29,22 @@ export function createContentCommunityService(repository:ContentRepository,platf
     async getFavorite(principal:IdentityPrincipal,id:string){await prepare(principal);return repository.getProductFavorite(principal.accountId,requireContentUuid(id,"商品"));},
     async addFavorite(principal:IdentityPrincipal,body:unknown,headerKey:unknown){await prepare(principal);const value=record(body),productId=requireContentUuid(value.productId??value.product_id,"商品"),key=idempotencyKey(value,headerKey);return repository.setProductFavorite(principal.accountId,productId,true,key,contentFingerprint({productId,active:true}));},
     async removeFavorite(principal:IdentityPrincipal,id:string,body:unknown,headerKey:unknown){await prepare(principal);const value=record(body),productId=requireContentUuid(id,"商品"),key=idempotencyKey(value,headerKey);return repository.setProductFavorite(principal.accountId,productId,false,key,contentFingerprint({productId,active:false}));},
-    async listFeed(principal:IdentityPrincipal|null,query:{readonly cursor:unknown;readonly limit:unknown;readonly feed?:unknown}){if(principal)await prepare(principal);const viewerId=principal?.accountId||null;
+    async listFeed(principal:IdentityPrincipal|null,query:{readonly cursor:unknown;readonly limit:unknown;readonly feed?:unknown}){const viewerId=principal?.accountId||null;
       if(recommendations && (!query.feed || query.feed==="recommend")) {
+        if(principal)await repository.ensurePrincipal(principal,"recommendation");
         const normalized=normalizePublicContentFeedQuery({...query,cursor:null},viewerId);
         const page=await recommendations.list(viewerId,query.cursor,normalized.limit);
         return {items:page.items,next_cursor:page.nextCursor,strategy:"rules-v1"};
       }
+      if(principal)await prepare(principal);
       const normalized=normalizePublicContentFeedQuery(query,viewerId),followingOnly=normalized.feed==="following";if(followingOnly&&!principal)throw contentError("请先登录后查看关注内容",401,"AUTH_REQUIRED");const result=await repository.listFeed(viewerId,normalized.cursor,normalized.limit,followingOnly),next=keyset(result.nextCursor);return{items:result.items,next_cursor:next?encodePublicContentFeedCursor(next.at,next.id,viewerId,normalized.feed):null};},
     async recordRecommendation(principal:IdentityPrincipal,body:unknown){
       if(!recommendations)throw contentError("推荐反馈暂未启用",503,"CONTENT_RECOMMENDATIONS_UNAVAILABLE");
-      const signal=normalizeRecommendationSignal(body);await prepare(principal);return recommendations.record(principal.accountId,signal);
+      const signal=normalizeRecommendationSignal(body);await repository.ensurePrincipal(principal,"recommendation");return recommendations.record(principal.accountId,signal);
     },
     async dismissRecommendation(principal:IdentityPrincipal,id:string){
       if(!recommendations)throw contentError("推荐反馈暂未启用",503,"CONTENT_RECOMMENDATIONS_UNAVAILABLE");
-      const target=requireContentUuid(id);await prepare(principal);return recommendations.dismiss(principal.accountId,target);
+      const target=requireContentUuid(id);await repository.ensurePrincipal(principal,"recommendation");return recommendations.dismiss(principal.accountId,target);
     },
     async listFollowingStores(principal:IdentityPrincipal){await prepare(principal);return repository.listFollowingStores(principal.accountId);},
     async listFollowingProducts(principal:IdentityPrincipal,input:{readonly source?:unknown;readonly cursor?:unknown;readonly limit?:unknown}){await prepare(principal);const query=normalizeMarketFollowingQuery(input,principal.accountId),page=await repository.listFollowingProducts(principal.accountId,query);return{source:query.source,items:page.items,next_cursor:page.nextCursor};},

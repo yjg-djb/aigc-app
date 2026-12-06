@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { presentationStoreSql } from "./presentation-store-sql.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { contentError } from "../../context/content-community.ts";
 
@@ -64,6 +65,50 @@ as $$
   );
 $$;
 revoke all on function public.is_public_creation_available(uuid) from public;
+
+create or replace function public.read_visible_creations(
+  p_creation_id uuid, p_cursor_at timestamptz, p_cursor_id uuid, p_following boolean, p_limit integer
+) returns table (
+  id uuid, user_id uuid, content_kind text, public_title text, public_body text,
+  cover_asset_ref text, video_asset_ref text, related_product_ids uuid[], publication_version integer,
+  published_at timestamptz, like_count integer, comment_count integer, share_count integer,
+  save_count bigint, cursor_at text, author_name text, author_avatar_url text, author_store_id text,
+  viewer_liked boolean, viewer_saved boolean, viewer_following boolean
+)
+language sql stable security definer
+set search_path = pg_catalog, public, pg_temp
+set row_security = off
+as $$
+  with viewer as (
+    select nullif(current_setting('app.account_id', true), '')::uuid as id
+  ), page as (
+    select c.id, c.user_id, c.content_kind, coalesce(nullif(c.public_title, ''), c.title) as public_title,
+           c.public_body, c.cover_asset_ref, c.video_asset_ref, c.related_product_ids, c.publication_version,
+           c.published_at, c.like_count, c.comment_count, c.share_count, v.id as viewer_id
+    from public.creation_projects c cross join viewer v
+    where c.publication_status = 'published' and c.moderation_status = 'active' and c.visibility = 'public'
+      and (p_creation_id is null or c.id = p_creation_id)
+      and (p_cursor_at is null or (c.published_at, c.id) < (p_cursor_at, p_cursor_id))
+      and (not p_following or exists (
+        select 1 from public.content_follows f where f.follower_id = v.id and f.creator_id = c.user_id
+      ))
+      and not exists (select 1 from public.content_blocked_authors b where b.user_id = v.id and b.author_id = c.user_id)
+      and not exists (select 1 from public.content_hidden_creations h where h.user_id = v.id and h.creation_id = c.id)
+    order by c.published_at desc, c.id desc
+    limit greatest(1, least(coalesce(p_limit, 20), 51))
+  )
+  select w.id, w.user_id, w.content_kind, w.public_title, w.public_body, w.cover_asset_ref, w.video_asset_ref,
+         w.related_product_ids, w.publication_version, w.published_at, w.like_count, w.comment_count, w.share_count,
+         (select count(*) from public.content_reactions r where r.creation_id = w.id and r.reaction_kind = 'save'),
+         to_char(w.published_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+         p.display_name, p.avatar_url, ${presentationStoreSql("p")}::text,
+         exists (select 1 from public.content_reactions r where r.creation_id = w.id and r.user_id = w.viewer_id and r.reaction_kind = 'like'),
+         exists (select 1 from public.content_reactions r where r.creation_id = w.id and r.user_id = w.viewer_id and r.reaction_kind = 'save'),
+         exists (select 1 from public.content_follows f where f.creator_id = w.user_id and f.follower_id = w.viewer_id)
+  from page w left join public.profiles p on p.id = w.user_id
+  order by w.published_at desc, w.id desc;
+$$;
+revoke all on function public.read_visible_creations(uuid, timestamptz, uuid, boolean, integer) from public;
 `;
 
 export const CONTENT_VIEWER_BLOCKS_SCHEMA_CHECKSUM = createHash("sha256")
@@ -90,6 +135,7 @@ export async function installContentViewerBlocksSchema(
       const role = quoteRole(options.grantRole);
       await tx.query(`grant select, insert, delete on public.content_blocked_authors, public.content_hidden_creations to ${role}`);
       await tx.query(`grant execute on function public.is_public_creation_available(uuid) to ${role}`);
+      await tx.query(`grant execute on function public.read_visible_creations(uuid, timestamptz, uuid, boolean, integer) to ${role}`);
     }
   });
 }
@@ -127,6 +173,7 @@ export async function verifyContentViewerBlocksSchema(database: Database): Promi
       code: "CONTENT_VIEWER_BLOCKS_SCHEMA_UNSAFE",
     });
   }
+  await database.query("select id from public.read_visible_creations(null, null, null, false, 1) where false");
   await database.query("select user_id, author_id, created_at from public.content_blocked_authors where false");
   await database.query("select user_id, creation_id, created_at from public.content_hidden_creations where false");
 }

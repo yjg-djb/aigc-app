@@ -1,7 +1,8 @@
 /** Export only committed additive SQL; no database connection. */
 import {writeFileSync} from 'node:fs';
 import {creativeMaterialSql,creativeMaterialChecksum} from '../../server/storage/postgres/creative-material-migration.ts';
-import {contentMutationReceiptSql,contentMutationReceiptChecksum} from '../../server/storage/postgres/content-mutation-receipt-schema.ts';
+// This historical, instance-bound installer and its signed manifest target receipt v1.
+import {contentMutationReceiptV1Sql,contentMutationReceiptV1Checksum} from '../../server/storage/postgres/content-mutation-receipt-schema.ts';
 import {designerGenerationChecksum} from '../../server/storage/postgres/designer-generation-schema.ts';
 if(process.argv.length!==3)throw Error('MATERIALS_SCHEMA_EXPORT_ARGUMENTS');
 const sql=`BEGIN;
@@ -23,8 +24,8 @@ DO $$BEGIN
  THEN RAISE EXCEPTION 'MATERIALS_SCHEMA_BASELINE_REQUIRED'; END IF;
 END$$;
 LOCK TABLE public.profiles,public.creation_projects,public.content_creation_events,public.content_publication_events IN SHARE ROW EXCLUSIVE MODE;
-${contentMutationReceiptSql}
-INSERT INTO content_mutation_receipts.schema_version VALUES(1,'${contentMutationReceiptChecksum}');
+${contentMutationReceiptV1Sql}
+INSERT INTO content_mutation_receipts.schema_version VALUES(1,'${contentMutationReceiptV1Checksum}');
 ${creativeMaterialSql}
 CREATE SCHEMA creative_material_internal;
 CREATE TABLE creative_material_internal.schema_version(version integer primary key check(version=1),checksum text not null,guard_sha256 text not null);
@@ -33,4 +34,4 @@ COMMIT;
 SELECT 'publication-materials-installed';
 `;
 writeFileSync(process.argv[2],sql,{flag:'wx'});
-console.log(JSON.stringify({materials:creativeMaterialChecksum,receipts:contentMutationReceiptChecksum,databaseWrites:0}));
+console.log(JSON.stringify({materials:creativeMaterialChecksum,receipts:contentMutationReceiptV1Checksum,databaseWrites:0}));

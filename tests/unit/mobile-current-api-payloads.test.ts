@@ -183,10 +183,19 @@ function contentStorageFixture(): Database & { readCreditAccounts(): ContentCred
         .sort((left, right) => String(right.updated_at).localeCompare(String(left.updated_at)) || String(right.id).localeCompare(String(left.id)))
         .slice(0, Number(b)).map(item => ({ ...item, cursor_at: item.updated_at }));
     }
-    if (sql.startsWith("select c.*,p.display_name author_name") && sql.includes("where c.id=$1::uuid")) {
+    if (sql === "select to_regprocedure('read_visible_creations(uuid,timestamptz,uuid,boolean,integer)') is not null present") {
+      return [{ present: true }];
+    }
+    if (sql === "select * from read_visible_creations($1::uuid,$2::timestamptz,$3::uuid,$4::boolean,$5::integer)") {
       const current = creations.get(String(a));
-      return current?.publication_status === "published" && current.visibility === "public"
-        ? [{ ...current, author_name: owner.displayName, author_avatar_url: null }] : [];
+      if (current?.publication_status !== "published" || current.moderation_status !== "active" || current.visibility !== "public") return [];
+      return [{
+        id: current.id, user_id: current.user_id, content_kind: current.content_kind,
+        public_title: current.public_title, public_body: current.public_body, cover_asset_ref: current.cover_asset_ref,
+        video_asset_ref: current.video_asset_ref, related_product_ids: current.related_product_ids,
+        publication_version: current.publication_version, published_at: current.published_at,
+        author_name: owner.displayName, author_avatar_url: null, author_store_id: null,
+      }];
     }
     throw new Error(`Unexpected content storage statement: ${sql.slice(0, 110)}`);
   };
@@ -376,6 +385,7 @@ describe("current mobile/API payload contract (real routes, services, HTTP and s
       expect(responses.filter(item => item.path === "/api/creations").map(item => [item.status, item.replayed])).toEqual([[201, "false"], [201, "true"]]);
       await expect(publications.createDraft({ ...draftInput, title: "同键改变" }, key)).rejects.toMatchObject({ status: 409, code: "CONTENT_DRAFT_IDEMPOTENCY_CONFLICT" });
       expect((await publications.getPublication(draft.publication.id)).value).toMatchObject({ title: draftInput.title, body: draftInput.body });
+      await expect(publicContent.getContentAuthority(draft.publication.id)).rejects.toMatchObject({ status: 404, code: "PUBLIC_CONTENT_NOT_FOUND" });
       const publishKey = randomUUID(), publishInput = { creationId: draft.publication.id, expectedVersion: 0, kind: "product" as const, ...draftInput };
       expect((await publications.publish(publishInput, publishKey)).publication).toMatchObject({ publicationStatus: "published", publicationVersion: 1 });
       expect((await publications.publish(publishInput, publishKey)).replayed).toBe(true);

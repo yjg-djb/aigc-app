@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMobileApiClient } from "../../apps/mobile/src/platform/network/apiClient.ts";
@@ -12,13 +12,17 @@ import { capturePublicationRequest, contentFingerprint, normalizePublication, ty
 import type { Database, DatabaseQueryResult, QueryExecutor } from "../../server/core/database.ts";
 import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
 import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
-import { installContentMutationReceiptSchema, verifyContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
+import { contentMutationReceiptChecksum, contentMutationReceiptV1Sql, installContentMutationReceiptSchema, verifyContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
 import { postgresSchemaMigrations } from "../../server/storage/postgres/schema-migrations.ts";
 
 const databaseUrl = process.env.CONTENT_RECEIPT_TEST_DATABASE_URL;
-const fixtureUrl = "postgresql://agent_app_test:synthetic_only@127.0.0.1:56437/agent_app";
+const fixturePort = process.env.CONTENT_RECEIPT_TEST_PORT ?? "56437";
+if (!/^[1-9]\d{0,4}$/u.test(fixturePort) || Number(fixturePort) > 65535) {
+  throw new Error("CONTENT_RECEIPT_TEST_PORT must be a decimal port between 1 and 65535");
+}
+const fixtureUrl = `postgresql://agent_app_test:synthetic_only@127.0.0.1:${fixturePort}/agent_app`;
 if (databaseUrl && databaseUrl !== fixtureUrl) throw new Error("Content receipt tests require the isolated local synthetic PostgreSQL fixture");
 const suite = databaseUrl ? describe : describe.skip;
 const databaseName = `phase32_${randomUUID().replaceAll("-", "")}`;
@@ -101,6 +105,48 @@ suite.sequential("immutable consumer content receipts in real PostgreSQL", () =>
       } finally { await admin?.close(); }
     }
   }, 30_000);
+
+  it("upgrades the released v1 ledger without losing receipts, replay keys or runtime grants", async () => {
+    // This is the checksum from the original v1 release, independent of the upgrade implementation.
+    const v1Checksum = "6f1efcea97949bc1e886bf66cd4470cd57aaab1654457518e9bb8b2ba489fedc";
+    expect(createHash("sha256").update(contentMutationReceiptV1Sql).digest("hex")).toBe(v1Checksum);
+    await rollback(async (tx, scoped) => {
+      await tx.query("drop schema content_mutation_receipts cascade");
+      await tx.query(contentMutationReceiptV1Sql);
+      await tx.query("insert into content_mutation_receipts.schema_version values (1,$1)", [v1Checksum]);
+      const role = `phase32_${randomUUID().replaceAll("-", "")}`;
+      await tx.query(`create role ${role} nologin nosuperuser nobypassrls`);
+      await tx.query(`grant usage on schema content_mutation_receipts to ${role}`);
+      await tx.query(`grant select on content_mutation_receipts.schema_version to ${role}`);
+      await tx.query(`grant select,insert on content_mutation_receipts.receipts to ${role}`);
+
+      const repo = createPostgresContentRepository(scoped);
+      const d = await draft(owner, repo);
+      const p = await publish(d.id, 0, repo);
+      const readReceipts = () => tx.query(
+        "select to_jsonb(r) snapshot from content_mutation_receipts.receipts r where creation_id=$1 order by source_event_key", [d.id],
+      );
+      const history = (await readReceipts()).rows;
+      expect(history).toHaveLength(2);
+      await installContentMutationReceiptSchema(scoped);
+      await installContentMutationReceiptSchema(scoped);
+      expect((await tx.query("select version,checksum from content_mutation_receipts.schema_version")).rows)
+        .toEqual([{ version: 2, checksum: contentMutationReceiptChecksum }]);
+      expect((await readReceipts()).rows).toEqual(history);
+      expect(await repo.saveCreation(owner.accountId, d.input, d.key, d.fingerprint)).toEqual({ ...d.receipt, replayed: true });
+      expect(await repo.publish(owner.accountId, d.id, p.input, p.key, p.fingerprint, "allow")).toEqual({ ...p.receipt, replayed: true });
+      expect(await repo.getOwnedCreation(owner.accountId, d.id)).toMatchObject({ publication_status: "published", publication_version: 1 });
+
+      await tx.query(`set local role ${role}`);
+      await tx.query("select set_config('app.account_id',$1,true)", [owner.accountId]);
+      await verifyContentMutationReceiptSchema(tx);
+      expect((await readReceipts()).rows).toEqual(history);
+      expect((await tx.query("select has_table_privilege(current_user,'content_mutation_receipts.receipts','INSERT') as can_insert")).rows)
+        .toEqual([{ can_insert: true }]);
+      await expect(tx.query("delete from content_mutation_receipts.receipts where creation_id=$1", [d.id]))
+        .rejects.toMatchObject({ code: "42501" });
+    });
+  });
 
   it("returns the original draft DTO after publication without changing current authority", async () => {
     const d = await draft(); await publish(d.id, 0);

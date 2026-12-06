@@ -5,7 +5,27 @@ import type { Database, QueryExecutor } from "../../core/database.ts";
 const unavailable = () => contentError("作品原操作回执结构未就绪", 503, "CONTENT_MUTATION_RECEIPT_SCHEMA_REQUIRED");
 /** Trusted SQL expression for the fixed event alias; retain PG microseconds in UTC. */
 export const contentMutationEventSnapshotSql = `(to_jsonb(e) || jsonb_build_object('created_at',to_char(e.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')))`;
-const guardBody = `
+// Keep the v1 definition exact so existing installations can be authenticated before upgrading.
+const completedErasureBranch = `  -- The worker holds both rows and finishes this request in the SAME transaction.
+  -- An event-only delete, a forged setting or a direct receipt DELETE is insufficient.
+  if pg_trigger_depth()>1 and exists(
+   select 1 from public.account_deletion_requests r
+   join public.profiles p on p.id=r.user_id
+   join public.creation_projects c on c.id=old.creation_id and c.user_id=p.id
+   join pg_catalog.pg_roles executor on executor.rolname=coalesce(nullif(current_setting('role'),'none'),session_user)
+   join pg_catalog.pg_class requests on requests.oid='public.account_deletion_requests'::regclass
+   where (executor.rolsuper or executor.rolbypassrls or
+    (not requests.relforcerowsecurity and pg_has_role(executor.oid,requests.relowner,'USAGE')))
+    and r.id::text=current_setting('app.content_erasure_request',true)
+    and r.user_id=old.owner_id and r.status='completed' and p.account_status='deleted'
+    and c.publication_status='deleted' and c.visibility='private'
+  ) and (
+   (old.creation_event_id is not null and not exists(select 1 from public.content_creation_events where id=old.creation_event_id))
+   or (old.publication_event_id is not null and not exists(select 1 from public.content_publication_events where id=old.publication_event_id))
+  ) then return old; end if;
+`;
+function receiptGuardBody(version: 1 | 2) {
+  return `
 declare evidence record; current_creation public.creation_projects%rowtype;
 begin
  if tg_op='UPDATE' then raise exception 'CONTENT_MUTATION_RECEIPT_IMMUTABLE' using errcode='23514'; end if;
@@ -15,7 +35,7 @@ begin
   if pg_trigger_depth()>1 and (
    not exists(select 1 from public.creation_projects where id=old.creation_id)
    or not exists(select 1 from public.profiles where id=old.owner_id)) then return old; end if;
-  raise exception 'CONTENT_MUTATION_RECEIPT_IMMUTABLE' using errcode='23514';
+${version === 2 ? completedErasureBranch : ""}  raise exception 'CONTENT_MUTATION_RECEIPT_IMMUTABLE' using errcode='23514';
  end if;
  if nullif(current_setting('app.account_id',true),'')::uuid is distinct from new.owner_id then
   raise exception 'CONTENT_MUTATION_RECEIPT_OWNER_INVALID' using errcode='23514'; end if;
@@ -50,10 +70,12 @@ begin
   raise exception 'CONTENT_MUTATION_RECEIPT_BINDING_INVALID' using errcode='23514'; end if;
  return new;
 end; `;
+}
 
-export const contentMutationReceiptSql = `
+function receiptSchemaSql(version: 1 | 2) {
+  return `
 create schema content_mutation_receipts;
-create table content_mutation_receipts.schema_version(version integer primary key check(version=1),checksum text not null);
+create table content_mutation_receipts.schema_version(version integer primary key check(version=${version}),checksum text not null);
 create table content_mutation_receipts.receipts(
  source_event_key text primary key,
  owner_id uuid not null references public.profiles(id) on delete cascade,
@@ -79,13 +101,17 @@ create table content_mutation_receipts.receipts(
 alter table content_mutation_receipts.receipts enable row level security;
 create policy receipt_owner on content_mutation_receipts.receipts using(owner_id=nullif(current_setting('app.account_id',true),'')::uuid);
 create function content_mutation_receipts.guard_receipt() returns trigger language plpgsql security definer
- set search_path=pg_catalog,public set row_security=off as $$${guardBody}$$;
+ set search_path=pg_catalog,public set row_security=off as $$${receiptGuardBody(version)}$$;
 create trigger receipt_guard before insert or update or delete on content_mutation_receipts.receipts
  for each row execute function content_mutation_receipts.guard_receipt();
 revoke all on schema content_mutation_receipts from public;
 revoke all on all tables in schema content_mutation_receipts from public;
 revoke all on all functions in schema content_mutation_receipts from public;
 `;
+}
+export const contentMutationReceiptV1Sql = receiptSchemaSql(1);
+export const contentMutationReceiptV1Checksum = createHash("sha256").update(contentMutationReceiptV1Sql).digest("hex");
+export const contentMutationReceiptSql = receiptSchemaSql(2);
 export const contentMutationReceiptChecksum = createHash("sha256").update(contentMutationReceiptSql).digest("hex");
 
 const columns = [
@@ -116,10 +142,15 @@ const keys: Readonly<Record<string, string>> = {
 
 /** Read-only and fail closed, including partial installations and changed guards. */
 export async function verifyContentMutationReceiptSchema(tx: QueryExecutor): Promise<void> {
+  await verifiedVersion(tx);
+}
+
+async function verifiedVersion(tx: QueryExecutor): Promise<1 | 2> {
   try {
     if ((await tx.query<{ present: boolean }>("select to_regnamespace('content_mutation_receipts') is not null present")).rows[0]?.present !== true) throw unavailable();
     const ledger = (await tx.query<{ version: number; checksum: string }>("select version,checksum from content_mutation_receipts.schema_version")).rows;
-    if (ledger.length !== 1 || ledger[0]?.version !== 1 || ledger[0].checksum !== contentMutationReceiptChecksum) throw unavailable();
+    const version = ledger[0]?.version;
+    if (ledger.length !== 1 || (version !== 1 && version !== 2) || ledger[0]?.checksum !== (version === 1 ? contentMutationReceiptV1Checksum : contentMutationReceiptChecksum)) throw unavailable();
     const ledgerFields = (await tx.query<{ name: string; type: string; required: boolean; initial: string | null }>(`select a.attname name,format_type(a.atttypid,a.atttypmod) type,a.attnotnull required,pg_get_expr(d.adbin,d.adrelid) initial
       from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
       where a.attrelid='content_mutation_receipts.schema_version'::regclass and a.attnum>0 and not a.attisdropped order by a.attnum`)).rows;
@@ -127,7 +158,7 @@ export async function verifyContentMutationReceiptSchema(tx: QueryExecutor): Pro
       !== JSON.stringify([["version", "integer", true, null], ["checksum", "text", true, null]])) throw unavailable();
     const ledgerConstraints = (await tx.query<{ name: string; definition: string; validated: boolean; deferred: boolean }>(`select conname name,pg_get_constraintdef(oid) definition,convalidated validated,condeferrable deferred
       from pg_constraint where conrelid='content_mutation_receipts.schema_version'::regclass`)).rows;
-    const expectedLedger: Readonly<Record<string, string>> = { schema_version_pkey: "PRIMARY KEY (version)", schema_version_version_check: "CHECK ((version = 1))" };
+    const expectedLedger: Readonly<Record<string, string>> = { schema_version_pkey: "PRIMARY KEY (version)", schema_version_version_check: `CHECK ((version = ${version}))` };
     if (ledgerConstraints.length !== 2 || ledgerConstraints.some(row => !row.validated || row.deferred || expectedLedger[row.name] !== row.definition)) throw unavailable();
     const fields = (await tx.query<{ name: string; type: string; required: boolean; initial: string | null }>(`select a.attname name,format_type(a.atttypid,a.atttypmod) type,a.attnotnull required,pg_get_expr(d.adbin,d.adrelid) initial
       from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
@@ -149,7 +180,7 @@ export async function verifyContentMutationReceiptSchema(tx: QueryExecutor): Pro
         and not(r.rolsuper or r.rolbypassrls or c.relowner=p.proowner and not c.relforcerowsecurity))) safe_owner
       from pg_proc p join pg_language l on l.oid=p.prolang join pg_roles r on r.oid=p.proowner
       where p.pronamespace='content_mutation_receipts'::regnamespace`)).rows;
-    if (functions.length !== 1 || functions[0]?.body !== guardBody || functions[0].language !== "plpgsql" || !functions[0].definer
+    if (functions.length !== 1 || functions[0]?.body !== receiptGuardBody(version) || functions[0].language !== "plpgsql" || !functions[0].definer
       || functions[0].volatility !== "v" || functions[0].returns !== "trigger" || !functions[0].safe_owner
       || JSON.stringify(functions[0].config) !== JSON.stringify(["search_path=pg_catalog, public", "row_security=off"])) throw unavailable();
     const policies = (await tx.query<{ name: string; command: string; permissive: boolean; roles: string; expression: string; check: string | null }>(`select polname name,polcmd command,polpermissive permissive,polroles::text roles,
@@ -186,7 +217,19 @@ export async function verifyContentMutationReceiptSchema(tx: QueryExecutor): Pro
         where n.oid='content_mutation_receipts'::regnamespace and
          (a.grantee=0 or a.grantee<>n.nspowner and (a.is_grantable or a.privilege_type<>'USAGE'))) valid`)).rows[0];
     if (security?.valid !== true) throw unavailable();
+    return version;
   } catch { throw unavailable(); }
+}
+
+/** Verify before removing the external login identity. Legacy databases without the optional
+ * receipt overlay have no receipt snapshots. With an overlay, a verified v2 is mandatory.
+ */
+export async function assertContentReceiptErasureReady(tx: QueryExecutor): Promise<void> {
+  const state = (await tx.query<{ present: boolean; restricted: boolean }>(`select
+    to_regnamespace('content_mutation_receipts') is not null present,
+    row_security_active('public.account_deletion_requests') restricted`)).rows[0];
+  if (state?.present === false) return;
+  if (!state || state.restricted || await verifiedVersion(tx) !== 2) throw Error("ACCOUNT_DELETION_RECEIPT_COVERAGE_REQUIRED");
 }
 
 /** Explicit operator only. Does not append to the shared migration ledger. */
@@ -195,11 +238,19 @@ export async function installContentMutationReceiptSchema(database: Database): P
     await tx.query("set local lock_timeout='5s'; set local statement_timeout='30s'; set local search_path=public,pg_catalog");
     await tx.query("select pg_advisory_xact_lock($1)", [1_908_202_632]);
     if ((await tx.query<{ present: boolean }>("select to_regnamespace('content_mutation_receipts') is not null present")).rows[0]?.present === true) {
-      await verifyContentMutationReceiptSchema(tx); return;
+      if (await verifiedVersion(tx) === 2) return;
+      // Never replace an unknown guard. Keep existing data and application grants during the upgrade.
+      await tx.query(`create or replace function content_mutation_receipts.guard_receipt() returns trigger language plpgsql security definer
+        set search_path=pg_catalog,public set row_security=off as $$${receiptGuardBody(2)}$$`);
+      await tx.query("alter table content_mutation_receipts.schema_version drop constraint schema_version_version_check");
+      await tx.query("update content_mutation_receipts.schema_version set version=2,checksum=$1 where version=1", [contentMutationReceiptChecksum]);
+      await tx.query("alter table content_mutation_receipts.schema_version add constraint schema_version_version_check check(version=2)");
+      await verifiedVersion(tx);
+      return;
     }
     await tx.query("lock table public.profiles,public.creation_projects,public.content_creation_events,public.content_publication_events in share row exclusive mode");
     await tx.query(contentMutationReceiptSql);
-    await tx.query("insert into content_mutation_receipts.schema_version(version,checksum) values(1,$1)", [contentMutationReceiptChecksum]);
+    await tx.query("insert into content_mutation_receipts.schema_version(version,checksum) values(2,$1)", [contentMutationReceiptChecksum]);
     await verifyContentMutationReceiptSchema(tx);
   });
 }

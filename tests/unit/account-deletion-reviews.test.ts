@@ -1,8 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 import { ACCOUNT_DELETION_EXECUTION, eraseAccountData } from "../../server/storage/postgres/account-deletion-execution.ts";
 import type { Database, QueryExecutor } from "../../server/core/database.ts";
+import { assertContentReceiptErasureReady } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
+import { contentMutationSchemaCatalog } from "../fixtures/content-mutation-schema-catalog.ts";
 
 describe("account deletion review anonymization and viewer block cleanup (#04, #29)", () => {
+  it("requires the receipt upgrade and an erasure-capable database identity before removing the login", async () => {
+    for (const restricted of [true, false]) {
+      const tx: QueryExecutor = {
+        query: vi.fn(async (sql: string) => {
+          if (sql.includes("row_security_active('public.account_deletion_requests')")) {
+            return { rows: [{ present: true, restricted }], rowCount: 1 };
+          }
+          // Redeliver the exact verified v1 catalog captured on PostgreSQL.
+          const entry = contentMutationSchemaCatalog.find(fixture => fixture.statement === sql);
+          if (!entry) throw new Error("Unexpected schema query");
+          return { rows: entry.rows, rowCount: entry.rows.length };
+        }) as QueryExecutor["query"],
+      };
+      await expect(assertContentReceiptErasureReady(tx)).rejects.toThrow("ACCOUNT_DELETION_RECEIPT_COVERAGE_REQUIRED");
+    }
+  });
+
   it("anonymizes only the deleted account's non-anonymous public reviews via review_id + order ownership, preserves anonymous reviews and same-named users, and deletes viewer blocks", async () => {
     const userA = "90000000-0000-4000-8000-000000000001";
     const userD = "90000000-0000-4000-8000-000000000004";
@@ -40,6 +59,9 @@ describe("account deletion review anonymization and viewer block cleanup (#04, #
         executedSql.push(sql);
         if (sql.includes("from account_deletion_requests") && sql.includes("for update")) {
           return { rows: [{ id: requestId, user_id: userA, status: "executing" }], rowCount: 1 };
+        }
+        if (sql.includes("row_security_active('public.account_deletion_requests')")) {
+          return { rows: [{ present: false, restricted: false }], rowCount: 1 };
         }
         if (sql.includes("ai_wearable_items")) {
           return { rows: [{ items: false, grants: false, vehicle: false }], rowCount: 1 };

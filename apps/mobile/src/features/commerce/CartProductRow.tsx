@@ -8,8 +8,7 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { CartSwipeRow } from "./CartSwipeRow";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 
-const AFTER_SALES_NEGATION = /不支持|不适用|不享受|无七天|无7天|不可退|不退|只换不退|仅换不退|非质量问题不退/u;
-const SEVEN_DAY_AFFIRMATIVE = /(?:^|[^\u4e00-\u9fa5])(?:支持|提供|享)?(?:七|7)\s*天无理由(?:退货|退换)?/u;
+const STANDARD_SEVEN_DAY_POLICY = /^(?:支持|提供|享)?(?:七|7)\s*天无理由(?:退货|退换)?[。.]?$/u;
 
 export function buildCartServiceTags(product: CommerceCartItem["product"]): readonly { readonly label: string; readonly tone: "green" | "neutral" }[] {
   if (!product) return [];
@@ -17,11 +16,8 @@ export function buildCartServiceTags(product: CommerceCartItem["product"]): read
   if (product.shippingFee === 0) tags.push({ label: copy.freeShipping, tone: "green" });
   const afterSales = product.afterSalesSummary?.trim();
   if (afterSales) {
-    if (!AFTER_SALES_NEGATION.test(afterSales) && SEVEN_DAY_AFFIRMATIVE.test(afterSales)) {
-      tags.push({ label: "七天无理由", tone: "neutral" });
-    } else {
-      tags.push({ label: afterSales, tone: "neutral" });
-    }
+    const label = STANDARD_SEVEN_DAY_POLICY.test(afterSales) ? "七天无理由" : afterSales;
+    tags.push({ label, tone: "neutral" });
   }
   if (product.customizable) tags.push({ label: copy.customizableTag, tone: "neutral" });
   return tags;
@@ -76,7 +72,7 @@ export function CartProductRow({ item, open, locked, deleting, selected = true, 
             <View style={styles.serviceTags}>
               {serviceTags.map(tag => (
                 <View key={tag.label} style={[styles.serviceTag, tag.tone === "green" && styles.serviceTagGreen]}>
-                  <Text numberOfLines={1} style={[styles.serviceTagText, tag.tone === "green" && styles.serviceTagTextGreen]}>{tag.label}</Text>
+                  <Text style={[styles.serviceTagText, tag.tone === "green" && styles.serviceTagTextGreen]}>{tag.label}</Text>
                 </View>
               ))}
             </View>
@@ -125,7 +121,7 @@ const styles = StyleSheet.create({
   specPill: { alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: "#F4F5F7" },
   specText: { fontSize: 11, lineHeight: 15, color: colors.muted },
   serviceTags: { flexDirection: "row", flexWrap: "wrap", gap: 5 },
-  serviceTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: "#E4E4E7", backgroundColor: "#F8F9FA" },
+  serviceTag: { maxWidth: "100%", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth, borderColor: "#E4E4E7", backgroundColor: "#F8F9FA" },
   serviceTagGreen: { borderColor: "#BBF7D0", backgroundColor: "#ECFDF5" },
   serviceTagText: { fontSize: 10, lineHeight: 13, fontWeight: "600", color: "#52525B" },
   serviceTagTextGreen: { color: "#059669" },
