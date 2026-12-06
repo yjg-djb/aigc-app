@@ -44,7 +44,7 @@ test('fixed window rejects pre-acceptance, deadline and renewal tampering', () =
 test('iOS, production, development, combined candidates and other identities fail closed', () => {
   assert.equal(androidCandidateForBuild({ ...env, IDO_ALIPAY_ANDROID_CANDIDATE: '' }, now), null);
   for (const changed of [{ EAS_BUILD_PLATFORM: 'ios' }, { MOBILE_ENV: 'production' }, { EAS_BUILD_PROFILE: 'development' }, { MOBILE_DEVELOPMENT_CLIENT: 'true' },
-    { IDO_ALIPAY_MAIN_CANDIDATE: 'alipay-ios-internal-20261109-v1' }, { MOBILE_ANDROID_APPLICATION_ID: 'com.other.app' },
+    { IDO_ALIPAY_MAIN_CANDIDATE: 'alipay-ios-internal-20261206-v1' }, { MOBILE_ANDROID_APPLICATION_ID: 'com.other.app' },
     { EXPO_PUBLIC_API_BASE_URL: 'https://other.invalid' }, { IDO_ALIPAY_ANDROID_CANDIDATE: 'alipay-android-internal-20260101-v1' }]) {
     assert.throws(() => androidCandidateForBuild({ ...env, ...changed }, now), JSON.stringify(changed));
   }

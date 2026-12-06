@@ -7,7 +7,7 @@ const SPEECH_USAGE = "使用系统语音识别把你说的话转成文字，填�
 const RECOGNITION_SERVICE = "android.speech.RecognitionService";
 
 module.exports = config => {
-  if (candidate.id !== "voice-input-internal-20261109-v1") throw new Error("VOICE_INTERNAL_CANDIDATE_DENIED");
+  if (candidate.id !== "voice-input-internal-20261206-v1") throw new Error("VOICE_INTERNAL_CANDIDATE_DENIED");
   config = withInfoPlist(config, value => {
     value.modResults.NSMicrophoneUsageDescription = MICROPHONE_USAGE;
     value.modResults.NSSpeechRecognitionUsageDescription = SPEECH_USAGE;

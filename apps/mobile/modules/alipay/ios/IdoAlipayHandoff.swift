@@ -15,8 +15,8 @@ final class IdoAlipayHandoff {
 
   var configuration: [String: String] {
     let expected = "fcztcx-alipay-pay"
-    let candidateId = "alipay-ios-internal-20261109-v1"
-    let expiresAt = "2026-11-16T03:00:00.000Z"
+    let candidateId = "alipay-ios-internal-20261206-v1"
+    let expiresAt = "2026-12-13T03:00:00.000Z"
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
     guard Bundle.main.bundleIdentifier == "com.fcztcx.mobile",
@@ -25,7 +25,7 @@ final class IdoAlipayHandoff {
       Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateProductionEligible") as? Bool == false,
       Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateExpiresAt") as? String == expiresAt,
       let deadline = formatter.date(from: expiresAt), Date() < deadline,
-      Date().timeIntervalSince1970 >= 1794193200 else { return [:] }
+      Date().timeIntervalSince1970 >= 1796526000 else { return [:] }
     guard Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCallbackScheme") as? String == expected,
       let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
       types.contains(where: { ($0["CFBundleURLSchemes"] as? [String])?.contains(expected) == true }) else { return [:] }

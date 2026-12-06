@@ -9,7 +9,7 @@ const mobile = path.join(root, "apps/mobile");
 const registry = JSON.parse(await readFile(path.join(root, "config/mobile-sdk-registry.json"), "utf8"));
 const entry = registry.packages.find((item: { name: string }) => item.name === "expo-video");
 const capability = registry.capabilities.find((item: { id: string }) => item.id === "short-video-feed");
-const now = Date.parse("2026-11-09T03:00:01.000Z");
+const now = Date.parse("2026-12-06T03:00:01.000Z");
 const temporaryRoot = path.join(root, ".tmp/video-admission-fixtures");
 const fixtures: string[] = [];
 async function fixture() {
@@ -42,7 +42,7 @@ describe("exact main video source admission", () => {
     for (const changed of [{ expiresAt: "2027-01-01T00:00:00.000Z" }, { productionEligible: true }, { id: "another" }]) {
       expect(await admittedVideoInternalSource(root, mobile, { ...entry, internalCandidateException: { ...entry.internalCandidateException, ...changed } }, now)).toBe(false);
     }
-    expect(await admittedVideoInternalSource(root, mobile, entry, Date.parse("2026-11-16T03:00:00.000Z"))).toBe(false);
+    expect(await admittedVideoInternalSource(root, mobile, entry, Date.parse("2026-12-13T03:00:00.000Z"))).toBe(false);
   });
   it("rejects altered provider source and removed source audit entries", async () => {
     const folder = await fixture(), app = path.join(folder, "apps/mobile");

@@ -30,7 +30,11 @@ Object.assign(environment, {
   TEMP: isolation, TMP: isolation, CI: "1", EXPO_OFFLINE: "1", EXPO_NO_TELEMETRY: "1", EXPO_NO_DOTENV: "1",
 });
 const profiles = {};
-for (const [name, developmentClient] of [["development", true], ["internal-release", false]]) {
+for (const [name, developmentClient, platform] of [
+  ["development", true, null],
+  ["internal-release", false, "ios"],
+  ["internal-video-android", false, "android"],
+]) {
   const command = [expoCli, "config", "--type", "prebuild", "--json"];
   const result = spawnSync(process.execPath, command, {
     cwd: project, env: { ...environment, ...eas.build[name].env }, encoding: "utf8", windowsHide: true,
@@ -43,17 +47,24 @@ for (const [name, developmentClient] of [["development", true], ["internal-relea
   assert.equal(config.jsEngine, "hermes");
   assert.equal(config.ios.bundleIdentifier, "com.fcztcx.mobile");
   assert.equal(config.android.package, "com.fcztcx.mobile");
-  assert.deepEqual(config.scheme, developmentClient ? "fcztcx" : ["fcztcx", "fcztcx-alipay-pay"]);
+  assert.deepEqual(config.scheme, platform === "ios" ? ["fcztcx", "fcztcx-alipay-pay"] : "fcztcx");
   require(join(project, "config/materials-main-candidate.cjs")).materialsCandidateForBuild(eas.build[name].env, manifest, eas);
   require(join(project, "config/video-main-candidate.cjs")).videoCandidateForBuild(eas.build[name].env, manifest, eas);
-  if (!developmentClient) require(join(project, "config/alipay-main-candidate.cjs")).assertCandidateExpoConfig(config);
+  require(join(project, "config/voice-main-candidate.cjs")).voiceCandidateForBuild(eas.build[name].env, eas);
+  if (platform === "ios") require(join(project, "config/alipay-main-candidate.cjs")).assertCandidateExpoConfig(config);
+  if (platform === "android") require(join(project, "config/alipay-android-candidate.cjs")).assertAndroidCandidateExpoConfig(config);
   assert.equal(config.owner, "ido_pp");
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
   assert.equal(config.extra.publicRuntime.environment, "staging");
   assert.equal(config.extra.publicRuntime.developmentClientEnabled, developmentClient);
   assert.equal(config.updates.enabled, false);
   const plugins = config.plugins.map(plugin => typeof plugin === "string" ? plugin : plugin[0]);
-  assert.deepEqual(plugins, developmentClient ? ["expo-dev-client", "expo-secure-store", "expo-video", "expo-image-picker"] : ["expo-secure-store", "expo-video", "expo-image-picker", "./plugins/withAlipayMainCandidate.cjs"]);
+  const expectedPlugins = developmentClient
+    ? ["expo-dev-client", "expo-secure-store", "expo-video", "expo-image-picker", "./plugins/withVoiceInputCandidate.cjs"]
+    : platform === "ios"
+      ? ["expo-secure-store", "expo-video", "expo-image-picker", "./plugins/withVoiceInputCandidate.cjs", "./plugins/withAlipayMainCandidate.cjs"]
+      : ["expo-secure-store", "expo-video", "expo-image-picker", "./plugins/withVoiceInputCandidate.cjs", "./plugins/withAlipayAndroidCandidate.cjs"];
+  assert.deepEqual(plugins, expectedPlugins);
   profiles[name] = { command: [process.execPath, ...command], exitCode: result.status,
     package: config.android.package, bundleIdentifier: config.ios.bundleIdentifier, scheme: config.scheme,
     projectId: config.extra.eas.projectId, owner: config.owner, developmentClient, plugins,

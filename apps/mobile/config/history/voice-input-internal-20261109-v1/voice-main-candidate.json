@@ -1,0 +1,36 @@
+{
+  "id": "voice-input-internal-20261109-v1",
+  "status": "accepted-internal-candidate-only",
+  "capabilityId": "system-speech-input",
+  "productionEligible": false,
+  "acceptedAt": "2026-11-09T03:00:00.000Z",
+  "expiresAt": "2026-11-16T03:00:00.000Z",
+  "platforms": [
+    "ios",
+    "android"
+  ],
+  "environments": [
+    "development",
+    "staging"
+  ],
+  "profiles": [
+    "development",
+    "internal-release",
+    "internal-video-android"
+  ],
+  "distribution": "internal",
+  "module": "modules/voice",
+  "nativeModuleName": "IdoVoiceInput",
+  "locale": "zh-CN",
+  "maxListeningSeconds": 60,
+  "finalResultOnly": true,
+  "storesAudio": false,
+  "autoSubmit": false,
+  "thirdPartyProvider": false,
+  "apiBaseUrl": "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "bundleId": "com.fcztcx.mobile",
+  "androidPackage": "com.fcztcx.mobile",
+  "otaEnabled": false,
+  "buildAuthorized": false,
+  "adr": "docs/adr/ADR-0015-支付宝素材视频语音内部候选第五窗口续期.md"
+}

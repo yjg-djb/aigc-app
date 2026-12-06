@@ -1,10 +1,10 @@
 {
-  "candidateId": "creation-materials-internal-20261109-v1",
+  "candidateId": "creation-materials-internal-20261206-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
     "app.config.mjs": "a0131d0295076826dcfe8f5e345f9568deda25e1775ec1e1f067263ded7fe41d",
-    "config/materials-main-candidate.cjs": "80d8cb1e3587fd86c26c32b6eab4c8c47caabe15c127f729344a87b90c4d1212",
-    "config/materials-main-candidate.json": "d1848809738f9171e90fcf71c0984a0c1daf43f30223fb15aa5dd80832c6262a",
+    "config/materials-main-candidate.cjs": "be36c10558aa1f0e4dbc06a64a41af00ae249cd760c343a31720df7908f03f01",
+    "config/materials-main-candidate.json": "ebd6d3015133fb044d7b2b654a5a2c7aa7de73b9749ebf8818f65eb88aa1c298",
     "package.json": "eed383373b0e4325d9cf2ef498319e0407126817623762822eb3de5fa5a9fc36",
     "pnpm-lock.yaml": "9e4f4218270761842aa042ffe6ba952d336e6d42408cc9ecdce6c9b0f4fa8d80",
     "pnpm-workspace.yaml": "2cb3a1f3986d38c2e3cf32033d67641b0353a476e6a0d9d9e1bb958f749d7607",
