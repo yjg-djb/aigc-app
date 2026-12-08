@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Shanghai",
+  "sourceCommit": "900574b4533b7b76536c57fe47f8b0779bb4ddd1",
+  "sqlSha256": "927d6c0a9873dffd38e01b0b76ccd344297e38d758719e9af42af62314c00742",
+  "databaseVolume": "ido-independent-b5edd609-20261208T020651Z-app-db",
+  "failure": {
+    "observedAt": ["10:45:16", "10:45:21"],
+    "orderInsert": "ido_consumer_checkout.place",
+    "trigger": "designer_order_invalidation.guard_order",
+    "deniedTable": "public.designer_order_intents",
+    "matchedSubmissions": 1,
+    "matchedOrdersBeforeRepair": 0,
+    "matchedPaymentsBeforeRepair": 0,
+    "originalSubmissionExpiresAt": "11:15:16"
+  },
+  "localRegression": {
+    "triggerBodyMd5MatchedLive": "61a4f1e1c504925a4cce35710398a13a",
+    "before": {"sqlstate": "42501", "stock": 5, "orders": 0},
+    "afterSameSubmissionAndReplay": {"stock": 4, "orders": 1, "total": 20, "status": "pending_payment"},
+    "otherAccountCannotReadOrder": true,
+    "invalidatedIntentRejected": true,
+    "foreignIntentInvisibleToCheckout": true,
+    "intentPayloadAndMutationDenied": true
+  },
+  "liveVerification": {
+    "checkedAt": "11:00:19",
+    "scopedRowLockQueryPassed": true,
+    "ordinaryConsumerHasNoIntentTableAccess": true,
+    "alipayConfigured": true,
+    "alipayWorkerReady": true,
+    "deviceCashierAndPaymentCallback": "awaiting_user"
+  },
+  "rollback": {
+    "priorState": "No policies on public.designer_order_intents and no column grants for ido_consumer_checkout_owner.",
+    "restoreInOneTransaction": [
+      "DROP POLICY ido_checkout_guard_read ON public.designer_order_intents",
+      "DROP POLICY ido_checkout_guard_lock ON public.designer_order_intents",
+      "REVOKE SELECT(user_id,idempotency_key,state),UPDATE(user_id) ON public.designer_order_intents FROM ido_consumer_checkout_owner"
+    ]
+  }
+}
