@@ -1,0 +1,47 @@
+{
+  "after-sale-loop.sql": {
+    "sha256": "d625a35d63550f2aacc6af43ec6a9d26b5dd3ace414ddd10d134889f307025e1"
+  },
+  "deploy.py": {
+    "sha256": "496d8862b55876c55379a305f1f10c8e05d8f0b8603f2f0ac823aa0ead20a80c"
+  },
+  "server/api/isolated-service-ingress.ts": {
+    "baseline": "4fdf1e0e3d80eeb05be5270bb6ec46119b96633d579daef018fed1faff9875bd",
+    "sha256": "a9750d6ba6155a0441bd71a081ca7f8f4463a3c282ffb939e4f1ae2b7affc420"
+  },
+  "server/candidates/management-after-sale-actions.ts": {
+    "baseline": null,
+    "sha256": "0a74c3ffdbec1f1cb3b57fa97d0b081d4a1962690e21d5aa77120b6fdb20e0e0"
+  },
+  "server/candidates/management-book-proxy.ts": {
+    "baseline": "522fb68577fd27b676255da5089639994d6e0c0c641482038de9dcc4ac16e77b",
+    "sha256": "5dc9cea892c71dbe12fa5ee11b9b92e37c9ba444b20b1062b9f1871035786533"
+  },
+  "server/candidates/management-book-reader.ts": {
+    "baseline": "91d0e272838a83c31e057afb8b5875d5d22397e7a4a22ae0b8c10f505a1e7a6e",
+    "sha256": "8cf4efe78afe54298063182029f9d9a08b2b9116bd78068faa57d9caa8ed894f"
+  },
+  "server/candidates/management-store-operations.ts": {
+    "baseline": "900908d6d2fe0733651602709d8d739bdf3d2353cbed4240f8306182dd6e2987",
+    "sha256": "25683ec10a82c75f788131a26b8548f2e743f49b5decd638a712b1d1e9a864a8"
+  },
+  "server/integrations/alipay-signing-policy.ts": {
+    "baseline": "6f5c95cb2367bff01f991675aae891a64883c5d142867ac3be199fcf0e82da7b",
+    "sha256": "a3264c48f132aa84fcb4e94dff5ba0e1909d40dfa5b92a8e34f9a6e26446d6f7"
+  },
+  "server/storage/postgres/after-sale-refund-eligibility.ts": {
+    "baseline": "a0cae63d9473da962da55e0f2eefc802f1a67c0c8c68e2d193a7e1d90fdd1658",
+    "sha256": "aca2351c4e0b670bf81a0ea974387084a19187a5b5c13138422c7ee5f9496162"
+  },
+  "server/storage/postgres/after-sales-repository.ts": {
+    "baseline": "c0cc313ec499b47f570e008a6a21df470394e15eca92482c5a1055ff09b9e29e",
+    "sha256": "2b03f8ee6a5e4f2a703ce2f9d504de3e0b4c24ff367e3782736a14b2aaab9b7d"
+  },
+  "server/storage/postgres/buyer-after-sale-loop.ts": {
+    "baseline": null,
+    "sha256": "ae2d831891d80a0d9eb27596fa529c7bb9f2382c8cd3a5847cbb24802f6ac675"
+  },
+  "signer-edits.json": {
+    "sha256": "63c32c4c8408797f73b4db5d3473fe737c0d4d49e89e329144960b49a567c420"
+  }
+}

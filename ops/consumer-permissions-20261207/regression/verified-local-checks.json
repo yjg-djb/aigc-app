@@ -1,0 +1,332 @@
+{
+  "scope": "Pre-deployment local PostgreSQL permission rehearsal, 2026-12-07. Synthetic identities and transactions.",
+  "databaseRole": "ido_consumer_web",
+  "superuser": false,
+  "bypassRls": false,
+  "checks": [
+    {
+      "name": "store profile, product count, followers, own following",
+      "status": "passed"
+    },
+    {
+      "name": "store content tab, anonymous visibility",
+      "status": "passed"
+    },
+    {
+      "name": "store sort and search",
+      "status": "passed"
+    },
+    {
+      "name": "own works and foreign drafts",
+      "status": "passed"
+    },
+    {
+      "name": "own publications and foreign drafts",
+      "status": "passed"
+    },
+    {
+      "name": "saved shared work plus live linked product and two viewers",
+      "status": "passed"
+    },
+    {
+      "name": "saved products and two viewers",
+      "status": "passed"
+    },
+    {
+      "name": "public comments",
+      "status": "passed"
+    },
+    {
+      "name": "public detail",
+      "status": "passed"
+    },
+    {
+      "name": "feed",
+      "status": "passed"
+    },
+    {
+      "name": "followed store list",
+      "status": "passed"
+    },
+    {
+      "name": "market following stores",
+      "status": "passed"
+    },
+    {
+      "name": "market following favorites",
+      "status": "passed"
+    },
+    {
+      "name": "private market lists are distinct for two viewers",
+      "status": "passed"
+    },
+    {
+      "name": "link products to work: favorites",
+      "status": "passed"
+    },
+    {
+      "name": "link products to work: purchased",
+      "status": "passed"
+    },
+    {
+      "name": "design drafts empty account",
+      "status": "passed"
+    },
+    {
+      "name": "address book",
+      "status": "passed"
+    },
+    {
+      "name": "shopping cart",
+      "status": "passed"
+    },
+    {
+      "name": "order list and counters",
+      "status": "passed"
+    },
+    {
+      "name": "notification preferences",
+      "status": "passed"
+    },
+    {
+      "name": "notifications",
+      "status": "passed"
+    },
+    {
+      "name": "raw private creations still denied",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP guest product detail, catalog and market",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP public search matches visible works, shops and products",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP viewing history records once, isolates users and supports removal and clearing",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP member profile edit, replay, stale version and ownership",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP privacy preference changes stay private and produce a single audit event",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP signed identity: saved works, public data only, guest rejected",
+      "status": "passed"
+    },
+    {
+      "name": "signed member notification settings save, replay, concurrent edits and isolation",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP owner list /api/creations",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP owner list /api/content/publications/mine",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP owner list /api/favorites",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP store home and comment list",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP recommended feed",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP like and replay",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP add and remove comment",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP report and replay, public and private targets",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP list and toggle viewer block",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP follow creator",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP publish, replay, retain moderation and withdraw a member's own work",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP member inbox, notification, read receipt and other member isolation",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP only the author can appeal a rejected publication once per version",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP public crowdfunding and own reservation, repeat and cancel",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP address, cart, direct checkout and repeat order reserve stock once",
+      "status": "passed"
+    },
+    {
+      "name": "management runtime opens only the separate file-bound operations identity",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP management role is limited",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP store dashboard permits only its registered shop",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP store entry reads the registered shop, and an applicant can submit only their own pending application",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP merchant product creation records exactly one review version and preserves the original snapshot contract",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP catalog change and decision preserve the live price until approval and verify actor, audit and replay",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP store profile is updated only for the registered shop",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP manufacturing edit, readback and immediate registration revocation",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP merchant template read and edit, foreign product isolation and activation prerequisites",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP merchant catalog, variant and inventory lists are confined to the active shop",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP platform product review queue requires registered catalog access and MFA",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP store processes and ships its own fulfillment while preserving other stores, payment state, cancellation and replay",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP platform order processing, shipment and unpaid cancellation preserve payments, stock and replay",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP store variant create, edit, zero stock and retained history",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP platform publication approval links the signed submission, immutable audit, outbox and public result",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP moderation queue, hide, appeal and event replay use the matching report and immutable audit",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP publication policy edit requires an authorized platform role, current version and a single audit",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP catalog task history and category preflight under store identity",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP import of draft products and matching rollback are atomic, replayable and store-bound",
+      "status": "passed"
+    },
+    {
+      "name": "release database retains stock movement evidence when a variant deletion would clear its reference",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP platform brand governance and shop options preserve tenant visibility, role revocation and immutable evidence",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP platform category create and edit preserve one audit per request and deny revoked or stale changes",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP store governance requires reviewer, MFA, current revision and produces one audited decision",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP platform directory, role list and audit use their existing jobs and redact nested private fields",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP registered shop reads only its campaigns; market operator saves versioned rules and revocation takes effect",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP task limits support replay and stale rejection; paid balances and exact expiry are read-only for every tested request",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP merchant crowdfunding create/edit/submit/withdraw/end/price and platform review enforce ownership, rules and versions",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP AI ticket claim, resolve and dismiss preserve attempts, reservations, balance and provider usage",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP platform experience policy shows the original active, scheduled and historical rules to an authorized reader",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP experience policy edits free settings with durable audit, replay and unchanged purchase grants",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP refund inventory reads compare an actual provider result with the original evidence; receipts stay actor-bound",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP observability reports are scoped; requeue records one intent without sending an alert",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP AI operations retains installation choice, monthly counters, edit permission, audit and replay",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP registered platform super manages directory and roles with version, MFA, revocation and idempotency checks",
+      "status": "passed"
+    },
+    {
+      "name": "HTTP platform dashboard checks MFA, role and immediate revocation",
+      "status": "passed"
+    },
+    {
+      "name": "No platform job grants emergency takeover authority to the new operations identity",
+      "status": "passed"
+    }
+  ]
+}
