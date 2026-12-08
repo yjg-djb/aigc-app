@@ -1,0 +1,95 @@
+{
+  "observedOn": "2026-12-08",
+  "host": "ido-staging-app-01",
+  "project": "ido-independent-b5edd609",
+  "sourceCommit": "0543dec24c764e040f84b3c96e53e977d656dfcd",
+  "archive": "ido-permissions-b746f48dbb09c095.zip",
+  "archiveSha256": "b746f48dbb09c0957e9b019545aedb7230f23eefc7d717e9dd77ab47efe8008b",
+  "manifestFilesVerified": 137,
+  "writeFreeze": {
+    "publicMaintenanceVerified": [
+      "staging app readiness 503",
+      "staging platform 503",
+      "api readiness 503"
+    ],
+    "runningProjectContainers": 0,
+    "backupBatchUTC": "20261208T020651Z",
+    "backupDirectory": "/var/lib/ido-independent-backups/20261208T020651Z",
+    "backupServiceInvocation": "c4953aa6546d4d2c9f95cf7fd7b735ea",
+    "appArchiveBytes": 26329305,
+    "identityArchiveBytes": 11751393,
+    "bothRestoresComparedToDecryptedArchives": true,
+    "originalPair": "ido-independent-b5edd609-20261207T072937Z-{app-db,identity-db}",
+    "originalPairRetainedOffline": true,
+    "newPair": "ido-independent-b5edd609-20261208T020651Z-{app-db,identity-db}",
+    "recoveryConfigurationDirectory": "/var/lib/ido-independent-cutovers/permissions-b746f48d"
+  },
+  "upgrade": {
+    "sqlFileSha256": "22bf16ece9a7085491a45b3fa194870b3fbe79981a3893eb5fdc1183a618a11c",
+    "businessTransactionCommitted": true,
+    "existingRoleAssignmentsIdenticalBeforeAndAfter": true,
+    "operationsRole": "ido_management_operations",
+    "managementServiceExclusivelyMountsNewCredential": true,
+    "managementRoleCanCallScopedRoleAssignment": true,
+    "managementRoleHasDirectAssignmentTableUpdate": false,
+    "consumerRoleCanCallRoleAssignment": false,
+    "managementRoleIsPgSuperuserOrBypassesRls": false
+  },
+  "ingress": {
+    "openedAtAsiaShanghai": "2026-12-08T10:12:32+08:00",
+    "localPort": 28443,
+    "anonymousSavesCloseOpenClose": [
+      503,
+      401,
+      503
+    ],
+    "tlsVerificationResults": [
+      0,
+      0,
+      0
+    ],
+    "liveGatewaySha256": "7c8eb2073db7d92af487ebdea93e7ae82183e56bc24b86e6b83a258dccc5ad21",
+    "liveManagementWebManifestSha256": "9f7be1742c95c4fe8dc6f584db6859735e170f7c5cce364c20dd190ad0ed3cb6",
+    "expectedServicesRunning": 13,
+    "sourceFilesPerNodeService": 71,
+    "nodeServicesChecked": 8,
+    "formalSystemdAndAdmissionEnabled": true,
+    "temporaryPrivateNginxRemoved": true,
+    "apiAndSchedulerExtraHostsRemoved": true,
+    "apiAndSchedulerOfficialJwksReturned200": true
+  },
+  "businessChecks": {
+    "stagingAndApiReadiness": 200,
+    "managementStoreAndPlatformHtml": 200,
+    "managementHtmlAndSampleAssetDigestMatched": true,
+    "shop": "雪线户外",
+    "products": 5,
+    "works": 10,
+    "followers": 1,
+    "commentListsReturned200": 10,
+    "commentListsWithComments": 1,
+    "publicProductPageItems": 20,
+    "publicRecommendedTemplatePageItems": 20,
+    "publicRecommendedFeedPageItems": 20,
+    "anonymousStatus": {
+      "privateWorks": 401,
+      "drafts": 401,
+      "notificationPreferences": 401,
+      "saves": 401
+    },
+    "checkoutReadiness": {
+      "observedAtUTC": "2026-12-08T02:15:55.996Z",
+      "status": "passed",
+      "contract": "commerce-checkout-v2",
+      "baseImageReleaseSha": "b5edd6091255de3cfbbb83a9aa33061f074932ae",
+      "authenticatedCheckoutVerified": false,
+      "paymentVerified": false
+    }
+  },
+  "acceptance": {
+    "phoneAndManagement": "awaiting_user",
+    "realGenerationAfterThisRelease": "awaiting_user",
+    "iosBuildStarted": false,
+    "androidBuildStarted": false
+  }
+}
