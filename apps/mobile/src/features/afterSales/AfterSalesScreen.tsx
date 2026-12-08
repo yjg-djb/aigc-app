@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useCommerceOrder, useCommerceOrders } from "../commerce/useCommerceReads.ts";
 import { afterSaleAvailable, commerceOrderStatusLabel, formatCommerceDate } from "../../shared/commerce/commercePresentation.ts";
-import type { CommerceOrderSummary } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceOrderFulfillment, CommerceOrderSummary } from "../../shared/commerce/commerceTypes.ts";
 import { createMobileAfterSaleApplication, listAccountAfterSales } from "../../shared/afterSales/afterSalesRepository.ts";
 import { AfterSaleClientError, type AfterSaleRequest, type AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
@@ -22,7 +22,11 @@ import { formatMoney } from "../../shared/commerce/money.ts";
 
 const copy = consumerPages.afterSales;
 const emptyOrderId = "00000000-0000-4000-8000-000000000000";
-const emptyFulfillments: readonly { readonly id: string; readonly storeName: string }[] = [];
+const emptyFulfillments: readonly CommerceOrderFulfillment[] = [];
+const unshippedTypeOptions: readonly { readonly value: AfterSaleType; readonly label: string }[] = [
+  { value: "cancel_refund", label: copy.cancelRefund },
+  { value: "refund_only", label: copy.refund },
+];
 const typeOptions: readonly { readonly value: AfterSaleType; readonly label: string }[] = [
   { value: "refund_only", label: copy.refund },
   { value: "return_refund", label: copy.returnRefund },
@@ -76,7 +80,7 @@ function AfterSalesOrderScreen({ orderId, requestId, onBack, onSelectOrder }: Pr
   const [focusedRequestId, setFocusedRequestId] = useState<string | undefined>(requestId);
   const activeOrderId = selectedOrderId || emptyOrderId;
   const [selectedFulfillmentId, setSelectedFulfillmentId] = useState<string | null>(null);
-  const [type, setType] = useState<AfterSaleType>("refund_only");
+  const [typeChoice, setTypeChoice] = useState<{ readonly fulfillmentId: string | null; readonly value: AfterSaleType } | null>(null);
   const [reasonCode, setReasonCode] = useState<string | null>(null);
   const reason = reasonOptions.find(option => option.value === reasonCode)?.label ?? "";
   const [description, setDescription] = useState("");
@@ -112,6 +116,14 @@ function AfterSalesOrderScreen({ orderId, requestId, onBack, onSelectOrder }: Pr
   const order = orderRead.state.status === "content" ? orderRead.state.data : null;
   const fulfillments = order?.fulfillments ?? emptyFulfillments;
   const selectedFulfillment = fulfillments.find(item => item.id === selectedFulfillmentId) ?? fulfillments[0] ?? null;
+  const isUnshipped = selectedFulfillment?.status === "paid" || selectedFulfillment?.status === "processing";
+  const availableTypeOptions = isUnshipped ? unshippedTypeOptions : typeOptions;
+  const defaultType: AfterSaleType = isUnshipped ? "cancel_refund" : "refund_only";
+  const currentFulfillmentKey = selectedFulfillment?.id ?? null;
+  const type: AfterSaleType = typeChoice && typeChoice.fulfillmentId === currentFulfillmentKey && availableTypeOptions.some(opt => opt.value === typeChoice.value)
+    ? typeChoice.value
+    : defaultType;
+  const setType = (value: AfterSaleType) => setTypeChoice({ fulfillmentId: currentFulfillmentKey, value });
 
   useEffect(() => { setSelectedOrderId(orderId); setFocusedRequestId(requestId); }, [orderId, requestId]);
   useEffect(() => { setSelectedFulfillmentId(fulfillments[0]?.id ?? null); }, [activeOrderId, order?.fulfillments]);
@@ -214,7 +226,7 @@ function AfterSalesOrderScreen({ orderId, requestId, onBack, onSelectOrder }: Pr
 
   const submit = async () => {
     if (!controller || !selectedFulfillment || !reasonCode || busy) return;
-    if (!eligibility?.eligible && (type === "refund_only" || type === "return_refund")) {
+    if (!eligibility?.eligible && (type === "cancel_refund" || type === "refund_only" || type === "return_refund")) {
       setFeedback({ kind: "error", message: eligibility?.message ?? copy.eligibilityUnavailable });
       return;
     }
@@ -407,7 +419,7 @@ function AfterSalesOrderScreen({ orderId, requestId, onBack, onSelectOrder }: Pr
             <View style={styles.card}>
               <Text accessibilityRole="header" style={styles.sectionHeading}>{copy.type}</Text>
               <View accessibilityRole="radiogroup" style={styles.types}>
-                {typeOptions.map(option => <CompactChip key={option.value} role="radio" label={option.label} selected={type === option.value} onPress={() => setType(option.value)} />)}
+                {availableTypeOptions.map(option => <CompactChip key={option.value} role="radio" label={option.label} selected={type === option.value} onPress={() => setType(option.value)} />)}
               </View>
               <View style={styles.divider} />
               <Text accessibilityRole="header" style={styles.sectionHeading}>{copy.reason}</Text>

@@ -14,7 +14,7 @@ export function resolveCommerceReadSession(session: Session): CommerceReadSessio
   if (session.status === "booting" || session.operation !== null) return blocked({ status: "loading" });
   if (session.status === "signed-out" || session.status === "unverified") return blocked(commerceAuthenticationRequired(copy.signIn));
   if (session.status !== "authenticated") return blocked({ status: "error", code: "COMMERCE_SESSION_UNAVAILABLE", message: copy.unavailable, retryable: false, traceId: null });
-  if (session.accountRead.status === "loading") return blocked({ status: "loading" });
+  if (!session.accountRead || session.accountRead.status === "loading") return blocked({ status: "loading" });
   if (session.accountRead.status === "offline") return blocked({ status: "offline", code: "COMMERCE_ACCOUNT_OFFLINE", message: copy.offline, retryable: true, traceId: null }, true);
   if (session.accountRead.status !== "ready") return blocked({ status: "error", code: "COMMERCE_ACCOUNT_UNVERIFIED", message: copy.verify, retryable: true, traceId: null }, true);
   if (!session.sessionBinding || session.sessionBinding.length < 16 || !session.account

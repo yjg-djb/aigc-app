@@ -15,6 +15,7 @@ vi.mock("../src/features/commerce/OrderPaymentStatusCard.tsx", () => ({ OrderPay
 vi.mock("../src/shared/ui/AppModal", async original => ({ ...await original<object>(), AppModal: ({ visible, children }: { visible: boolean; children?: ReactNode }) => visible ? <section role="dialog">{children}</section> : null }));
 
 import { useReceiptConfirmation } from "../src/features/commerce/useReceiptConfirmation.ts";
+import { useOrderCancel } from "../src/features/commerce/useOrderCancel.ts";
 import { OrderDetailScreen } from "../src/features/commerce/OrderDetailScreen.tsx";
 import { createCommerceRepository } from "../src/shared/commerce/commerceRepository.ts";
 
@@ -83,5 +84,95 @@ describe("buyer receipt confirmation", () => {
     h.order = { ...(h.order as object), status: "completed", fulfillments: [fulfillment("completed")] };
     render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
     expect(screen.queryByText("收到商品后确认收货；发货 7 天后系统将自动确认。")).toBeNull();
+  });
+});
+
+function cancelledOrderPayload() {
+  return {
+    id: orderId,
+    order_no: "SYNTHETIC-CANCEL-1",
+    status: "cancelled",
+    payment_status: "unpaid",
+    subtotal: 20,
+    shipping_fee: 0,
+    discount: 0,
+    total: 20,
+    currency: "CNY",
+    addresses: null,
+    order_items: [],
+    order_fulfillments: [
+      { id: fulfillmentId, order_id: orderId, store_id: "82000000-0000-4000-8000-000000000001", store_name: "收货测试店", status: "cancelled", subtotal: 20, created_at: stamp, updated_at: stamp },
+    ],
+    created_at: stamp,
+    updated_at: stamp,
+    cancelled_at: stamp,
+  };
+}
+
+function cancelResponse(options: MobileApiRequestOptions, replayed = false) {
+  return {
+    data: cancelledOrderPayload(),
+    status: 200,
+    clientRequestId: "test",
+    requestId: "test",
+    traceId: "trace-cancel",
+    idempotencyKey: options.idempotencyKey ?? null,
+    idempotencyReplayed: replayed,
+  };
+}
+
+describe("buyer unpaid order cancellation", () => {
+  it("posts order cancel with a verified idempotency receipt and rejects mismatched receipts", async () => {
+    const client = { request: vi.fn(), requestWithMetadata: vi.fn(async (_path: string, options: MobileApiRequestOptions) => cancelResponse(options)) };
+    const repository = createCommerceRepository(client as never);
+    const key = "84000000-0000-4000-8000-000000000001";
+    const result = await repository.cancelOrder(orderId, key, "不想买了");
+    expect(result.replayed).toBe(false);
+    expect(result.order.status).toBe("cancelled");
+    const [path, options] = client.requestWithMetadata.mock.calls[0]!;
+    expect(path).toBe(`/api/orders/${orderId}/cancel`);
+    expect(options).toMatchObject({ method: "POST", auth: "required", idempotencyKey: key, body: { idempotency_key: key, reason: "不想买了" } });
+    client.requestWithMetadata.mockImplementationOnce(async (_path, opts) => ({ ...cancelResponse(opts), idempotencyKey: "84000000-0000-4000-8000-000000000009" }));
+    await expect(repository.cancelOrder(orderId, key)).rejects.toMatchObject({ code: "COMMERCE_IDEMPOTENCY_RECEIPT_INVALID" });
+  });
+
+  it("retries cancel with the same deterministic key, re-reads on success and on 409 conflict", async () => {
+    const reread = vi.fn();
+    h.requestWithMetadata
+      .mockRejectedValueOnce(new MobileApiError({ kind: "network", code: "NETWORK_UNAVAILABLE", message: "网络中断" }))
+      .mockImplementationOnce(async (_path: string, options: MobileApiRequestOptions) => cancelResponse(options, true));
+    const view = renderHook(() => useOrderCancel(reread));
+    await act(async () => { await view.result.current.cancel(orderId); });
+    expect(view.result.current.state).toMatchObject({ status: "failed", orderId, message: "网络中断" });
+    expect(reread).not.toHaveBeenCalled();
+    await act(async () => { await view.result.current.cancel(orderId); });
+    const keys = h.requestWithMetadata.mock.calls.map(call => (call[1] as MobileApiRequestOptions).idempotencyKey);
+    expect(keys[0]).toBe(keys[1]);
+    expect(view.result.current.state).toEqual({ status: "idle" });
+    expect(reread).toHaveBeenCalledOnce();
+    h.requestWithMetadata.mockRejectedValueOnce(new MobileApiError({ kind: "http", code: "ORDER_CANCEL_PAYMENT_IN_PROGRESS", message: "已有未确认或已完成的支付记录", status: 409 }));
+    await act(async () => { await view.result.current.cancel(orderId); });
+    expect(reread).toHaveBeenCalledTimes(2);
+  });
+
+  it("renders cancel button only for unpaid pending_payment orders and confirms through ConsumerSheet", async () => {
+    h.order = {
+      id: orderId, number: "SYNTHETIC-UNPAID-1", status: "pending_payment", paymentStatus: "unpaid",
+      subtotal: 20, shippingFee: 0, discount: 0, total: 20, currency: "CNY",
+      address: null, items: [], fulfillments: [fulfillment("pending_payment")],
+      trackingCarrier: null, trackingNumber: null, createdAt: stamp, updatedAt: stamp,
+      paidAt: null, processingAt: null, shippedAt: null, completedAt: null, cancelledAt: null, refundedAt: null, paymentDueAt: stamp, expiredAt: null,
+    } as unknown as CommerceOrder;
+    h.requestWithMetadata.mockImplementation(async (_path: string, options: MobileApiRequestOptions) => cancelResponse(options));
+    render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "取消订单" }));
+    expect(h.requestWithMetadata).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "确认取消订单" }));
+    await waitFor(() => expect(h.retry).toHaveBeenCalledOnce());
+    expect(h.requestWithMetadata).toHaveBeenCalledOnce();
+    cleanup();
+    h.order = { ...(h.order as object), status: "paid", paymentStatus: "paid", fulfillments: [fulfillment("paid")] };
+    render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "取消订单" })).toBeNull();
   });
 });

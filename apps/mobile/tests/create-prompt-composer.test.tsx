@@ -55,9 +55,14 @@ function setup(overrides: Partial<ComponentProps<typeof CreatePromptComposer>> =
 }
 afterEach(() => { cleanup(); vi.clearAllMocks(); native.fontScale = 1; Platform.OS = "ios"; });
 
-it("keeps only input/plus in the row (no microphone button) and opens only image and IP tools without a keyboard or generation", () => {
+it("keeps only input/plus when empty, reveals inline send when typing, and opens only image and IP tools without a keyboard or generation", () => {
+  const emptyView = setup({ prompt: "" });
+  expect(emptyView.getAllByRole("button")).toHaveLength(1);
+  expect(emptyView.queryByRole("button", { name: "发送" })).toBeNull();
+  cleanup();
   const view = setup({ prompt: "保留我的描述" });
-  expect(view.getAllByRole("button")).toHaveLength(1);
+  expect(view.getAllByRole("button")).toHaveLength(2);
+  expect(view.getByRole("button", { name: "发送" })).toBeDefined();
   expect(view.queryByRole("button", { name: copy.voiceInput })).toBeNull();
   expect(view.queryByRole("button", { name: copy.addReference })).toBeNull();
   fireEvent.click(view.getByRole("button", { name: copy.expand }));
@@ -65,11 +70,13 @@ it("keeps only input/plus in the row (no microphone button) and opens only image
   expect(view.getByRole("button", { name: copy.collapse }).getAttribute("aria-expanded")).toBe("true");
   expect(view.getByRole("button", { name: copy.addReference })).toBeDefined();
   expect(view.getByRole("button", { name: copy.ip })).toBeDefined();
-  expect(view.getAllByRole("button")).toHaveLength(3);
+  expect(view.getAllByRole("button")).toHaveLength(4);
   fireEvent.click(view.getByRole("button", { name: copy.collapse }));
   expect(view.queryByText(copy.ip)).toBeNull();
   expect((view.getByRole("textbox") as HTMLTextAreaElement).value).toBe("保留我的描述");
   expect(view.callbacks.onSubmit).not.toHaveBeenCalled();
+  fireEvent.click(view.getByRole("button", { name: "发送" }));
+  expect(view.callbacks.onSubmit).toHaveBeenCalledOnce();
 });
 
 it("a long press on the unfocused field holds to talk: slide reports travel, release ends it, and nothing is focused or submitted", () => {

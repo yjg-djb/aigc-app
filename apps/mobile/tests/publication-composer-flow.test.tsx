@@ -24,8 +24,10 @@ beforeEach(()=>{t.feedback={status:"idle"};t.items=[];t.create.mockReset();t.upd
 afterEach(cleanup);
 function form(){const element=<ContentPublishingScreen onBack={()=>{}} onPublished={t.saved}/>;return{...render(element),element};}
 function fill(v:ReturnType<typeof form>){fireEvent.change(v.getByLabelText("作品标题"),{target:{value:"春日作品"}});fireEvent.change(v.getByLabelText("作品说明"),{target:{value:"我的灵感"}});}
-it("does not show empty validation on entry and validates only after submit",()=>{
- const v=form();expect(v.queryByText("请填写作品标题")).toBeNull();fireEvent.click(v.getByText("发布"));expect(v.getByText("请填写作品标题")).toBeTruthy();expect(t.create).not.toHaveBeenCalled();
+it("does not show empty validation on entry, allows body-only publish, and validates only when both title and body are empty",()=>{
+ const v=form();expect(v.queryByText("请填写作品说明或标题")).toBeNull();fireEvent.click(v.getByText("发布"));expect(v.getByText("请填写作品说明或标题")).toBeTruthy();expect(t.create).not.toHaveBeenCalled();
+ fireEvent.change(v.getByLabelText("作品说明"),{target:{value:"纯正文无标题灵感"}});fireEvent.click(v.getByText("发布"));
+ expect(t.create).toHaveBeenCalledWith({title:"",body:"纯正文无标题灵感",materialIds:[mediaId]});
 });
 it("one publish gesture creates a private draft, then publishes only its authoritative id/version",()=>{
  const v=form();fill(v);fireEvent.click(v.getByText("发布"));

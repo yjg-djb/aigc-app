@@ -244,6 +244,8 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const optionsIconColor = optionsDark ? colors.inverse : colors.ink;
   const optionsChevronColor = optionsDark ? "rgba(255,255,255,0.45)" : colors.muted;
   const displayBody = cleanPublicContentBody(content.body);
+  const cleanTitle = content.title.trim();
+  const showCombinedTitle = Boolean(cleanTitle && displayBody && !displayBody.startsWith(cleanTitle));
   return <View ref={page} collapsable={false} style={[styles.page, { height }]} testID="public-story-page">
     <Animated.View testID="story-media-frame" collapsable={false} style={[StyleSheet.absoluteFill, mediaStyle]}>
       <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={openOptions} />
@@ -266,8 +268,17 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption}>
         <Pressable accessibilityRole="button" accessibilityLabel={`打开${content.author.name}的主页`} onPress={() => setAuthorVisible(true)} style={styles.authorLink}><Text style={styles.author}>@{content.author.name}</Text></Pressable>
         <Pressable accessibilityRole="button" accessibilityHint={copy.detailsHint} onPress={() => onOpenContent(content.id)} style={styles.captionAction}>
-          <Text style={styles.title}>{content.title}</Text>
-          {displayBody ? <Text numberOfLines={3} style={styles.body}>{displayBody}</Text> : null}
+          {showCombinedTitle ? (
+            <Text numberOfLines={3} style={styles.body}>
+              <Text style={styles.inlineTitle}>{cleanTitle}</Text>
+              <Text style={styles.inlineSeparator}> ｜ </Text>
+              {displayBody}
+            </Text>
+          ) : displayBody ? (
+            <Text numberOfLines={3} style={styles.body}>{displayBody}</Text>
+          ) : cleanTitle ? (
+            <Text numberOfLines={3} style={styles.body}><Text style={styles.inlineTitle}>{cleanTitle}</Text></Text>
+          ) : null}
         </Pressable>
       </ScrollView>
       {actions.mutation.feedback.status === "failure" ? <Pressable accessibilityRole="button" disabled={actions.sessionBusy} onPress={() => pendingOperation ? run(actions.mutation.retry) : setFeedbackVisible(true)} style={styles.feedbackButton}><Text accessibilityLiveRegion="polite" style={styles.muted}>{pendingOperation ? pendingLabel : copy.feedback}</Text></Pressable> : null}
@@ -365,7 +376,7 @@ function RailAction({ icon, activeColor = colors.railLike, label, count, word, s
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={count === null ? label : `${label}，${count}`} accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [styles.railAction, pressed && styles.pressed]}>
       <View style={styles.railIconShadow}>
-        <OutlineIcon name={icon} color={selected ? activeColor : colors.inverse} size={30} />
+        <OutlineIcon name={icon} color={selected ? activeColor : colors.inverse} size={35} />
       </View>
       <Text style={styles.railText}>{count ? formatCount(count) : word}</Text>
     </Pressable>
@@ -376,20 +387,20 @@ const styles = StyleSheet.create({
   page: { width: "100%", backgroundColor: colors.ink, overflow: "hidden" }, coverMissing: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   shade: { ...StyleSheet.absoluteFill, experimental_backgroundImage: brandGradients.story },
   videoNotice: { ...typography.small, color: colors.inverse, padding: spacing.md, marginTop: 48 },
-  railScroll: { position: "absolute", zIndex: 1, right: spacing.xs, top: "34%", width: 58 },
-  rail: { flexGrow: 1, justifyContent: "flex-end", alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
+  railScroll: { position: "absolute", zIndex: 1, right: spacing.xs, top: "32%", width: 64 },
+  rail: { flexGrow: 1, justifyContent: "flex-end", alignItems: "center", gap: 10, paddingVertical: spacing.xs },
   railAction: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", gap: 3, paddingVertical: 0 },
   railIconShadow: { shadowColor: "#000000", shadowOpacity: 0.42, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
-  railText: { ...typography.label, color: colors.inverse, textAlign: "center", textShadowColor: "rgba(0,0,0,0.58)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
-  avatarAction: { width: 52, height: touchTargets.minimum + 24, alignItems: "center" }, avatarLink: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 }, avatar: { width: 46, height: 46, borderRadius: 23, borderWidth: 2, borderColor: colors.inverse },
-  avatarPlaceholder: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.inverse },
-  followAction: { position: "absolute", top: touchTargets.minimum - 12, width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "flex-start" },
+  railText: { ...typography.label, fontSize: 12, color: colors.inverse, textAlign: "center", textShadowColor: "rgba(0,0,0,0.58)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
+  avatarAction: { width: 56, height: touchTargets.minimum + 26, alignItems: "center" }, avatarLink: { width: 50, height: 50, alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 }, avatar: { width: 48, height: 48, borderRadius: 24, borderWidth: 2, borderColor: colors.inverse },
+  avatarPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.inverse },
+  followAction: { position: "absolute", top: touchTargets.minimum - 10, width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "flex-start" },
   followBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.railLike, borderWidth: 1.5, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },
-  authorLink: { minHeight: touchTargets.minimum, justifyContent: "center", alignSelf: "flex-start" }, authorScreen: { flex: 1, backgroundColor: colors.canvas },
+  authorLink: { minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }, authorScreen: { flex: 1, backgroundColor: colors.canvas },
   inverse: { ...typography.heading, color: colors.inverse }, muted: { ...typography.small, color: colors.inverseMuted },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "46%" },
-  captionScroll: { flexShrink: 1, marginRight: 72 }, caption: { padding: spacing.md }, author: { ...typography.body, fontWeight: "700", color: colors.inverse },
-  captionAction: { minHeight: touchTargets.minimum }, title: { ...typography.heading, color: colors.inverse, marginTop: spacing.xs }, body: { ...typography.small, color: colors.inverse, marginTop: spacing.xs },
+  captionScroll: { flexShrink: 1, marginRight: 78 }, caption: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md }, author: { fontSize: 17, lineHeight: 23, fontWeight: "700", color: colors.inverse, textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  captionAction: { minHeight: touchTargets.minimum, marginTop: 4 }, inlineTitle: { fontSize: 14.5, lineHeight: 21, fontWeight: "700", color: colors.inverse }, inlineSeparator: { fontSize: 14.5, lineHeight: 21, color: "rgba(255,255,255,0.68)" }, body: { fontSize: 14.5, lineHeight: 21, color: "rgba(255,255,255,0.92)", textShadowColor: "rgba(0,0,0,0.42)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   feedbackButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   modalRoot: { flex: 1, justifyContent: "flex-end" }, scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   optionsScrim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0, 0, 0, 0.36)" },

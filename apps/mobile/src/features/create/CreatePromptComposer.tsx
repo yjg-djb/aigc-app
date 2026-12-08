@@ -99,43 +99,54 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
       <Pressable accessibilityLabel={copy.clearReference} accessibilityRole="button" onPress={onClearReference} style={styles.iconButton}><OutlineIcon name="close" size={16} /></Pressable></View> : null}
     {attachments}
     <View style={styles.row}>
-      {/* collapsable={false}: a layout-only view is flattened away natively, so its touch handlers never ran and a tap
-          did not focus the field on iOS 29 (2026-11-04). Owning the touch also keeps ancestors from taking the tap. */}
-      <View style={styles.field} collapsable={false}
-        onStartShouldSetResponder={() => ownsTouch && !onRequestLogin}
-        onResponderTerminationRequest={() => false}
-        onTouchStart={event => { cancelPendingFocus(); caret.cancel(); fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; gesture.start(event.nativeEvent.pageY); }}
-        onTouchMove={event => { const start = fieldTouch.current; if (gesture.move(event.nativeEvent.pageY, start?.y ?? null)) return; if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) fieldTouch.current = null; }}
-        onTouchCancel={() => { cancelPendingFocus(); fieldTouch.current = null; if (gesture.end()) setHolding(false); }}
-        onTouchEnd={finishTouch}>
-        {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
-          style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
-          : /* collapsable={false} (root cause of "a tap never raises the keyboard", iOS 29-32): Fabric keeps a
-               "box-only"/"none" view but flattens a plain "auto" one. Focusing switched this container to "auto", so
-               it was flattened in the same commit, its text view removed and re-inserted, and it lost first
-               responder: the keyboard started to rise and dropped at once. A fixed native view keeps the input. */
-            <View collapsable={false} pointerEvents={ownsTouch ? "box-only" : "auto"} style={styles.inputContainer}>
-            <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measureLayer}>
-              <Text accessible={false}
-                onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}
-                style={styles.measure}>{prompt + "\u200b"}</Text>
-            </View>
-            <TextInput editable={!inputLocked && !holding} ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={voiceHold ? `${copy.sendHint}；${mediaCopy.voice.holdHint}` : copy.sendHint} multiline maxLength={240} value={prompt}
-            cursorColor={Platform.OS === "android" ? colors.ink : undefined}
-            caretHidden={Platform.OS === "android" ? false : undefined}
-            onSelectionChange={caret.selectionChange}
-            accessibilityActions={voiceHold && !inputLocked ? [{ name: "voice", label: mediaCopy.voice.holdAction }] : undefined}
-            onAccessibilityAction={event => { if (event.nativeEvent.actionName === "voice" && voiceHold) { cancelPendingFocus(); caret.blur(); Keyboard.dismiss(); voiceHold.begin(true); } }}
-            returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) { cancelPendingFocus(); caret.cancel(); fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); } }}
-            onFocus={() => { cancelPendingFocus(); caret.focus(); setFocused(true); setExpanded(false); onFocus?.(); }} onBlur={() => { cancelPendingFocus(); caret.blur(); setFocused(false); }} onChangeText={value => { caret.changeText(value); onChange(value); }}
-            placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
-            scrollEnabled={contentHeight + spacing.md > maximumHeight} style={[styles.input, { height: inputHeight }]} /></View>}
-        {prompt.length >= 180 ? <Text accessibilityLabel={copy.count(prompt.length)} style={[styles.counter, prompt.length >= 230 && styles.counterNearLimit]}>{prompt.length}/240</Text> : null}
+      <View style={styles.unifiedBox}>
+        {/* collapsable={false}: a layout-only view is flattened away natively, so its touch handlers never ran and a tap
+            did not focus the field on iOS 29 (2026-11-04). Owning the touch also keeps ancestors from taking the tap. */}
+        <View style={styles.field} collapsable={false}
+          onStartShouldSetResponder={() => ownsTouch && !onRequestLogin}
+          onResponderTerminationRequest={() => false}
+          onTouchStart={event => { cancelPendingFocus(); caret.cancel(); fieldTouch.current = { x: event.nativeEvent.pageX, y: event.nativeEvent.pageY }; gesture.start(event.nativeEvent.pageY); }}
+          onTouchMove={event => { const start = fieldTouch.current; if (gesture.move(event.nativeEvent.pageY, start?.y ?? null)) return; if (start && Math.hypot(event.nativeEvent.pageX - start.x, event.nativeEvent.pageY - start.y) > 8) fieldTouch.current = null; }}
+          onTouchCancel={() => { cancelPendingFocus(); fieldTouch.current = null; if (gesture.end()) setHolding(false); }}
+          onTouchEnd={finishTouch}>
+          {onRequestLogin ? <Pressable accessibilityLabel={zhCN.createCanvas.signInToDescribe} accessibilityRole="button" onPress={onRequestLogin}
+            style={[styles.lockedInput, { minHeight: minimumHeight }]}><Text numberOfLines={1} style={styles.placeholder}>{zhCN.createCanvas.signInToDescribe}</Text></Pressable>
+            : /* collapsable={false} (root cause of "a tap never raises the keyboard", iOS 29-32): Fabric keeps a
+                 "box-only"/"none" view but flattens a plain "auto" one. Focusing switched this container to "auto", so
+                 it was flattened in the same commit, its text view removed and re-inserted, and it lost first
+                 responder: the keyboard started to rise and dropped at once. A fixed native view keeps the input. */
+              <View collapsable={false} pointerEvents={ownsTouch ? "box-only" : "auto"} style={styles.inputContainer}>
+              <View pointerEvents="none" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.measureLayer}>
+                <Text accessible={false}
+                  onTextLayout={event => { const lines = event.nativeEvent.lines; setContentHeight(lines.reduce((height, line) => Math.max(height, line.y + line.height), 0)); }}
+                  style={styles.measure}>{prompt + "\u200b"}</Text>
+              </View>
+              <TextInput editable={!inputLocked && !holding} ref={inputRef} showSoftInputOnFocus accessibilityLabel={copy.description} accessibilityHint={voiceHold ? `${copy.sendHint}；${mediaCopy.voice.holdHint}` : copy.sendHint} multiline maxLength={240} value={prompt}
+              cursorColor={Platform.OS === "android" ? colors.ink : undefined}
+              caretHidden={Platform.OS === "android" ? false : undefined}
+              onSelectionChange={caret.selectionChange}
+              accessibilityActions={voiceHold && !inputLocked ? [{ name: "voice", label: mediaCopy.voice.holdAction }] : undefined}
+              onAccessibilityAction={event => { if (event.nativeEvent.actionName === "voice" && voiceHold) { cancelPendingFocus(); caret.blur(); Keyboard.dismiss(); voiceHold.begin(true); } }}
+              returnKeyType="send" submitBehavior="submit" onSubmitEditing={() => { if (!disabled) { cancelPendingFocus(); caret.cancel(); fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); } }}
+              onFocus={() => { cancelPendingFocus(); caret.focus(); setFocused(true); setExpanded(false); onFocus?.(); }} onBlur={() => { cancelPendingFocus(); caret.blur(); setFocused(false); }} onChangeText={value => { caret.changeText(value); onChange(value); }}
+              placeholder={fontScale >= 1.5 ? copy.description : quotedText ? copy.quotePlaceholder : copy.placeholder} placeholderTextColor={colors.quiet}
+              scrollEnabled={contentHeight + spacing.md > maximumHeight} style={[styles.input, { height: inputHeight }]} /></View>}
+          {prompt.length >= 180 ? <Text accessibilityLabel={copy.count(prompt.length)} style={[styles.counter, prompt.length >= 230 && styles.counterNearLimit]}>{prompt.length}/240</Text> : null}
+        </View>
+        <View style={styles.inlineActions}>
+          <Pressable accessibilityLabel={expanded ? copy.collapse : copy.expand} accessibilityRole="button" accessibilityState={{ expanded }}
+            onPress={() => { cancelPendingFocus(); caret.cancel(); if (!expanded) Keyboard.dismiss(); setExpanded(!expanded); }} style={({ pressed }) => [styles.inlinePlusButton, pressed && styles.pressed]}>
+            <AppIcon name={expanded ? "close" : "plus"} color={colors.secondaryInk} size={20} />
+          </Pressable>
+          {!disabled && !onRequestLogin && !inputLocked ? (
+            <Pressable accessibilityLabel="发送" accessibilityRole="button"
+              onPress={() => { cancelPendingFocus(); caret.cancel(); fieldTouch.current = null; Keyboard.dismiss(); onSubmit(); }}
+              style={({ pressed }) => [styles.sendButton, pressed && styles.pressed]}>
+              <OutlineIcon name="chevronUp" color={colors.inverse} size={18} />
+            </Pressable>
+          ) : null}
+        </View>
       </View>
-      <Pressable accessibilityLabel={expanded ? copy.collapse : copy.expand} accessibilityRole="button" accessibilityState={{ expanded }}
-        onPress={() => { cancelPendingFocus(); caret.cancel(); if (!expanded) Keyboard.dismiss(); setExpanded(!expanded); }} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}>
-        <AppIcon name="plus" color={colors.ink} size={26} />
-      </Pressable>
     </View>
     {toolsMounted ? <Animated.View testID="create-input-tools" pointerEvents={expanded ? "auto" : "none"}
       accessibilityElementsHidden={!expanded} importantForAccessibility={expanded ? "auto" : "no-hide-descendants"}
@@ -155,9 +166,10 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
 }
 
 const styles = StyleSheet.create({
-  area: { flexShrink: 0, paddingHorizontal: 11, paddingTop: spacing.xxs, paddingBottom: spacing.xs },
-  row: { flexDirection: "row", alignItems: "flex-end", gap: spacing.xxs * 2 },
-  field: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", borderRadius: radii.sm, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.sm },
+  area: { flexShrink: 0, paddingHorizontal: 14, paddingTop: spacing.xs, paddingBottom: spacing.xs },
+  row: { flexDirection: "row", alignItems: "flex-end" },
+  unifiedBox: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-end", borderRadius: 16, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingLeft: 14, paddingRight: 6 },
+  field: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   inputContainer: { flex: 1, minWidth: 0 },
   // Independent native text measurement avoids the fixed-height iOS TextInput
   // reporting its old viewport instead of the wrapped text's natural height.
@@ -168,6 +180,9 @@ const styles = StyleSheet.create({
   placeholder: { ...typography.input, color: colors.quiet },
   counter: { ...typography.caption, color: colors.muted, marginLeft: spacing.xs },
   counterNearLimit: { color: colors.rose, fontWeight: "700" },
+  inlineActions: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: touchTargets.minimum, paddingVertical: 4 },
+  inlinePlusButton: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  sendButton: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   iconButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   toolContents: { position: "absolute", top: 0, left: 0, right: 0 },
   tools: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs },

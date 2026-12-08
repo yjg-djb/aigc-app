@@ -16,6 +16,7 @@ export function createSessionBoundCommerceReadRepository(
 }
 
 export type CommerceReceiptRepository = Pick<CommerceRepository, "confirmReceipt">;
+export type CommerceOrderCancelRepository = Pick<CommerceRepository, "cancelOrder">;
 
 /** Write-only buyer receipt capability bound to one account session (fenced like the other commerce writes). */
 export function createSessionBoundCommerceReceiptRepository(
@@ -23,6 +24,14 @@ export function createSessionBoundCommerceReceiptRepository(
 ): CommerceReceiptRepository {
   const repository = createCommerceRepository(sessionClient(client, binding, currentBinding, false), configuration);
   return { confirmReceipt: repository.confirmReceipt };
+}
+
+/** Write-only buyer unpaid-order cancellation capability bound to one account session. */
+export function createSessionBoundCommerceOrderCancelRepository(
+  client: MobileApiClient, binding: string, currentBinding: () => string | null, configuration: CreateCommerceRepositoryOptions = {},
+): CommerceOrderCancelRepository {
+  const repository = createCommerceRepository(sessionClient(client, binding, currentBinding, false), configuration);
+  return { cancelOrder: repository.cancelOrder };
 }
 
 export function createSessionBoundCommerceMutationRepository(

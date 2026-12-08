@@ -56,6 +56,8 @@ export interface CommerceRepository {
   getOrderByIdempotencyKeyWithMetadata(idempotencyKey: string): Promise<CommerceOrderAuthorityRead>;
   /** Buyer confirms a shipped fulfilment; the caller re-reads the order afterwards for the authoritative status. */
   confirmReceipt(fulfillmentId: string, idempotencyKey: string): Promise<{ readonly replayed: boolean }>;
+  /** Buyer cancels an unpaid pending-payment order; the caller re-reads the order afterwards for authoritative status. */
+  cancelOrder(orderId: string, idempotencyKey: string, reason?: string): Promise<{ readonly replayed: boolean; readonly order: CommerceOrder }>;
 }
 
 export type CommercePreflightReceipt = {
@@ -364,6 +366,15 @@ export function createCommerceRepository(
         method: "POST", auth: "required", body: { idempotency_key: key },
       }, key, [200], value => decodeReceiptConfirmation(value, id));
       return { replayed: response.idempotencyReplayed === true };
+    },
+    async cancelOrder(orderId, idempotencyKey, reason) {
+      const id = uuid(orderId, "订单"), key = uuid(idempotencyKey, "幂等键");
+      const trimmed = reason?.trim() ?? "";
+      if (trimmed.length > 200) throw configurationError("COMMERCE_INPUT_INVALID", "取消原因不能超过 200 个字符。");
+      const response = await verifiedMutation(client, `/api/orders/${encodeURIComponent(id)}/cancel`, {
+        method: "POST", auth: "required", body: { idempotency_key: key, ...(trimmed ? { reason: trimmed } : {}) },
+      }, key, [200], decodeCommerceOrder);
+      return { replayed: response.idempotencyReplayed === true, order: normalizeOrder(response.data) };
     },
     async deleteAddress(addressId, expectedUpdatedAt, idempotencyKey) {
       await verifiedMutation(client, `/api/addresses/${encodeURIComponent(uuid(addressId, "地址"))}`, {

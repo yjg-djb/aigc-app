@@ -60,10 +60,17 @@ export function MessageCenterScreen({ onBack, onOpen }: { readonly onBack: () =>
     <View style={styles.filters} accessibilityRole="tablist">{(Object.keys(copy.filters) as MessageFilter[]).map(value => {
       const count = summary ? value === "all" ? summary.total : summary[value] : null;
       return <Pressable key={value} accessibilityRole="tab" accessibilityLabel={`${copy.filters[value]}${count ? `，${copy.unread(count)}` : ""}`} accessibilityState={{ selected: filter === value, disabled: busy }} disabled={busy} onPress={() => { if (filter !== value) { center.rememberInbox({ filter: value, pages: 1 }); center.rememberInboxOffset(0); loadedPages.current = 1; restored.current = false; setFilter(value); } }} style={styles.filter}>
-        <View style={styles.filterAnchor}>
-          <Text style={[styles.filterText, filter === value && styles.selectedText]}>{copy.filters[value]}</Text>
-          {count ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.filterBadge}><Text style={styles.filterBadgeText}>{count > 99 ? "99+" : count}</Text></View> : null}
-        </View>
+        {value === "all" ? (
+          <View style={styles.filterAnchorInline}>
+            <Text style={[styles.filterText, filter === value && styles.selectedText]}>{copy.filters[value]}</Text>
+            {count ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.filterCountPill}><Text style={styles.filterBadgeText}>{count > 99 ? "99+" : count}</Text></View> : null}
+          </View>
+        ) : (
+          <View style={styles.filterAnchorDot}>
+            <Text style={[styles.filterText, filter === value && styles.selectedText]}>{copy.filters[value]}</Text>
+            {count ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.filterUnreadDot} /> : null}
+          </View>
+        )}
         {filter === value ? <View style={styles.underline} /> : null}
       </Pressable>;
     })}</View>
@@ -84,9 +91,11 @@ export function MessageCenterScreen({ onBack, onOpen }: { readonly onBack: () =>
 const styles = StyleSheet.create({
   filters: { flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: spacing.sm },
   filter: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", paddingVertical: spacing.sm, position: "relative" },
-  filterAnchor: { position: "relative", alignItems: "center", justifyContent: "center" },
+  filterAnchorInline: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  filterAnchorDot: { position: "relative", alignSelf: "center", alignItems: "center", justifyContent: "center" },
   filterText: { ...typography.body, color: colors.muted }, selectedText: { fontWeight: "800", color: colors.ink },
-  filterBadge: { position: "absolute", top: -6, left: "100%", marginLeft: 2, minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center" },
+  filterCountPill: { minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center" },
+  filterUnreadDot: { position: "absolute", top: 0, right: -9, width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.rose },
   filterBadgeText: { fontSize: 10, lineHeight: 12, fontWeight: "800", color: colors.inverse },
   underline: { position: "absolute", bottom: 0, width: 20, height: 2.5, borderRadius: 2, backgroundColor: colors.ink },
   row: { minHeight: 78, flexDirection: "row", padding: spacing.md, gap: spacing.sm, alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },

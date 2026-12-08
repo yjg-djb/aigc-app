@@ -96,6 +96,12 @@ export function useCommerceCart() {
   const authorityReceiver = useMutationReceiver("cart", binding, scope, acceptAuthoritative);
   return { state, retry, acceptAuthoritative, authorityReceiver };
 }
+export function useMarketCartBadgeCount(): number {
+  const activity = useScreenRequestGate();
+  const { state } = useCommerceRead(readCart, "market-cart-badge", cartEmpty, false, activity);
+  if (state.status !== "content") return 0;
+  return state.data.items.reduce((sum, item) => sum + item.quantity, 0);
+}
 export function useCommerceOrder(orderId: string) {
   const activity = useScreenRequestGate();
   const read = useCallback((repository: CommerceReadRepository) => repository.getOrder(orderId), [orderId]);

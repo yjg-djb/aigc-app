@@ -27,11 +27,13 @@ import { useCommerceOrder } from "./useCommerceReads.ts";
 import { OrderPaymentStatusCard } from "./OrderPaymentStatusCard.tsx";
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { useReceiptConfirmation, type ReceiptConfirmationState } from "./useReceiptConfirmation.ts";
+import { useOrderCancel } from "./useOrderCancel.ts";
 import { ReceiptConfirmationSheet } from "./ReceiptConfirmationSheet.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 const receiptCopy = consumerPages.orders.receipt;
+const cancelCopy = consumerPages.orders.cancel;
 
 type Props = {
   readonly orderId: string;
@@ -75,6 +77,10 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
   const confirmed = useCallback(() => { setReceiptTarget(null); onRefresh(); }, [onRefresh]);
   const receipt = useReceiptConfirmation(confirmed);
   const askReceipt = (fulfillment: CommerceOrderFulfillment) => setReceiptTarget(fulfillment);
+  const canCancelUnpaid = order.status === "pending_payment" && order.paymentStatus === "unpaid";
+  const [cancelSheetOpen, setCancelSheetOpen] = useState(false);
+  const cancelled = useCallback(() => { setCancelSheetOpen(false); onRefresh(); }, [onRefresh]);
+  const orderCancel = useOrderCancel(cancelled);
   const session = useMobileSession();
   const binding = resolveCommerceReadSession(session).binding;
   const { active: gateActive, client: gateClient, isActive: gateIsActive, revision: gateRevision } = useScreenRequestGate(Boolean(binding && order.status === "completed"));
@@ -190,6 +196,17 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
 
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>刷新订单</Text></Pressable>
+        {canCancelUnpaid ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !orderCancel.available }}
+            disabled={!orderCancel.available}
+            onPress={() => { orderCancel.reset(); setCancelSheetOpen(true); }}
+            style={({ pressed }) => [styles.action, !orderCancel.available && styles.receiptButtonDisabled, pressed && styles.pressed]}
+          >
+            <Text style={styles.actionText}>{cancelCopy.action}</Text>
+          </Pressable>
+        ) : null}
         {afterSaleAvailable(order) ? <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>申请售后</Text></Pressable> : null}
         {pendingReviews.length > 0 ? (
           <Pressable
@@ -204,6 +221,47 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
         ) : null}
       </View>
       <ReceiptConfirmationSheet target={receiptTarget} state={receipt.state} onConfirm={id => void receipt.confirm(id)} onClose={() => setReceiptTarget(null)} />
+      <ConsumerSheet
+        fit
+        visible={cancelSheetOpen && canCancelUnpaid}
+        onClose={() => { if (orderCancel.state.status !== "cancelling") setCancelSheetOpen(false); }}
+        title={cancelCopy.dialogTitle}
+      >
+        <View style={styles.cancelSheetContent}>
+          <Text style={styles.cancelSheetBody}>{cancelCopy.dialogBody}</Text>
+          {orderCancel.state.status === "failed" && orderCancel.state.orderId === order.id ? (
+            <View accessibilityRole="alert" style={styles.receiptFailure}>
+              <Text style={styles.receiptFailureTitle}>{cancelCopy.failed}</Text>
+              <Text style={styles.receiptFailureBody}>{orderCancel.state.message}</Text>
+              {orderCancel.state.traceId ? <ProblemReference traceId={orderCancel.state.traceId} style={styles.receiptFailureBody} /> : null}
+            </View>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ busy: orderCancel.state.status === "cancelling", disabled: orderCancel.state.status === "cancelling" }}
+            disabled={orderCancel.state.status === "cancelling"}
+            onPress={() => void orderCancel.cancel(order.id)}
+            style={({ pressed }) => [styles.receiptButton, orderCancel.state.status === "cancelling" && styles.receiptButtonDisabled, pressed && styles.pressed]}
+          >
+            <Text style={styles.receiptButtonText}>
+              {orderCancel.state.status === "cancelling"
+                ? cancelCopy.busy
+                : orderCancel.state.status === "failed" && orderCancel.state.orderId === order.id
+                  ? cancelCopy.retry
+                  : cancelCopy.confirm}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: orderCancel.state.status === "cancelling" }}
+            disabled={orderCancel.state.status === "cancelling"}
+            onPress={() => setCancelSheetOpen(false)}
+            style={({ pressed }) => [styles.cancelDismissBtn, orderCancel.state.status === "cancelling" && styles.receiptButtonDisabled, pressed && styles.pressed]}
+          >
+            <Text style={styles.actionText}>{cancelCopy.dismiss}</Text>
+          </Pressable>
+        </View>
+      </ConsumerSheet>
       <ConsumerSheet fit visible={reviewPickerOpen} onClose={() => setReviewPickerOpen(false)} title="选择待评价商品">
         <ScrollView contentContainerStyle={styles.pickerContent} showsVerticalScrollIndicator={false}>
           {pendingReviews.map(item => (
@@ -339,5 +397,8 @@ const styles = StyleSheet.create({
   actionPrimary: { backgroundColor: colors.ink, borderColor: colors.ink },
   actionText: { ...typography.label, color: colors.ink },
   actionPrimaryText: { color: colors.inverse },
+  cancelSheetContent: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
+  cancelSheetBody: { ...typography.body, color: colors.secondaryInk },
+  cancelDismissBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   pressed: { opacity: 0.65 },
 });

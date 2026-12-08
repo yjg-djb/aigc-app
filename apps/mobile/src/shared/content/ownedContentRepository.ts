@@ -54,7 +54,7 @@ function idempotencyKey(value: string): string {
 
 function title(value: string): string {
   const result = value.normalize("NFKC").trim();
-  if (!result || result.length > 120) throw configuration("INVALID_OWNED_CONTENT_TITLE", "作品标题必须为 1 到 120 个字符。");
+  if (result.length > 120) throw configuration("INVALID_OWNED_CONTENT_TITLE", "作品标题不能超过 120 个字符。");
   return result;
 }
 

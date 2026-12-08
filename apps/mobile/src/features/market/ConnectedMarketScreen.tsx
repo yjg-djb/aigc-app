@@ -19,6 +19,7 @@ import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { MarketRetainedPane } from "./MarketRetainedPane.tsx";
 import { MarketList } from "./MarketList.tsx";
 import { MarketRefreshNotice } from "./MarketRefreshNotice.tsx";
+import { useMarketCartBadgeCount } from "../commerce/useCommerceReads.ts";
 import { MarketFollowingSection } from "./MarketFollowingSection.tsx";
 import { MarketCrowdfundingSection } from "./MarketCrowdfundingSection.tsx";
 import { CrowdfundingDetailScreen } from "./CrowdfundingDetailScreen.tsx";
@@ -99,8 +100,9 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   const recommendedVisible = active && listVisible && section === "recommended";
   useEffect(() => { onRecommendedVisibleChange?.(recommendedVisible); }, [onRecommendedVisibleChange, recommendedVisible]);
   useEffect(() => () => { onRecommendedVisibleChange?.(false); }, [onRecommendedVisibleChange]);
+  const cartCount = useMarketCartBadgeCount();
   const rows = data ? buildConnectedMarketRows({ ...data, products: presentation.products }, "", singleColumn ? 1 : 2).filter(row => row.kind === "product-row") : [];
-  const tabs = <MarketTabs section={section} onSection={selectSection} onOpenCart={onOpenCart} />;
+  const tabs = <MarketTabs section={section} cartCount={cartCount} onSection={selectSection} onOpenCart={onOpenCart} />;
   return <View style={styles.panes}>
     <MarketRetainedPane selected={listVisible && section === "recommended"}>
     <MarketList<ConnectedMarketRow> testID="market-recommended-list" onLayout={grid.onLayout}
@@ -156,7 +158,8 @@ function ConnectedMarketContent({ state, loadingMoreProducts, productPageFailure
   </View>;
 }
 
-function MarketTabs({ section, onSection, onOpenCart }: { readonly section: MarketSection; readonly onSection: (value: MarketSection) => void; readonly onOpenCart: () => void }) {
+function MarketTabs({ section, cartCount, onSection, onOpenCart }: { readonly section: MarketSection; readonly cartCount: number; readonly onSection: (value: MarketSection) => void; readonly onOpenCart: () => void }) {
+  const cartLabel = cartCount > 0 ? `${messages.cart}，${cartCount} 件商品` : messages.cart;
   return (
     <View style={styles.headerRow}>
       <View accessibilityRole="tablist" style={styles.topTabs}>{(["recommended", "following", "crowdfunding"] as const).map(value => {
@@ -173,7 +176,16 @@ function MarketTabs({ section, onSection, onOpenCart }: { readonly section: Mark
       {/* Account responses currently carry no verified store-management grant.
           Do not present a public brand browser as the privileged product manager. */}
       <View style={styles.headerActions}>
-        <Pressable accessibilityLabel={messages.cart} accessibilityRole="button" onPress={onOpenCart} style={styles.headerAction}><AppIcon name="cart" color={colors.ink} size={24} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={cartLabel} onPress={onOpenCart} style={styles.headerAction}>
+          <View style={styles.cartIconAnchor}>
+            <AppIcon name="cart" color={colors.ink} size={24} />
+            {cartCount > 0 ? (
+              <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.cartBadge}>
+                <Text style={styles.cartBadgeText}>{cartCount > 99 ? "99+" : cartCount}</Text>
+              </View>
+            ) : null}
+          </View>
+        </Pressable>
       </View>
     </View>
   );
@@ -270,6 +282,9 @@ const styles = StyleSheet.create({
   categoryChipTextSelected: { color: colors.inverse, fontWeight: "700" },
   headerActions: { flexDirection:"row",alignItems:"center" },
   headerAction: { minWidth:touchTargets.minimum,minHeight:touchTargets.minimum,alignItems:"center",justifyContent:"center" },
+  cartIconAnchor: { position:"relative",alignItems:"center",justifyContent:"center" },
+  cartBadge: { position:"absolute",top:-5,right:-8,minWidth:16,height:16,borderRadius:8,paddingHorizontal:4,backgroundColor:colors.rose,alignItems:"center",justifyContent:"center",borderWidth:1.5,borderColor:colors.canvas },
+  cartBadgeText: { fontSize:10,lineHeight:12,fontWeight:"800",color:colors.inverse },
   gridPlaceholder: { flexDirection:"row",gap:spacing.sm,marginTop:spacing.md },
   emptyProduct: { flex:1,height:180,borderRadius:radii.lg,backgroundColor:colors.softFill },
   connectionDetails: { minHeight:touchTargets.minimum,alignItems:"center",justifyContent:"center" },

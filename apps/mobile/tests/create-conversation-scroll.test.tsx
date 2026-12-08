@@ -52,9 +52,9 @@ it("leaves a reader at their history position until they return to the bottom or
   expect(scroll.end).toHaveBeenCalled();
 });
 
-it("uses only the designer name and cost in replies, with no draft button, role caption, or quote button", () => {
+it("shows only the cost in clean full-width replies, with no repeated designer header, draft button, role caption, or quote button", () => {
   const view = render(<CreateConversation {...props} generationCredits={1} remainingCredits={0} items={[answer, user, { ...answer, id: "latest" }]} />);
-  expect(view.getByText("· 消耗 1 积分").parentElement?.textContent).toBe("AI 设计师 · 消耗 1 积分");
+  expect(view.getByText("消耗 1 积分")).toBeDefined();
   expect(view.queryByText(/产品设计师|我对你的理解|剩余 0/)).toBeNull();
   expect(view.queryByRole("button", { name: "创作草稿" })).toBeNull();
   expect(view.queryByText("告诉 AI 哪里不对")).toBeNull();

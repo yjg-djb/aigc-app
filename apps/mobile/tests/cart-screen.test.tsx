@@ -123,9 +123,10 @@ it("supports C1 store grouping, store-level selection, service tags, address pil
   const callbacks = { ...props(), onOpenProduct, onOpenAddresses };
   const view = render(<ConnectedCartScreen {...callbacks} />);
 
-  // Header shows active item count, default address pill, store names, spec pill, real service tags, and invalid card.
+  // Header shows active item count, full-width address bar, store names, spec pill, real service tags, and invalid card.
   expect(view.getByText("购物车 (2)")).toBeDefined();
-  expect(view.getByText("收货至 南山区 科技园 1 号")).toBeDefined();
+  expect(view.getByText("收货至")).toBeDefined();
+  expect(view.getByText("南山区 科技园 1 号")).toBeDefined();
   expect(view.getByText("微光首饰")).toBeDefined();
   expect(view.getByText("雪线户外")).toBeDefined();
   expect(view.getByText("银色 · 40cm")).toBeDefined();

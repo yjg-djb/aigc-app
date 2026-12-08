@@ -37,7 +37,8 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
   const image=media.items.find(item=>item.contentType.startsWith("image/"));
   const video=media.items.find(item=>item.contentType.startsWith("video/"));
   const fallbackCover=selected&&!media.items.length?publicOwnedCover(selected):null;
-  const valid=title.trim().length>0&&title.trim().length<=120;
+  const trimmedTitle=title.trim(), trimmedBody=body.trim();
+  const valid=trimmedTitle.length<=120&&(trimmedTitle.length>0||trimmedBody.length>0);
   const hasMedia=selected?!!(selected.coverAssetRef||selected.videoAssetRef):!!media.items.length;
   const kind:Kind=video||selected?.videoAssetRef?"video":selected?.kind==="scene"?"scene":"product";
   const canEditVisibility=!selected||isPrivateDraft;
@@ -47,16 +48,16 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
   const ready=valid&&hasMedia&&(privateOnly||!(!selected&&video&&!image));
   const submitPublishSelected=()=>{
     if(!selected)return;
-    const description=body.trim()||title.trim();
-    onPublish({creationId:selected.id,expectedVersion:selected.publicationVersion,kind,title,body:description,relatedProductIds});
+    const description=trimmedBody||trimmedTitle;
+    onPublish({creationId:selected.id,expectedVersion:selected.publicationVersion,kind,title:trimmedTitle,body:description,relatedProductIds});
   };
   const save=(publish:boolean)=>{
     const publishPublic=publish&&!privateOnly;
     setSubmitted(true);if(locked||!valid||!hasMedia||(publishPublic&&!selected&&video&&!image))return;
-    const description=body.trim()||title.trim();
+    const description=trimmedBody||trimmedTitle;
     if(selected){
       if(isPrivateDraft&&!publishPublic){
-        onUpdateDraft?.({creationId:selected.id,expectedVersion:selected.publicationVersion,title,body:description,relatedProductIds});
+        onUpdateDraft?.({creationId:selected.id,expectedVersion:selected.publicationVersion,title:trimmedTitle,body:description,relatedProductIds});
         return;
       }
       if(turningPrivateDraftPublic){
@@ -65,7 +66,7 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
       }
       submitPublishSelected();
     } else {
-      onCreateDraft({title,body:description,materialIds:media.items.map(item=>item.id)},publishPublic?kind:undefined,relatedProductIds);
+      onCreateDraft({title:trimmedTitle,body:description,materialIds:media.items.map(item=>item.id)},publishPublic?kind:undefined,relatedProductIds);
     }
   };
   const restore=media.restore, selectedCover=selected?.coverAssetRef, selectedVideo=selected?.videoAssetRef;
@@ -85,7 +86,7 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
           <TextInput accessibilityLabel="作品标题" editable={!locked} maxLength={120} value={title} onChangeText={setTitle}
             placeholder={copy.title} placeholderTextColor={colors.quiet} style={styles.title}/>
         </View>
-        {submitted&&!valid?<Text accessibilityRole="alert" style={styles.error}>请填写作品标题</Text>:null}
+        {submitted&&!valid?<Text accessibilityRole="alert" style={styles.error}>请填写作品说明或标题</Text>:null}
         <View style={styles.bodyWrap}>
           <TextInput accessibilityLabel="作品说明" editable={!locked} maxLength={2000} multiline value={body} onChangeText={setBody}
             placeholder={copy.body} placeholderTextColor={colors.quiet} textAlignVertical="top" style={styles.body}/>

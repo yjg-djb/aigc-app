@@ -204,9 +204,17 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
     <DetailHeader backLabel="返回市场" title={headerTitle} onBack={onBack} right={manageAction} />
     {onOpenAddresses && items.length > 0 ? (
       <View style={styles.addressStrip}>
-        <Pressable accessibilityRole="button" accessibilityLabel={copy.openAddresses} onPress={onOpenAddresses} style={({ pressed }) => [styles.addressPill, pressed && styles.pressed]}>
-          <Text numberOfLines={1} style={styles.addressPillText}>{addressSummary ? `收货至 ${addressSummary}` : copy.addAddressHint}</Text>
-          <AppIcon name="chevron-right" size={14} color={colors.muted} />
+        <Pressable accessibilityRole="button" accessibilityLabel={copy.openAddresses} onPress={onOpenAddresses} style={({ pressed }) => [styles.addressBar, pressed && styles.pressed]}>
+          <View accessible={false} style={styles.addressPinDot} />
+          {addressSummary ? (
+            <>
+              <Text style={styles.addressPrefix}>收货至</Text>
+              <Text numberOfLines={1} style={styles.addressValue}>{addressSummary}</Text>
+            </>
+          ) : (
+            <Text numberOfLines={1} style={styles.addressPlaceholder}>{copy.addAddressHint}</Text>
+          )}
+          <AppIcon name="chevron-right" size={15} color={colors.muted} />
         </Pressable>
       </View>
     ) : null}
@@ -494,13 +502,16 @@ const styles = StyleSheet.create({
   manageButton: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
   manageButtonText: { ...typography.label, color: colors.ink },
   manageButtonTextActive: { color: colors.rose },
-  addressStrip: { backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingBottom: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  addressPill: { alignSelf: "flex-start", maxWidth: "100%", flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: "#F4F5F7" },
-  addressPillText: { fontSize: 12, lineHeight: 16, color: colors.muted, flexShrink: 1 },
+  addressStrip: { backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  addressBar: { width: "100%", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 12, backgroundColor: "#F4F5F7" },
+  addressPinDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.ink, flexShrink: 0 },
+  addressPrefix: { fontSize: 13.5, lineHeight: 18, color: colors.muted, flexShrink: 0 },
+  addressValue: { fontSize: 14, lineHeight: 19, fontWeight: "600", color: colors.ink, flex: 1, minWidth: 0 },
+  addressPlaceholder: { fontSize: 13.5, lineHeight: 18, color: colors.muted, flex: 1, minWidth: 0 },
   filterStrip: { backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingVertical: 8, flexDirection: "row", flexWrap: "wrap", gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  filterChip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: "#F4F5F7" },
+  filterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radii.pill, backgroundColor: "#F4F5F7" },
   filterChipSelected: { backgroundColor: colors.ink },
-  filterChipText: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: colors.muted },
+  filterChipText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.muted },
   filterChipTextSelected: { color: colors.inverse },
   storeCard: { backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, gap: 4 },
   storeHeader: { flexDirection: "row", alignItems: "center", gap: 8, paddingBottom: 6 },
