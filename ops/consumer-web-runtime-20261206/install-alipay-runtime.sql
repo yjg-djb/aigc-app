@@ -81,23 +81,33 @@ BEGIN
 END
 $actor$;
 -- The caller supplies only a refund identifier. Amount, store and commission come from the locked business records.
+-- Only write refund settlement entries when this fulfillment was already credited with a sale entry (otherwise net merchant impact is 0).
 CREATE OR REPLACE FUNCTION ido_alipay_runtime.append_confirmed_refund_entries(target uuid)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $entries$
-DECLARE added integer;
+DECLARE added integer; verified_fulfillment uuid;
 BEGIN
- INSERT INTO public.store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
- SELECT s.id,a.order_id,a.fulfillment_id,r.id,v.kind,v.amount,r.currency,now(),v.source,jsonb_build_object('commission_rate',s.commission_rate)
+ SELECT a.fulfillment_id INTO verified_fulfillment
  FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
  JOIN public.payments p ON p.id=r.payment_id AND p.order_id=r.order_id AND p.provider=r.provider
  JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=r.order_id AND f.store_id=a.store_id
  JOIN public.stores s ON s.id=f.store_id
- CROSS JOIN LATERAL(VALUES('refund',-r.amount,'refund:'||r.id::text),('commission_refund',r.amount*s.commission_rate,'commission-refund:'||r.id::text)) v(kind,amount,source)
  WHERE r.id=target AND r.amount>0 AND a.approved_amount=r.amount AND r.currency='CNY' AND p.currency=r.currency
  AND r.provider='alipay' AND r.status='succeeded' AND a.status='refund_confirmed'
  AND EXISTS(SELECT 1 FROM public.payment_refund_events e WHERE e.refund_id=r.id AND e.after_sale_id=a.id AND e.provider='alipay'
    AND e.event_type='alipay_candidate_observation' AND e.signature_verified AND e.metadata->>'kind'='observed'
    AND e.metadata->'observation'->>'outRequestNo'=r.provider_refund_id
    AND e.metadata->'observation'->>'payloadHash'=e.payload_hash);
+ IF NOT FOUND THEN RAISE EXCEPTION 'Refund ledger evidence mismatch'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='sale:'||verified_fulfillment::text) THEN
+  RETURN 0;
+ END IF;
+ INSERT INTO public.store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+ SELECT s.id,a.order_id,a.fulfillment_id,r.id,v.kind,v.amount,r.currency,now(),v.source,jsonb_build_object('commission_rate',s.commission_rate)
+ FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
+ JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=r.order_id AND f.store_id=a.store_id
+ JOIN public.stores s ON s.id=f.store_id
+ CROSS JOIN LATERAL(VALUES('refund',round(-r.amount,2),'refund:'||r.id::text),('commission_refund',round(r.amount*s.commission_rate,2),'commission-refund:'||r.id::text)) v(kind,amount,source)
+ WHERE r.id=target;
  GET DIAGNOSTICS added=ROW_COUNT;
  IF added<>2 THEN RAISE EXCEPTION 'Refund ledger evidence mismatch'; END IF;
  RETURN added;

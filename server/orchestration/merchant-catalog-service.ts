@@ -93,7 +93,7 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       const key=governanceKey(input,headerKey);
       const expectedRevision=input.expected_revision;
       if (expectedRevision!==undefined && (typeof expectedRevision!=="string" || !/^[a-f0-9]{64}$/u.test(expectedRevision))) throw merchantCatalogError("请重新打开店铺详情后再操作。",400,"STORE_GOVERNANCE_REVISION_REQUIRED");
-      const result=await repository.transitionStore({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,decision,reason,idempotencyKey:key,sourceEventKey:`store-governance:${principal.accountId}:${key}`,...(typeof expectedRevision==="string"?{expectedRevision}:{}) }, access.permissions.includes("*") || access.permissions.includes("platform.roles.manage"));
+      const result=await repository.transitionStore({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,decision,reason,idempotencyKey:key,sourceEventKey:`store-governance:${principal.accountId}:${key}`,...(typeof expectedRevision==="string"?{expectedRevision}:{}) }, access.permissions.includes("*") || access.permissions.includes("platform.roles.manage") || access.permissions.includes("platform.merchant.review"));
       return { item:result.item,key:result.idempotencyKey,replayed:result.replayed };
     },
     async getMerchantStore(principal: IdentityPrincipal) {

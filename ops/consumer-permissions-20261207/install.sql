@@ -1097,7 +1097,7 @@ BEGIN
    UPDATE public.creation_projects SET publication_status='deleted',visibility='private',publication_version=version+1,
     published_at=NULL,deleted_at=mark,updated_at=mark WHERE id=target RETURNING * INTO changed;
  ELSE
-   IF char_length(btrim(title)) NOT BETWEEN 1 AND 120 OR char_length(btrim(body)) NOT BETWEEN 1 AND 2000 OR title IS NULL OR body IS NULL
+   IF title IS NULL OR char_length(btrim(title))>120 OR char_length(btrim(body)) NOT BETWEEN 1 AND 2000 OR body IS NULL
     OR kind IS NULL OR kind NOT IN ('product','scene','video') OR jsonb_typeof(input->'relatedProductIds') IS DISTINCT FROM 'array'
     OR char_length(cover)>2048 OR char_length(video)>2048 THEN RAISE invalid_parameter_value;END IF;
    IF kind='video' AND video IS NULL THEN outcome:='video';RETURN NEXT;RETURN;END IF;
@@ -1519,6 +1519,7 @@ RETURNS TABLE(actor_id uuid,store_id uuid,roles text[]) LANGUAGE sql STABLE SECU
    OR (scope IN ('platform.assignments.read','platform.directory.manage','platform.assignments.manage') AND rights.roles && ARRAY['super_admin'])
    OR (scope='platform.users.read' AND rights.roles && ARRAY['super_admin','auditor','ai_operator'])
    OR (scope='platform.tasks.limit' AND rights.roles && ARRAY['super_admin','ai_operator'])
+   OR (scope='platform.users.manage' AND rights.roles && ARRAY['super_admin'])
    OR (scope IN ('platform.ai.read','platform.ai.tickets.read','platform.ai.experience.read') AND rights.roles && ARRAY['super_admin','ai_operator','auditor'])
    OR (scope IN ('platform.ai.manage','platform.ai.tickets.manage','platform.ai.experience.edit') AND rights.roles && ARRAY['super_admin','ai_operator'])
    OR (scope='platform.orders.manage' AND rights.roles && ARRAY['super_admin','order_operator'])
@@ -1604,7 +1605,7 @@ BEGIN
       RETURN QUERY SELECT 'account_conflict',NULL::jsonb,false;RETURN;
     ELSIF NOT FOUND THEN
      IF owner_profile.account_status<>'active' THEN RETURN QUERY SELECT 'account_conflict',NULL::jsonb,false;RETURN; END IF;
-     IF NOT ('super_admin'=ANY(acting.roles)) THEN RETURN QUERY SELECT 'permission',NULL::jsonb,false;RETURN; END IF;
+     IF NOT (acting.roles && ARRAY['super_admin','merchant_reviewer']) THEN RETURN QUERY SELECT 'permission',NULL::jsonb,false;RETURN; END IF;
      identity_bytes:=substring(sha256(convert_to('["ido-account-domain-v1","store",'||to_json(rtrim(owner_profile.identity_issuer,'/'))::text||','||
        to_json(owner_profile.identity_subject)::text||']','UTF8')) from 1 for 16);
      identity_bytes:=set_byte(set_byte(identity_bytes,6,(get_byte(identity_bytes,6)&15)|80),8,(get_byte(identity_bytes,8)&63)|128);
@@ -1612,7 +1613,7 @@ BEGIN
      INSERT INTO public.management_accounts(id,account_domain,identity_issuer,identity_subject,display_name,store_id)
       VALUES(before.owner_id,'store',owner_profile.identity_issuer,owner_profile.identity_subject,owner_profile.display_name,target) RETURNING * INTO account;
      INSERT INTO public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,after_state,metadata)
-      VALUES(acting.actor_id,'platform.roles.manage','management_account.update','management_account',account.id::text,eventkey||':account','店铺入驻审核通过并开通管理权限',
+      VALUES(acting.actor_id,CASE WHEN 'super_admin'=ANY(acting.roles) THEN 'platform.roles.manage' ELSE 'platform.merchant.review' END,'management_account.update','management_account',account.id::text,eventkey||':account','店铺入驻审核通过并开通管理权限',
        to_jsonb(account),jsonb_build_object('fingerprint',encode(sha256(convert_to('["'||account.id||'","'||target||'"]','UTF8')),'hex')));
     END IF;
    END IF;
@@ -1742,7 +1743,7 @@ BEGIN
  END IF;
  SELECT p.* INTO product FROM public.products p WHERE p.id=product_id AND p.store_id=actor.store_id FOR UPDATE;
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing',NULL::jsonb,false;RETURN; END IF;
- IF product.status IN ('pending_review','suspended') THEN RETURN QUERY SELECT 'locked',NULL::jsonb,false;RETURN; END IF;
+ IF product.status='suspended' OR (product.status='pending_review' AND command<>'variant.update') THEN RETURN QUERY SELECT 'locked',NULL::jsonb,false;RETURN; END IF;
  IF command IN ('variant.update','variant.delete') THEN
    SELECT v.* INTO old FROM public.product_variants v WHERE v.id=variant_id AND v.product_id=product.id FOR UPDATE;
    IF NOT FOUND THEN RETURN QUERY SELECT 'variant',NULL::jsonb,false;RETURN; END IF;
@@ -1765,6 +1766,12 @@ BEGIN
     jsonb_typeof(entry->'low_stock_threshold') IS DISTINCT FROM 'number' OR (entry->>'low_stock_threshold')::integer NOT BETWEEN 0 AND 1000000 OR
     (entry->>'weight_grams')::integer NOT BETWEEN 0 AND 10000000 OR jsonb_typeof(entry->'attributes') IS DISTINCT FROM 'object'
     OR jsonb_typeof(entry->'manufacturing_spec') IS DISTINCT FROM 'object' THEN RAISE invalid_parameter_value; END IF;
+   IF command='variant.update' AND product.status='pending_review' AND (
+    old.name IS DISTINCT FROM (entry->>'name') OR old.sku IS DISTINCT FROM (entry->>'sku') OR old.barcode IS DISTINCT FROM (entry->>'barcode')
+    OR old.image_url IS DISTINCT FROM (entry->>'image_url') OR old.attributes IS DISTINCT FROM (entry->'attributes')
+    OR old.price IS DISTINCT FROM (entry->>'price')::numeric OR old.weight_grams IS DISTINCT FROM (entry->>'weight_grams')::integer
+    OR old.manufacturing_spec IS DISTINCT FROM (entry->'manufacturing_spec')
+   ) THEN RETURN QUERY SELECT 'locked',NULL::jsonb,false;RETURN; END IF;
    IF command='variant.generate' AND entry->'attributes'<>'{}'::jsonb AND EXISTS(SELECT FROM public.product_variants v
       WHERE v.product_id=product.id AND v.attributes=entry->'attributes') THEN skipped:=skipped+1;CONTINUE; END IF;
    stamp:=clock_timestamp();
@@ -1796,7 +1803,7 @@ BEGIN
      'updated_at',to_char(saved.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
    items:=items||jsonb_build_array(result);
  END LOOP;
- IF jsonb_array_length(items)>0 THEN
+ IF jsonb_array_length(items)>0 AND (command<>'variant.update' OR old.attributes IS DISTINCT FROM saved.attributes OR old.manufacturing_spec IS DISTINCT FROM saved.manufacturing_spec) THEN
    UPDATE public.product_templates t SET status='draft',version=t.version+1,updated_at=now()
    WHERE t.store_id=actor.store_id AND t.product_id=product.id AND t.status='active';
  END IF;
@@ -2054,7 +2061,7 @@ BEGIN
  IF command='complete' THEN RETURN QUERY SELECT 'buyer',NULL::jsonb,false; RETURN; END IF;
  IF command IS NULL OR command NOT IN ('start_processing','ship') THEN RETURN QUERY SELECT 'invalid',NULL::jsonb,false; RETURN; END IF;
  IF command='ship' AND (carrier IS NULL OR tracking IS NULL OR length(tracking)<5) THEN RETURN QUERY SELECT 'tracking',NULL::jsonb,false; RETURN; END IF;
- IF EXISTS(SELECT FROM public.after_sale_requests WHERE fulfillment_id=target AND request_type='cancel_refund' AND status IN
+ IF EXISTS(SELECT FROM public.after_sale_requests WHERE fulfillment_id=target AND request_type IN ('cancel_refund','refund_only') AND status IN
  ('pending_merchant','awaiting_consumer','merchant_rejected','pending_platform','awaiting_consumer_return','return_in_transit','inspecting_return','approved_pending_refund','replacement_pending','replacement_shipped','refund_processing','refund_failed')) THEN
  RETURN QUERY SELECT 'cancellation',NULL::jsonb,false; RETURN; END IF;
  IF (command='start_processing' AND child.status<>'paid') OR (command='ship' AND child.status<>'processing') THEN
@@ -2116,7 +2123,7 @@ BEGIN
  IF o.status<>old_state OR (action_name='cancel' AND o.payment_status NOT IN('unpaid','failed'))
  OR (action_name<>'cancel' AND o.payment_status<>'paid') THEN RETURN QUERY SELECT 'state',NULL::jsonb,false;RETURN;END IF;
  PERFORM id FROM public.order_fulfillments WHERE order_id=target ORDER BY id FOR NO KEY UPDATE;
- IF action_name IN('start_processing','ship') AND EXISTS(SELECT FROM public.after_sale_requests WHERE order_id=target AND request_type='cancel_refund'
+ IF action_name IN('start_processing','ship') AND EXISTS(SELECT FROM public.after_sale_requests WHERE order_id=target AND request_type IN ('cancel_refund','refund_only')
  AND status IN ('pending_merchant','awaiting_consumer','merchant_rejected','pending_platform','awaiting_consumer_return','return_in_transit','inspecting_return','approved_pending_refund',
  'replacement_pending','replacement_shipped','refund_processing','refund_failed')) THEN RETURN QUERY SELECT 'cancellation',NULL::jsonb,false;RETURN;END IF;
  IF EXISTS(SELECT FROM public.order_fulfillments WHERE order_id=target AND status NOT IN(old_state,next_state,'completed','cancelled','refunded'))
@@ -2908,7 +2915,7 @@ END $$;
 CREATE OR REPLACE FUNCTION ido_management_ops.user_detail(target uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
 DECLARE person public.profiles%ROWTYPE; funds public.ai_credit_accounts%ROWTYPE; quota jsonb; availability jsonb; roles jsonb; deletion jsonb; scope text:=current_setting('ido.book.scope',true);
 BEGIN
- IF scope NOT IN ('platform.users.read','platform.tasks.limit') OR NOT EXISTS(SELECT FROM ido_management_ops.platform_actor(scope)) THEN RETURN NULL;END IF;
+ IF scope NOT IN ('platform.users.read','platform.tasks.limit','platform.users.manage') OR NOT EXISTS(SELECT FROM ido_management_ops.platform_actor(scope)) THEN RETURN NULL;END IF;
  SELECT * INTO person FROM public.profiles p WHERE p.id=target AND p.account_domain='consumer';
  IF NOT FOUND THEN RETURN NULL;END IF;
  SELECT * INTO funds FROM public.ai_credit_accounts c WHERE c.user_id=target;
@@ -2924,7 +2931,41 @@ BEGIN
  SELECT jsonb_build_object('id',d.id,'status',d.status,'scheduled_for',d.scheduled_for) INTO deletion FROM public.account_deletion_requests d WHERE d.user_id=target ORDER BY d.requested_at DESC LIMIT 1;
  RETURN jsonb_build_object('user',jsonb_build_object('id',person.id,'display_name',coalesce(person.display_name,''),'account_status',person.account_status,
  'created_at',person.created_at,'management_version',person.management_version),'quota',quota,'platform_roles',roles,'deletion',deletion,'checked_at',statement_timestamp(),
- 'quota_controls',jsonb_build_object('paid_adjustments',false))||CASE WHEN availability IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('experience',availability) END;
+ 'quota_controls',jsonb_build_object('paid_adjustments',false,'account_status_controls',true))||CASE WHEN availability IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('experience',availability) END;
+END $$;
+CREATE OR REPLACE FUNCTION ido_management_ops.set_user_account_status(target uuid,idem uuid,expected_version integer,next_action text,reason text,fingerprint text)
+RETURNS TABLE(outcome text,snapshot jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+DECLARE acting record; person public.profiles%ROWTYPE; event_key text; prior jsonb; before_user jsonb; next_status text; scope text:=current_setting('ido.book.scope',true);
+BEGIN
+ SELECT * INTO acting FROM ido_management_ops.platform_actor(scope);
+ IF NOT FOUND OR scope NOT IN ('platform.tasks.limit','platform.users.manage') OR NOT ('super_admin'=ANY(acting.roles)) THEN RETURN QUERY SELECT 'denied',NULL::jsonb;RETURN; END IF;
+ IF target IS NULL OR idem IS NULL OR coalesce(fingerprint,'') !~ '^[a-f0-9]{64}$' OR expected_version IS NULL OR expected_version<1
+  OR next_action IS NULL OR next_action NOT IN ('suspend','restore') OR reason IS NULL OR char_length(btrim(reason)) NOT BETWEEN 4 AND 500
+ THEN RAISE invalid_parameter_value;END IF;
+ IF target=acting.actor_id THEN RETURN QUERY SELECT 'self',NULL::jsonb;RETURN;END IF;
+ event_key:='platform-user:'||acting.actor_id||':'||idem;
+ PERFORM pg_advisory_xact_lock(hashtextextended(event_key,0));
+ SELECT e.metadata INTO prior FROM public.platform_admin_audit_events e WHERE e.source_event_key=event_key;
+ IF FOUND THEN
+   IF prior->>'fingerprint' IS DISTINCT FROM fingerprint OR prior->>'account_status_only' IS DISTINCT FROM 'true' THEN RETURN QUERY SELECT 'conflict',NULL::jsonb;
+   ELSE RETURN QUERY SELECT 'replay',prior->'snapshot';END IF;RETURN;
+ END IF;
+ SELECT p.* INTO person FROM public.profiles p WHERE p.id=target AND p.account_domain='consumer' FOR NO KEY UPDATE;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing',NULL::jsonb;RETURN;END IF;
+ IF person.management_version<>expected_version THEN RETURN QUERY SELECT 'stale',NULL::jsonb;RETURN;END IF;
+ IF person.account_status<>(CASE WHEN next_action='suspend' THEN 'active' ELSE 'suspended' END) THEN RETURN QUERY SELECT 'state',NULL::jsonb;RETURN;END IF;
+ IF EXISTS(SELECT 1 FROM public.platform_admin_role_assignments r WHERE r.user_id=target AND r.status='active' AND (r.expires_at IS NULL OR r.expires_at>now()))
+  OR EXISTS(SELECT 1 FROM public.account_roles ar WHERE ar.user_id=target AND ar.role='admin' AND ar.active) THEN
+   RETURN QUERY SELECT 'privileged',NULL::jsonb;RETURN;
+ END IF;
+ before_user:=ido_management_ops.user_detail(target)->'user';
+ next_status:=CASE WHEN next_action='suspend' THEN 'suspended' ELSE 'active' END;
+ UPDATE public.profiles SET account_status=next_status,management_version=management_version+1,updated_at=now() WHERE id=target AND account_domain='consumer';
+ snapshot:=ido_management_ops.user_detail(target);
+ INSERT INTO public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
+ VALUES(acting.actor_id,'platform.users.manage','user.'||next_action,'user_account',target::text,event_key,reason,before_user,snapshot->'user',
+ jsonb_build_object('fingerprint',fingerprint,'account_status_only',true,'snapshot',snapshot));
+ outcome:='ok';RETURN NEXT;
 END $$;
 CREATE OR REPLACE FUNCTION ido_management_ops.set_task_limits(target uuid,idem uuid,expected_version integer,daily integer,active integer,original_expiry timestamptz,reason text,fingerprint text)
 RETURNS TABLE(outcome text,snapshot jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
@@ -2962,8 +3003,10 @@ BEGIN
  outcome:='ok';RETURN NEXT;
 END $$;
 REVOKE ALL ON FUNCTION ido_management_ops.user_list(text,uuid,integer),ido_management_ops.user_experience(uuid,integer),ido_management_ops.user_detail(uuid),
+ ido_management_ops.set_user_account_status(uuid,uuid,integer,text,text,text),
  ido_management_ops.set_task_limits(uuid,uuid,integer,integer,integer,timestamptz,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_management_ops.user_list(text,uuid,integer),ido_management_ops.user_detail(uuid),
+ ido_management_ops.set_user_account_status(uuid,uuid,integer,text,text,text),
  ido_management_ops.set_task_limits(uuid,uuid,integer,integer,integer,timestamptz,text,text) TO :"operations_role";
 -- management-catalog-import.sql
 SET LOCAL lock_timeout='5s';

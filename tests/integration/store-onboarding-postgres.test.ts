@@ -74,17 +74,14 @@ const connection = process.env.REGISTRATION_TEST_DATABASE_URL;
     await onboard.submit(shop, { ...form, expected_revision: state.revision }, randomUUID()); state = await read();
     expect(state.store?.status).toBe("pending");
   });
-  it("requires valid qualifications and dual permissions before atomically approving and binding", async () => {
+  it("requires valid qualifications and store-review permission before atomically approving and binding", async () => {
     await expect(review("approve")).rejects.toMatchObject({ code: "STORE_QUALIFICATION_REQUIRED" });
     const key = randomUUID();
     await catalog.updateStoreQualification(admin, state.store!.id, { qualification_type: "经营资质", qualification_number: "SYNTHETIC-QUALIFICATION", qualification_expires_at: new Date(Date.now() + 90 * 86400000).toISOString(), reason: "本地测试资质核验", idempotency_key: key }, key);
-    await expect(review("approve", reviewer)).rejects.toMatchObject({ statusCode: 403 });
-    expect((await read()).store?.status).toBe("pending");
-    expect((await db.query("select * from management_accounts where id=$1", [shop.accountId])).rowCount).toBe(0);
     const approveKey = randomUUID(), request = { decision: "approve", reason: "本地测试审核通过", idempotency_key: approveKey };
-    const approvals = await Promise.all([catalog.transitionStore(admin, state.store!.id, request, approveKey), catalog.transitionStore(admin, state.store!.id, request, approveKey)]);
+    const approvals = await Promise.all([catalog.transitionStore(reviewer, state.store!.id, request, approveKey), catalog.transitionStore(reviewer, state.store!.id, request, approveKey)]);
     expect(approvals.map(result => result.replayed).sort()).toEqual([false, true]);
-    expect(await catalog.transitionStore(admin, state.store!.id, request, approveKey)).toMatchObject({ replayed: true });
+    expect(await catalog.transitionStore(reviewer, state.store!.id, request, approveKey)).toMatchObject({ replayed: true });
     state = await read(); expect(state.authorized).toBe(true); await accounts.assertAccess(shop);
     expect(await catalog.getMerchantStore(shop)).toMatchObject({ store: { id: state.store!.id } });
     expect((await db.query("select * from platform_admin_audit_events where resource_type='management_account' and resource_id=$1", [shop.accountId])).rowCount).toBe(1);

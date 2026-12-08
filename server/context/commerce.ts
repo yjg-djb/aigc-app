@@ -88,6 +88,7 @@ export interface CommerceRepository extends NotificationOutboxDispatcher {
   expirePendingOrders(limit:number,userId?:string,isolatedAccounting?:boolean):Promise<number>;
   listOrders(userId:string,cursor:OrderCursor|null,limit:number,filter?:OrderListFilter):Promise<OrderPage>;
   getOrder(userId:string,orderId:string):Promise<OrderRecord|null>;
+  cancelPendingOrder(userId:string,orderId:string,input:OrderCancelInput,fingerprint:string):Promise<CommerceResult<OrderRecord>>;
   listAdminOrders(actorId:string,query:AdminOrderQueueQuery):Promise<AdminOrderQueuePage>;
   getAdminOrder(orderId:string):Promise<OrderRecord|null>;
   transitionAdmin(actorId:string,orderId:string,input:OrderAction,fingerprint:string):Promise<CommerceResult<OrderRecord>>;
@@ -193,4 +194,6 @@ export function resolveOrderAutoReceiptDays(value:unknown):number{if(value===und
 export const OPEN_AFTER_SALE_STATUSES=Object.freeze(["pending_merchant","awaiting_consumer","merchant_rejected","pending_platform","awaiting_consumer_return","return_in_transit","inspecting_return","approved_pending_refund","replacement_pending","replacement_shipped","refund_processing","refund_failed"] as const);
 export interface ReceiptConfirmationInput { readonly idempotencyKey:string; }
 export function normalizeReceiptConfirmation(value:unknown,keyHeader:unknown):ReceiptConfirmationInput { const body=object(value),bodyKey=requireIdempotencyKey(body.idempotency_key),headerKey=requireIdempotencyKey(keyHeader);if(bodyKey!==headerKey)throw commerceError("确认收货请求头与请求体的幂等键不一致",400,"ORDER_RECEIPT_IDEMPOTENCY_KEY_MISMATCH");return{idempotencyKey:bodyKey}; }
+export interface OrderCancelInput { readonly idempotencyKey:string;readonly reason:string; }
+export function normalizeOrderCancel(value:unknown,keyHeader:unknown):OrderCancelInput { const body=object(value),headerKey=requireIdempotencyKey(keyHeader),bodyKey=body.idempotency_key===undefined?headerKey:requireIdempotencyKey(body.idempotency_key);if(bodyKey!==headerKey)throw commerceError("取消订单请求头与请求体的幂等键不一致",400,"ORDER_CANCEL_IDEMPOTENCY_KEY_MISMATCH");return{idempotencyKey:headerKey,reason:text(body.reason,200)}; }
 export function assertMerchantAction(current:OrderStatus,action:OrderAction["action"]):OrderStatus { if(action==="complete")throw commerceError(`订单需由买家确认收货，或发货 ${ORDER_AUTO_RECEIPT_DAYS} 天后自动完成`,409,"ORDER_COMPLETION_BY_BUYER");const rules:Readonly<Record<string,{readonly from:OrderStatus;readonly to:OrderStatus}>>={start_processing:{from:"paid",to:"processing"},ship:{from:"processing",to:"shipped"}};const rule=rules[action];if(!rule)throw commerceError("商家订单处理动作不正确",400,"ORDER_ACTION_INVALID");if(current!==rule.from)throw commerceError("订单状态已经变化，请刷新后重试",409,"ORDER_ACTION_STATE_CONFLICT");return rule.to; }

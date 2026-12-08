@@ -20,7 +20,7 @@ COMMENT ON SCHEMA ido_finance_runtime IS 'ido-completed-sale-materialization-v1'
 REVOKE ALL ON SCHEMA ido_finance_runtime FROM PUBLIC;
 CREATE OR REPLACE FUNCTION ido_finance_runtime.materialize_completed_sales() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off SET lock_timeout='3s' AS $fn$
-DECLARE added integer;
+DECLARE added integer; refund_added integer;
 BEGIN
  WITH candidate AS (
    SELECT f.id, f.store_id, f.order_id, f.subtotal, o.currency, s.commission_rate, s.settlement_delay_days,
@@ -37,7 +37,26 @@ BEGIN
    ('commission',round(-f.subtotal*f.commission_rate,2),jsonb_build_object('commission_rate',f.commission_rate))
  ) entry(kind,amount,metadata) ON CONFLICT(source_event_key) DO NOTHING;
  GET DIAGNOSTICS added=ROW_COUNT;
- RETURN added;
+ WITH refund_candidate AS (
+   SELECT r.id, a.order_id, a.fulfillment_id, f.store_id, r.amount, r.currency, s.commission_rate,
+          coalesce(r.completed_at,r.updated_at,now()) available_at
+   FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
+   JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=r.order_id AND f.store_id=a.store_id
+   JOIN public.stores s ON s.id=f.store_id
+   WHERE r.status='succeeded' AND a.status='refund_confirmed' AND f.status='completed'
+     AND EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='sale:'||f.id)
+     AND (NOT EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='refund:'||r.id)
+       OR NOT EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='commission-refund:'||r.id))
+   ORDER BY r.updated_at,r.id LIMIT 500
+ )
+ INSERT INTO public.store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+ SELECT c.store_id,c.order_id,c.fulfillment_id,c.id,entry.kind,entry.amount,c.currency,c.available_at,entry.source,jsonb_build_object('commission_rate',c.commission_rate)
+ FROM refund_candidate c CROSS JOIN LATERAL (VALUES
+   ('refund',round(-c.amount,2),'refund:'||c.id::text),
+   ('commission_refund',round(c.amount*c.commission_rate,2),'commission-refund:'||c.id::text)
+ ) entry(kind,amount,source) ON CONFLICT(source_event_key) DO NOTHING;
+ GET DIAGNOSTICS refund_added=ROW_COUNT;
+ RETURN added + refund_added;
 END
 $fn$;
 REVOKE ALL ON FUNCTION ido_finance_runtime.materialize_completed_sales() FROM PUBLIC;

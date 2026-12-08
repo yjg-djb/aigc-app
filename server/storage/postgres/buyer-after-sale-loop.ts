@@ -30,7 +30,7 @@ export function buyerAfterSaleLoop(db: Database, normalize: (row: Row) => AfterS
     }),
     create: (buyer: string, input: AfterSaleCreateInput, fp: string) => scoped(buyer, async tx => {
       const {rows} = await tx.query<{case_id:string|null; outcome:string}>(
-        "select * from ido_after_sale.request_refund($1,$2,$3,$4,$5,$6)",[input.fulfillmentId,input.reasonCode,input.reason,input.evidence,input.idempotencyKey,fp]);
+        "select * from ido_after_sale.request_refund($1,$2,$3,$4,$5,$6,$7)",[input.fulfillmentId,input.reasonCode,input.reason,input.evidence,input.idempotencyKey,fp,input.requestType]);
       const result = rows[0];
       if (!result?.case_id) {
         const code=result?.outcome??"AFTER_SALE_CREATE_FAILED";

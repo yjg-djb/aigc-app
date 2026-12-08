@@ -45,7 +45,11 @@ SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
  SELECT NOT EXISTS(SELECT 1 FROM public.order_fulfillments f WHERE f.status='completed'
    AND (f.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a) OR EXISTS(SELECT FROM ido_management_book.capability('platform.finance.read')))
    AND (NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='sale:'||f.id)
-   OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission:'||f.id)))
+   OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission:'||f.id)
+   OR EXISTS(SELECT FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
+     WHERE a.fulfillment_id=f.id AND r.status='succeeded' AND a.status='refund_confirmed'
+       AND (NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='refund:'||r.id)
+         OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission-refund:'||r.id)))))
 $sql$;
 CREATE OR REPLACE FUNCTION ido_store_book.management_store_can_access(actor uuid,target uuid)
 RETURNS boolean LANGUAGE sql STABLE SET search_path=pg_catalog,pg_temp AS $sql$

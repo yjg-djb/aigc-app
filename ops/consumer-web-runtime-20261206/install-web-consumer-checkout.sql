@@ -257,10 +257,65 @@ BEGIN
   RETURN completed;
 END
 $body$;
+CREATE OR REPLACE FUNCTION ido_consumer_checkout.cancel_pending(target uuid,idem uuid,fp text,note text DEFAULT '')
+RETURNS TABLE(order_id uuid,replayed boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $body$
+DECLARE actor uuid:=nullif(current_setting('app.account_id',true),'')::uuid;
+  prior public.commerce_action_idempotency%ROWTYPE; current public.orders%ROWTYPE; line record;
+  now_at timestamptz:=clock_timestamp(); stock_now integer; reason_text text:=coalesce(nullif(btrim(note),''),'buyer_cancelled');
+BEGIN
+  IF actor IS NULL OR target IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR length(coalesce(note,''))>200 THEN
+    RAISE EXCEPTION 'Invalid cancel request' USING ERRCODE='22023';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('commerce:'||actor::text||':consumer_order_cancel:'||idem::text,0));
+  SELECT * INTO prior FROM public.commerce_action_idempotency r WHERE r.actor_id=actor AND r.scope='consumer_order_cancel' AND r.idempotency_key=idem;
+  IF FOUND THEN
+    IF prior.target_id IS DISTINCT FROM target OR prior.request_fingerprint IS DISTINCT FROM fp THEN
+      RAISE EXCEPTION 'Order cancel idempotency conflict' USING ERRCODE='P4216';
+    END IF;
+    order_id:=target; replayed:=true; RETURN NEXT; RETURN;
+  END IF;
+  SELECT o.* INTO current FROM public.orders o WHERE o.id=target AND o.user_id=actor FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Order not found' USING ERRCODE='P4213'; END IF;
+  IF current.status<>'pending_payment' OR current.payment_status<>'unpaid' OR current.payment_anomaly IS NOT NULL THEN
+    RAISE EXCEPTION 'Order cannot be cancelled' USING ERRCODE='P4214';
+  END IF;
+  PERFORM 1 FROM public.payments p WHERE p.order_id=target FOR UPDATE;
+  IF EXISTS(SELECT 1 FROM public.payments p WHERE p.order_id=target AND p.status<>'failed') THEN
+    RAISE EXCEPTION 'Order has active or completed payment' USING ERRCODE='P4215';
+  END IF;
+  FOR line IN SELECT i.id,i.store_id,i.product_id,i.variant_id,i.quantity FROM public.order_items i
+    WHERE i.order_id=target AND i.variant_id IS NOT NULL AND i.inventory_restored_at IS NULL ORDER BY i.variant_id,i.id FOR UPDATE LOOP
+    UPDATE public.product_variants v SET stock=v.stock+line.quantity,updated_at=now_at WHERE v.id=line.variant_id RETURNING v.stock INTO stock_now;
+    IF FOUND THEN
+      INSERT INTO public.inventory_movements(store_id,product_id,variant_id,event_type,previous_stock,new_stock,delta,source,reason,reference_type,reference_id,created_by,metadata)
+        VALUES(line.store_id,line.product_id,line.variant_id,'increase',stock_now-line.quantity,stock_now,line.quantity,'order_restore','买家取消待支付订单释放库存',
+          'order',target::text,actor,jsonb_build_object('order_no',current.order_no,'reason',reason_text));
+      UPDATE public.order_items SET inventory_restored_at=now_at,inventory_restore_reason='buyer_cancelled' WHERE id=line.id AND inventory_restored_at IS NULL;
+    END IF;
+  END LOOP;
+  UPDATE public.orders SET status='cancelled',version=version+1,status_updated_by=actor,updated_at=now_at,cancelled_at=coalesce(cancelled_at,now_at)
+    WHERE id=target AND user_id=actor AND status='pending_payment' AND payment_status='unpaid';
+  IF NOT FOUND THEN RAISE EXCEPTION 'Order changed during cancel' USING ERRCODE='P4214'; END IF;
+  UPDATE public.order_fulfillments SET status='cancelled',version=version+1,status_updated_by=actor,updated_at=now_at,cancelled_at=coalesce(cancelled_at,now_at)
+    WHERE order_id=target AND status='pending_payment';
+  INSERT INTO public.order_lifecycle_events(order_id,user_id,event_type,from_status,to_status,source_event_key,metadata)
+    VALUES(target,actor,'buyer_cancelled','pending_payment','cancelled','order.buyer_cancelled:'||target::text,jsonb_build_object('order_no',current.order_no,'reason',reason_text))
+    ON CONFLICT(source_event_key) DO NOTHING;
+  INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+    VALUES('order.buyer_cancelled:'||target::text,'notification.order.status','order',target,actor,
+      jsonb_build_object('type','order_status','title','订单已取消','body','订单 '||current.order_no||' 已取消，占用库存已释放','data',jsonb_build_object('order_id',target,'status','cancelled','reason','buyer_cancelled')))
+    ON CONFLICT(event_key) DO NOTHING;
+  INSERT INTO public.commerce_action_idempotency(actor_id,scope,target_id,idempotency_key,request_fingerprint,response_payload)
+    VALUES(actor,'consumer_order_cancel',target,idem,fp,jsonb_build_object('order_id',target,'status','cancelled'));
+  order_id:=target; replayed:=false; RETURN NEXT;
+END
+$body$;
 ALTER FUNCTION ido_consumer_checkout.priority_check(uuid[]) OWNER TO ido_consumer_checkout_owner;
 ALTER FUNCTION ido_consumer_checkout.place(jsonb,uuid,text) OWNER TO ido_consumer_checkout_owner;
 ALTER FUNCTION ido_consumer_checkout.expire_due(integer) OWNER TO ido_consumer_checkout_owner;
+ALTER FUNCTION ido_consumer_checkout.cancel_pending(uuid,uuid,text,text) OWNER TO ido_consumer_checkout_owner;
 REVOKE CREATE ON SCHEMA ido_consumer_checkout FROM ido_consumer_checkout_owner;
-REVOKE ALL ON FUNCTION ido_consumer_checkout.priority_check(uuid[]),ido_consumer_checkout.place(jsonb,uuid,text),ido_consumer_checkout.expire_due(integer) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_consumer_checkout.priority_check(uuid[]),ido_consumer_checkout.place(jsonb,uuid,text),ido_consumer_checkout.expire_due(integer) TO :"web_role";
+REVOKE ALL ON FUNCTION ido_consumer_checkout.priority_check(uuid[]),ido_consumer_checkout.place(jsonb,uuid,text),ido_consumer_checkout.expire_due(integer),ido_consumer_checkout.cancel_pending(uuid,uuid,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_consumer_checkout.priority_check(uuid[]),ido_consumer_checkout.place(jsonb,uuid,text),ido_consumer_checkout.expire_due(integer),ido_consumer_checkout.cancel_pending(uuid,uuid,text,text) TO :"web_role";
 COMMIT;

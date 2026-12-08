@@ -134,6 +134,7 @@ export const apiContracts: readonly ApiContract[] = [
   { method:"POST",path:"/api/orders/submission-intents/:idempotencyKey/consume",access:"user",successStatus:200,successShape:"MutationResult + IdempotencyReceiptHeaders (path/header key match; verified 200)" },
   { method:"GET",path:"/api/orders/by-idempotency/:idempotencyKey",access:"user",successStatus:200,successShape:"OwnedOrderDetail (account/key-scoped authority read with Request ID; not a mutation replay receipt)" },
   { method:"GET",path:"/api/orders/:orderId",access:"user",successStatus:200,successShape:"OwnedOrderDetail (exact public projection)" },
+  { method:"POST",path:"/api/orders/:orderId/cancel",access:"user",successStatus:200,successShape:"OwnedOrderDetail + IdempotencyReceiptHeaders (buyer unpaid pending_payment cancel with inventory restore; blocked while any pending/succeeded payment exists)" },
   { method:"GET",path:"/api/orders/:orderId/payment",access:"user",successStatus:200,successShape:"PaymentAuthority (bounded attempts, gateway state)" },
   { method:"POST",path:"/api/orders/:orderId/payment-intents",access:"user",successStatus:201,successShape:"PaymentAuthority + IdempotencyReceiptHeaders" },
   { method:"GET",path:"/api/orders/:orderId/payment-intents/by-idempotency/:idempotencyKey",access:"user",successStatus:200,successShape:"PaymentAttempt" },

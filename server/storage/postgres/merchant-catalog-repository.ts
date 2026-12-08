@@ -71,16 +71,18 @@ function profile(row: JsonObject): ManufacturingProfile {
 }
 
 function template(row: JsonObject): ProductTemplate {
+  const rules=object(row.manufacturing_rules);
   return {
     id:String(row.id),store_id:String(row.store_id),product_id:String(row.product_id),template_key:String(row.template_key),
     title:String(row.title),category:String(row.category),base_model:String(row.base_model),
     fixed_attributes:Array.isArray(row.fixed_attributes) ? row.fixed_attributes as ProductTemplate["fixed_attributes"] : [],
     editable_attributes:Array.isArray(row.editable_attributes) ? row.editable_attributes as ProductTemplate["editable_attributes"] : [],
     manufacturing_rules:{
-      allowed_processes:list(object(row.manufacturing_rules).allowed_processes),
-      required_materials:list(object(row.manufacturing_rules).required_materials),
-      forbidden_changes:list(object(row.manufacturing_rules).forbidden_changes),
-      quality_checks:list(object(row.manufacturing_rules).quality_checks),
+      allowed_processes:list(rules.allowed_processes),
+      required_materials:list(rules.required_materials),
+      forbidden_changes:list(rules.forbidden_changes),
+      quality_checks:list(rules.quality_checks),
+      ...(Array.isArray(rules.design_zones) ? { design_zones:rules.design_zones as NonNullable<ProductTemplate["manufacturing_rules"]["design_zones"]> } : {}),
     },
     status:row.status as ProductTemplate["status"],version:number(row.version),created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at),
   };

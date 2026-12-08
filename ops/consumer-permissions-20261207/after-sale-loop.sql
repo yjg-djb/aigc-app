@@ -58,21 +58,22 @@ $balance$;
 REVOKE ALL ON FUNCTION ido_after_sale.buyer_balance(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_after_sale.buyer_balance(uuid) TO ido_consumer_web;
 
-CREATE OR REPLACE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text)
+CREATE OR REPLACE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text,req_type text DEFAULT 'refund_only')
 RETURNS TABLE(case_id uuid,outcome text) LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sale_idempotency%ROWTYPE;
  owned public.order_fulfillments%ROWTYPE; sale_id uuid;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
-    OR note IS NULL OR length(trim(note)) NOT BETWEEN 4 AND 1000 OR jsonb_typeof(proof) IS DISTINCT FROM 'object' THEN
+    OR note IS NULL OR length(trim(note)) NOT BETWEEN 4 AND 1000 OR jsonb_typeof(proof) IS DISTINCT FROM 'object'
+    OR req_type IS NULL OR req_type NOT IN ('refund_only','cancel_refund') THEN
    RAISE invalid_parameter_value;
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
  SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=buyer AND idempotency_key=idem;
  IF FOUND THEN
    IF prior.scope='create' AND prior.request_fingerprint=fp AND EXISTS(SELECT FROM ido_after_sale.buyer_cases
-     WHERE id=prior.response_id AND fulfillment_id=target AND request_type='refund_only') THEN
+     WHERE id=prior.response_id AND fulfillment_id=target AND request_type=req_type) THEN
      RETURN QUERY SELECT prior.response_id,'replayed'::text;
    ELSE RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_IDEMPOTENCY_CONFLICT'::text; END IF;
    RETURN;
@@ -81,7 +82,8 @@ BEGIN
  WHERE f.id=target FOR UPDATE OF f;
  IF NOT FOUND THEN RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_NOT_FOUND'::text; RETURN; END IF;
  SELECT * INTO STRICT bill FROM ido_after_sale.buyer_balance(target);
- IF bill.status NOT IN ('paid','processing','shipped','completed') OR bill.payment_status NOT IN ('paid','refunding') THEN
+ IF bill.status NOT IN ('paid','processing','shipped','completed') OR bill.payment_status NOT IN ('paid','refunding')
+    OR (req_type='cancel_refund' AND bill.status NOT IN ('paid','processing')) THEN
    RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_INELIGIBLE'::text; RETURN;
  ELSIF bill.active_request_id IS NOT NULL THEN RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_ALREADY_ACTIVE'::text; RETURN;
  ELSIF bill.source_count<>1 OR NOT bill.consistent OR bill.available_amount::numeric<=0 THEN
@@ -92,7 +94,7 @@ BEGIN
  INSERT INTO public.after_sale_requests(request_no,order_id,fulfillment_id,user_id,store_id,request_type,reason_code,reason,
    requested_amount,consumer_evidence,response_due_at,status)
  VALUES ('AS'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('public.after_sale_number_sequence')::text,10,'0'),
-   owned.order_id,target,buyer,owned.store_id,'refund_only',category,note,bill.available_amount::numeric,proof,now()+interval '48 hours','pending_merchant')
+   owned.order_id,target,buyer,owned.store_id,req_type,category,note,bill.available_amount::numeric,proof,now()+interval '48 hours','pending_merchant')
  RETURNING id INTO sale_id;
  INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,to_status,note,evidence,source_event_key)
  VALUES (sale_id,buyer,'consumer','create','pending_merchant',note,proof,'after-sale:create:'||buyer||':'||idem);
@@ -103,8 +105,8 @@ BEGIN
    jsonb_build_object('after_sale_id',sale_id,'status','pending_merchant') FROM public.stores s WHERE s.id=owned.store_id;
  RETURN QUERY SELECT sale_id,'created'::text;
 END $fn$;
-REVOKE ALL ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text) TO ido_consumer_web;
+REVOKE ALL ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) TO ido_consumer_web;
 
 -- No direct grants on cases, payments, journals, or orders. The manager can record the two review steps only.
 CREATE OR REPLACE FUNCTION ido_after_sale.review_case(target uuid, action_name text, note text, proof jsonb,
@@ -138,7 +140,7 @@ BEGIN
  JOIN public.orders o ON o.id=r.order_id AND o.user_id=r.user_id
  WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop);
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
- IF a.request_type<>'refund_only' THEN RETURN QUERY SELECT 'unhandled'::text,NULL::jsonb; RETURN; END IF;
+ IF a.request_type NOT IN ('refund_only','cancel_refund') THEN RETURN QUERY SELECT 'unhandled'::text,NULL::jsonb; RETURN; END IF;
  SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=actor AND idempotency_key=idem;
  existing:=FOUND;
  IF receipt_only THEN

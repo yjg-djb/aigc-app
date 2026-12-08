@@ -167,14 +167,27 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
         await tx.query("update after_sale_requests set status='refund_confirmed',refund_confirmed_at=now(),resolved_at=now(),version=version+1,updated_at=now() where id=$1::uuid", [sale.id]);
         if (refund.fulfillment_refund_complete) await tx.query("update order_fulfillments set status='refunded',refunded_at=coalesce(refunded_at,now()),updated_at=now() where id=$1::uuid", [sale.fulfillment_id]);
         await tx.query(`update payments set status=case when (select coalesce(sum(amount),0) from payment_refunds where payment_id=$1::uuid and status='succeeded')>=amount then 'refunded' else 'partially_refunded' end,updated_at=now() where id=$1::uuid`, [refund.payment_id]);
-        // Numeric arithmetic stays in Postgres; both ledger rows and inventory effect roll back together on error.
+        // Numeric arithmetic stays in Postgres; only write refund settlement entries when this fulfillment was already credited with a sale entry.
         const ledger = isolated
           ? await tx.query<{ added: number }>("select ido_alipay_runtime.append_confirmed_refund_entries($1::uuid) added", [refundId])
-          : await tx.query(`insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
-          select s.id,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,'CNY',now(),v.source,jsonb_build_object('commission_rate',s.commission_rate)
-          from stores s cross join lateral(values('refund',-$5::numeric,'refund:'||$4::text),('commission_refund',$5::numeric*s.commission_rate,'commission-refund:'||$4::text)) v(kind,amount,source)
-          where s.id=$1::uuid returning id`, [sale.store_id, sale.order_id, sale.fulfillment_id, refundId, refund.amount]);
-        if ((isolated ? Number(ledger.rows[0]?.added) : ledger.rows.length) !== 2) throw fail("ALIPAY_REFUND_SETTLEMENT_WRITE_FAILED");
+          : await (async () => {
+              const settled = Boolean((await tx.query<{ settled: boolean }>(
+                "select exists(select 1 from store_settlement_entries where source_event_key='sale:'||$1::text) settled",
+                [sale.fulfillment_id],
+              )).rows[0]?.settled);
+              if (!settled) return { rows: [], settled: false } as const;
+              const inserted = await tx.query(`insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+                select s.id,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,'CNY',now(),v.source,jsonb_build_object('commission_rate',s.commission_rate)
+                from stores s cross join lateral(values('refund',round(-$5::numeric,2),'refund:'||$4::text),('commission_refund',round($5::numeric*s.commission_rate,2),'commission-refund:'||$4::text)) v(kind,amount,source)
+                where s.id=$1::uuid returning id`, [sale.store_id, sale.order_id, sale.fulfillment_id, refundId, refund.amount]);
+              return { rows: inserted.rows, settled: true } as const;
+            })();
+        if (isolated) {
+          const added = Number((ledger as { rows: readonly { added: number }[] }).rows[0]?.added);
+          if (added !== 0 && added !== 2) throw fail("ALIPAY_REFUND_SETTLEMENT_WRITE_FAILED");
+        } else if ((ledger as { settled: boolean; rows: readonly unknown[] }).settled && ledger.rows.length !== 2) {
+          throw fail("ALIPAY_REFUND_SETTLEMENT_WRITE_FAILED");
+        }
         const result: AlipayRefundProjection = { refundId, status: "succeeded", replayed: false, inventoryDecision: String(effect.decision_reason) };
         await tx.query(`insert into payment_refund_events(refund_id,after_sale_id,source_event_key,event_type,provider,signature_verified,payload_hash,occurred_at,metadata)
           values($1::uuid,$2::uuid,$3,'alipay_business_applied','alipay',true,$4,$5::timestamptz,$6::jsonb)`,
