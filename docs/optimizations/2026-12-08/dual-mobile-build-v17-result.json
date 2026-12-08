@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-08",
+  "purpose": "User-authorized iOS and Android internal builds after Shenzhen checkout recovery",
+  "sourceCommit": "a42df359e7e8e0d38756640c1f92f9afd70e0e4a",
+  "checkpoint": "checkpoint/before-dual-internal-build-20261208-a42df35",
+  "launcherCommit": "3c2ca5932",
+  "sourceArchiveSha256": "3d0d06196c17ce88fecc5f48e0b82bd7e66b82091d379dece57f46a605569fde",
+  "uploadManifestSha256": "c990782b50e512239778016f5c984e9670489a270487c7ef657e2f52ea4dc848",
+  "fileCount": 1093,
+  "prebuild": {
+    "checkoutReadiness": {
+      "result": "passed",
+      "checkedAt": "2026-12-08T04:44:01.336Z",
+      "contract": "commerce-checkout-v2",
+      "releaseSha": "b5edd6091255de3cfbbb83a9aa33061f074932ae",
+      "blockers": [],
+      "authenticatedCheckoutVerifiedByProbe": false,
+      "paymentVerifiedByProbe": false
+    },
+    "shenzhenVerification": "ops/consumer-permissions-20261207/order-expiry-shenzhen-verification.json",
+    "displayImages": "30/30",
+    "mobileGuardrails": "passed",
+    "stagingBuildBinding": "passed",
+    "bundledModules": {
+      "ios": 1270,
+      "android": 1267
+    },
+    "sourceVerifiedBeforeUpload": true
+  },
+  "candidatePaymentWindowEnds": "2026-12-13T03:00:00.000Z",
+  "newArtifactDevicePaymentVerified": false,
+  "distribution": "internal",
+  "auxiliaryFingerprintUpload": "Declined by the project's source upload policy on both builds; the reviewed source archive was uploaded.",
+  "artifacts": {
+    "ios": {
+      "jobId": "a04ff247-9909-42d8-b239-a5c78a4b2553",
+      "state": "FINISHED",
+      "profile": "internal-release",
+      "createdAt": "2026-12-08T04:45:08.484Z",
+      "completedAt": "2026-12-08T04:49:23.966Z",
+      "file": "deliverables/mobile-build-20261208-v1/IDO-iOS-37.ipa",
+      "installPage": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/a04ff247-9909-42d8-b239-a5c78a4b2553",
+      "appVersion": "0.1.0",
+      "bytes": 14379269,
+      "packageId": "com.fcztcx.mobile",
+      "sha256": "95fa24699aa62423f72f14497f4b6dc231356315cd21f29910fca49e2b9a99c0",
+      "version": "37",
+      "binaryChecks": {
+        "speechPermissions": true,
+        "paymentCallbackScheme": true,
+        "nativePaymentCandidate": true,
+        "nativePaymentExpiry": true,
+        "nativeSpeechModule": true,
+        "stagingBundleApi": true,
+        "stagingBundleIssuer": true,
+        "stagingRuntime": true,
+        "embeddedPaymentConfig": true,
+        "embeddedVoiceConfig": true,
+        "noRecognizedKeyMaterial": true,
+        "noPrivateSigningFiles": true
+      }
+    },
+    "android": {
+      "jobId": "50f7a303-017d-4953-b9f5-7bee9ac0c50e",
+      "state": "FINISHED",
+      "profile": "internal-video-android",
+      "createdAt": "2026-12-08T04:45:40.095Z",
+      "completedAt": "2026-12-08T04:52:22.035Z",
+      "file": "deliverables/mobile-build-20261208-v1/IDO-Android-29.apk",
+      "installPage": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/50f7a303-017d-4953-b9f5-7bee9ac0c50e",
+      "appVersion": "0.1.0",
+      "bytes": 78706190,
+      "packageId": "com.fcztcx.mobile",
+      "sha256": "6fd396305f54e3ad0025bfda96d7c9fad439537766a5c7ea849f4ecc1fda2292",
+      "version": "29",
+      "binaryChecks": {
+        "speechPermissions": true,
+        "nativePaymentCandidate": true,
+        "nativePaymentExpiry": true,
+        "nativeSpeechModule": true,
+        "stagingBundleApi": true,
+        "stagingBundleIssuer": true,
+        "stagingRuntime": true,
+        "embeddedPaymentConfig": true,
+        "embeddedVoiceConfig": true,
+        "noRecognizedKeyMaterial": true,
+        "noPrivateSigningFiles": true
+      }
+    }
+  },
+  "handoffManifestSha256": "3ae2f2f72d638c38870cc5625545b60508e761a89aeb1d1c16421da9e8b9bbbc",
+  "handoffManifestNote": "The original upload manifest digest above identifies the build-time record. The handoff copy uses a repository-relative source directory; archive and file digests are identical."
+}
