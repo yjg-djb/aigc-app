@@ -1,0 +1,41 @@
+{
+  "phase": "before_write_freeze",
+  "observedDateAsiaShanghai": "2026-12-08",
+  "host": "ido-staging-app-01",
+  "sourceCommit": "0543dec24c764e040f84b3c96e53e977d656dfcd",
+  "repositoryCheckpoint": "checkpoint/shenzhen-before-permission-deployment-20261208",
+  "uploadedPath": "/home/ecs-user/ido-permissions-b746f48dbb09c095.zip",
+  "archiveBytes": 669400,
+  "archiveSha256": "b746f48dbb09c0957e9b019545aedb7230f23eefc7d717e9dd77ab47efe8008b",
+  "manifestMembers": 137,
+  "archiveMatchesManifestExactly": true,
+  "memberDigestsMatch": true,
+  "runningServiceCount": 13,
+  "liveVolumes": {
+    "app-db": "ido-independent-b5edd609-20261207T072937Z-app-db",
+    "identity-db": "ido-independent-b5edd609-20261207T072937Z-identity-db"
+  },
+  "installedGatewaySha256": "a024979edc6c571350bf4ca034be4a42d8af05ffebf0d4c9f1f97a55a37abd1a",
+  "installedManagementWebManifestSha256": "7e6c251224c05d9a06f7d59dfbd6e4fdd57be27b30223d456b245bac83a166de",
+  "installedStackScriptSha256": "719c6423a34a5be97de030eabda0ef11f63387df4d0357a271faf3ca167596d2",
+  "installedBackupTools": {
+    "cold-copy.sh": "8c637e42ee04fe75c40e421cf5db131356e54a9b65da98d408a9798d37104847",
+    "site-copy-stopped.sh": "6ee389b018dcf6ec51dddc1a87e3ef0411e96509802fe1013938489e23103e4c"
+  },
+  "databaseChecks": {
+    "migration0117ChecksumMatched": true,
+    "consumerBookAndSchedulerRolesPresent": true,
+    "newManagementOperationsRoleAbsent": true,
+    "newManagementOperationsSchemaAbsent": true,
+    "previousDesignerReferenceFunctionsPresent": true
+  },
+  "composeInputs": {
+    "publicProductPhotoBaseValid": true,
+    "eightExpectedNodeServicesPresent": true
+  },
+  "writeFreezePerformed": false,
+  "freshBackupAndRestorePerformed": false,
+  "permissionReleaseApplied": false,
+  "liveDeviceAndManagementAcceptancePerformed": false,
+  "mobileBuildsStarted": false
+}
