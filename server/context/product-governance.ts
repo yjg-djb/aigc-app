@@ -324,6 +324,77 @@ export function variantAttributeSignature(attributes:Readonly<Record<string,stri
   return Object.entries(attributes).map(([key,value])=>[key.trim(),String(value).trim()] as const).filter(([key,value])=>key&&value).sort(([left],[right])=>left.localeCompare(right,"zh-CN")).map(([key,value])=>`${key}=${value}`).join("|");
 }
 
+/** Rule 2: Active product edits within ±20% price and/or shipping/fulfillment metadata apply review-free. */
+export const PRODUCT_EXEMPT_PRICE_CHANGE_RATIO = 0.2;
+export type ProductEditReviewTier = "exempt" | "review_required";
+export interface ProductEditTierDecision {
+  readonly tier: ProductEditReviewTier;
+  readonly changedFields: readonly string[];
+  readonly reviewRequiredFields: readonly string[];
+  readonly priceDeltaRatio: number | null;
+}
+
+const COMPLIANCE_REVIEW_FIELDS = [
+  "sku", "name", "category", "category_id", "brand_id", "ip_license_id",
+  "catalog_attributes", "resource_type", "description", "cover_url", "gallery",
+  "currency", "customizable", "customization_schema", "metadata",
+] as const;
+
+const EXEMPT_OPERATION_FIELDS = [
+  "delivery_min_days", "delivery_max_days", "after_sales_summary",
+  "shipping_method", "shipping_fee",
+] as const;
+
+export function classifyProductEditReviewTier(
+  current: Pick<MerchantProduct, "sku" | "name" | "category" | "category_id" | "brand_id" | "ip_license_id" | "catalog_attributes" | "resource_type" | "description" | "cover_url" | "gallery" | "base_price" | "currency" | "delivery_min_days" | "delivery_max_days" | "after_sales_summary" | "shipping_method" | "shipping_fee" | "customizable" | "customization_schema" | "metadata">,
+  next: Readonly<Record<string, unknown>>,
+): ProductEditTierDecision {
+  const currentRecord = current as unknown as Record<string, unknown>;
+  const changedFields: string[] = [];
+  const reviewRequiredFields: string[] = [];
+
+  for (const field of COMPLIANCE_REVIEW_FIELDS) {
+    if (JSON.stringify(canonical(next[field] ?? null)) !== JSON.stringify(canonical(currentRecord[field] ?? null))) {
+      changedFields.push(field);
+      reviewRequiredFields.push(field);
+    }
+  }
+  for (const field of EXEMPT_OPERATION_FIELDS) {
+    if (JSON.stringify(canonical(next[field] ?? null)) !== JSON.stringify(canonical(currentRecord[field] ?? null))) {
+      changedFields.push(field);
+    }
+  }
+  const currentPrice = Number(current.base_price ?? 0);
+  const nextPrice = Number(next.base_price ?? currentPrice);
+  let priceDeltaRatio: number | null = null;
+  if (nextPrice !== currentPrice) {
+    changedFields.push("base_price");
+    if (currentPrice <= 0 || nextPrice <= 0) {
+      reviewRequiredFields.push("base_price");
+    } else {
+      priceDeltaRatio = Math.abs(nextPrice - currentPrice) / currentPrice;
+      if (priceDeltaRatio > PRODUCT_EXEMPT_PRICE_CHANGE_RATIO + 1e-9) {
+        reviewRequiredFields.push("base_price");
+      }
+    }
+  }
+
+  return {
+    tier: reviewRequiredFields.length > 0 ? "review_required" : "exempt",
+    changedFields,
+    reviewRequiredFields,
+    priceDeltaRatio,
+  };
+}
+
+/** Sale-pause flags stored in manufacturing_spec never alter AI template geometry/process compatibility. */
+export function stripVariantSaleControlKeys(spec: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
+  const { sale_paused: _paused, pre_pause_stock: _preStock, ...rest } = spec;
+  void _paused;
+  void _preStock;
+  return rest;
+}
+
 function canonical(value: unknown): unknown { if (Array.isArray(value)) return value.map(canonical);if (!value || typeof value!=="object") return value;return Object.fromEntries(Object.keys(value as Record<string,unknown>).sort().filter(key=>key!=="idempotency_key" && (value as Record<string,unknown>)[key]!==undefined).map(key=>[key,canonical((value as Record<string,unknown>)[key])])); }
 export function productMutationFingerprint(action: string,storeId: string,productId: string|null,payload: unknown): string { return createHash("sha256").update(JSON.stringify(canonical({ action,store_id:storeId,product_id:productId,payload }))).digest("hex"); }
 export function buildProductReviewSnapshot(product: MerchantProduct,variants: readonly ProductVariant[],template: unknown): Readonly<Record<string,unknown>> {

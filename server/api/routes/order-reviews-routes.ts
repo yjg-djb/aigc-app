@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { IdentityPrincipal } from "../../context/account.ts";
 import type {
+  MerchantOrderReviewItem,
+  MerchantOrderReviewsPage,
   OrderReviewModerationQueuePage,
   OrderReviewMutationResult,
   OrderReviewsPage,
@@ -27,6 +29,16 @@ interface Service {
     body: unknown,
     headerKey: unknown,
   ): Promise<OrderReviewMutationResult>;
+  listMerchantReviews?(
+    principal: IdentityPrincipal,
+    query: { readonly filter?: unknown; readonly limit?: unknown },
+  ): Promise<MerchantOrderReviewsPage>;
+  replyMerchantReview?(
+    principal: IdentityPrincipal,
+    reviewId: string,
+    body: unknown,
+    headerKey: unknown,
+  ): Promise<{ readonly item: MerchantOrderReviewItem; readonly replayed: boolean }>;
 }
 
 interface Context {
@@ -91,6 +103,29 @@ export function createOrderReviewsRoutes({ service, authenticate, readJsonBody, 
       res.setHeader("X-Idempotency-Key", String(Array.isArray(key) ? key[0] : key ?? "").trim());
       res.setHeader("X-Idempotency-Replayed", result.replayed ? "true" : "false");
       send(res, result.status, result.item);
+      return true;
+    }
+    if (url.pathname === "/api/merchant/reviews" && req.method === "GET" && service.listMerchantReviews) {
+      const principal = await authenticate(req);
+      res.setHeader("Cache-Control", "no-store");
+      send(res, 200, await service.listMerchantReviews(principal, {
+        filter: url.searchParams.get("filter"),
+        limit: url.searchParams.get("limit"),
+      }));
+      return true;
+    }
+    const merchantReplyMatch = url.pathname.match(/^\/api\/merchant\/reviews\/([^/]+)\/reply$/u);
+    if (merchantReplyMatch && req.method === "POST" && service.replyMerchantReview) {
+      const principal = await authenticate(req);
+      const key = req.headers["idempotency-key"];
+      const result = await service.replyMerchantReview(
+        principal,
+        decodeURIComponent(merchantReplyMatch[1] || ""),
+        await readJsonBody(req),
+        key,
+      );
+      res.setHeader("X-Idempotency-Replayed", result.replayed ? "true" : "false");
+      send(res, 200, result.item);
       return true;
     }
     return false;

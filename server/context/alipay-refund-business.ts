@@ -19,6 +19,8 @@ export interface AlipayRefundBusinessRepository {
   /** Read-only channel selection; authorization must revalidate under the original intent lock. */
   handlesAction?(actorId: string, afterSaleId: string, input: AfterSaleActionInput): Promise<boolean>;
   authorizeAction?(actorId: string, afterSaleId: string, input: AfterSaleActionInput, policy: AlipayRefundPolicy): Promise<AlipayRefundAuthorization>;
+  /** Rule 1: automatically prepares one unsettled <= limit merchant-direct-approved Alipay refund without manual platform intervention. */
+  authorizeNextDirectMerchantRefund?(policy: AlipayRefundPolicy, maxYuan: number): Promise<AlipayRefundAuthorization | null>;
   applyLatest(refundId: string): Promise<AlipayRefundProjection>;
 }
 export interface AlipayRefundRunner {

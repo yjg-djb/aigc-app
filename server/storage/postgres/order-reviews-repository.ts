@@ -5,6 +5,9 @@ import {
   encodeOrderReviewCursor,
   encodeOrderReviewModerationCursor,
   orderReviewError,
+  type MerchantOrderReviewItem,
+  type MerchantOrderReviewListQuery,
+  type MerchantOrderReviewsPage,
   type OrderReviewCounts,
   type OrderReviewModerationQueueItem,
   type OrderReviewsRepository,
@@ -144,7 +147,19 @@ function mapSubmitted(row: Row): SubmittedOrderReviewItem {
     body: String(row.body ?? ""),
     status: resolveSubmittedStatus(row),
     moderation_note: row.moderation_note == null ? null : String(row.moderation_note),
+    ...(row.merchant_reply !== undefined ? {
+      merchant_reply: row.merchant_reply == null ? null : String(row.merchant_reply),
+      merchant_replied_at: row.merchant_replied_at == null ? null : iso(row.merchant_replied_at),
+    } : {}),
     published_at: iso(row.published_at),
+  };
+}
+
+function mapMerchantReview(row: Row): MerchantOrderReviewItem {
+  return {
+    ...mapSubmitted(row),
+    merchant_reply: row.merchant_reply == null ? null : String(row.merchant_reply),
+    merchant_replied_at: row.merchant_replied_at == null ? null : iso(row.merchant_replied_at),
   };
 }
 
@@ -608,6 +623,152 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
             moderation_status: nextModerationStatus,
             moderation_note: reason,
           }),
+        };
+      });
+    },
+
+    listMerchantReviews(actorId: string, query: MerchantOrderReviewListQuery): Promise<MerchantOrderReviewsPage> {
+      return database.run(async tx => {
+        if (managed) {
+          const row = (await tx.query<{ payload: MerchantOrderReviewsPage }>(
+            "select ido_management_ops.store_reviews_list($1, $2) as payload",
+            [query.filter, query.limit],
+          )).rows[0];
+          return row?.payload ?? { items: [], summary: { total: 0, avg_rating: 0, unreplied_count: 0, positive_rate: 100 } };
+        }
+        const tableExists = (await tx.query<{ present: boolean }>("select to_regclass('public.order_item_reviews') is not null as present")).rows[0]?.present;
+        if (!tableExists) {
+          return { items: [], summary: { total: 0, avg_rating: 0, unreplied_count: 0, positive_rate: 100 } };
+        }
+        const store = (await tx.query<{ id: string }>(
+          `select s.id::text as id from public.stores s
+           where s.status = 'active' and (s.owner_id = $1::uuid or exists (
+             select 1 from public.management_accounts ma
+             where ma.id = $1::uuid and ma.store_id = s.id and ma.status = 'active' and ma.account_domain = 'store'
+           )) limit 1`,
+          [actorId],
+        )).rows[0];
+        if (!store) throw orderReviewError("未找到当前账号对应的有效店铺", 403, "ORDER_REVIEW_STORE_REQUIRED");
+        const hasReplyCol = (await tx.query<{ present: boolean }>(
+          `select exists(select 1 from information_schema.columns where table_schema='public' and table_name='order_item_reviews' and column_name='merchant_reply') as present`,
+        )).rows[0]?.present;
+        const replyCols = hasReplyCol
+          ? "r.merchant_reply, r.merchant_replied_at"
+          : "null::text as merchant_reply, null::timestamptz as merchant_replied_at";
+        const summaryRow = (await tx.query<{ total: number; avg_rating: string; unreplied_count: number; positive_count: number }>(
+          `select
+             count(*)::int as total,
+             coalesce(round(avg(pr.rating)::numeric, 1), 0)::text as avg_rating,
+             count(*) filter (where ${hasReplyCol ? "r.merchant_reply is null or btrim(r.merchant_reply) = ''" : "true"})::int as unreplied_count,
+             count(*) filter (where pr.rating >= 4)::int as positive_count
+           from public.order_item_reviews r
+           join public.product_reviews pr on pr.id = r.review_id
+           join public.order_items oi on oi.id = r.order_item_id
+           where oi.store_id = $1::uuid and r.moderation_status <> 'rejected'`,
+          [store.id],
+        )).rows[0] ?? { total: 0, avg_rating: "0", unreplied_count: 0, positive_count: 0 };
+        const filterSql = query.filter === "unreplied"
+          ? (hasReplyCol ? "and (r.merchant_reply is null or btrim(r.merchant_reply) = '')" : "")
+          : query.filter === "low"
+            ? "and pr.rating <= 3"
+            : "";
+        const rows = (await tx.query<Row>(
+          `select
+             r.review_id::text as review_id, r.order_id::text as order_id, o.order_no,
+             r.order_item_id::text as order_item_id, pr.product_id::text as product_id,
+             oi.product_name, oi.product_image, pv.name as variant_name,
+             pr.reviewer_name, pr.rating, pr.body, pr.status,
+             r.moderation_status, r.moderation_note, ${replyCols}, pr.published_at
+           from public.order_item_reviews r
+           join public.product_reviews pr on pr.id = r.review_id
+           join public.order_items oi on oi.id = r.order_item_id
+           join public.orders o on o.id = r.order_id
+           left join public.product_variants pv on pv.id = oi.variant_id
+           where oi.store_id = $1::uuid and r.moderation_status <> 'rejected' ${filterSql}
+           order by pr.published_at desc, r.review_id desc
+           limit $2`,
+          [store.id, query.limit],
+        )).rows;
+        const total = Number(summaryRow.total ?? 0);
+        return {
+          items: rows.map(mapMerchantReview),
+          summary: {
+            total,
+            avg_rating: Number(summaryRow.avg_rating ?? 0),
+            unreplied_count: Number(summaryRow.unreplied_count ?? 0),
+            positive_rate: total > 0 ? Math.round((Number(summaryRow.positive_count ?? 0) / total) * 100) : 100,
+          },
+        };
+      });
+    },
+
+    replyMerchantReview(actorId: string, reviewId: string, reply: string, _key: string): Promise<{ readonly item: MerchantOrderReviewItem; readonly replayed: boolean }> {
+      return database.run(async tx => {
+        if (managed) {
+          try {
+            const row = (await tx.query<{ item: MerchantOrderReviewItem; replayed: boolean }>(
+              "select * from ido_management_ops.store_reviews_reply($1::uuid, $2)",
+              [reviewId, reply],
+            )).rows[0];
+            if (!row) throw orderReviewError("商品评价不存在或不属于当前店铺", 404, "ORDER_REVIEW_NOT_FOUND");
+            return { item: row.item, replayed: Boolean(row.replayed) };
+          } catch (error) {
+            const msg = error instanceof Error ? error.message : "";
+            if (msg.includes("ORDER_REVIEW_NOT_FOUND")) {
+              throw orderReviewError("商品评价不存在或不属于当前店铺", 404, "ORDER_REVIEW_NOT_FOUND");
+            }
+            if (msg.includes("ORDER_REVIEW_ALREADY_REPLIED")) {
+              throw orderReviewError("该评价已回复过，请勿重复覆盖", 409, "ORDER_REVIEW_ALREADY_REPLIED");
+            }
+            throw error;
+          }
+        }
+        await requireOrderReviewsSchema(tx);
+        const store = (await tx.query<{ id: string }>(
+          `select s.id::text as id from public.stores s
+           where s.status = 'active' and (s.owner_id = $1::uuid or exists (
+             select 1 from public.management_accounts ma
+             where ma.id = $1::uuid and ma.store_id = s.id and ma.status = 'active' and ma.account_domain = 'store'
+           )) limit 1`,
+          [actorId],
+        )).rows[0];
+        if (!store) throw orderReviewError("未找到当前账号对应的有效店铺", 403, "ORDER_REVIEW_STORE_REQUIRED");
+        const current = (await tx.query<Row>(
+          `select r.review_id::text as review_id, r.order_id::text as order_id, o.order_no,
+                  r.order_item_id::text as order_item_id, pr.product_id::text as product_id,
+                  oi.product_name, oi.product_image, pv.name as variant_name,
+                  pr.reviewer_name, pr.rating, pr.body, pr.status,
+                  r.moderation_status, r.moderation_note, r.merchant_reply, r.merchant_replied_at, pr.published_at
+           from public.order_item_reviews r
+           join public.product_reviews pr on pr.id = r.review_id
+           join public.order_items oi on oi.id = r.order_item_id
+           join public.orders o on o.id = r.order_id
+           left join public.product_variants pv on pv.id = oi.variant_id
+           where r.review_id = $1::uuid and oi.store_id = $2::uuid
+           for update of r`,
+          [reviewId, store.id],
+        )).rows[0];
+        if (!current) throw orderReviewError("商品评价不存在或不属于当前店铺", 404, "ORDER_REVIEW_NOT_FOUND");
+        if (current.merchant_reply && String(current.merchant_reply).trim() === reply) {
+          return { item: mapMerchantReview(current), replayed: true };
+        }
+        if (current.merchant_reply && String(current.merchant_reply).trim().length > 0) {
+          throw orderReviewError("该评价已回复过，请勿重复覆盖", 409, "ORDER_REVIEW_ALREADY_REPLIED");
+        }
+        const updated = (await tx.query<{ merchant_replied_at: unknown }>(
+          `update public.order_item_reviews
+           set merchant_reply = $2, merchant_replied_at = now(), merchant_replied_by = $3::uuid
+           where review_id = $1::uuid
+           returning merchant_replied_at`,
+          [reviewId, reply, actorId],
+        )).rows[0]!;
+        return {
+          item: mapMerchantReview({
+            ...current,
+            merchant_reply: reply,
+            merchant_replied_at: updated.merchant_replied_at,
+          }),
+          replayed: false,
         };
       });
     },

@@ -45,12 +45,24 @@ function timestamp(value: unknown): string { return value instanceof Date ? valu
 function optionalTimestamp(value: unknown): string | null { return value ? timestamp(value) : null; }
 
 function store(row: JsonObject): MerchantStore {
+  const application = object(row.application);
+  const rawRet = application.return_address;
+  const return_address = rawRet && typeof rawRet === "object" && !Array.isArray(rawRet)
+    ? {
+        recipient: String((rawRet as JsonObject).recipient ?? ""),
+        phone: String((rawRet as JsonObject).phone ?? ""),
+        province: String((rawRet as JsonObject).province ?? ""),
+        city: String((rawRet as JsonObject).city ?? ""),
+        district: String((rawRet as JsonObject).district ?? ""),
+        detail: String((rawRet as JsonObject).detail ?? ""),
+      }
+    : null;
   return {
     ...(typeof row.review_revision === "string" ? { review_revision: row.review_revision } : {}),
     id:String(row.id),owner_id:row.owner_id ? String(row.owner_id) : null,name:String(row.name),slug:String(row.slug),
     store_type:row.store_type as MerchantStore["store_type"],logo_url:row.logo_url ? String(row.logo_url) : null,
     description:row.description ? String(row.description) : null,status:row.status as MerchantStore["status"],
-    application:object(row.application),rejection_reason:row.rejection_reason ? String(row.rejection_reason) : null,
+    application,return_address,rejection_reason:row.rejection_reason ? String(row.rejection_reason) : null,
     suspension_reason:row.suspension_reason ? String(row.suspension_reason) : null,
     submitted_at:optionalTimestamp(row.submitted_at),reviewed_at:optionalTimestamp(row.reviewed_at),
     reviewed_by:row.reviewed_by ? String(row.reviewed_by) : null,qualification_type:row.qualification_type ? String(row.qualification_type) : null,
@@ -350,7 +362,20 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
       });
     },
     async updateStoreProfile(storeId,ownerId,patch) {
-      const row=first(await database.query<JsonObject>(`update stores set name=$3,description=$4,logo_url=$5,profile_version=profile_version+1,updated_at=now() where id=$1::uuid and ${storeAccountPredicate(independentAccounts,"stores.id","stores.owner_id","$2::uuid")} and status='active' returning *`,[storeId,ownerId,patch.name,patch.description,patch.logo_url]));
+      const hasRet = patch.return_address !== undefined;
+      const row=first(await database.query<JsonObject>(
+        `update stores
+         set name=$3,description=$4,logo_url=$5,
+             application=case
+               when not $6::boolean then application
+               when $7::jsonb is null then coalesce(application,'{}'::jsonb) - 'return_address'
+               else jsonb_set(coalesce(application,'{}'::jsonb),'{return_address}',$7::jsonb,true)
+             end,
+             profile_version=profile_version+1,updated_at=now()
+         where id=$1::uuid and ${storeAccountPredicate(independentAccounts,"stores.id","stores.owner_id","$2::uuid")} and status='active'
+         returning *`,
+        [storeId,ownerId,patch.name,patch.description,patch.logo_url,hasRet,hasRet && patch.return_address ? JSON.stringify(patch.return_address) : null],
+      ));
       if (!row) throw merchantCatalogError("店铺状态已变化，请刷新后重试",409,"STORE_PROFILE_CONFLICT");
       return store(row);
     },

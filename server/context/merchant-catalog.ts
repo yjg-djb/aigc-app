@@ -31,6 +31,15 @@ export interface StoreApplicationInput {
   };
 }
 
+export interface StoreReturnAddress {
+  readonly recipient: string;
+  readonly phone: string;
+  readonly province: string;
+  readonly city: string;
+  readonly district: string;
+  readonly detail: string;
+}
+
 export interface MerchantStore {
   readonly review_revision?: string;
   readonly id: string;
@@ -42,6 +51,7 @@ export interface MerchantStore {
   readonly description: string | null;
   readonly status: StoreStatus;
   readonly application: Readonly<Record<string,unknown>>;
+  readonly return_address?: StoreReturnAddress | null;
   readonly rejection_reason: string | null;
   readonly suspension_reason: string | null;
   readonly submitted_at: string | null;
@@ -257,7 +267,7 @@ export interface MerchantCatalogRepository {
   listStoreHistory(actorId:string,storeId:string,query:StoreGovernanceHistoryQuery):Promise<StoreGovernanceHistoryPage>;
   updateStoreQualification(input: { readonly storeId: string; readonly actorId: string; readonly qualificationType: string; readonly qualificationNumber: string; readonly expiresAt: string; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string; readonly expectedRevision?: string }): Promise<StoreGovernanceMutation>;
   transitionStore(input: { readonly storeId: string; readonly actorId: string; readonly decision: StoreDecision; readonly reason: string; readonly idempotencyKey: string; readonly sourceEventKey: string; readonly expectedRevision?: string }, allowManagementBinding?: boolean): Promise<StoreGovernanceMutation>;
-  updateStoreProfile(storeId: string,ownerId: string,patch: { readonly name: string; readonly description: string | null; readonly logo_url: string | null }): Promise<MerchantStore>;
+  updateStoreProfile(storeId: string,ownerId: string,patch: { readonly name: string; readonly description: string | null; readonly logo_url: string | null; readonly return_address?: StoreReturnAddress | null }): Promise<MerchantStore>;
   getManufacturingProfile(storeId: string): Promise<ManufacturingProfile | null>;
   saveManufacturingProfile(storeId: string,input: ManufacturingProfileInput): Promise<{ readonly profile: ManufacturingProfile; readonly templatesDeactivated: number }>;
   getProductTemplateContext(storeId: string,productId: string): Promise<ProductTemplateContext | null>;
@@ -421,12 +431,28 @@ export function normalizeStoreApplication(body: Record<string,unknown>): StoreAp
   };
 }
 
+export function normalizeStoreReturnAddress(value: unknown): StoreReturnAddress | null {
+  if (value === null || value === "") return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw merchantCatalogError("退货收件地址格式无效", 400, "STORE_RETURN_ADDRESS_INVALID");
+  }
+  const source = value as Record<string, unknown>;
+  const recipient = text(source.recipient, "退货收件人", 1, 60);
+  const phone = text(source.phone, "退货联系电话", 6, 30);
+  const province = text(source.province, "退货省份", 1, 40);
+  const city = text(source.city, "退货城市", 1, 40);
+  const district = String(source.district ?? "").trim().slice(0, 40);
+  const detail = text(source.detail, "退货详细地址", 4, 200);
+  return { recipient, phone, province, city, district, detail };
+}
+
 export function normalizeStoreProfile(body: Record<string,unknown>,current: MerchantStore) {
   return {
     name:body.name === undefined ? current.name : text(body.name,"店铺名称",2,80),
     description:body.description === undefined ? current.description : text(body.description,"店铺简介",4,500),
     // An unchanged logo (including a platform-hosted relative path) is kept; a new one must be HTTPS.
     logo_url:body.logo_url === undefined || String(body.logo_url ?? "").trim() === (current.logo_url ?? "") ? current.logo_url : optionalHttps(body.logo_url,"店铺标志"),
+    ...(body.return_address === undefined ? {} : { return_address: normalizeStoreReturnAddress(body.return_address) }),
   };
 }
 

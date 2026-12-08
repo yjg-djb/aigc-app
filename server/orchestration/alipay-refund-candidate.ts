@@ -30,6 +30,7 @@ export function createAlipayRefundCandidate(repositories: Repositories, options:
     }),
     scheduler: Object.freeze({ async runOnce(signal?: AbortSignal) {
       if (signal?.aborted) throw Object.assign(new Error("退款调度已停止"), { code: "ALIPAY_REFUND_COMMAND_STOPPED" });
+      await business.prepareNextDirectRefund();
       const lease = await operations.claim(merchantKey, workerId, leaseSeconds);
       if (!lease) return { status: "idle" as const };
       let outcome: AlipayRefundWorkOutcome;

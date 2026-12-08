@@ -29,6 +29,9 @@ import { createContentCommunityRoutes } from "./api/routes/content-community-rou
 import { createMessageCenterService } from "./orchestration/message-center-service.ts";
 import { createMessageCenterRoutes } from "./api/routes/message-center-routes.ts";
 import { createMessageCenterRepository } from "./storage/postgres/message-center-repository.ts";
+import { createStoreInboxService } from "./orchestration/store-inbox-service.ts";
+import { createStoreInboxRoutes } from "./api/routes/store-inbox-routes.ts";
+import { createPostgresStoreInboxRepository } from "./storage/postgres/store-inbox-repository.ts";
 import { createAfterSalesRoutes } from "./api/routes/after-sales-routes.ts";
 import { createRefundItemAllocationRoutes } from "./api/routes/refund-item-allocation-routes.ts";
 import { createRefundItemAllocationService } from "./orchestration/refund-item-allocation-service.ts";
@@ -724,6 +727,7 @@ const dispatchApiRoute = createRouter([
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
   ...(alipayRuntime ? (remoteAlipay ? [] : [alipayRuntime.dispatch]) : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(postgresRuntime ? [createMessageCenterRoutes({ service: createMessageCenterService(createMessageCenterRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
+  ...(postgresRuntime ? [createStoreInboxRoutes({ service: createStoreInboxService(createPostgresStoreInboxRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(postgresRuntime ? [createOrderReviewsRoutes({ service: createOrderReviewsService(createPostgresOrderReviewsRepository(postgresRuntime.database), platformGovernanceRepository || undefined), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(commerceService ? [createCommerceRoutes({ service:commerceService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(contentCommunityService ? [createContentCommunityRoutes({ service:contentCommunityService,authenticate:authenticateIdentity,optionalAuthenticate:optionalAuthenticateIdentity,readJsonBody,send })] : []),

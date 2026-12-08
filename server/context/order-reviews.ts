@@ -50,7 +50,33 @@ export interface SubmittedOrderReviewItem {
   readonly body: string;
   readonly status: SubmittedOrderReviewStatus;
   readonly moderation_note?: string | null;
+  readonly merchant_reply?: string | null;
+  readonly merchant_replied_at?: string | null;
   readonly published_at: string;
+}
+
+export type MerchantOrderReviewFilter = "all" | "unreplied" | "low";
+
+export interface MerchantOrderReviewSummary {
+  readonly total: number;
+  readonly avg_rating: number;
+  readonly unreplied_count: number;
+  readonly positive_rate: number;
+}
+
+export interface MerchantOrderReviewItem extends SubmittedOrderReviewItem {
+  readonly merchant_reply: string | null;
+  readonly merchant_replied_at: string | null;
+}
+
+export interface MerchantOrderReviewListQuery {
+  readonly filter: MerchantOrderReviewFilter;
+  readonly limit: number;
+}
+
+export interface MerchantOrderReviewsPage {
+  readonly items: readonly MerchantOrderReviewItem[];
+  readonly summary: MerchantOrderReviewSummary;
 }
 
 export type OrderReviewModerationQueueStatus = "pending_review" | "active" | "rejected" | "all";
@@ -100,6 +126,8 @@ export interface OrderReviewsRepository {
   createReview(userId: string, orderId: string, input: CreateOrderReviewInput, key: string, fingerprint: string, decision: "allow" | "review"): Promise<OrderReviewMutationResult>;
   listModerationQueue?(actorId: string, query: OrderReviewModerationQueueQuery): Promise<{ readonly items: readonly OrderReviewModerationQueueItem[]; readonly nextCursor: string | null }>;
   moderateReview?(actorId: string, reviewId: string, action: OrderReviewModerationAction, reason: string, key: string, fingerprint: string): Promise<OrderReviewMutationResult>;
+  listMerchantReviews?(actorId: string, query: MerchantOrderReviewListQuery): Promise<MerchantOrderReviewsPage>;
+  replyMerchantReview?(actorId: string, reviewId: string, reply: string, key: string): Promise<{ readonly item: MerchantOrderReviewItem; readonly replayed: boolean }>;
 }
 
 export function orderReviewError(message: string, statusCode = 400, code = "ORDER_REVIEW_INPUT_INVALID"): Error {
@@ -282,4 +310,42 @@ export function normalizeOrderReviewModerationInput(value: unknown): {
   }
   const bodyKey = requireContentKey(record.idempotency_key);
   return { action, reason, bodyKey };
+}
+
+export function normalizeMerchantOrderReviewListQuery(input: {
+  readonly filter?: unknown;
+  readonly limit?: unknown;
+}): MerchantOrderReviewListQuery {
+  const filter = String(input.filter ?? "all").trim() || "all";
+  if (filter !== "all" && filter !== "unreplied" && filter !== "low") {
+    throw orderReviewError("店铺评价筛选条件无效", 400, "ORDER_REVIEW_FILTER_INVALID");
+  }
+  const rawLimit = input.limit == null || input.limit === "" ? 30 : Number(input.limit);
+  if (!Number.isInteger(rawLimit) || rawLimit < 1 || rawLimit > 50) {
+    throw orderReviewError("评价分页数量需为 1 至 50 的整数", 400, "ORDER_REVIEW_LIMIT_INVALID");
+  }
+  return { filter, limit: rawLimit };
+}
+
+export function normalizeMerchantReviewReplyInput(
+  value: unknown,
+  headerKey: unknown,
+): { readonly reply: string; readonly key: string } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw orderReviewError("评价回复参数无效");
+  }
+  const record = value as Readonly<Record<string, unknown>>;
+  const reply = String(record.reply ?? record.body ?? "").trim();
+  if (reply.length < 2 || reply.length > 500) {
+    throw orderReviewError("商家回复需为 2 至 500 个字符", 400, "ORDER_REVIEW_REPLY_INVALID");
+  }
+  if (assessContent(reply.normalize("NFKC")) === "block") {
+    throw orderReviewError("回复内容包含不可发布内容，请修改后再提交", 422, "SENSITIVE_POLICY_BLOCKED");
+  }
+  const resolvedHeader = Array.isArray(headerKey) ? headerKey[0] : headerKey;
+  const key = requireContentKey(resolvedHeader ?? record.idempotency_key);
+  if (record.idempotency_key !== undefined && requireContentKey(record.idempotency_key) !== key) {
+    throw orderReviewError("请求头与请求体的幂等键不一致", 400, "ORDER_REVIEW_IDEMPOTENCY_KEY_MISMATCH");
+  }
+  return { reply, key };
 }

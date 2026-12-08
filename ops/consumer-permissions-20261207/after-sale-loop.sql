@@ -66,7 +66,7 @@ DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sa
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
     OR note IS NULL OR length(trim(note)) NOT BETWEEN 4 AND 1000 OR jsonb_typeof(proof) IS DISTINCT FROM 'object'
-    OR req_type IS NULL OR req_type NOT IN ('refund_only','cancel_refund') THEN
+    OR req_type IS NULL OR req_type NOT IN ('refund_only','cancel_refund','return_refund','exchange','reship') THEN
    RAISE invalid_parameter_value;
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
@@ -83,10 +83,11 @@ BEGIN
  IF NOT FOUND THEN RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_NOT_FOUND'::text; RETURN; END IF;
  SELECT * INTO STRICT bill FROM ido_after_sale.buyer_balance(target);
  IF bill.status NOT IN ('paid','processing','shipped','completed') OR bill.payment_status NOT IN ('paid','refunding')
-    OR (req_type='cancel_refund' AND bill.status NOT IN ('paid','processing')) THEN
+    OR (req_type='cancel_refund' AND bill.status NOT IN ('paid','processing'))
+    OR (req_type IN ('return_refund','exchange','reship') AND bill.status NOT IN ('shipped','completed')) THEN
    RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_INELIGIBLE'::text; RETURN;
  ELSIF bill.active_request_id IS NOT NULL THEN RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_ALREADY_ACTIVE'::text; RETURN;
- ELSIF bill.source_count<>1 OR NOT bill.consistent OR bill.available_amount::numeric<=0 THEN
+ ELSIF req_type IN ('refund_only','cancel_refund','return_refund') AND (bill.source_count<>1 OR NOT bill.consistent OR bill.available_amount::numeric<=0) THEN
    RETURN QUERY SELECT NULL::uuid,CASE WHEN bill.source_count=0 THEN 'PAYMENT_SOURCE_NOT_FOUND'
      WHEN bill.source_count>1 THEN 'REFUND_PAYMENT_AMBIGUOUS' WHEN NOT bill.consistent THEN 'REFUND_FULFILLMENT_BINDING_CONFLICT'
      ELSE 'AFTER_SALE_NO_REFUNDABLE_AMOUNT' END; RETURN;
@@ -94,7 +95,9 @@ BEGIN
  INSERT INTO public.after_sale_requests(request_no,order_id,fulfillment_id,user_id,store_id,request_type,reason_code,reason,
    requested_amount,consumer_evidence,response_due_at,status)
  VALUES ('AS'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('public.after_sale_number_sequence')::text,10,'0'),
-   owned.order_id,target,buyer,owned.store_id,req_type,category,note,bill.available_amount::numeric,proof,now()+interval '48 hours','pending_merchant')
+   owned.order_id,target,buyer,owned.store_id,req_type,category,note,
+   CASE WHEN req_type IN ('refund_only','cancel_refund','return_refund') THEN bill.available_amount::numeric ELSE bill.subtotal END,
+   proof,now()+interval '48 hours','pending_merchant')
  RETURNING id INTO sale_id;
  INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,to_status,note,evidence,source_event_key)
  VALUES (sale_id,buyer,'consumer','create','pending_merchant',note,proof,'after-sale:create:'||buyer||':'||idem);
@@ -108,13 +111,16 @@ END $fn$;
 REVOKE ALL ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) TO ido_consumer_web;
 
--- No direct grants on cases, payments, journals, or orders. The manager can record the two review steps only.
+-- No direct grants on cases, payments, journals, or orders. Supports Rule 1 direct refund (<= auto_refund_max & unsettled) and full 5-type merchant/platform transitions.
+DROP FUNCTION IF EXISTS ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean);
 CREATE OR REPLACE FUNCTION ido_after_sale.review_case(target uuid, action_name text, note text, proof jsonb,
- approved numeric, idem uuid, fp text, receipt_only boolean)
+ approved numeric, idem uuid, fp text, receipt_only boolean, logistics jsonb DEFAULT '{}'::jsonb, auto_refund_max numeric DEFAULT 2000)
 RETURNS TABLE(outcome text,item jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
  a public.after_sale_requests%ROWTYPE; prior public.after_sale_idempotency%ROWTYPE;
  next_status text; old_status text; existing boolean; result jsonb; shop_name text; fulfillment_state text;
+ order_no_text text; buyer_name_text text; is_settled boolean; direct_refund boolean:=false;
+ route_reason text:=null; carrier_text text; tracking_text text; ret_addr jsonb; evt_proof jsonb;
 BEGIN
  IF permission='store.fulfillment.manage' THEN
    SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission);
@@ -125,9 +131,11 @@ BEGIN
  END IF;
  IF actor IS NULL THEN RETURN QUERY SELECT 'forbidden'::text,NULL::jsonb; RETURN; END IF;
  IF NOT receipt_only AND (idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR
-   jsonb_typeof(proof) IS DISTINCT FROM 'object' OR note IS NULL OR length(note)>1000 OR
-   action_name IS DISTINCT FROM (CASE domain_name WHEN 'merchant' THEN 'accept' ELSE 'approve' END) OR
-   (domain_name='merchant' AND (approved IS NOT NULL OR nullif(current_setting('ido.book.auth_time',true),'') IS NULL
+   jsonb_typeof(proof) IS DISTINCT FROM 'object' OR jsonb_typeof(coalesce(logistics,'{}'::jsonb)) IS DISTINCT FROM 'object' OR note IS NULL OR length(note)>1000 OR
+   (domain_name='merchant' AND action_name NOT IN ('accept','reject','request_evidence','receive_return','approve_inspection','reject_inspection','ship_replacement','complete')) OR
+   (domain_name='platform' AND action_name NOT IN ('approve','reject')) OR
+   (domain_name='merchant' AND approved IS NOT NULL) OR
+   (domain_name='merchant' AND action_name IN ('accept','approve_inspection') AND (nullif(current_setting('ido.book.auth_time',true),'') IS NULL
     OR nullif(current_setting('ido.book.auth_time',true),'')::numeric NOT BETWEEN extract(epoch from statement_timestamp())-601 AND extract(epoch from statement_timestamp())+60))) THEN
    RETURN QUERY SELECT 'forbidden'::text,NULL::jsonb; RETURN;
  END IF;
@@ -140,14 +148,13 @@ BEGIN
  JOIN public.orders o ON o.id=r.order_id AND o.user_id=r.user_id
  WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop);
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
- IF a.request_type NOT IN ('refund_only','cancel_refund') THEN RETURN QUERY SELECT 'unhandled'::text,NULL::jsonb; RETURN; END IF;
  SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=actor AND idempotency_key=idem;
  existing:=FOUND;
  IF receipt_only THEN
    SELECT jsonb_build_object('idempotency_key',idem,'request_id',target,'request_fingerprint',prior.request_fingerprint,
      'kind','transition','created_at',greatest(prior.created_at,e.created_at)) INTO result FROM public.after_sale_events e
    WHERE prior.scope='action:'||target AND prior.response_id=target AND e.request_id=target AND e.actor_id=actor AND e.actor_role=domain_name
-     AND e.action=(CASE domain_name WHEN 'merchant' THEN 'accept' ELSE 'approve' END) AND e.source_event_key='after-sale:action:'||actor||':'||idem;
+     AND e.source_event_key='after-sale:action:'||actor||':'||idem LIMIT 1;
    RETURN QUERY SELECT CASE WHEN result IS NULL THEN 'missing' ELSE 'ok' END,result; RETURN;
  END IF;
  IF existing THEN
@@ -156,32 +163,174 @@ BEGIN
    END IF;
  ELSE
    old_status:=a.status;
-   IF (domain_name='merchant' AND a.status<>'pending_merchant') OR
-       (domain_name='platform' AND a.status<>'pending_platform') THEN RETURN QUERY SELECT 'state'::text,NULL::jsonb;RETURN; END IF;
-   IF (domain_name='platform' AND approved IS NULL) OR
-      (approved IS NOT NULL AND (approved<=0 OR approved>a.requested_amount OR round(approved,2)<>approved)) THEN
-     RETURN QUERY SELECT 'amount'::text,NULL::jsonb;RETURN;
+   IF action_name IN ('reject','request_evidence','reject_inspection') AND length(trim(note))<4 THEN
+     RETURN QUERY SELECT 'note'::text,NULL::jsonb; RETURN;
    END IF;
-   next_status:=CASE domain_name WHEN 'merchant' THEN 'pending_platform' ELSE 'approved_pending_refund' END;
-   UPDATE public.after_sale_requests SET status=next_status,version=version+1,updated_at=now(),
-     approved_amount=coalesce(approved,approved_amount),merchant_response=CASE WHEN domain_name='merchant' THEN note ELSE merchant_response END,
-     platform_decision=CASE WHEN domain_name='platform' THEN note ELSE platform_decision END
+   carrier_text:=trim(coalesce(logistics->>'carrier',logistics->>'tracking_carrier',''));
+   tracking_text:=trim(coalesce(logistics->>'trackingNo',logistics->>'tracking_no',''));
+   IF action_name='ship_replacement' AND (carrier_text='' OR length(tracking_text)<5) THEN
+     RETURN QUERY SELECT 'logistics'::text,NULL::jsonb; RETURN;
+   END IF;
+   SELECT EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||a.fulfillment_id::text) INTO is_settled;
+   IF domain_name='merchant' THEN
+     IF action_name='accept' AND a.status='pending_merchant' THEN
+       IF a.request_type IN ('exchange','reship') THEN next_status:='replacement_pending'; route_reason:='replacement_flow';
+       ELSIF a.request_type='return_refund' THEN next_status:='awaiting_consumer_return'; route_reason:='return_required';
+       ELSIF NOT is_settled AND a.requested_amount>0 AND a.requested_amount<=greatest(1,coalesce(auto_refund_max,2000)) THEN
+         next_status:='approved_pending_refund'; direct_refund:=true; route_reason:='merchant_direct_auto_refund';
+       ELSE
+         next_status:='pending_platform'; route_reason:=CASE WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END;
+       END IF;
+     ELSIF action_name='reject' AND a.status='pending_merchant' THEN next_status:='merchant_rejected';
+     ELSIF action_name='request_evidence' AND a.status='pending_merchant' THEN next_status:='awaiting_consumer';
+     ELSIF action_name='receive_return' AND a.status='return_in_transit' THEN next_status:='inspecting_return';
+     ELSIF action_name='approve_inspection' AND a.status='inspecting_return' THEN
+       IF NOT is_settled AND a.requested_amount>0 AND a.requested_amount<=greatest(1,coalesce(auto_refund_max,2000)) THEN
+         next_status:='approved_pending_refund'; direct_refund:=true; route_reason:='merchant_direct_auto_refund';
+       ELSE
+         next_status:='pending_platform'; route_reason:=CASE WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END;
+       END IF;
+     ELSIF action_name='reject_inspection' AND a.status='inspecting_return' THEN next_status:='pending_platform';
+     ELSIF action_name='ship_replacement' AND a.status='replacement_pending' THEN next_status:='replacement_shipped';
+     ELSIF action_name='complete' AND a.status='replacement_shipped' THEN next_status:='resolved';
+     ELSE RETURN QUERY SELECT 'state'::text,NULL::jsonb; RETURN;
+     END IF;
+   ELSE
+     IF a.status<>'pending_platform' THEN RETURN QUERY SELECT 'state'::text,NULL::jsonb; RETURN; END IF;
+     IF action_name='approve' THEN
+       IF approved IS NULL OR approved<=0 OR approved>a.requested_amount OR round(approved,2)<>approved THEN
+         RETURN QUERY SELECT 'amount'::text,NULL::jsonb; RETURN;
+       END IF;
+       next_status:=CASE WHEN a.request_type='return_refund' THEN 'awaiting_consumer_return'
+         WHEN a.request_type IN ('cancel_refund','refund_only') THEN 'approved_pending_refund' ELSE 'replacement_pending' END;
+     ELSIF action_name='reject' THEN next_status:='rejected';
+     ELSE RETURN QUERY SELECT 'state'::text,NULL::jsonb; RETURN;
+     END IF;
+   END IF;
+   IF next_status='awaiting_consumer_return' THEN
+     ret_addr:=CASE WHEN jsonb_typeof(proof->'return_address')='object' AND proof->'return_address'<>'{}'::jsonb THEN proof->'return_address'
+       ELSE (SELECT s.application->'return_address' FROM public.stores s WHERE s.id=a.store_id) END;
+   END IF;
+   UPDATE public.after_sale_requests SET
+     status=next_status, version=version+1, updated_at=now(),
+     approved_amount=CASE WHEN approved IS NOT NULL THEN approved WHEN direct_refund THEN a.requested_amount ELSE approved_amount END,
+     merchant_response=CASE WHEN domain_name='merchant' THEN note ELSE merchant_response END,
+     platform_decision=CASE WHEN domain_name='platform' THEN note ELSE platform_decision END,
+     return_address=CASE WHEN next_status='awaiting_consumer_return' AND ret_addr IS NOT NULL THEN ret_addr ELSE return_address END,
+     return_due_at=CASE WHEN next_status='awaiting_consumer_return' THEN now()+interval '7 days' ELSE return_due_at END,
+     refund_due_at=CASE WHEN next_status='approved_pending_refund' THEN coalesce(refund_due_at,now()+interval '48 hours') ELSE refund_due_at END,
+     return_received_at=CASE WHEN action_name='receive_return' THEN now() ELSE return_received_at END,
+     inspection_note=CASE WHEN action_name IN ('approve_inspection','reject_inspection') THEN note ELSE inspection_note END,
+     inspected_at=CASE WHEN action_name IN ('approve_inspection','reject_inspection') THEN now() ELSE inspected_at END,
+     replacement_tracking_carrier=CASE WHEN action_name='ship_replacement' THEN carrier_text ELSE replacement_tracking_carrier END,
+     replacement_tracking_no=CASE WHEN action_name='ship_replacement' THEN tracking_text ELSE replacement_tracking_no END,
+     replacement_shipped_at=CASE WHEN action_name='ship_replacement' THEN now() ELSE replacement_shipped_at END,
+     resolved_at=CASE WHEN next_status IN ('resolved','rejected') THEN now() ELSE resolved_at END
    WHERE id=target RETURNING * INTO a;
+   evt_proof:=CASE WHEN route_reason IS NOT NULL THEN proof || jsonb_build_object('route_reason',route_reason,'direct_refund',direct_refund) ELSE proof END;
    INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
-   VALUES(target,actor,domain_name,action_name,old_status,next_status,note,proof,'after-sale:action:'||actor||':'||idem);
+   VALUES(target,actor,domain_name,action_name,old_status,next_status,note,evt_proof,'after-sale:action:'||actor||':'||idem);
    INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
    VALUES(actor,'action:'||target,idem,fp,target);
    INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
    VALUES('after-sale-updated:'||actor||':'||idem,'after_sale.updated','after_sale',target,a.user_id,
      jsonb_build_object('after_sale_id',target,'status',next_status));
  END IF;
- SELECT f.store_name,f.status INTO shop_name,fulfillment_state FROM public.order_fulfillments f WHERE f.id=a.fulfillment_id;
+ SELECT f.store_name,f.status,o.order_no,bp.display_name INTO shop_name,fulfillment_state,order_no_text,buyer_name_text
+ FROM public.order_fulfillments f JOIN public.orders o ON o.id=f.order_id LEFT JOIN public.profiles bp ON bp.id=a.user_id WHERE f.id=a.fulfillment_id;
+ SELECT EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||a.fulfillment_id::text) INTO is_settled;
  RETURN QUERY SELECT CASE WHEN existing THEN 'replayed' ELSE 'updated' END,jsonb_build_object(
-   'id',a.id,'request_no',a.request_no,'order_id',a.order_id,'fulfillment_id',a.fulfillment_id,'request_type',a.request_type,'status',a.status,
-   'reason',a.reason,'reason_code',a.reason_code,'requested_amount',a.requested_amount,'approved_amount',a.approved_amount,'version',a.version,
+   'id',a.id,'request_no',a.request_no,'order_id',a.order_id,'order_no',order_no_text,'fulfillment_id',a.fulfillment_id,'request_type',a.request_type,'status',a.status,
+   'reason',a.reason,'reason_code',a.reason_code,'requested_amount',a.requested_amount::double precision,'approved_amount',a.approved_amount::double precision,'version',a.version,
    'created_at',a.created_at,'updated_at',a.updated_at,'response_due_at',a.response_due_at,'return_due_at',a.return_due_at,'refund_due_at',a.refund_due_at,
-   'refund_confirmed_at',a.refund_confirmed_at,'resolved_at',a.resolved_at,'store_name',shop_name,'fulfillment_status',fulfillment_state);
+   'refund_confirmed_at',a.refund_confirmed_at,'resolved_at',a.resolved_at,'store_name',shop_name,'fulfillment_status',fulfillment_state,
+   'buyer_name',buyer_name_text,'return_tracking_carrier',a.return_tracking_carrier,'return_tracking_no',a.return_tracking_no,
+   'merchant_response',a.merchant_response,'platform_decision',a.platform_decision,'return_address',a.return_address,'is_settled',is_settled);
 END $fn$;
-REVOKE ALL ON FUNCTION ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean) TO ido_management_operations;
+REVOKE ALL ON FUNCTION ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean,jsonb,numeric) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean,jsonb,numeric) TO ido_management_operations;
+
+-- Scoped after-sale messages & evidence helpers for merchant & platform operations consoles.
+CREATE OR REPLACE FUNCTION ido_after_sale.list_messages(target uuid, lim integer DEFAULT 20)
+RETURNS TABLE(id uuid, request_id uuid, sender_role text, audience text, body text, attachments jsonb, created_at timestamptz)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
+BEGIN
+ IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
+ ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
+ END IF;
+ IF actor IS NULL THEN RETURN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN RETURN; END IF;
+ RETURN QUERY SELECT m.id,m.request_id,m.sender_role::text,m.audience::text,m.body,'[]'::jsonb,m.created_at
+ FROM public.after_sale_messages m
+ WHERE m.request_id=target AND (domain_name='platform' OR m.audience IN ('participants','merchant_platform'))
+ ORDER BY m.created_at DESC, m.id DESC LIMIT greatest(1, least(coalesce(lim,20), 50));
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.post_message(target uuid, aud text, msg_body text, idem uuid, fp text)
+RETURNS TABLE(outcome text, item jsonb)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
+ a public.after_sale_requests%ROWTYPE; prior public.after_sale_idempotency%ROWTYPE; row_rec public.after_sale_messages%ROWTYPE; recent_cnt integer;
+BEGIN
+ IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
+ ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
+ END IF;
+ IF actor IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR length(trim(coalesce(msg_body,''))) NOT BETWEEN 1 AND 1000
+    OR aud NOT IN ('participants','merchant_platform','platform_internal') OR (domain_name='merchant' AND aud='platform_internal') THEN
+   RETURN QUERY SELECT 'forbidden'::text,NULL::jsonb; RETURN;
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||actor||':'||idem,0));
+ SELECT * INTO a FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop);
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
+ SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=actor AND idempotency_key=idem;
+ IF FOUND THEN
+   IF prior.scope<>'message:'||target OR prior.request_fingerprint<>fp THEN RETURN QUERY SELECT 'conflict'::text,NULL::jsonb; RETURN; END IF;
+   SELECT * INTO row_rec FROM public.after_sale_messages WHERE id=prior.response_id AND request_id=target;
+   IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
+   RETURN QUERY SELECT 'replayed'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments','[]'::jsonb,'created_at',row_rec.created_at); RETURN;
+ END IF;
+ SELECT count(*)::integer INTO recent_cnt FROM public.after_sale_messages WHERE sender_id=actor AND created_at>now()-interval '1 minute';
+ IF recent_cnt>=8 THEN RETURN QUERY SELECT 'rate_limited'::text,NULL::jsonb; RETURN; END IF;
+ INSERT INTO public.after_sale_messages(request_id,sender_id,sender_role,audience,body,attachments,source_event_key)
+ VALUES(target,actor,domain_name,aud,trim(msg_body),'[]'::jsonb,'after-sale-message:'||actor||':'||idem) RETURNING * INTO row_rec;
+ INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
+ VALUES(actor,'message:'||target,idem,fp,row_rec.id);
+ IF aud='participants' THEN
+   INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+   VALUES('after-sale-msg:'||row_rec.id,'after_sale.message','after_sale',target,a.user_id,jsonb_build_object('after_sale_id',target,'message_id',row_rec.id))
+   ON CONFLICT(event_key) DO NOTHING;
+ END IF;
+ RETURN QUERY SELECT 'created'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments','[]'::jsonb,'created_at',row_rec.created_at);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.list_evidence(target uuid)
+RETURNS TABLE(id uuid, request_id uuid, file_name text, content_type text, byte_length integer, sha256 text, created_at timestamptz)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
+BEGIN
+ IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
+ ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
+ END IF;
+ IF actor IS NULL OR to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN RETURN; END IF;
+ RETURN QUERY SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length::integer,e.sha256,e.created_at
+ FROM public.after_sale_evidence e WHERE e.request_id=target ORDER BY e.created_at ASC, e.id ASC;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.read_evidence(target uuid, eid uuid)
+RETURNS TABLE(content_type text, byte_length integer, bytes bytea)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
+BEGIN
+ IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
+ ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
+ END IF;
+ IF actor IS NULL OR to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN RETURN; END IF;
+ RETURN QUERY SELECT e.content_type,e.byte_length::integer,e.bytes FROM public.after_sale_evidence e WHERE e.request_id=target AND e.id=eid;
+END $fn$;
+
+REVOKE ALL ON FUNCTION ido_after_sale.list_messages(uuid,integer),ido_after_sale.post_message(uuid,text,text,uuid,text),ido_after_sale.list_evidence(uuid),ido_after_sale.read_evidence(uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_after_sale.list_messages(uuid,integer),ido_after_sale.post_message(uuid,text,text,uuid,text),ido_after_sale.list_evidence(uuid),ido_after_sale.read_evidence(uuid,uuid) TO ido_management_operations;
 COMMIT;

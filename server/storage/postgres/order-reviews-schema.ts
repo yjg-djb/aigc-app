@@ -25,7 +25,10 @@ alter table public.order_item_reviews
   add column if not exists moderation_status text not null default 'active',
   add column if not exists moderation_note text,
   add column if not exists moderated_by uuid references public.profiles(id) on delete set null,
-  add column if not exists moderated_at timestamptz;
+  add column if not exists moderated_at timestamptz,
+  add column if not exists merchant_reply text,
+  add column if not exists merchant_replied_at timestamptz,
+  add column if not exists merchant_replied_by uuid references public.profiles(id) on delete set null;
 -- The previous writer represented reviews awaiting moderation solely as hidden.
 -- Also repair rows already upgraded with the active default. A recorded decision
 -- or an explicit rejection must survive every subsequent installation.

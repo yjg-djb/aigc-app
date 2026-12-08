@@ -5,6 +5,7 @@ import { storeAccountPredicate } from "./management-store-scope.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import {
   buildProductReviewSnapshot,
+  classifyProductEditReviewTier,
   encodeInventoryAlertCursor,
   encodeInventoryMovementCursor,
   encodeMerchantProductCursor,
@@ -12,6 +13,7 @@ import {
   encodeProductReviewQueueCursor,
   productGovernanceError,
   productMutationFingerprint,
+  stripVariantSaleControlKeys,
   variantAttributeSignature,
   type MerchantProduct,
   type ProductGovernanceRepository,
@@ -133,11 +135,28 @@ export function createPostgresProductGovernanceRepository(database:Database, ind
       const fingerprint=productMutationFingerprint("update",storeId,productId,input.payload);const replay=await mutationReplay(tx,{actorId,storeId,action:"update",key:input.idempotency_key,fingerprint});if(replay)return{product:replay,replayed:true};
       const current=await assertProduct(tx,storeId,productId,true);if(current.status==="suspended")throw productGovernanceError("商品已被平台强制下架",409,"PRODUCT_SUSPENDED");
       if(!input.expected_updated_at || iso(input.expected_updated_at)!==current.updated_at)throw productGovernanceError("商品内容或状态已变化，请刷新后重试",409,"PRODUCT_MUTATION_STATE_CONFLICT");
-      const next=input.payload as Readonly<Record<string,unknown>>;const nextStatus=String(next.status);const reviewedFields=["sku","name","category","category_id","brand_id","ip_license_id","catalog_attributes","resource_type","description","cover_url","gallery","base_price","currency","shipping_fee","customizable","customization_schema","metadata"];
-      const contentChanged=reviewedFields.some(key=>JSON.stringify(next[key] ?? null)!==JSON.stringify((current as unknown as Record<string,unknown>)[key] ?? null));
+      const next=input.payload as Readonly<Record<string,unknown>>;const nextStatus=String(next.status);
+      const tierDecision=classifyProductEditReviewTier(current,next);
+      const contentChanged=tierDecision.changedFields.length>0;
+      const reviewRequired=tierDecision.tier==="review_required";
       if(current.status==="pending_review" && contentChanged && nextStatus==="pending_review")throw productGovernanceError("待审核商品不能直接修改，请先撤回为草稿",409,"PRODUCT_REVIEW_LOCKED");
       const pendingChange=current.status==="active"&&Boolean(current.current_review_version_id)&&current.current_review_version_id!==current.approved_review_version_id;
       if(pendingChange){await tx.query("update product_review_versions set status='withdrawn' where id=$1::uuid and status='pending'",[current.current_review_version_id]);}
+      if(current.status==="active" && !pendingChange && !reviewRequired && nextStatus==="active"){
+        // Rule 2: Exempt operational/shipping edits & ±20% price adjustments apply immediately without review or resetting AI templates.
+        const row=first(await tx.query<Row>(
+          `update products set base_price=$3,delivery_min_days=$4,delivery_max_days=$5,after_sales_summary=$6,shipping_method=$7,shipping_fee=$8,
+           price_version=case when base_price<>$3 then gen_random_uuid() else price_version end,
+           price_updated_at=case when base_price<>$3 then now() else price_updated_at end,
+           updated_at=now()
+           where id=$1::uuid and store_id=$2::uuid returning *`,
+          [productId,storeId,next.base_price,next.delivery_min_days,next.delivery_max_days,next.after_sales_summary,next.shipping_method,next.shipping_fee],
+        ));
+        if(!row)throw productGovernanceError("商品更新失败",500);
+        const updated=product(row);
+        await rememberMutation(tx,{actorId,storeId,action:"update",key:input.idempotency_key,fingerprint,productId,response:updated});
+        return{product:updated,replayed:false};
+      }
       if(current.status==="active" && contentChanged && nextStatus==="pending_review"){
         let baseId=current.approved_review_version_id;
         if(!baseId){const baselineSnapshot=buildProductReviewSnapshot(current,await loadVariants(tx,current.id),await loadTemplate(tx,storeId,current.id));const baseline=first(await tx.query<Row>(`insert into product_review_versions(product_id,store_id,version,status,snapshot,submitted_by,submitted_at,reviewed_by,reviewed_at) values($1::uuid,$2::uuid,coalesce((select max(version) from product_review_versions where product_id=$1::uuid),0)+1,'approved',$3::jsonb,$4::uuid,$5::timestamptz,$6::uuid,$7::timestamptz) returning *`,[current.id,storeId,JSON.stringify(baselineSnapshot),actorId,current.created_at,current.reviewed_by,current.reviewed_at]));baseId=baseline?String(baseline.id):null;}
@@ -153,7 +172,7 @@ export function createPostgresProductGovernanceRepository(database:Database, ind
         if(!kept)throw productGovernanceError("商品更新失败",500);const updated=product(kept);
         await rememberMutation(tx,{actorId,storeId,action:"update",key:input.idempotency_key,fingerprint,productId,response:updated});return{product:updated,replayed:false};
       }
-      if(current.status==="active" && contentChanged && nextStatus==="active")throw productGovernanceError("已上架商品修改后必须重新提交审核",409,"PRODUCT_REVIEW_REQUIRED");
+      if(current.status==="active" && reviewRequired && nextStatus==="active")throw productGovernanceError("已上架商品修改标题、主图、分类、授权或调价超过 ±20% 必须重新提交审核",409,"PRODUCT_REVIEW_REQUIRED");
       let currentReviewId=pendingChange?current.approved_review_version_id:current.current_review_version_id;let approvedReviewId=current.approved_review_version_id;const submittedAt:string|null=nextStatus==="pending_review"?nowIso():null;
       if(current.status==="pending_review" && nextStatus!=="pending_review"){await tx.query("update product_review_versions set status='withdrawn' where id=$1::uuid and status='pending'",[current.current_review_version_id]);const pending=first(await tx.query<Row>("select base_version_id from product_review_versions where id=$1::uuid",[current.current_review_version_id]));currentReviewId=pending?.base_version_id?String(pending.base_version_id):null;}
       let row:Row|null;try{row=first(await tx.query<Row>(`update products set sku=$3,name=$4,category=$5,category_id=$6::uuid,brand_id=$7::uuid,ip_license_id=$8::uuid,catalog_attributes=$9::jsonb,resource_type=$10,description=$11,cover_url=$12,gallery=$13::jsonb,base_price=$14,currency=$15,delivery_min_days=$16,delivery_max_days=$17,after_sales_summary=$18,shipping_method=$19,shipping_fee=$20,customizable=$21,customization_schema=$22::jsonb,status=$23,metadata=$24::jsonb,submitted_at=$25::timestamptz,reviewed_at=null,reviewed_by=null,review_reason=null,current_review_version_id=$26::uuid,approved_review_version_id=$27::uuid,price_version=case when base_price<>$14 then gen_random_uuid() else price_version end,price_updated_at=case when base_price<>$14 then now() else price_updated_at end,updated_at=now()
@@ -219,7 +238,7 @@ async function variantMutation(tx:QueryExecutor,action:string,storeId:string,act
       if(String(current.version_updated_at)!==expectedUpdatedAt)throw productGovernanceError("规格或库存已被其他操作修改，请刷新后重试",409,"PRODUCT_VARIANT_STATE_CONFLICT");
       const currentVariant=variant(current);
       const attributesChanged=productMutationFingerprint("variant.attributes",storeId,productId,currentVariant.attributes)!==productMutationFingerprint("variant.attributes",storeId,productId,input.attributes);
-      const manufacturingSpecChanged=productMutationFingerprint("variant.manufacturing_spec",storeId,productId,currentVariant.manufacturing_spec)!==productMutationFingerprint("variant.manufacturing_spec",storeId,productId,input.manufacturing_spec);
+      const manufacturingSpecChanged=productMutationFingerprint("variant.manufacturing_spec",storeId,productId,stripVariantSaleControlKeys(currentVariant.manufacturing_spec))!==productMutationFingerprint("variant.manufacturing_spec",storeId,productId,stripVariantSaleControlKeys(input.manufacturing_spec));
       const stockOnlyUpdate=!attributesChanged&&!manufacturingSpecChanged&&currentVariant.name===input.name&&currentVariant.sku===input.sku&&currentVariant.barcode===input.barcode&&currentVariant.image_url===input.image_url&&currentVariant.price===input.price&&currentVariant.weight_grams===input.weight_grams;
       if(managed.status==="pending_review"&&!stockOnlyUpdate)throw productGovernanceError("审核中的商品仅允许调整库存和低库存预警，不能修改规格内容或价格",409,"PRODUCT_VARIANT_LOCKED");
       shouldDeactivateTemplate=attributesChanged||manufacturingSpecChanged;

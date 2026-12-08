@@ -1380,7 +1380,8 @@ RETURNS TABLE(actor_id uuid,store_id uuid,roles text[]) LANGUAGE sql STABLE SECU
   AND scope IN ('store.profile.read','store.profile.edit','store.manufacturing.read','store.manufacturing.edit',
     'store.template.read','store.template.edit','store.catalog.read','store.catalog.preflight','store.catalog.import','store.catalog.rollback',
     'store.products.read','store.products.create','store.products.edit','store.inventory.read','store.variants.manage','store.fulfillment.manage','store.policy.read',
-    'store.crowdfunding.read','store.crowdfunding.edit','store.photo.upload','store.delivery.read');
+    'store.crowdfunding.read','store.crowdfunding.edit','store.photo.upload','store.delivery.read',
+    'store.inbox.read','store.inbox.write','store.reviews.read','store.reviews.reply');
 $sql$;
 CREATE OR REPLACE FUNCTION ido_management_ops.store_delivery(item_id uuid)
 RETURNS TABLE(order_id uuid,order_item_id uuid,user_id uuid,design_version_id uuid,store_id uuid,snapshot_json text,snapshot_sha256 text)
@@ -1404,6 +1405,20 @@ RETURNS SETOF public.stores LANGUAGE sql VOLATILE SECURITY DEFINER SET search_pa
  FROM ido_management_ops.actor('store.profile.edit') a WHERE s.id=a.store_id AND s.status='active'
  AND char_length(display_name) BETWEEN 2 AND 80 AND (introduction IS NOT DISTINCT FROM s.description OR char_length(introduction) BETWEEN 4 AND 500)
  AND (logo IS NOT DISTINCT FROM s.logo_url OR logo IS NULL OR logo LIKE 'https://%') RETURNING s.*;
+$sql$;
+CREATE OR REPLACE FUNCTION ido_management_ops.edit_profile(display_name text,introduction text,logo text,ret_addr jsonb,update_ret_addr boolean)
+RETURNS SETOF public.stores LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $sql$
+ UPDATE public.stores s SET name=display_name,description=introduction,logo_url=logo,
+  application=CASE
+   WHEN NOT coalesce(update_ret_addr,false) THEN s.application
+   WHEN ret_addr IS NULL THEN coalesce(s.application,'{}'::jsonb) - 'return_address'
+   ELSE jsonb_set(coalesce(s.application,'{}'::jsonb),'{return_address}',ret_addr,true)
+  END,
+  profile_version=profile_version+1,updated_at=now()
+ FROM ido_management_ops.actor('store.profile.edit') a WHERE s.id=a.store_id AND s.status='active'
+ AND char_length(display_name) BETWEEN 2 AND 80 AND (introduction IS NOT DISTINCT FROM s.description OR char_length(introduction) BETWEEN 4 AND 500)
+ AND (logo IS NOT DISTINCT FROM s.logo_url OR logo IS NULL OR logo LIKE 'https://%')
+ AND (NOT coalesce(update_ret_addr,false) OR ret_addr IS NULL OR jsonb_typeof(ret_addr)='object') RETURNING s.*;
 $sql$;
 CREATE OR REPLACE FUNCTION ido_management_ops.manufacturing()
 RETURNS SETOF public.manufacturing_profiles LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $sql$
@@ -1433,10 +1448,10 @@ BEGIN
  profile:=to_jsonb(saved);RETURN NEXT;
 END $sql$;
 REVOKE ALL ON FUNCTION ido_management_ops.actor(text),ido_management_ops.owned_store(),ido_management_ops.edit_profile(text,text,text),
- ido_management_ops.manufacturing(),ido_management_ops.edit_manufacturing(jsonb) FROM PUBLIC;
+ ido_management_ops.edit_profile(text,text,text,jsonb,boolean),ido_management_ops.manufacturing(),ido_management_ops.edit_manufacturing(jsonb) FROM PUBLIC;
 GRANT USAGE ON SCHEMA ido_management_ops TO :"operations_role";
 GRANT EXECUTE ON FUNCTION ido_management_ops.actor(text),ido_management_ops.owned_store(),ido_management_ops.edit_profile(text,text,text),
- ido_management_ops.manufacturing(),ido_management_ops.edit_manufacturing(jsonb) TO :"operations_role";
+ ido_management_ops.edit_profile(text,text,text,jsonb,boolean),ido_management_ops.manufacturing(),ido_management_ops.edit_manufacturing(jsonb) TO :"operations_role";
 CREATE OR REPLACE FUNCTION ido_management_ops.template_context(product_id uuid)
 RETURNS TABLE(product jsonb, manufacturing jsonb, template jsonb)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $sql$
@@ -1803,7 +1818,7 @@ BEGIN
      'updated_at',to_char(saved.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
    items:=items||jsonb_build_array(result);
  END LOOP;
- IF jsonb_array_length(items)>0 AND (command<>'variant.update' OR old.attributes IS DISTINCT FROM saved.attributes OR old.manufacturing_spec IS DISTINCT FROM saved.manufacturing_spec) THEN
+ IF jsonb_array_length(items)>0 AND (command<>'variant.update' OR old.attributes IS DISTINCT FROM saved.attributes OR (coalesce(old.manufacturing_spec,'{}'::jsonb) - 'sale_paused' - 'pre_pause_stock') IS DISTINCT FROM (coalesce(saved.manufacturing_spec,'{}'::jsonb) - 'sale_paused' - 'pre_pause_stock')) THEN
    UPDATE public.product_templates t SET status='draft',version=t.version+1,updated_at=now()
    WHERE t.store_id=actor.store_id AND t.product_id=product.id AND t.status='active';
  END IF;
@@ -2059,13 +2074,29 @@ BEGIN
  SELECT * INTO child FROM public.order_fulfillments WHERE id=target AND store_id=acting.store_id AND order_id=parent.id FOR NO KEY UPDATE;
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing',NULL::jsonb,false; RETURN; END IF;
  IF command='complete' THEN RETURN QUERY SELECT 'buyer',NULL::jsonb,false; RETURN; END IF;
- IF command IS NULL OR command NOT IN ('start_processing','ship') THEN RETURN QUERY SELECT 'invalid',NULL::jsonb,false; RETURN; END IF;
- IF command='ship' AND (carrier IS NULL OR tracking IS NULL OR length(tracking)<5) THEN RETURN QUERY SELECT 'tracking',NULL::jsonb,false; RETURN; END IF;
- IF EXISTS(SELECT FROM public.after_sale_requests WHERE fulfillment_id=target AND request_type IN ('cancel_refund','refund_only') AND status IN
+ IF command IS NULL OR command NOT IN ('start_processing','ship','update_tracking') THEN RETURN QUERY SELECT 'invalid',NULL::jsonb,false; RETURN; END IF;
+ IF command IN ('ship','update_tracking') AND (carrier IS NULL OR tracking IS NULL OR length(tracking)<5) THEN RETURN QUERY SELECT 'tracking',NULL::jsonb,false; RETURN; END IF;
+ IF command IN ('start_processing','ship') AND EXISTS(SELECT FROM public.after_sale_requests WHERE fulfillment_id=target AND request_type IN ('cancel_refund','refund_only') AND status IN
  ('pending_merchant','awaiting_consumer','merchant_rejected','pending_platform','awaiting_consumer_return','return_in_transit','inspecting_return','approved_pending_refund','replacement_pending','replacement_shipped','refund_processing','refund_failed')) THEN
  RETURN QUERY SELECT 'cancellation',NULL::jsonb,false; RETURN; END IF;
- IF (command='start_processing' AND child.status<>'paid') OR (command='ship' AND child.status<>'processing') THEN
+ IF (command='start_processing' AND child.status<>'paid') OR (command='ship' AND child.status<>'processing') OR (command='update_tracking' AND child.status<>'shipped') THEN
  RETURN QUERY SELECT 'state',NULL::jsonb,false; RETURN; END IF;
+ IF command='update_tracking' THEN
+  IF child.shipped_at IS NULL OR child.shipped_at < stamp - interval '24 hours' THEN
+   RETURN QUERY SELECT 'tracking_window',NULL::jsonb,false; RETURN;
+  END IF;
+  UPDATE public.order_fulfillments SET version=version+1,merchant_note=CASE WHEN note<>'' THEN note ELSE merchant_note END,status_updated_by=acting.actor_id,updated_at=stamp,
+  tracking_carrier=carrier,tracking_no=tracking
+  WHERE id=target AND store_id=acting.store_id RETURNING * INTO STRICT child;
+  INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+  VALUES('fulfillment.tracking:'||target||':'||txn_key,'notification.fulfillment.status','fulfillment',target,parent.user_id,
+  jsonb_build_object('type','store_fulfillment','title','物流运单号已更新','body',coalesce(nullif(note,''),'订单 '||parent.order_no||' 的物流单号已更新为 '||carrier||' '||tracking),
+  'data',jsonb_build_object('order_id',parent_id,'fulfillment_id',target,'store_id',acting.store_id,'status','shipped'))) ON CONFLICT(event_key) DO NOTHING;
+  payload:=to_jsonb(child);
+  INSERT INTO public.commerce_action_idempotency(actor_id,scope,target_id,idempotency_key,request_fingerprint,response_payload)
+  VALUES(acting.actor_id,'merchant_fulfillment',target,txn_key,fp,payload);
+  RETURN QUERY SELECT 'ok',payload,false; RETURN;
+ END IF;
  next_state:=CASE WHEN command='ship' THEN 'shipped' ELSE 'processing' END;
  UPDATE public.order_fulfillments SET status=next_state,version=version+1,merchant_note=note,status_updated_by=acting.actor_id,updated_at=stamp,
  processing_at=CASE WHEN next_state='processing' THEN stamp ELSE processing_at END,
@@ -2089,6 +2120,14 @@ BEGIN
 END $fn$;
 REVOKE ALL ON FUNCTION ido_management_ops.change_fulfillment(uuid,jsonb,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_management_ops.change_fulfillment(uuid,jsonb,text) TO :"operations_role";
+CREATE OR REPLACE FUNCTION ido_management_ops.merchant_fulfillments_by_ids(target_ids uuid[])
+RETURNS SETOF public.order_fulfillments LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $$
+ SELECT f.* FROM public.order_fulfillments f
+ JOIN ido_management_ops.actor('store.fulfillment.manage') a ON a.store_id=f.store_id
+ WHERE f.id=ANY(target_ids);
+$$;
+REVOKE ALL ON FUNCTION ido_management_ops.merchant_fulfillments_by_ids(uuid[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_management_ops.merchant_fulfillments_by_ids(uuid[]) TO :"operations_role";
 -- Convert top-level database timestamps and bigint versions to the legacy HTTP receipt representation.
 CREATE OR REPLACE FUNCTION ido_management_ops.order_json(row_data jsonb) RETURNS jsonb
 LANGUAGE sql STABLE STRICT SET search_path=pg_catalog,pg_temp AS $$
@@ -2441,7 +2480,8 @@ END $$;
 CREATE OR REPLACE FUNCTION ido_management_ops.edit_product(target uuid,idem uuid,fingerprint text,expected timestamptz,data jsonb)
 RETURNS TABLE(outcome text,item jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
 DECLARE actor uuid; shop uuid; current public.products%ROWTYPE; saved public.products%ROWTYPE; prior public.product_mutation_idempotency%ROWTYPE;
- next_status text:=data->>'status'; changes jsonb; changed boolean; pending_change boolean; current_version uuid; approved_version uuid; next_version integer; category_name text;
+ next_status text:=data->>'status'; changes jsonb; changed boolean; compliance_changed boolean; price_review_needed boolean; exempt_live_update boolean;
+ pending_change boolean; current_version uuid; approved_version uuid; next_version integer; category_name text; next_price numeric;
 BEGIN
  SELECT a.actor_id,a.store_id INTO actor,shop FROM ido_management_ops.actor('store.products.edit') a;
  IF actor IS NULL THEN RETURN QUERY SELECT 'denied',NULL::jsonb; RETURN; END IF;
@@ -2465,10 +2505,30 @@ BEGIN
  SELECT jsonb_object_agg(k,v) INTO changes FROM jsonb_each(data) e(k,v) WHERE k=ANY(ARRAY['sku','name','category','category_id','brand_id','ip_license_id','catalog_attributes',
  'resource_type','description','cover_url','gallery','base_price','currency','delivery_min_days','delivery_max_days','after_sales_summary','shipping_method','shipping_fee','customizable','customization_schema','metadata']);
  changed:=EXISTS(SELECT FROM jsonb_each(changes) e(k,v) WHERE (ido_management_ops.product_dto(current)->k) IS DISTINCT FROM v);
+ compliance_changed:=EXISTS(SELECT FROM jsonb_each(changes) e(k,v) WHERE k=ANY(ARRAY['sku','name','category','category_id','brand_id','ip_license_id','catalog_attributes','resource_type','description','cover_url','gallery','currency','customizable','customization_schema','metadata']) AND (ido_management_ops.product_dto(current)->k) IS DISTINCT FROM v);
+ next_price:=coalesce((changes->>'base_price')::numeric, current.base_price);
+ price_review_needed:=next_price IS DISTINCT FROM current.base_price AND (current.base_price<=0 OR next_price<=0 OR abs(next_price-current.base_price) > current.base_price * 0.200000001);
  current_version:=current.current_review_version_id; approved_version:=current.approved_review_version_id;
  pending_change:=current.status='active' AND current_version IS NOT NULL AND current_version IS DISTINCT FROM approved_version;
+ exempt_live_update:=current.status='active' AND next_status='active' AND NOT pending_change AND NOT compliance_changed AND NOT price_review_needed;
  IF current.status='pending_review' AND next_status='pending_review' AND changed THEN RETURN QUERY SELECT 'locked',NULL::jsonb;RETURN;END IF;
- IF next_status='active' AND NOT (pending_change AND NOT changed) THEN RETURN QUERY SELECT 'must_review',NULL::jsonb;RETURN;END IF;
+ IF next_status='active' AND NOT (pending_change AND NOT changed) AND NOT exempt_live_update THEN RETURN QUERY SELECT 'must_review',NULL::jsonb;RETURN;END IF;
+ IF exempt_live_update THEN
+   UPDATE public.products p SET
+     base_price=next_price,
+     delivery_min_days=coalesce((changes->>'delivery_min_days')::integer, p.delivery_min_days),
+     delivery_max_days=coalesce((changes->>'delivery_max_days')::integer, p.delivery_max_days),
+     after_sales_summary=coalesce(changes->>'after_sales_summary', p.after_sales_summary),
+     shipping_method=coalesce(changes->>'shipping_method', p.shipping_method),
+     shipping_fee=coalesce((changes->>'shipping_fee')::numeric, p.shipping_fee),
+     price_version=CASE WHEN p.base_price<>next_price THEN gen_random_uuid() ELSE p.price_version END,
+     price_updated_at=CASE WHEN p.base_price<>next_price THEN now() ELSE p.price_updated_at END,
+     updated_at=now()
+   WHERE p.id=target AND p.store_id=shop RETURNING * INTO STRICT saved;
+   item:=ido_management_ops.product_dto(saved);
+   INSERT INTO public.product_mutation_idempotency(actor_id,store_id,action,idempotency_key,request_fingerprint,product_id,response_payload) VALUES(actor,shop,'update',idem,fingerprint,target,item);
+   outcome:='ok';RETURN NEXT;RETURN;
+ END IF;
  SELECT coalesce(max(v.version),0)+1 INTO next_version FROM public.product_review_versions v WHERE v.product_id=target;
  IF pending_change OR (current.status='pending_review' AND next_status<>'pending_review') THEN
    UPDATE public.product_review_versions v SET status='withdrawn' WHERE v.id=current_version AND v.product_id=target AND v.status='pending';
@@ -3849,4 +3909,415 @@ select (select count(*)::integer from updated) as updated_count,(select count(*)
 END $$;
 REVOKE ALL ON FUNCTION ido_refund_inventory.change_compensation(uuid,text,uuid[],text,uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_refund_inventory.change_compensation(uuid,text,uuid[],text,uuid,text) TO :"operations_role";
+
+DO $$
+BEGIN
+ IF to_regclass('public.order_item_reviews') IS NOT NULL THEN
+  ALTER TABLE public.order_item_reviews
+   ADD COLUMN IF NOT EXISTS merchant_reply text,
+   ADD COLUMN IF NOT EXISTS merchant_replied_at timestamptz,
+   ADD COLUMN IF NOT EXISTS merchant_replied_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL;
+ END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION ido_management_ops.store_inbox_list(filter_name text DEFAULT 'all', search_q text DEFAULT NULL, max_rows integer DEFAULT 30)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $$
+DECLARE
+ shop uuid;
+ owner_uid uuid;
+ pattern text;
+ lim integer := greatest(1, least(coalesce(max_rows, 30), 50));
+ items_json jsonb;
+ unread_sum integer := 0;
+ total_cnt integer := 0;
+BEGIN
+ SELECT s.id, s.owner_id INTO shop, owner_uid
+ FROM ido_management_ops.actor('store.inbox.read') a
+ JOIN public.stores s ON s.id=a.store_id AND s.status='active';
+ IF shop IS NULL THEN RETURN jsonb_build_object('items','[]'::jsonb,'unread_total',0,'total',0,'schema_ready',false); END IF;
+ IF to_regclass('message_center.conversations') IS NULL THEN
+  RETURN jsonb_build_object('items','[]'::jsonb,'unread_total',0,'total',0,'schema_ready',false);
+ END IF;
+ pattern := CASE WHEN search_q IS NULL OR btrim(search_q)='' THEN NULL ELSE '%'||regexp_replace(btrim(search_q),'([%_\\])','\\\1','g')||'%' END;
+ WITH store_chats AS (
+  SELECT
+   c.id,
+   c.context_type,
+   c.context_id,
+   c.next_sequence,
+   c.updated_at,
+   CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END AS buyer_id,
+   coalesce(p.read_sequence, 0) AS read_sequence,
+   coalesce(nullif(buyer.display_name,''),'买家') AS buyer_name,
+   (buyer.account_status='active') AS can_send,
+   coalesce(CASE WHEN c.context_type='order' THEN '订单 '||o_direct.order_no ELSE prod.name END,'店铺咨询') AS context_title,
+   CASE WHEN c.context_type='order' THEN o_item.product_image ELSE prod.cover_url END AS context_image,
+   coalesce(o_direct.id, o_latest.id) AS order_id,
+   coalesce(o_direct.order_no, o_latest.order_no) AS order_no,
+   coalesce(f_direct.status, o_latest.fulfillment_status) AS order_status,
+   as_active.id AS after_sale_id,
+   as_active.request_no AS after_sale_no,
+   as_active.status AS after_sale_status,
+   coalesce(last_msg.body,'暂无消息') AS last_message,
+   (SELECT count(*)::int FROM message_center.messages m WHERE m.conversation_id=c.id AND m.sequence>coalesce(p.read_sequence,0) AND m.sender_id<>owner_uid) AS unread_count
+  FROM message_center.conversations c
+  LEFT JOIN message_center.participants p ON p.conversation_id=c.id AND p.user_id=owner_uid
+  JOIN public.profiles buyer ON buyer.id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END
+  LEFT JOIN public.products prod ON c.context_type='product' AND prod.id=c.context_id AND prod.store_id=shop
+  LEFT JOIN public.orders o_direct ON c.context_type='order' AND o_direct.id=c.context_id
+  LEFT JOIN public.order_fulfillments f_direct ON f_direct.order_id=o_direct.id AND f_direct.store_id=shop
+  LEFT JOIN LATERAL (SELECT oi.product_image FROM public.order_items oi WHERE oi.order_id=o_direct.id AND oi.store_id=shop ORDER BY oi.created_at ASC LIMIT 1) o_item ON c.context_type='order'
+  LEFT JOIN LATERAL (
+   SELECT o2.id, o2.order_no, f2.status AS fulfillment_status
+   FROM public.orders o2 JOIN public.order_fulfillments f2 ON f2.order_id=o2.id AND f2.store_id=shop
+   WHERE o2.user_id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END ORDER BY o2.created_at DESC LIMIT 1
+  ) o_latest ON c.context_type='product'
+  LEFT JOIN LATERAL (
+   SELECT asr.id, asr.request_no, asr.status FROM public.after_sale_requests asr
+   WHERE asr.store_id=shop AND asr.user_id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END
+     AND asr.status NOT IN ('closed','cancelled','rejected','refund_confirmed','completed')
+   ORDER BY asr.updated_at DESC LIMIT 1
+  ) as_active ON true
+  LEFT JOIN LATERAL (SELECT m.body FROM message_center.messages m WHERE m.conversation_id=c.id ORDER BY m.sequence DESC LIMIT 1) last_msg ON true
+  WHERE owner_uid IN (c.a, c.b)
+    AND ((c.context_type='product' AND prod.id IS NOT NULL) OR (c.context_type='order' AND f_direct.id IS NOT NULL))
+ ),
+ filtered AS (
+  SELECT * FROM store_chats
+  WHERE (coalesce(filter_name,'all')='all' OR (filter_name='unread' AND unread_count>0) OR (filter_name='after_sale' AND after_sale_id IS NOT NULL))
+    AND (pattern IS NULL OR buyer_name ILIKE pattern ESCAPE '\' OR context_title ILIKE pattern ESCAPE '\' OR coalesce(order_no,'') ILIKE pattern ESCAPE '\' OR last_message ILIKE pattern ESCAPE '\')
+  ORDER BY (unread_count>0) DESC, updated_at DESC, id DESC
+  LIMIT lim
+ )
+ SELECT
+  coalesce((SELECT jsonb_agg(jsonb_build_object(
+   'id',id,'buyer_id',buyer_id,'buyer_name',buyer_name,'context_type',context_type,'context_id',context_id,
+   'context_title',context_title,'context_image',context_image,'order_id',order_id,'order_no',order_no,'order_status',order_status,
+   'after_sale_id',after_sale_id,'after_sale_no',after_sale_no,'after_sale_status',after_sale_status,
+   'last_message',last_message,'unread_count',unread_count,'next_sequence',next_sequence,'read_sequence',read_sequence,
+   'can_send',can_send,'updated_at',updated_at
+  )) FROM filtered), '[]'::jsonb),
+  coalesce((SELECT sum(unread_count)::int FROM store_chats), 0),
+  coalesce((SELECT count(*)::int FROM store_chats), 0)
+ INTO items_json, unread_sum, total_cnt;
+ RETURN jsonb_build_object('items', items_json, 'unread_total', unread_sum, 'total', total_cnt, 'schema_ready', true);
+END $$;
+
+CREATE OR REPLACE FUNCTION ido_management_ops.store_inbox_thread(target_conversation uuid, before_seq bigint DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $$
+DECLARE
+ shop uuid;
+ owner_uid uuid;
+ conv jsonb;
+ msgs jsonb;
+ ord jsonb := NULL;
+ as_ctx jsonb := NULL;
+ ord_id uuid;
+ as_id uuid;
+ max_seq bigint := 0;
+ next_before_seq bigint := NULL;
+BEGIN
+ SELECT s.id, s.owner_id INTO shop, owner_uid
+ FROM ido_management_ops.actor('store.inbox.read') a
+ JOIN public.stores s ON s.id=a.store_id AND s.status='active';
+ IF shop IS NULL THEN RETURN NULL; END IF;
+ IF to_regclass('message_center.conversations') IS NULL THEN RAISE EXCEPTION 'STORE_INBOX_SCHEMA_MISSING'; END IF;
+ SELECT jsonb_build_object(
+   'id',c.id,'buyer_id',CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END,
+   'buyer_name',coalesce(nullif(buyer.display_name,''),'买家'),
+   'context_type',c.context_type,'context_id',c.context_id,
+   'context_title',coalesce(CASE WHEN c.context_type='order' THEN '订单 '||o_direct.order_no ELSE prod.name END,'店铺咨询'),
+   'context_image',CASE WHEN c.context_type='order' THEN o_item.product_image ELSE prod.cover_url END,
+   'order_id',coalesce(o_direct.id, o_latest.id),
+   'order_no',coalesce(o_direct.order_no, o_latest.order_no),
+   'order_status',coalesce(f_direct.status, o_latest.fulfillment_status),
+   'after_sale_id',as_active.id,'after_sale_no',as_active.request_no,'after_sale_status',as_active.status,
+   'last_message',coalesce(last_msg.body,'暂无消息'),
+   'unread_count',(SELECT count(*)::int FROM message_center.messages m WHERE m.conversation_id=c.id AND m.sequence>coalesce(p.read_sequence,0) AND m.sender_id<>owner_uid),
+   'next_sequence',c.next_sequence,'read_sequence',coalesce(p.read_sequence,0),
+   'can_send',(buyer.account_status='active'),'updated_at',c.updated_at
+  ), coalesce(o_direct.id, o_latest.id), as_active.id
+ INTO conv, ord_id, as_id
+ FROM message_center.conversations c
+ LEFT JOIN message_center.participants p ON p.conversation_id=c.id AND p.user_id=owner_uid
+ JOIN public.profiles buyer ON buyer.id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END
+ LEFT JOIN public.products prod ON c.context_type='product' AND prod.id=c.context_id AND prod.store_id=shop
+ LEFT JOIN public.orders o_direct ON c.context_type='order' AND o_direct.id=c.context_id
+ LEFT JOIN public.order_fulfillments f_direct ON f_direct.order_id=o_direct.id AND f_direct.store_id=shop
+ LEFT JOIN LATERAL (SELECT oi.product_image FROM public.order_items oi WHERE oi.order_id=o_direct.id AND oi.store_id=shop ORDER BY oi.created_at ASC LIMIT 1) o_item ON c.context_type='order'
+ LEFT JOIN LATERAL (
+  SELECT o2.id, o2.order_no, f2.status AS fulfillment_status
+  FROM public.orders o2 JOIN public.order_fulfillments f2 ON f2.order_id=o2.id AND f2.store_id=shop
+  WHERE o2.user_id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END ORDER BY o2.created_at DESC LIMIT 1
+ ) o_latest ON c.context_type='product'
+ LEFT JOIN LATERAL (
+  SELECT asr.id, asr.request_no, asr.status FROM public.after_sale_requests asr
+  WHERE asr.store_id=shop AND asr.user_id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END
+    AND asr.status NOT IN ('closed','cancelled','rejected','refund_confirmed','completed')
+  ORDER BY asr.updated_at DESC LIMIT 1
+ ) as_active ON true
+ LEFT JOIN LATERAL (SELECT m.body FROM message_center.messages m WHERE m.conversation_id=c.id ORDER BY m.sequence DESC LIMIT 1) last_msg ON true
+ WHERE c.id=target_conversation AND owner_uid IN (c.a, c.b)
+   AND ((c.context_type='product' AND prod.id IS NOT NULL) OR (c.context_type='order' AND f_direct.id IS NOT NULL));
+ IF conv IS NULL THEN RAISE EXCEPTION 'STORE_INBOX_NOT_FOUND'; END IF;
+ WITH page_raw AS (
+  SELECT id, conversation_id, sequence, sender_id, body, created_at
+  FROM message_center.messages
+  WHERE conversation_id=target_conversation AND (before_seq IS NULL OR sequence<before_seq)
+  ORDER BY sequence DESC LIMIT 51
+ ),
+ page_sel AS (SELECT * FROM page_raw ORDER BY sequence DESC LIMIT 50)
+ SELECT
+  coalesce((SELECT jsonb_agg(jsonb_build_object(
+   'id',id,'conversation_id',conversation_id,'sequence',sequence,
+   'sender_role',CASE WHEN sender_id=owner_uid THEN 'merchant' ELSE 'customer' END,
+   'mine',(sender_id=owner_uid),'body',body,'created_at',created_at
+  ) ORDER BY sequence ASC) FROM page_sel), '[]'::jsonb),
+  coalesce((SELECT max(sequence) FROM page_sel), (conv->>'next_sequence')::bigint),
+  CASE WHEN (SELECT count(*) FROM page_raw)>50 THEN (SELECT min(sequence) FROM page_sel) ELSE NULL END
+ INTO msgs, max_seq, next_before_seq;
+ IF ord_id IS NOT NULL THEN
+  SELECT jsonb_build_object(
+   'order_id',o.id,'order_no',o.order_no,'fulfillment_id',f.id,'fulfillment_status',f.status,
+   'total_amount',coalesce(f.subtotal_amount,o.total_amount)::numeric,
+   'tracking_company',f.tracking_company,'tracking_number',f.tracking_number,'created_at',o.created_at,
+   'items',coalesce((SELECT jsonb_agg(jsonb_build_object(
+    'product_name',oi.product_name,'product_image',oi.product_image,'quantity',oi.quantity,
+    'line_total',oi.line_total,'has_customization',(oi.customization_snapshot IS NOT NULL AND oi.customization_snapshot<>'{}'::jsonb)
+   ) ORDER BY oi.created_at ASC) FROM public.order_items oi WHERE oi.order_id=o.id AND oi.store_id=shop),'[]'::jsonb)
+  ) INTO ord
+  FROM public.orders o LEFT JOIN public.order_fulfillments f ON f.order_id=o.id AND f.store_id=shop WHERE o.id=ord_id;
+ END IF;
+ IF as_id IS NOT NULL THEN
+  SELECT jsonb_build_object(
+   'id',r.id,'request_no',r.request_no,'request_type',r.request_type,'status',r.status,
+   'requested_amount',r.requested_amount,'reason_code',r.reason_code,'created_at',r.created_at
+  ) INTO as_ctx FROM public.after_sale_requests r WHERE r.id=as_id AND r.store_id=shop;
+ END IF;
+ RETURN jsonb_build_object('conversation',conv,'items',msgs,'through_sequence',max_seq,'next_before',next_before_seq,'order_context',ord,'after_sale_context',as_ctx);
+END $$;
+
+CREATE OR REPLACE FUNCTION ido_management_ops.store_inbox_send(target_conversation uuid, body_text text, idem_key uuid, fp text)
+RETURNS TABLE(item jsonb, replayed boolean) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $$
+DECLARE
+ shop uuid;
+ owner_uid uuid;
+ prev_fp text;
+ prev_res jsonb;
+ buyer_status text;
+ recent_cnt integer;
+ next_seq bigint;
+ msg record;
+ payload jsonb;
+BEGIN
+ SELECT s.id, s.owner_id INTO shop, owner_uid
+ FROM ido_management_ops.actor('store.inbox.write') a
+ JOIN public.stores s ON s.id=a.store_id AND s.status='active';
+ IF shop IS NULL THEN RAISE EXCEPTION 'STORE_INBOX_NOT_FOUND'; END IF;
+ IF to_regclass('message_center.conversations') IS NULL THEN RAISE EXCEPTION 'STORE_INBOX_SCHEMA_MISSING'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('store-inbox:'||owner_uid::text||':'||idem_key::text, 0));
+ SELECT r.fingerprint, r.result INTO prev_fp, prev_res FROM message_center.receipts r WHERE r.user_id=owner_uid AND r.key=idem_key;
+ IF FOUND THEN
+  IF prev_fp IS DISTINCT FROM fp THEN RAISE EXCEPTION 'STORE_INBOX_IDEMPOTENCY_CONFLICT'; END IF;
+  RETURN QUERY SELECT prev_res, true; RETURN;
+ END IF;
+ SELECT buyer.account_status INTO buyer_status
+ FROM message_center.conversations c
+ JOIN public.profiles buyer ON buyer.id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END
+ LEFT JOIN public.products prod ON c.context_type='product' AND prod.id=c.context_id AND prod.store_id=shop
+ LEFT JOIN public.order_fulfillments f_direct ON c.context_type='order' AND f_direct.order_id=c.context_id AND f_direct.store_id=shop
+ WHERE c.id=target_conversation AND owner_uid IN (c.a, c.b)
+   AND ((c.context_type='product' AND prod.id IS NOT NULL) OR (c.context_type='order' AND f_direct.id IS NOT NULL))
+ FOR UPDATE OF c;
+ IF NOT FOUND THEN RAISE EXCEPTION 'STORE_INBOX_NOT_FOUND'; END IF;
+ IF buyer_status IS DISTINCT FROM 'active' THEN RAISE EXCEPTION 'STORE_INBOX_PEER_UNAVAILABLE'; END IF;
+ SELECT count(*)::int INTO recent_cnt FROM message_center.messages WHERE sender_id=owner_uid AND created_at>clock_timestamp()-interval '1 minute';
+ IF recent_cnt>=60 THEN RAISE EXCEPTION 'STORE_INBOX_RATE_LIMITED'; END IF;
+ UPDATE message_center.conversations SET next_sequence=next_sequence+1, updated_at=clock_timestamp() WHERE id=target_conversation RETURNING next_sequence INTO next_seq;
+ INSERT INTO message_center.messages(conversation_id, sequence, sender_id, body) VALUES(target_conversation, next_seq, owner_uid, body_text) RETURNING * INTO msg;
+ INSERT INTO message_center.participants(conversation_id, user_id, read_sequence) VALUES(target_conversation, owner_uid, next_seq)
+ ON CONFLICT (conversation_id, user_id) DO UPDATE SET read_sequence=greatest(message_center.participants.read_sequence, excluded.read_sequence);
+ payload := jsonb_build_object('id',msg.id,'conversation_id',msg.conversation_id,'sequence',msg.sequence,'sender_role','merchant','mine',true,'body',msg.body,'created_at',msg.created_at);
+ INSERT INTO message_center.receipts(user_id, key, conversation_id, operation, fingerprint, result)
+ VALUES(owner_uid, idem_key, target_conversation, 'store-send', fp, payload);
+ RETURN QUERY SELECT payload, false;
+END $$;
+
+CREATE OR REPLACE FUNCTION ido_management_ops.store_inbox_read(target_conversation uuid, through_seq bigint DEFAULT NULL)
+RETURNS TABLE(id uuid, read_sequence bigint) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $$
+DECLARE
+ shop uuid;
+ owner_uid uuid;
+ max_seq bigint;
+ applied_seq bigint;
+BEGIN
+ SELECT s.id, s.owner_id INTO shop, owner_uid
+ FROM ido_management_ops.actor('store.inbox.write') a
+ JOIN public.stores s ON s.id=a.store_id AND s.status='active';
+ IF shop IS NULL THEN RAISE EXCEPTION 'STORE_INBOX_NOT_FOUND'; END IF;
+ IF to_regclass('message_center.conversations') IS NULL THEN RAISE EXCEPTION 'STORE_INBOX_SCHEMA_MISSING'; END IF;
+ SELECT c.next_sequence INTO max_seq
+ FROM message_center.conversations c
+ LEFT JOIN public.products prod ON c.context_type='product' AND prod.id=c.context_id AND prod.store_id=shop
+ LEFT JOIN public.order_fulfillments f_direct ON c.context_type='order' AND f_direct.order_id=c.context_id AND f_direct.store_id=shop
+ WHERE c.id=target_conversation AND owner_uid IN (c.a, c.b)
+   AND ((c.context_type='product' AND prod.id IS NOT NULL) OR (c.context_type='order' AND f_direct.id IS NOT NULL));
+ IF NOT FOUND THEN RAISE EXCEPTION 'STORE_INBOX_NOT_FOUND'; END IF;
+ applied_seq := CASE WHEN through_seq IS NULL THEN max_seq ELSE least(through_seq, max_seq) END;
+ INSERT INTO message_center.participants(conversation_id, user_id, read_sequence) VALUES(target_conversation, owner_uid, applied_seq)
+ ON CONFLICT (conversation_id, user_id) DO UPDATE SET read_sequence=greatest(message_center.participants.read_sequence, excluded.read_sequence)
+ RETURNING message_center.participants.read_sequence INTO applied_seq;
+ RETURN QUERY SELECT target_conversation, applied_seq;
+END $$;
+
+CREATE OR REPLACE FUNCTION ido_management_ops.store_inbox_open_order(target_order uuid, idem_key uuid, fp text)
+RETURNS TABLE(id uuid, replayed boolean) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $$
+DECLARE
+ shop uuid;
+ owner_uid uuid;
+ prev_fp text;
+ prev_res jsonb;
+ buyer_uid uuid;
+ buyer_status text;
+ a_uid uuid;
+ b_uid uuid;
+ conv_id uuid;
+BEGIN
+ SELECT s.id, s.owner_id INTO shop, owner_uid
+ FROM ido_management_ops.actor('store.inbox.write') a
+ JOIN public.stores s ON s.id=a.store_id AND s.status='active';
+ IF shop IS NULL THEN RAISE EXCEPTION 'STORE_INBOX_ORDER_NOT_FOUND'; END IF;
+ IF to_regclass('message_center.conversations') IS NULL THEN RAISE EXCEPTION 'STORE_INBOX_SCHEMA_MISSING'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('store-inbox-open:'||owner_uid::text||':'||idem_key::text, 0));
+ SELECT r.fingerprint, r.result INTO prev_fp, prev_res FROM message_center.receipts r WHERE r.user_id=owner_uid AND r.key=idem_key;
+ IF FOUND THEN
+  IF prev_fp IS DISTINCT FROM fp THEN RAISE EXCEPTION 'STORE_INBOX_IDEMPOTENCY_CONFLICT'; END IF;
+  RETURN QUERY SELECT (prev_res->>'id')::uuid, true; RETURN;
+ END IF;
+ SELECT o.user_id, p.account_status INTO buyer_uid, buyer_status
+ FROM public.orders o
+ JOIN public.order_fulfillments f ON f.order_id=o.id AND f.store_id=shop
+ JOIN public.profiles p ON p.id=o.user_id
+ WHERE o.id=target_order LIMIT 1;
+ IF NOT FOUND THEN RAISE EXCEPTION 'STORE_INBOX_ORDER_NOT_FOUND'; END IF;
+ IF buyer_status IS DISTINCT FROM 'active' OR buyer_uid=owner_uid THEN RAISE EXCEPTION 'STORE_INBOX_PEER_UNAVAILABLE'; END IF;
+ IF owner_uid::text < buyer_uid::text THEN a_uid:=owner_uid; b_uid:=buyer_uid; ELSE a_uid:=buyer_uid; b_uid:=owner_uid; END IF;
+ INSERT INTO message_center.conversations(a, b, context_type, context_id, a_role, b_role)
+ VALUES(a_uid, b_uid, 'order', target_order, CASE WHEN a_uid=owner_uid THEN 'merchant' ELSE 'customer' END, CASE WHEN b_uid=owner_uid THEN 'merchant' ELSE 'customer' END)
+ ON CONFLICT (a, b, context_type, context_id) DO UPDATE SET updated_at=greatest(message_center.conversations.updated_at, clock_timestamp())
+ RETURNING message_center.conversations.id INTO conv_id;
+ INSERT INTO message_center.participants(conversation_id, user_id) VALUES(conv_id, a_uid), (conv_id, b_uid) ON CONFLICT DO NOTHING;
+ INSERT INTO message_center.receipts(user_id, key, conversation_id, operation, fingerprint, result)
+ VALUES(owner_uid, idem_key, conv_id, 'store-open-order', fp, jsonb_build_object('id', conv_id));
+ RETURN QUERY SELECT conv_id, false;
+END $$;
+
+CREATE OR REPLACE FUNCTION ido_management_ops.store_reviews_list(filter_name text DEFAULT 'all', max_rows integer DEFAULT 30)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $$
+DECLARE
+ shop uuid;
+ lim integer := greatest(1, least(coalesce(max_rows, 30), 50));
+ summary_json jsonb;
+ items_json jsonb;
+BEGIN
+ SELECT a.store_id INTO shop FROM ido_management_ops.actor('store.reviews.read') a;
+ IF shop IS NULL OR to_regclass('public.order_item_reviews') IS NULL THEN
+  RETURN jsonb_build_object('items','[]'::jsonb,'summary',jsonb_build_object('total',0,'avg_rating',0,'unreplied_count',0,'positive_rate',100));
+ END IF;
+ SELECT jsonb_build_object(
+  'total', count(*)::int,
+  'avg_rating', coalesce(round(avg(pr.rating)::numeric, 1), 0),
+  'unreplied_count', count(*) FILTER (WHERE r.merchant_reply IS NULL OR btrim(r.merchant_reply)='')::int,
+  'positive_rate', CASE WHEN count(*)>0 THEN round((count(*) FILTER (WHERE pr.rating>=4))::numeric * 100 / count(*))::int ELSE 100 END
+ ) INTO summary_json
+ FROM public.order_item_reviews r
+ JOIN public.product_reviews pr ON pr.id=r.review_id
+ JOIN public.order_items oi ON oi.id=r.order_item_id
+ WHERE oi.store_id=shop AND r.moderation_status<>'rejected';
+ SELECT coalesce(jsonb_agg(row_obj), '[]'::jsonb) INTO items_json FROM (
+  SELECT jsonb_build_object(
+   'id', r.review_id, 'order_id', r.order_id, 'order_no', o.order_no, 'order_item_id', r.order_item_id,
+   'product_id', pr.product_id, 'product_name', oi.product_name, 'product_image', oi.product_image,
+   'variant_name', pv.name, 'reviewer_name', pr.reviewer_name, 'rating', pr.rating, 'body', coalesce(pr.body,''),
+   'status', CASE WHEN r.moderation_status='pending_review' THEN 'pending_review' WHEN pr.status='hidden' THEN 'hidden' ELSE 'active' END,
+   'moderation_note', r.moderation_note, 'merchant_reply', r.merchant_reply, 'merchant_replied_at', r.merchant_replied_at,
+   'published_at', pr.published_at
+  ) AS row_obj
+  FROM public.order_item_reviews r
+  JOIN public.product_reviews pr ON pr.id=r.review_id
+  JOIN public.order_items oi ON oi.id=r.order_item_id
+  JOIN public.orders o ON o.id=r.order_id
+  LEFT JOIN public.product_variants pv ON pv.id=oi.variant_id
+  WHERE oi.store_id=shop AND r.moderation_status<>'rejected'
+    AND (coalesce(filter_name,'all')='all' OR (filter_name='unreplied' AND (r.merchant_reply IS NULL OR btrim(r.merchant_reply)='')) OR (filter_name='low' AND pr.rating<=3))
+  ORDER BY pr.published_at DESC, r.review_id DESC
+  LIMIT lim
+ ) q;
+ RETURN jsonb_build_object('items', items_json, 'summary', coalesce(summary_json, jsonb_build_object('total',0,'avg_rating',0,'unreplied_count',0,'positive_rate',100)));
+END $$;
+
+CREATE OR REPLACE FUNCTION ido_management_ops.store_reviews_reply(target_review uuid, reply_text text)
+RETURNS TABLE(item jsonb, replayed boolean) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $$
+DECLARE
+ actor uuid;
+ shop uuid;
+ current_row record;
+ replied_ts timestamptz;
+BEGIN
+ SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.reviews.reply') a;
+ IF shop IS NULL OR to_regclass('public.order_item_reviews') IS NULL THEN RAISE EXCEPTION 'ORDER_REVIEW_NOT_FOUND'; END IF;
+ SELECT r.review_id, r.order_id, o.order_no, r.order_item_id, pr.product_id, oi.product_name, oi.product_image,
+        pv.name AS variant_name, pr.reviewer_name, pr.rating, pr.body, pr.status, r.moderation_status, r.moderation_note,
+        r.merchant_reply, r.merchant_replied_at, pr.published_at
+ INTO current_row
+ FROM public.order_item_reviews r
+ JOIN public.product_reviews pr ON pr.id=r.review_id
+ JOIN public.order_items oi ON oi.id=r.order_item_id
+ JOIN public.orders o ON o.id=r.order_id
+ LEFT JOIN public.product_variants pv ON pv.id=oi.variant_id
+ WHERE r.review_id=target_review AND oi.store_id=shop
+ FOR UPDATE OF r;
+ IF NOT FOUND THEN RAISE EXCEPTION 'ORDER_REVIEW_NOT_FOUND'; END IF;
+ IF current_row.merchant_reply IS NOT NULL AND btrim(current_row.merchant_reply)=reply_text THEN
+  RETURN QUERY SELECT jsonb_build_object(
+   'id', current_row.review_id, 'order_id', current_row.order_id, 'order_no', current_row.order_no,
+   'order_item_id', current_row.order_item_id, 'product_id', current_row.product_id, 'product_name', current_row.product_name,
+   'product_image', current_row.product_image, 'variant_name', current_row.variant_name, 'reviewer_name', current_row.reviewer_name,
+   'rating', current_row.rating, 'body', coalesce(current_row.body,''), 'status', current_row.status,
+   'moderation_note', current_row.moderation_note, 'merchant_reply', current_row.merchant_reply,
+   'merchant_replied_at', current_row.merchant_replied_at, 'published_at', current_row.published_at
+  ), true;
+  RETURN;
+ END IF;
+ IF current_row.merchant_reply IS NOT NULL AND btrim(current_row.merchant_reply)<>'' THEN
+  RAISE EXCEPTION 'ORDER_REVIEW_ALREADY_REPLIED';
+ END IF;
+ UPDATE public.order_item_reviews SET merchant_reply=reply_text, merchant_replied_at=now(), merchant_replied_by=actor
+ WHERE review_id=target_review RETURNING merchant_replied_at INTO replied_ts;
+ RETURN QUERY SELECT jsonb_build_object(
+  'id', current_row.review_id, 'order_id', current_row.order_id, 'order_no', current_row.order_no,
+  'order_item_id', current_row.order_item_id, 'product_id', current_row.product_id, 'product_name', current_row.product_name,
+  'product_image', current_row.product_image, 'variant_name', current_row.variant_name, 'reviewer_name', current_row.reviewer_name,
+  'rating', current_row.rating, 'body', coalesce(current_row.body,''), 'status', current_row.status,
+  'moderation_note', current_row.moderation_note, 'merchant_reply', reply_text,
+  'merchant_replied_at', replied_ts, 'published_at', current_row.published_at
+ ), false;
+END $$;
+
+REVOKE ALL ON FUNCTION
+ ido_management_ops.store_inbox_list(text,text,integer),
+ ido_management_ops.store_inbox_thread(uuid,bigint),
+ ido_management_ops.store_inbox_send(uuid,text,uuid,text),
+ ido_management_ops.store_inbox_read(uuid,bigint),
+ ido_management_ops.store_inbox_open_order(uuid,uuid,text),
+ ido_management_ops.store_reviews_list(text,integer),
+ ido_management_ops.store_reviews_reply(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION
+ ido_management_ops.store_inbox_list(text,text,integer),
+ ido_management_ops.store_inbox_thread(uuid,bigint),
+ ido_management_ops.store_inbox_send(uuid,text,uuid,text),
+ ido_management_ops.store_inbox_read(uuid,bigint),
+ ido_management_ops.store_inbox_open_order(uuid,uuid,text),
+ ido_management_ops.store_reviews_list(text,integer),
+ ido_management_ops.store_reviews_reply(uuid,text) TO :"operations_role";
 COMMIT;

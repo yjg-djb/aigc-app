@@ -3,10 +3,14 @@ import { contentFingerprint, requireContentKey, requireContentUuid } from "../co
 import type { PlatformGovernanceRepository } from "../context/platform-governance.ts";
 import {
   normalizeCreateOrderReviewInput,
+  normalizeMerchantOrderReviewListQuery,
+  normalizeMerchantReviewReplyInput,
   normalizeOrderReviewListQuery,
   normalizeOrderReviewModerationInput,
   normalizeOrderReviewModerationQueueQuery,
   orderReviewError,
+  type MerchantOrderReviewItem,
+  type MerchantOrderReviewsPage,
   type OrderReviewModerationQueuePage,
   type OrderReviewMutationResult,
   type OrderReviewsPage,
@@ -107,6 +111,36 @@ export function createOrderReviewsService(
         normalizedHeaderKey,
         contentFingerprint({ reviewId, action: parsed.action, reason: parsed.reason }),
       );
+    },
+
+    async listMerchantReviews(
+      principal: IdentityPrincipal,
+      query: { readonly filter?: unknown; readonly limit?: unknown },
+    ): Promise<MerchantOrderReviewsPage> {
+      if (principal.role !== "merchant" && principal.role !== "admin") {
+        throw orderReviewError("当前账号没有商家权限", 403, "MERCHANT_ROLE_REQUIRED");
+      }
+      if (!repository.listMerchantReviews) {
+        throw orderReviewError("店铺评价读取服务暂未启用", 503, "ORDER_REVIEW_MERCHANT_UNAVAILABLE");
+      }
+      return repository.listMerchantReviews(principal.accountId, normalizeMerchantOrderReviewListQuery(query));
+    },
+
+    async replyMerchantReview(
+      principal: IdentityPrincipal,
+      rawReviewId: string,
+      body: unknown,
+      headerKey: unknown,
+    ): Promise<{ readonly item: MerchantOrderReviewItem; readonly replayed: boolean }> {
+      if (principal.role !== "merchant" && principal.role !== "admin") {
+        throw orderReviewError("当前账号没有商家权限", 403, "MERCHANT_ROLE_REQUIRED");
+      }
+      if (!repository.replyMerchantReview) {
+        throw orderReviewError("店铺评价回复服务暂未启用", 503, "ORDER_REVIEW_MERCHANT_UNAVAILABLE");
+      }
+      const reviewId = requireContentUuid(rawReviewId, "评价");
+      const parsed = normalizeMerchantReviewReplyInput(body, headerKey);
+      return repository.replyMerchantReview(principal.accountId, reviewId, parsed.reply, parsed.key);
     },
   };
 }

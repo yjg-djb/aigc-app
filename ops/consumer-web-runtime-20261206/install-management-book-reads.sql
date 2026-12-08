@@ -68,7 +68,12 @@ CREATE OR REPLACE VIEW ido_store_book.order_items WITH(security_barrier=true) AS
 CREATE OR REPLACE VIEW ido_store_book.product_variants WITH(security_barrier=true) AS
  SELECT v.id,v.name FROM public.product_variants v WHERE EXISTS(SELECT FROM ido_store_book.order_items i WHERE i.variant_id=v.id);
 CREATE OR REPLACE VIEW ido_store_book.store_settlement_entries WITH(security_barrier=true) AS
- SELECT e.* FROM public.store_settlement_entries e WHERE e.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a);
+ SELECT e.*, o.order_no, a.request_no AS after_sale_request_no
+ FROM public.store_settlement_entries e
+ LEFT JOIN public.orders o ON o.id=e.order_id
+ LEFT JOIN public.payment_refunds pr ON pr.id=e.payment_refund_id
+ LEFT JOIN public.after_sale_requests a ON a.id=pr.after_sale_id
+ WHERE e.store_id IN(SELECT a2.store_id FROM ido_management_book.capability('store.finance') a2);
 CREATE OR REPLACE VIEW ido_store_book.store_settlement_batches WITH(security_barrier=true) AS
  SELECT b.* FROM public.store_settlement_batches b WHERE b.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a);
 CREATE OR REPLACE VIEW ido_store_book.store_settlement_batch_entries WITH(security_barrier=true) AS

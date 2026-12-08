@@ -9,10 +9,50 @@ export type AfterSaleStatus="pending_merchant"|"awaiting_consumer"|"merchant_rej
 export type AfterSaleProjectionRow = Pick<AfterSaleRequest,"id"|"request_no"|"order_id"|"fulfillment_id"|"request_type"|
   "status"|"requested_amount"|"approved_amount"> & {readonly version:number|string} & Readonly<Record<string,unknown>>;
 
+export const MERCHANT_AUTO_REFUND_MAX_YUAN = 2000;
+export function resolveMerchantAutoRefundLimit(value: unknown = process.env.MERCHANT_AUTO_REFUND_MAX_YUAN): number {
+  if (value === undefined || value === null || value === "") return MERCHANT_AUTO_REFUND_MAX_YUAN;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 50_000) return MERCHANT_AUTO_REFUND_MAX_YUAN;
+  return Math.round(parsed * 100) / 100;
+}
+export interface MerchantRefundRouteDecision {
+  readonly nextStatus: AfterSaleStatus;
+  readonly directRefund: boolean;
+  readonly routeReason: "merchant_direct_auto_refund" | "return_required" | "amount_exceeds_limit" | "order_already_settled" | "replacement_flow";
+}
+export function decideMerchantRefundRoute(input: {
+  readonly requestType: AfterSaleType;
+  readonly action: "accept" | "approve_inspection";
+  readonly requestedAmount: number;
+  readonly isSettled: boolean;
+  readonly maxYuan?: number;
+}): MerchantRefundRouteDecision {
+  const limit = input.maxYuan ?? resolveMerchantAutoRefundLimit();
+  if (input.action === "accept" && (input.requestType === "exchange" || input.requestType === "reship")) {
+    return { nextStatus: "replacement_pending", directRefund: false, routeReason: "replacement_flow" };
+  }
+  if (input.action === "accept" && input.requestType === "return_refund") {
+    return { nextStatus: "awaiting_consumer_return", directRefund: false, routeReason: "return_required" };
+  }
+  if (input.isSettled) {
+    return { nextStatus: "pending_platform", directRefund: false, routeReason: "order_already_settled" };
+  }
+  if (!Number.isFinite(input.requestedAmount) || input.requestedAmount <= 0 || input.requestedAmount > limit) {
+    return { nextStatus: "pending_platform", directRefund: false, routeReason: "amount_exceeds_limit" };
+  }
+  return { nextStatus: "approved_pending_refund", directRefund: true, routeReason: "merchant_direct_auto_refund" };
+}
+
 export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Record<string,unknown>>{
   // PostgreSQL returns bigint as text. The shared web and mobile contract requires a safe JSON integer.
   const version=Number(item.version);
   if(!Number.isSafeInteger(version)||version<1)throw afterSaleError("售后版本无效",500,"AFTER_SALE_VERSION_INVALID");
+  const isSettled = typeof item.is_settled === "boolean" ? item.is_settled : undefined;
+  const limit = resolveMerchantAutoRefundLimit();
+  const directRefundEligible = isSettled === undefined
+    ? undefined
+    : !isSettled && Number(item.requested_amount) > 0 && Number(item.requested_amount) <= limit && ["cancel_refund", "refund_only", "return_refund"].includes(String(item.request_type));
   // Keep the consumer projection explicit. It includes the dates needed to render
   // the lifecycle without exposing actor IDs, provider IDs, event payloads, or
   // internal platform notes.
@@ -24,6 +64,16 @@ export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Rec
     return_due_at:item.return_due_at??null,refund_due_at:item.refund_due_at??null,
     refund_confirmed_at:item.refund_confirmed_at??null,resolved_at:item.resolved_at??null,
     store_name:item.store_name??null,fulfillment_status:item.fulfillment_status??null,
+    ...(item.order_no !== undefined ? { order_no: item.order_no ? String(item.order_no) : null } : {}),
+    ...(item.buyer_name !== undefined ? { buyer_name: item.buyer_name ? String(item.buyer_name) : null } : {}),
+    ...(item.product_name !== undefined ? { product_name: item.product_name ? String(item.product_name) : null } : {}),
+    ...(item.product_image !== undefined ? { product_image: item.product_image ? String(item.product_image) : null } : {}),
+    ...(item.return_tracking_carrier !== undefined ? { return_tracking_carrier: item.return_tracking_carrier ? String(item.return_tracking_carrier) : null } : {}),
+    ...(item.return_tracking_no !== undefined ? { return_tracking_no: item.return_tracking_no ? String(item.return_tracking_no) : null } : {}),
+    ...(item.merchant_response !== undefined ? { merchant_response: item.merchant_response ? String(item.merchant_response) : null } : {}),
+    ...(item.platform_decision !== undefined ? { platform_decision: item.platform_decision ? String(item.platform_decision) : null } : {}),
+    ...(item.return_address !== undefined && item.return_address && typeof item.return_address === "object" && Object.keys(item.return_address as object).length > 0 ? { return_address: item.return_address } : {}),
+    ...(isSettled !== undefined ? { is_settled: isSettled, direct_refund_eligible: directRefundEligible, direct_refund_limit: limit } : {}),
   };
 }
 
@@ -198,14 +248,29 @@ export function normalizeAfterSaleMessage(value:unknown,role:AfterSaleRole,heade
 export function normalizeAfterSaleMessageRead(value:unknown,headerValue:unknown):AfterSaleMessageReadInput{const input=object(value);return{messageId:requireAfterSaleUuid(input.messageId??input.message_id,"已读目标消息"),idempotencyKey:afterSaleMutationKey(input,headerValue)};}
 function canonical(value:unknown):unknown{if(Array.isArray(value))return value.map(canonical);if(!value||typeof value!=="object")return value;return Object.fromEntries(Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>[k,canonical(v)]));}
 export function afterSaleFingerprint(value:unknown):string{return createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");}
-export function assertAfterSaleAction(role:AfterSaleRole,status:AfterSaleStatus,type:AfterSaleType,action:string):AfterSaleStatus{
+export function assertAfterSaleAction(
+  role:AfterSaleRole,
+  status:AfterSaleStatus,
+  type:AfterSaleType,
+  action:string,
+  options?: { readonly directRefundEligible?: boolean; readonly directReturnAddress?: boolean },
+):AfterSaleStatus{
   const common:Record<string,readonly [readonly AfterSaleStatus[],AfterSaleStatus]>={
     "consumer:withdraw":[["pending_merchant","awaiting_consumer","merchant_rejected","pending_platform"],"withdrawn"],"consumer:supplement":[["awaiting_consumer"],"pending_merchant"],"consumer:escalate":[["merchant_rejected"],"pending_platform"],"consumer:submit_return":[["awaiting_consumer_return"],"return_in_transit"],"consumer:confirm_resolution":[["replacement_shipped"],"resolved"],
-    "merchant:request_evidence":[["pending_merchant"],"awaiting_consumer"],"merchant:reject":[["pending_merchant"],"merchant_rejected"],"merchant:complete":[["replacement_shipped"],"resolved"],"merchant:receive_return":[["return_in_transit"],"inspecting_return"],"merchant:approve_inspection":[["inspecting_return"],"approved_pending_refund"],"merchant:reject_inspection":[["inspecting_return"],"pending_platform"],"merchant:ship_replacement":[["replacement_pending"],"replacement_shipped"],
+    "merchant:request_evidence":[["pending_merchant"],"awaiting_consumer"],"merchant:reject":[["pending_merchant"],"merchant_rejected"],"merchant:complete":[["replacement_shipped"],"resolved"],"merchant:receive_return":[["return_in_transit"],"inspecting_return"],"merchant:reject_inspection":[["inspecting_return"],"pending_platform"],"merchant:ship_replacement":[["replacement_pending"],"replacement_shipped"],
     "platform:reject":[["pending_platform"],"rejected"],"platform:prepare_refund":[["approved_pending_refund"],"refund_processing"],"platform:retry_refund":[["refund_failed"],"refund_processing"]};
   if(action==="confirm_refund")throw afterSaleError("退款成功只能由已验签的支付渠道结果确认",409,"REFUND_MANUAL_CONFIRMATION_DISABLED");
   if(action==="fail_refund")throw afterSaleError("退款失败只能由已验签的支付渠道结果确认",409,"REFUND_MANUAL_CONFIRMATION_DISABLED");
-  if(role==="merchant"&&action==="accept"){if(status!=="pending_merchant")throw afterSaleError("售后状态已变化",409,"AFTER_SALE_TRANSITION_CONFLICT");return ["cancel_refund","refund_only","return_refund"].includes(type)?"pending_platform":"replacement_pending";}
+  if(role==="merchant"&&action==="accept"){
+    if(status!=="pending_merchant")throw afterSaleError("售后状态已变化",409,"AFTER_SALE_TRANSITION_CONFLICT");
+    if(type==="return_refund")return options?.directReturnAddress?"awaiting_consumer_return":"pending_platform";
+    if(["cancel_refund","refund_only"].includes(type))return options?.directRefundEligible?"approved_pending_refund":"pending_platform";
+    return "replacement_pending";
+  }
+  if(role==="merchant"&&action==="approve_inspection"){
+    if(status!=="inspecting_return")throw afterSaleError("当前售后状态不允许执行该操作",409,"AFTER_SALE_TRANSITION_CONFLICT");
+    return options?.directRefundEligible===false?"pending_platform":"approved_pending_refund";
+  }
   if(role==="platform"&&action==="approve"){if(status!=="pending_platform")throw afterSaleError("售后状态已变化",409,"AFTER_SALE_TRANSITION_CONFLICT");return type==="return_refund"?"awaiting_consumer_return":["cancel_refund","refund_only"].includes(type)?"approved_pending_refund":"replacement_pending";}
   const rule=common[`${role}:${action}`];if(!rule||!rule[0].includes(status))throw afterSaleError("当前售后状态不允许执行该操作",409,"AFTER_SALE_TRANSITION_CONFLICT");return rule[1];
 }

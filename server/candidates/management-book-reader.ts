@@ -59,17 +59,20 @@ import type { IdentityProvider } from "../engines/identity-provider.ts";
 import { authenticateManagementIdentity, managementRequestDomain } from "../engines/management-identity.ts";
 import { createCommerceRoutes } from "../api/routes/commerce-routes.ts";
 import { createOrderReviewsRoutes } from "../api/routes/order-reviews-routes.ts";
+import { createStoreInboxRoutes } from "../api/routes/store-inbox-routes.ts";
 import { createSettlementRoutes } from "../api/routes/settlement-routes.ts";
 import { createCommerceService } from "../orchestration/commerce-service.ts";
 import { createOrderReviewsService } from "../orchestration/order-reviews-service.ts";
+import { createStoreInboxService } from "../orchestration/store-inbox-service.ts";
 import { createSettlementService } from "../orchestration/settlement-service.ts";
 import { createPostgresCommerceRepository } from "../storage/postgres/commerce-repository.ts";
 import { createPostgresOrderReviewsRepository } from "../storage/postgres/order-reviews-repository.ts";
+import { createPostgresStoreInboxRepository } from "../storage/postgres/store-inbox-repository.ts";
 import { createPostgresPlatformGovernanceRepository } from "../storage/postgres/platform-governance-repository.ts";
 import { createPostgresSettlementRepository } from "../storage/postgres/settlement-repository.ts";
 import { readJsonBody, send } from "../api/http.mjs";
 import { managementAfterSaleRead, readManagementAfterSales } from "./management-after-sale-reads.ts";
-import {managementAfterSaleAction,handleAfterSaleReview} from "./management-after-sale-actions.ts";
+import {managementAfterSaleAction,managementAfterSaleCollab,handleAfterSaleReview,handleAfterSaleCollab} from "./management-after-sale-actions.ts";
 
 export function managementBookScope(method: string, path: string): string | null {
   const op=managementOperation(method,path);
@@ -151,6 +154,16 @@ export function createManagementBookHandler(database:Database,providers:{store:I
     if(op){
       const afterSaleAction=managementAfterSaleAction(req.method??"",url.pathname);
       if(afterSaleAction)return handleAfterSaleReview(db,p,req,res,afterSaleAction);
+      const afterSaleCollab=managementAfterSaleCollab(req.method??"",url.pathname);
+      if(afterSaleCollab)return handleAfterSaleCollab(db,p,req,res,url,afterSaleCollab);
+      if(op==="store.inbox.read" || op==="store.inbox.write"){
+        const service=createStoreInboxService(createPostgresStoreInboxRepository(db,true));
+        return createStoreInboxRoutes({service,authenticate:async()=>p,readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
+      }
+      if(op==="store.reviews.read" || op==="store.reviews.reply"){
+        const service=createOrderReviewsService(createPostgresOrderReviewsRepository(db,true));
+        return createOrderReviewsRoutes({service,authenticate:async()=>p,readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
+      }
       if(op.startsWith("store.onboarding.")){
         const service=createStoreOnboardingService(onboardingRepository(db));
         return createStoreOnboardingRoutes({authenticate:async()=>p,...service,send,

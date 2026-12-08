@@ -159,7 +159,15 @@ GRANT SELECT(user_id,role,status,expires_at) ON public.platform_admin_role_assig
 GRANT SELECT(id,stock) ON public.product_variants TO :"payment_role";
 GRANT SELECT(order_id) ON public.designer_order_deliveries TO :"payment_role";
 GRANT SELECT(id) ON public.inventory_movements TO :"payment_role";
-GRANT SELECT(request_id,actor_id,actor_role,action,source_event_key,created_at,note,evidence) ON public.after_sale_events TO :"payment_role";
+CREATE OR REPLACE FUNCTION ido_alipay_runtime.fulfillment_has_sale_entry(target uuid)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
+  SELECT EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key = 'sale:' || target::text);
+$fn$;
+REVOKE ALL ON FUNCTION ido_alipay_runtime.fulfillment_has_sale_entry(uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_alipay_runtime.fulfillment_has_sale_entry(uuid) TO :"payment_role";
+
+GRANT SELECT(request_id,actor_id,actor_role,action,to_status,source_event_key,created_at,note,evidence) ON public.after_sale_events TO :"payment_role";
 GRANT INSERT(created_by) ON public.inventory_movements TO :"payment_role";
 GRANT UPDATE(admin_note) ON public.orders TO :"payment_role";
 GRANT SELECT(id,source_event_key) ON public.platform_operational_alert_events TO :"payment_role";

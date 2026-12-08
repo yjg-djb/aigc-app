@@ -6,10 +6,12 @@ import { createMerchantCatalogService } from "../orchestration/merchant-catalog-
 import { catalogImportOperations } from "./management-catalog-import.ts";
 import { createPostgresMerchantCatalogRepository, mapManagedStore, mapManufacturingProfile, mapProductTemplate } from "../storage/postgres/merchant-catalog-repository.ts";
 
-import {managementAfterSaleAction} from "./management-after-sale-actions.ts";
+import {managementAfterSaleAction,managementAfterSaleCollab} from "./management-after-sale-actions.ts";
 export function managementOperation(method:string, path:string):string|null {
   const review=managementAfterSaleAction(method,path);
   if(review)return review.role==="merchant"?"store.fulfillment.manage":"platform.orders.manage";
+  const collab=managementAfterSaleCollab(method,path);
+  if(collab)return collab.role==="merchant"?"store.fulfillment.manage":"platform.orders.manage";
   if(method==="GET" && /^\/api\/admin\/refund-inventory\/(?:summary|effects(?:\/[^/]+(?:\/compensation-receipts\/[^/]+)?)?)$/u.test(path))return "platform.inventory.effects.read";
   if(method==="POST" && /^\/api\/admin\/refund-inventory\/(?:effects\/[^/]+\/compensations|compensations\/[^/]+\/actions)$/u.test(path))return "platform.inventory.effects.manage";
   if(method==="PATCH" && /^\/api\/admin\/orders\/[^/]+$/u.test(path))return "platform.orders.manage";
@@ -49,6 +51,7 @@ export function managementOperation(method:string, path:string):string|null {
   if(method==="GET" && (path==="/api/admin/policy-governance" || collection))return "platform.policy.read";
   if((method==="POST" && collection) || (method==="PATCH" && /^\/api\/admin\/policy-governance\/(brands|licenses|rules)\/[^/]+\/status$/u.test(path)))return "platform.policy.manage";
   if(method==="PATCH" && /^\/api\/merchant\/orders\/[0-9a-f-]+$/iu.test(path))return "store.fulfillment.manage";
+  if(method==="POST" && path==="/api/merchant/orders/batch/preflight")return "store.fulfillment.manage";
   if(path==="/api/admin/product-categories" && method==="GET")return "platform.catalog.read";
   if((path==="/api/admin/product-categories" && method==="POST") || (method==="PATCH" && /^\/api\/admin\/product-categories\/[^/]+$/u.test(path)))return "platform.catalog.manage";
   if (method==="GET" && (path==="/api/admin/content-publications" || path==="/api/admin/content-settings")) return "platform.publications.read";
@@ -78,6 +81,10 @@ export function managementOperation(method:string, path:string):string|null {
     if(method==="GET") return "store.manufacturing.read";
     if(method==="PUT") return "store.manufacturing.edit";
   }
+  if(method==="GET" && (path==="/api/merchant/inbox/conversations" || /^\/api\/merchant\/inbox\/conversations\/[^/]+\/messages$/u.test(path)))return "store.inbox.read";
+  if(method==="POST" && (path==="/api/merchant/inbox/conversations/open-order" || /^\/api\/merchant\/inbox\/conversations\/[^/]+\/(?:messages|read)$/u.test(path)))return "store.inbox.write";
+  if(method==="GET" && path==="/api/merchant/reviews")return "store.reviews.read";
+  if(method==="POST" && /^\/api\/merchant\/reviews\/[^/]+\/reply$/u.test(path))return "store.reviews.reply";
   return null;
 }
 
@@ -133,8 +140,15 @@ export function storeOperations(db:Database, ensurePrincipal:(p:IdentityPrincipa
       return row ? mapManagedStore(row) : null;
     },
     async updateStoreProfile(storeId,actor,patch) {
-      const row=(await db.query("select * from ido_management_ops.edit_profile($1,$2,$3)",
-        [patch.name,patch.description,patch.logo_url])).rows[0];
+      const hasRet = patch.return_address !== undefined;
+      const row=(await db.query(
+        hasRet
+          ? "select * from ido_management_ops.edit_profile($1,$2,$3,$4::jsonb,$5::boolean)"
+          : "select * from ido_management_ops.edit_profile($1,$2,$3)",
+        hasRet
+          ? [patch.name,patch.description,patch.logo_url,patch.return_address ? JSON.stringify(patch.return_address) : null,true]
+          : [patch.name,patch.description,patch.logo_url],
+      )).rows[0];
       if(!row || row.id!==storeId) throw merchantCatalogError("店铺状态已变化，请刷新后重试",409,"STORE_PROFILE_CONFLICT");
       return mapManagedStore(row);
     },
