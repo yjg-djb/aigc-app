@@ -16,6 +16,7 @@ export async function requireMaterialAccess(tx: QueryExecutor, owner: string, id
   if (!row) throw materialError("NOT_AVAILABLE", 404); return view(row);
 }
 export function createMaterialRepository(db: Database, publicBase = ""): MaterialRepository {
+  const consumerWeb = isIsolatedAgentDatabase(db) && !isAgentSchedulerDatabase(db);
   async function webQuery<T>(owner: string,sql: string,params: readonly (string|number)[]) {
     return db.run(async tx=>{
       await tx.query("select set_config('app.account_id',$1,true)",[owner]);
@@ -43,6 +44,8 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
   }
   return {
     async works(owner: string) {
+      if (consumerWeb) return (await webQuery<{id:string;title:string}[]>(owner,
+        "select coalesce(jsonb_agg(to_jsonb(w) order by w.id desc),'[]') value from ido_material_preview.confirmed_works() w", []))!;
       const rows=await db.query<{id:string;title:string}>(`select distinct s.generation_id id,coalesce(d.snapshot->'template'->>'title','我的作品') title
         from ai_design_confirmations c join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
         join ${await savedWorkReadTable(db)} r on r.generation_id=s.generation_id and r.user_id=s.user_id
@@ -52,14 +55,17 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
       return rows.rows;
     },
     async authorizeWork(owner: string,id: string) {
-      if (!(await db.query("select id from ai_design_confirmations where generation_id=$1::uuid and user_id=$2::uuid limit 1",[id,owner])).rows.length) throw materialError("WORK_NOT_FOUND",404);
+      const confirmed = consumerWeb
+        ? await webQuery<boolean>(owner,"select exists(select from ido_designer_web.phone_draft_confirmations where generation_id=$1) value",[id])
+        : (await db.query("select id from ai_design_confirmations where generation_id=$1::uuid and user_id=$2::uuid limit 1",[id,owner])).rows.length > 0;
+      if (!confirmed) throw materialError("WORK_NOT_FOUND",404);
       return createPostgresPrivateResultRepository(db).authorize(owner,id);
     },
     owned, access: authorized,
     async reserve(owner: string,input: MaterialInput,key: string) {
-      if(isIsolatedAgentDatabase(db) && !isAgentSchedulerDatabase(db) && input.contentType.startsWith("image/")){
+      if(consumerWeb){
         try{
-          const row=await webQuery<Row>(owner,"select ido_material_preview.reserve_photo($1,$2,$3,$4,$5,$6) value",
+          const row=await webQuery<Row>(owner,"select ido_material_preview.reserve_upload($1,$2,$3,$4,$5,$6) value",
             [key,input.name,input.contentType,input.byteLength,input.md5,contentFingerprint(input)]);
           if(!row)throw materialError("NOT_AVAILABLE",404);
           return view(row);
@@ -87,8 +93,8 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
       });
     },
     async ready(owner: string,id: string,sha: string) {
-      if(isIsolatedAgentDatabase(db) && !isAgentSchedulerDatabase(db) && (await owned(owner,id)).contentType.startsWith("image/")){
-        const row=await webQuery<Row>(owner,"select ido_material_preview.finish_photo($1,$2) value",[id,sha]);
+      if(consumerWeb){
+        const row=await webQuery<Row>(owner,"select ido_material_preview.finish_upload($1,$2) value",[id,sha]);
         if(!row)throw materialError("COMPLETION_CONFLICT");
         return view(row);
       }
@@ -97,12 +103,19 @@ export function createMaterialRepository(db: Database, publicBase = ""): Materia
       if (!rows.rows.length) throw materialError("COMPLETION_CONFLICT"); return owned(owner,id);
     },
     async listIp(owner: string) {
+      if (consumerWeb) return (await webQuery<{id:string;title:string;category:string}[]>(owner,
+        "select coalesce(jsonb_agg(to_jsonb(ip) order by ip.title,ip.id),'[]') value from ido_material_preview.licensed_catalog() ip", []))!;
       const rows = await db.query<{ id: string; title: string; category: string }>(`select m.id,ip.title,ip.category from platform_ip_materials ip
         join creative_materials m on m.id=ip.material_id and m.state='ready' join profiles p on p.id=$1::uuid and p.account_status='active'
         where ip.enabled and ip.rights_expires_at>clock_timestamp() order by ip.title,m.id limit 100`,[owner]);
       return rows.rows;
     },
     async isPublic(id: string,publicUrl: string) {
+      if (consumerWeb) {
+        const row=(await db.query<{value:Row|null}>("select ido_material_preview.public_asset($1,$2) value",[id,publicUrl])).rows[0]?.value;
+        if (!row) throw materialError("NOT_AVAILABLE",404);
+        return view(row);
+      }
       // Public while it is a published cover/video, or while it is its own owner's current avatar (an image only).
       const row = (await db.query<Row>(`select m.* from creative_materials m where m.id=$1::uuid and m.state='ready' and (exists(
         select 1 from creation_assets a join creation_projects c on c.id=a.project_id

@@ -3,7 +3,7 @@ import { send } from "../http.mjs";
 
 export function createDesignerMerchantDeliveryRoutes<Principal>(options:{
   authenticate(req:IncomingMessage):Promise<Principal>;
-  read(principal:Principal,itemId:string,signal:AbortSignal):Promise<{bytes:Uint8Array;contentType:string}>;
+  read(principal:Principal,itemId:string,signal:AbortSignal,req:IncomingMessage):Promise<{bytes:Uint8Array;contentType:string}>;
 }) {
   return async({req,res,url}:{req:IncomingMessage;res:ServerResponse;url:URL})=>{
     const match=url.pathname.match(/^\/api\/merchant\/order-items\/([0-9a-f-]+)\/design-content$/u);
@@ -14,7 +14,7 @@ export function createDesignerMerchantDeliveryRoutes<Principal>(options:{
     let authenticated=false;
     try {
       const principal=await options.authenticate(req);authenticated=true;
-      const result=await options.read(principal,match[1]!,stop.signal);stop.signal.throwIfAborted();
+      const result=await options.read(principal,match[1]!,stop.signal,req);stop.signal.throwIfAborted();
       res.setHeader("Content-Type",result.contentType);res.setHeader("Content-Length",result.bytes.byteLength);
       res.setHeader("Content-Disposition","attachment; filename=\"order-design\"");res.end(Buffer.from(result.bytes));
     }catch(error){

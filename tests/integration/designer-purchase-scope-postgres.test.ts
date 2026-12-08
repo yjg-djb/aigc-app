@@ -159,7 +159,7 @@ describe.skipIf(!url).sequential("purchase-only source compatibility", () => {
       expect(await http.post("purchase-cart", add)).toEqual(first);
       expect(await http.post("purchase-cart", { operation: "list" })).toMatchObject({ cart: { items: [expect.objectContaining(line)] } });
       expect((await database.query("select count(*)::int count from orders where user_id=$1", [t.h.userId])).rows[0]?.count).toBe(0);
-      await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')", [addressId, t.h.userId]);
+      await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','00000000000','synthetic address')", [addressId, t.h.userId]);
       expect(await http.post("order-intents", { idempotencyKey: key, addressId, note: "", lines: [selected] }, 200, key)).toMatchObject({ intent: { state: "prepared" } });
       const order = await http.post(`order-intents/${key}/commit`, {}, 200, key);
       expect(order).toMatchObject({ intent: { state: "resolved", order: { status: "pending_payment", paymentStatus: "unpaid" } } });
@@ -178,7 +178,7 @@ describe.skipIf(!url).sequential("purchase-only source compatibility", () => {
       expect(await http.post("purchase-quote", line, 409)).toMatchObject({ code: "AI_DESIGNER_PURCHASE_RULES_REQUIRED" });
       await configureRules(t.product);
       const old = await http.post("purchase-quote", line) as { quote: { quoteVersion: string } };
-      await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')", [addressId, t.h.userId]);
+      await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','00000000000','synthetic address')", [addressId, t.h.userId]);
       const input = { idempotencyKey: key, addressId, note: "", lines: [{ ...line, expectedQuoteVersion: old.quote.quoteVersion }] };
       await http.post("order-intents", input, 200, key);
       await configureRules(t.product, { version: 1, mode: "fixed", fee_minor: 300, scope: "商家重新定价" });

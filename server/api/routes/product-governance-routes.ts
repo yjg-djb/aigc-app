@@ -7,7 +7,7 @@ interface Service<P>{
   listInventoryAlerts(principal:P,cursor:string|null,limit:string|null):Promise<unknown>;listInventoryMovements(principal:P,cursor:string|null,limit:string|null):Promise<unknown>;
   listReviewQueue(principal:P,status:string|null,cursor:string|null,limit:string|null,q?:string|null,storeId?:string|null):Promise<unknown>;reviewProduct(principal:P,id:string,body:unknown,key:unknown):Promise<ReviewMutation>;reviewProductsBatch(principal:P,body:unknown,key:unknown):Promise<ReviewMutation>;
 }
-interface AssetService<P>{storeProductAsset(principal:P,body:unknown):Promise<unknown>;
+interface AssetService<P>{storeProductAsset(principal:P,body:unknown,req?:IncomingMessage):Promise<unknown>;
   readPublicPhoto?(pathname:string,signal:AbortSignal):Promise<{readonly bytes:Buffer;readonly contentType:string;readonly sha256:string}|null>}
 interface Dependencies<P>{readonly service:Service<P>;readonly assetService?:AssetService<P>;authenticate(req:IncomingMessage):Promise<P>;readJsonBody(req:IncomingMessage,maxBytes?:number):Promise<unknown>;send(res:ServerResponse,status:number,payload:unknown):void}
 function decode(value:string|undefined):string{return decodeURIComponent(value||"");}
@@ -21,7 +21,7 @@ export function createProductGovernanceRoutes<P>({service,assetService,authentic
       "ETag":`"${photo.sha256}"`,"X-Content-Type-Options":"nosniff","Content-Security-Policy":"default-src 'none'; sandbox","Cross-Origin-Resource-Policy":"cross-origin"});
     res.end(req.method==="HEAD"?undefined:photo.bytes);return true;
   }
-  if(url.pathname==="/api/products/assets"&&req.method==="POST"){if(!assetService)throw Object.assign(new Error("商品对象存储尚未配置"),{statusCode:503,code:"OBJECT_STORAGE_NOT_CONFIGURED"});send(res,201,await assetService.storeProductAsset(await authenticate(req),await readJsonBody(req,9*1024*1024)));return true;}
+  if(url.pathname==="/api/products/assets"&&req.method==="POST"){if(!assetService)throw Object.assign(new Error("商品对象存储尚未配置"),{statusCode:503,code:"OBJECT_STORAGE_NOT_CONFIGURED"});send(res,201,await assetService.storeProductAsset(await authenticate(req),await readJsonBody(req,9*1024*1024),req));return true;}
   if(url.pathname==="/api/merchant/inventory-alerts"&&req.method==="GET"){send(res,200,await service.listInventoryAlerts(await authenticate(req),url.searchParams.get("cursor"),url.searchParams.get("limit")));return true;}
   if(url.pathname==="/api/merchant/inventory-movements"&&req.method==="GET"){send(res,200,await service.listInventoryMovements(await authenticate(req),url.searchParams.get("cursor"),url.searchParams.get("limit")));return true;}
   if(url.pathname==="/api/merchant/products"&&req.method==="GET"){send(res,200,await service.listMerchantProducts(await authenticate(req),url.searchParams.get("status"),url.searchParams.get("cursor"),url.searchParams.get("limit"),url.searchParams.get("q")));return true;}

@@ -54,3 +54,24 @@ it("keeps read-only management free of mutation controls while showing current a
   expect(screen.queryByRole("button", { name: "保存额度规则" })).toBeNull();
   expect(screen.queryByLabelText("旧积分模式每日逻辑任务上限")).toBeNull();
 });
+
+it("keeps purchased credits and expiry visible but omits both from a limits-only save", async () => {
+  const limited = { ...detail(), quota_controls: { paid_adjustments: false } };
+  request.mockImplementation(async (path: string) => path.includes("?query=")
+    ? { items: [user], next_cursor: null, has_more: false }
+    : limited);
+  render(<UserManagement canManage canQuota />);
+  fireEvent.click(await screen.findByRole("button", { name: /Quota user/ }));
+  expect(await screen.findByText("可用付费积分：5")).toBeTruthy();
+  expect(screen.getByText(/付费积分有效期：/)).toBeTruthy();
+  expect(screen.queryByLabelText(/可用付费积分增减/)).toBeNull();
+  expect(screen.queryByLabelText(/新的付费积分有效期/)).toBeNull();
+  fireEvent.change(screen.getByLabelText(/本次操作原因/), { target: { value: "调整任务限额" } });
+  fireEvent.change(screen.getByLabelText("账号同时活动任务上限"), { target: { value: "2" } });
+  fireEvent.click(screen.getByRole("button", {name: "保存额度规则"}));
+  await waitFor(() => expect(request.mock.calls.some(call => call[1]?.method === "PATCH")).toBe(true));
+  const body = JSON.parse(request.mock.calls.find(call => call[1]?.method === "PATCH")![1].body);
+  expect(body.active_limit).toBe(2);
+  expect(body).not.toHaveProperty("credit_delta");
+  expect(body).not.toHaveProperty("expires_at");
+});

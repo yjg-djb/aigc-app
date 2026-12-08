@@ -2,7 +2,7 @@ import type { IdentityPrincipal } from "../context/account.ts";
 import { governanceError, requireGovernanceUuid, type PlatformGovernanceRepository } from "../context/platform-governance.ts";
 import { supervisionMutation, supervisionQuery, type PlatformSupervisionRepository } from "../context/platform-supervision.ts";
 import { createPlatformAuthorizer } from "./platform-authorizer.ts";
-export function createPlatformSupervisionService(repository: PlatformSupervisionRepository, platform: PlatformGovernanceRepository) {
+export function createPlatformSupervisionService(repository: PlatformSupervisionRepository, platform: PlatformGovernanceRepository, limitsOnly = false) {
   const { authorize } = createPlatformAuthorizer(platform);
   return {
     async contentSettings(principal: IdentityPrincipal) { await authorize(principal, "platform.content.read"); return repository.contentSettings(); },
@@ -17,7 +17,7 @@ export function createPlatformSupervisionService(repository: PlatformSupervision
     async user(principal: IdentityPrincipal, id: string) { await authorize(principal, "platform.users.read"); return repository.user(requireGovernanceUuid(id, "用户")); },
     async publications(principal: IdentityPrincipal, search: URLSearchParams) { await authorize(principal, "platform.content.read"); return repository.publications(supervisionQuery(search)); },
     async mutate(principal: IdentityPrincipal, id: string, body: unknown, header: unknown) {
-      const input = supervisionMutation(body), target = requireGovernanceUuid(id, "用户");
+      const input = supervisionMutation(body,limitsOnly), target = requireGovernanceUuid(id, "用户");
       await authorize(principal, input.action === "quota" ? "platform.ai.manage" : "platform.users.manage");
       if (header !== input.key) throw governanceError("请求头与请求体幂等键不一致");
       if (target === principal.accountId && input.action !== "quota") throw governanceError("不能停用或恢复当前管理账号", 409);

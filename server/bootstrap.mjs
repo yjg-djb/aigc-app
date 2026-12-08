@@ -1,4 +1,5 @@
 import { COMMERCE_CHECKOUT_CAPABILITIES,ORDER_AUTO_RECEIPT_REMINDER_LEAD_DAYS,resolveOrderAutoReceiptDays } from "./context/commerce.ts";
+import {createStoreFileAuthority,storeFileScope} from "./candidates/store-file-authority.ts";
 import { createIsolatedServiceIngress } from "./api/isolated-service-ingress.ts";
 import { createManagementOperationsAuthorization } from "./api/routes/management-operations-authorization.ts";
 import { createPhoneRegistrationRoutes } from "./api/routes/phone-registration-routes.ts";
@@ -357,6 +358,10 @@ async function loadRequestIdentity(req) {
   const domain = managementRequestDomain(req.url,req.headers["x-ido-identity-scope"],req.method);
   if (domain) {
     const principal = await authenticateManagementIdentity(domain==="store"?storeIdentityProvider:platformIdentityProvider,authorization);
+    if(storeFiles && domain==="store" && storeFileScope(req.method,new URL(req.url,"http://localhost").pathname)){
+      await storeFiles.uploadStore(req,principal.accountId);
+      return principal;
+    }
     if (!managementAccountRepository) throw Object.assign(new Error("独立管理账号目录尚未启用"),{statusCode:503,code:"MANAGEMENT_ACCOUNTS_NOT_CONFIGURED",expose:true});
     if (domain === "store" && isStoreOnboardingRequest(req)) assertStoreApplicant(principal);
     else await managementAccountRepository.assertAccess(principal);
@@ -501,6 +506,8 @@ const paymentGateway = createUnconfiguredPaymentGateway();
 const refundGateway = createStripeRefundGateway(process.env);
 const alertDeliveryEngine = createAlertDeliveryEngine(process.env);
 const productAssetStorage = createProductAssetStorage(process.env);
+const storeFiles=process.env.MANAGEMENT_READ_SOCKET||process.env.WEB_CONSUMER_IDENTITY_SYNC==="restricted-v1"
+  ? createStoreFileAuthority(process.env.MANAGEMENT_READ_SOCKET) : null;
 const catalogService = createCatalogService({
   catalogRepository,
   createId: () => crypto.randomUUID(),
@@ -532,7 +539,7 @@ const productGovernanceService = productGovernanceRepository && platformGovernan
 // Set once crowdfunding is enabled below: campaign covers keep their store photos public.
 let crowdfundingPhotoInUse = null;
 const productAssetService = productGovernanceRepository
-  ? createProductAssetService(productGovernanceRepository,productAssetStorage,{photoInUse:(storeId,path)=>crowdfundingPhotoInUse?crowdfundingPhotoInUse(storeId,path):Promise.resolve(false)})
+  ? createProductAssetService(productGovernanceRepository,productAssetStorage,{uploadStore:storeFiles?.uploadStore,photoInUse:(storeId,path)=>crowdfundingPhotoInUse?crowdfundingPhotoInUse(storeId,path):Promise.resolve(false)})
   : null;
 const aiGenerationService = createAiGenerationService(
   postgresRuntime
@@ -907,7 +914,7 @@ export async function startServer(options = {}) {
       if (!designerOrders) throw Error("DESIGNER_ORDER_API_COMPANION_REQUIRED");
     }
     const designerMerchantRoute = designerOrders && MANAGEMENT_ACCOUNTS_ENABLED
-      ? designerOrders.createMerchantDeliveryRoute(authenticateIdentity) : null;
+      ? designerOrders.createMerchantDeliveryRoute(authenticateIdentity,storeFiles?.delivery) : null;
     const privateOperationsRuntime = candidateConfiguration ? await createPrivateOperationsRuntime({
       database: postgresRuntime.database, submissionScope: candidateConfiguration.submissionScope,
       authenticate: async req => {

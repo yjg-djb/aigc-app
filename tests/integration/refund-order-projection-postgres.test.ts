@@ -97,8 +97,14 @@ suite.sequential("authoritative refund order projection", () => {
     expect((await db.query("select status from order_fulfillments where id=$1", [s.fulfillmentId])).rows[0]).toEqual({ status: "refunded" });
   });
 
-  it.each(["refunded", "cancelled", "completed"])("platform progression preserves a %s fulfillment", async terminal => {
+  it("blocks platform progression when a buyer cancellation is still open", async () => {
     const s = await f.setup("stripe", 50); await f.split(s);
+    await expect(adminMove(s.orderId, "start_processing")).rejects.toMatchObject({ code: "FULFILLMENT_CANCELLATION_PENDING" });
+    await http.assertOrder(s.orderId, { status: "paid", payment_status: "paid" });
+  });
+
+  it.each(["refunded", "cancelled", "completed"])("platform progression preserves a %s fulfillment", async terminal => {
+    const s = await f.setup("stripe", 50, terminal === "refunded" ? "cancel_refund" : "refund_only"); await f.split(s);
     if (terminal === "refunded") await s.complete(await s.authorize()); else await db.query("update order_fulfillments set status=$2 where id=$1", [s.fulfillmentId, terminal]);
     for (const name of ["start_processing", "ship", "complete"] as const) await adminMove(s.orderId, name);
     await http.assertOrder(s.orderId, { status: "completed", payment_status: "paid" });

@@ -451,3 +451,5 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
     },
   };
 }
+
+export { store as mapManagedStore, profile as mapManufacturingProfile, template as mapProductTemplate, productImportPreflight, taskSummary };

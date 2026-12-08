@@ -1,6 +1,6 @@
 import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
 import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
-import { savedWorkReadTable } from "./saved-work-retention-schema.ts";
+import { savedWorkReadTable, savedWorkRetentionChecksum } from "./saved-work-retention-schema.ts";
 import { createHash,randomUUID } from "node:crypto";
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { displayIdentityDigest } from "../../context/display-agent-command.ts";
@@ -83,7 +83,12 @@ export function createPostgresConfirmedDesignRepository(database:Database){
     },
     async read(user:string,generation:string){
       const userId=privateResultId(user),id=privateResultId(generation);
-      const row=(await database.query<{id:string;task_id:string;task_version:number;identity_sha256:string}>(`select c.id,s.task_id,s.task_version,s.identity_sha256
+      type Saved = {id:string;task_id:string;task_version:number;identity_sha256:string};
+      const row = process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" && !isAgentSchedulerDatabase(database)
+        ? await database.run(async tx => {
+          await tx.query("select set_config('app.account_id',$1,true)",[userId]);
+          return (await tx.query<Saved>("select * from ido_designer_web.phone_confirmation($1,$2)",[id,savedWorkRetentionChecksum])).rows[0];
+        }) : (await database.query<Saved>(`select c.id,s.task_id,s.task_version,s.identity_sha256
         from ai_design_confirmations c join ai_confirmed_design_sources s on s.generation_id=c.generation_id and s.user_id=c.user_id
         join ${await savedWorkReadTable(database)} r on r.generation_id=s.generation_id and r.user_id=s.user_id
         join profiles p on p.id=s.user_id join ai_generation_jobs j on j.id=s.generation_id and j.user_id=s.user_id

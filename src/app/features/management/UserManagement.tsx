@@ -6,7 +6,7 @@ interface User { id: string; display_name: string; account_status: string; manag
 // The number the APP shows on the profile page ("IDO 号"); support can search by it.
 const idoNumber = (id: string) => id.replaceAll("-", "").slice(0, 8).toUpperCase();
 interface Quota { available_credits: number; reserved_credits: number; lifetime_charged_credits: number; daily_limit: number; active_limit: number; quota_version: number; cycle_ends_at: string; daily_used: number; active_count: number }
-interface Detail { user: User; quota: Quota | null; experience?: ExperienceAvailability; deletion: { status: string; scheduled_for: string } | null; platform_roles: { role: string; status: string }[] }
+interface Detail { quota_controls?: { paid_adjustments: boolean }; user: User; quota: Quota | null; experience?: ExperienceAvailability; deletion: { status: string; scheduled_for: string } | null; platform_roles: { role: string; status: string }[] }
 interface Page { items: User[]; next_cursor: string | null; has_more: boolean }
 const accountStatus = (value: string) => ({ active: "正常", suspended: "已停用", deletion_scheduled: "注销冷静期", deletion_executing: "注销处理中", deleted: "已注销" }[value] || value);
 const button = "min-h-11 rounded-lg border bg-white px-4 disabled:opacity-40";
@@ -34,7 +34,7 @@ function UserDetail({ id, canManage, canQuota }: { id: string; canManage: boolea
       catch { setError(previous => `${previous} 详情刷新失败，请点击“查询 / 刷新”重新读取。`); }
     }
   } finally { setBusy(false); } };
-  return <div className="mt-5 max-w-3xl">{error && <p role="alert" className="my-4 text-rose-700">{error}</p>}{!detail ? !error && <p role="status">正在读取详情…</p> : <><h3 className="text-xl font-bold">{detail.user.display_name || "未设置昵称"}</h3><p className="my-3 break-all text-sm">IDO 号 {idoNumber(id)} · {accountStatus(detail.user.account_status)}<span className="ml-2 text-xs text-slate-400" title="用户 ID">{id}</span></p><p className="text-sm text-slate-500">注销状态：{detail.deletion?.status || "未申请"}</p><label className="my-5 block text-sm">本次操作原因（至少 4 个字符）<input value={reason} onChange={event => setReason(event.target.value)} maxLength={500} className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label>{canManage && ["active", "suspended"].includes(detail.user.account_status) && <button disabled={busy || reason.trim().length < 4} className={button} onClick={() => void mutate({ action: detail.user.account_status === "active" ? "suspend" : "restore", expected_version: detail.user.management_version })}>{detail.user.account_status === "active" ? "停用业务账号" : "恢复业务账号"}</button>}
+  return <div className="mt-5 max-w-3xl">{error && <p role="alert" className="my-4 text-rose-700">{error}</p>}{!detail ? !error && <p role="status">正在读取详情…</p> : <><h3 className="text-xl font-bold">{detail.user.display_name || "未设置昵称"}</h3><p className="my-3 break-all text-sm">IDO 号 {idoNumber(id)} · {accountStatus(detail.user.account_status)}<span className="ml-2 text-xs text-slate-400" title="用户 ID">{id}</span></p><p className="text-sm text-slate-500">注销状态：{detail.deletion?.status || "未申请"}</p><label className="my-5 block text-sm">本次操作原因（至少 4 个字符）<input value={reason} onChange={event => setReason(event.target.value)} maxLength={500} className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label>{canManage && detail.quota_controls?.paid_adjustments !== false && ["active", "suspended"].includes(detail.user.account_status) && <button disabled={busy || reason.trim().length < 4} className={button} onClick={() => void mutate({ action: detail.user.account_status === "active" ? "suspend" : "restore", expected_version: detail.user.management_version })}>{detail.user.account_status === "active" ? "停用业务账号" : "恢复业务账号"}</button>}
       <h3 className="mb-4 mt-8 text-xl font-bold">AI 次数与积分</h3>{detail.quota ? <>
         {detail.experience && <div className="mb-4 rounded-xl border bg-white p-5 text-sm" aria-label="当前免费次数规则">
           <p>每日免费次数：{detail.experience.dailyLimit} 次（创作与展示共用）</p>
@@ -53,16 +53,19 @@ function UserDetail({ id, canManage, canQuota }: { id: string; canManage: boolea
           event.preventDefault(); const fields = new FormData(event.currentTarget);
           void mutate({ action: "quota", expected_version: detail.quota!.quota_version,
             daily_limit: detail.experience ? detail.quota!.daily_limit : Number(fields.get("daily_limit")),
-            active_limit: Number(fields.get("active_limit")), credit_delta: Number(fields.get("credit_delta")),
-            expires_at: new Date(String(fields.get("expires_at"))).toISOString() });
+            active_limit: Number(fields.get("active_limit")),
+            ...(detail.quota_controls?.paid_adjustments === false ? {} : {
+              credit_delta: Number(fields.get("credit_delta")),
+              expires_at: new Date(String(fields.get("expires_at"))).toISOString()
+            }) });
         }}><fieldset disabled={busy} className="space-y-4">
           <label className="block text-sm">旧积分模式每日逻辑任务上限
             <input name="daily_limit" type="number" defaultValue={detail.quota.daily_limit} min={0} max={10000} step={1} required disabled={Boolean(detail.experience)} aria-describedby={detail.experience ? "legacy-daily-limit-help" : undefined} className="mt-2 min-h-11 w-full rounded-lg border px-3 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500" />
           </label>
           {detail.experience && <p id="legacy-daily-limit-help" className="text-sm leading-6 text-slate-600">已启用免费次数规则，此旧上限仅保留历史设置，不能在这里更改每日免费次数。</p>}
-          {[["active_limit", "账号同时活动任务上限", detail.quota.active_limit, 0, 10], ["credit_delta", "可用付费积分增减（0 表示不调整余额）", 0, -100000, 100000]].map(([name, label, value, min, max]) => <label key={name} className="block text-sm">{label}<input name={String(name)} type="number" defaultValue={Number(value)} min={Number(min)} max={Number(max)} step="1" required className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label>)}
-          <label className="block text-sm">新的付费积分有效期（本地时间）<input name="expires_at" type="datetime-local" required defaultValue={new Date(new Date(detail.quota.cycle_ends_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,16)} className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label>
-          <p className="text-xs leading-6 text-slate-500">账号活动任务上限与平台并发限制取较小值，设为 0 将暂停新生成。积分增减和有效期仅影响付费积分，不修改免费次数、已预留积分或累计扣费，不取消已运行任务。</p>
+          {[["active_limit", "账号同时活动任务上限", detail.quota.active_limit, 0, 10], ["credit_delta", "可用付费积分增减（0 表示不调整余额）", 0, -100000, 100000]].filter(([name]) => name !== "credit_delta" || detail.quota_controls?.paid_adjustments !== false).map(([name, label, value, min, max]) => <label key={name} className="block text-sm">{label}<input name={String(name)} type="number" defaultValue={Number(value)} min={Number(min)} max={Number(max)} step="1" required className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label>)}
+          {detail.quota_controls?.paid_adjustments !== false && <label className="block text-sm">新的付费积分有效期（本地时间）<input name="expires_at" type="datetime-local" required defaultValue={new Date(new Date(detail.quota.cycle_ends_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,16)} className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label>}
+          <p className="text-xs leading-6 text-slate-500">账号活动任务上限与平台并发限制取较小值，设为 0 将暂停新生成。{detail.quota_controls?.paid_adjustments === false ? "此处仅可调整任务限额，付费积分余额与有效期供查询。" : "积分增减和有效期仅影响付费积分，不修改免费次数、已预留积分或累计扣费，不取消已运行任务。"}</p>
           <button className={button} disabled={busy || reason.trim().length < 4}>保存额度规则</button>
         </fieldset></form>}
       </> : <p>{["deleted", "deletion_executing"].includes(detail.user.account_status) ? "账号已进入注销处理，不再建立 AI 额度。" : "AI 额度资料暂不可用，请点击查询 / 刷新重新读取。"}</p>}</>}

@@ -127,7 +127,8 @@ suite.sequential("consumer refund eligibility and authoritative application amou
   it.each(["cancel_refund", "refund_only", "return_refund"] as const)("ignores caller-supplied amount and currency for %s", async type => {
     const s = await fixture(); await refund(s, 40); const body = { ...input(s.fulfillmentId, type), requested_amount: 900, approved_amount: 900, currency: "USD" };
     const result = await service.create(buyer, body, body.idempotencyKey);
-    expect(result.item).toMatchObject({ requested_amount: 10, approved_amount: null });
+    expect(result.item).toMatchObject({ requested_amount: 10, approved_amount: type === "cancel_refund" ? 10 : null });
+    if (type === "cancel_refund") expect(result.item.status).toBe("approved_pending_refund");
   });
   it.each(["pending", "processing", "succeeded", "failed"])("uses persisted %s refund facts", async status => {
     const s = await fixture(); await refund(s, 40, status);

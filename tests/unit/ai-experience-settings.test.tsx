@@ -16,6 +16,13 @@ describe("admin experience settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "权限说明" }));
     expect(screen.getByText(/当前权限：仅查看/)).toBeInTheDocument();
   });
+  it("keeps purchase bonuses read-only for a publisher", async () => {
+    render(<AiExperienceSettings client={{read:async()=>initial,update:vi.fn()}} canEdit canPublish/>);
+    expect(await screen.findByLabelText(/每人每日 AI 次数/)).toBeEnabled();
+    fireEvent.click(screen.getByRole("button",{name:"购买赠送"}));
+    expect(screen.getByRole("checkbox",{name:"购买赠送规则"})).toBeDisabled();
+    expect(screen.getByLabelText(/最低实付商品金额/)).toBeDisabled();
+  });
   it("validates inputs and preserves values after a failed save", async () => {
     const update = vi.fn().mockRejectedValue(new Error("配置已被其他管理员修改，请刷新后重新核对"));
     render(<AiExperienceSettings client={{ read: async () => initial, update }} canEdit canPublish/>);

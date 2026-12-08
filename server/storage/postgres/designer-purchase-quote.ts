@@ -1,3 +1,4 @@
+import { readConsumerPurchaseCatalog } from "./designer-consumer-purchase.ts";
 import { createHash } from "node:crypto";
 import type { Database } from "../../core/database.ts";
 import { designerError } from "../../context/designer-session.ts";
@@ -18,10 +19,11 @@ export function createDesignerPurchaseQuoteRepository(database: Database) {
           close: async () => { throw Error("CALLER_OWNS_TRANSACTION"); } };
         const selection = await createDesignerPurchaseSelectionRepository(bound).resolve(user, captured);
         // Selection holds source/catalog/variant locks for this transaction.
-        const product = (await tx.query<Product>(`select base_price::text,shipping_fee::text,currency,price_version,customization_schema,
+        const catalog = process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" ? await readConsumerPurchaseCatalog(tx,selection.designVersionId) : null;
+        const product = catalog ?? (await tx.query<Product>(`select base_price::text,shipping_fee::text,currency,price_version,customization_schema,
           delivery_min_days,delivery_max_days,shipping_method from products where id=$1 and store_id=$2`, [selection.productId,selection.storeId])).rows[0];
         if (!product) throw designerError("PURCHASE_PRODUCT_UNAVAILABLE", 409);
-        const variant = selection.variantId === null ? null : (await tx.query<{ price: string; price_version: string }>(
+        const variant = selection.variantId === null ? null : catalog ? catalog.variants.find(item=>item.id===selection.variantId) : (await tx.query<{ price: string; price_version: string }>(
           "select price::text,price_version from product_variants where id=$1 and product_id=$2", [selection.variantId,selection.productId])).rows[0];
         if (selection.variantId !== null && !variant) throw designerError("PURCHASE_VARIANT_UNAVAILABLE", 409);
         const price = priceDesignerSelection({ rules: product.customization_schema?.commerce_rules, basePrice: variant?.price ?? product.base_price,

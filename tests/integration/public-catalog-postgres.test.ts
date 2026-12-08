@@ -220,7 +220,7 @@ postgresSuite.sequential("public catalog PostgreSQL contract", () => {
     expect(reviewStatement).toContain("as variant_rows");
     expect(reviewStatement).toContain("review_snapshot as");
     expect(reviewStatement).toContain("count(*)::text as total");
-    expect(statements.filter(statement=>statement.includes("from product_reviews"))).toHaveLength(1);
+    expect(statements.filter(statement=>/\bfrom\s+(?:public\.)?product_reviews\b/iu.test(statement))).toHaveLength(1);
     expect(measuredPage.reviews.items).toHaveLength(20);
     const collected:string[]=[];
     let cursor:string|null=null;

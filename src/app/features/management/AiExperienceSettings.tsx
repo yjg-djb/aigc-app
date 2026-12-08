@@ -21,7 +21,7 @@ export function AiExperienceSettings({ canEdit, canPublish, client = experienceT
   const [schedule, setSchedule] = useState("now"), [effective, setEffective] = useState("");
   const inFlight = useRef(false), intent = useRef<{ signature: string; key: string } | null>(null);
   const publishButton = useRef<HTMLButtonElement>(null), dialogRef = useRef<HTMLDialogElement>(null);
-  const accept = (value: ExperienceSnapshot) => { setSnapshot(value); setPolicy(value.draft ?? value.current?.policy ?? suggestedExperiencePolicy); };
+  const accept = (value: ExperienceSnapshot) => { setSnapshot(value); const base = value.draft ?? value.current?.policy ?? suggestedExperiencePolicy; setPolicy({ ...base, purchase: value.current?.policy.purchase ?? suggestedExperiencePolicy.purchase }); };
   useEffect(() => {
     let alive = true;
     client.read().then(value => { if (alive) accept(value); }).catch(e => { if (alive) setError(e instanceof Error ? e.message : "读取规则失败，请重试"); });
@@ -99,7 +99,7 @@ export function AiExperienceSettings({ canEdit, canPublish, client = experienceT
             {numberField("两次生成最短间隔", "protection.cooldownSeconds", policy.protection.cooldownSeconds, 0, 3600, cooldownSeconds => setPolicy({ ...policy, protection: { ...policy.protection, cooldownSeconds } }), "秒")}</fieldset>
           </section>}
         {tab === "purchase" && <section className="experience-panel">{panelHeading("购买赠送")}
-          <fieldset disabled={locked}><label className="experience-toggle"><span><strong>购买赠送规则</strong></span><input aria-label="购买赠送规则" type="checkbox" checked={policy.purchase.enabled} onChange={e => setPolicy({ ...policy, purchase: { ...policy.purchase, enabled: e.target.checked } })}/></label>
+          <p>购买赠送规则沿用当前生效版本。</p><fieldset disabled><label className="experience-toggle"><span><strong>购买赠送规则</strong></span><input aria-label="购买赠送规则" type="checkbox" checked={policy.purchase.enabled} onChange={e => setPolicy({ ...policy, purchase: { ...policy.purchase, enabled: e.target.checked } })}/></label>
             <div className="experience-form-grid">{numberField("最低实付商品金额", "purchase.minimumPaidFen", policy.purchase.minimumPaidFen / 100, 0.01, 1_000_000, value => setPolicy({ ...policy, purchase: { ...policy.purchase, minimumPaidFen: Math.round(value * 100) } }), "元", 0.01)}
               {numberField("每单赠送创作", "purchase.creation", policy.purchase.creation, 0, 1000, creation => setPolicy({ ...policy, purchase: { ...policy.purchase, creation } }))}
               {numberField("每单赠送展示", "purchase.display", policy.purchase.display, 0, 1000, display => setPolicy({ ...policy, purchase: { ...policy.purchase, display } }))}

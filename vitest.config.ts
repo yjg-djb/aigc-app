@@ -7,7 +7,7 @@ const mobilePostgresEntry = 'tests/integration/physical-commerce-mobile-postgres
 // These render a web page (jsdom) AND load server modules that read SQL via new URL(..., import.meta.url). Under the
 // built-in jsdom environment Vite rewrites that into a browser http: URL; jsdom-ssr keeps the DOM with SSR transforms.
 // A file docblock cannot select a path environment (vitest only accepts [\w-]+ names), hence a project.
-const domPostgresEntries = ['tests/integration/ai-generation-postgres.test.ts', 'tests/integration/ai-private-ownership-operations-postgres.test.ts'];
+const domPostgresEntries = ['tests/integration/ai-generation-postgres.test.ts', 'tests/integration/ai-private-ownership-operations-postgres.test.ts', 'tests/integration/private-operations-runtime-postgres.test.ts'];
 
 export default defineConfig({
   test: {
@@ -26,6 +26,10 @@ export default defineConfig({
           // docs/ keeps diagnosis reproductions and evidence snapshots; they are records, not suites.
           'docs/**',
           'tests/e2e/**',
+          // These packages use node:test against isolated Linux processes.
+          'tests/integration/*postgres.test.mjs',
+          'tests/ops/account-deletion-recovery.test.mjs',
+          'ops/creation-audit-20261110/edge-private-image-patch.test.mjs',
           // Registered by test:app-api-contract with Node's own test runner.
           'tests/contract/app-api-gateway.contract.test.mjs',
           // These tooling contracts own their Node process/global lifecycle.

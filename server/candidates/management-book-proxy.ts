@@ -2,6 +2,7 @@ import { request } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { checkPrivateSocket,readLimited } from "./private-local-channel.ts";
 import { managementBookScope } from "./management-book-reader.ts";
+import { observationContextHeader } from "./management-observation.ts";
 
 export function managementSocketPath(value:string|undefined) {
   if(!value || !/^\/[a-zA-Z0-9_./-]{1,98}\.sock$/u.test(value) || value.split("/").some(v=>v==="."||v===".."))throw Error("MANAGEMENT_READ_SOCKET_REQUIRED");
@@ -14,8 +15,11 @@ export function managementBookProxy(env:NodeJS.ProcessEnv) {
     try {
       const socketPath=managementSocketPath(env.MANAGEMENT_READ_SOCKET);
       checkPrivateSocket(socketPath);
-      const body=req.method==="PATCH"?await readLimited(req,65536):undefined;
+      const body=["PATCH","PUT","POST","DELETE"].includes(req.method??"")?await readLimited(req,65536):undefined;
       const headers:Record<string,string>={};
+      if(managementBookScope(req.method??"",url.pathname)?.startsWith("platform.observability.")){
+        headers["x-ido-observation-runtime"]=observationContextHeader(env);
+      }
       for(const name of ["authorization","x-ido-identity-scope","idempotency-key","content-type","x-request-id"]) {
         const value=req.headers[name];if(typeof value==="string")headers[name]=value;
       }

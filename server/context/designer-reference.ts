@@ -12,6 +12,9 @@ export interface DesignerReferenceGrant {
   readonly urlPrefix: string;
 }
 export interface DesignerReferenceRepository {
+  selectedSources?(owner: string, generationId: string): Promise<readonly DesignerReferenceSource[] | null>;
+  /** Reads only a live token and rechecks its exact source and job in the database. */
+  currentGrant?(tokenHash: string): Promise<DesignerReferenceGrant | null>;
   resolveMaterials?(owner: string, generationId: string): Promise<readonly DesignerReferenceSource[]>;
   resolve(owner: string, generationId: string): Promise<DesignerReferenceSource | null>;
   save(tokenHash: string, grant: DesignerReferenceGrant): Promise<void>;

@@ -1,3 +1,4 @@
+import {openManagementOperations} from "./candidates/management-operations-runtime.mjs";
 import { createPostgresDatabase } from "./storage/postgres/database.ts";
 import { createManagementIdentityProvider } from "./engines/management-identity.ts";
 import { createManagementBookHandler } from "./candidates/management-book-reader.ts";
@@ -9,11 +10,13 @@ const env=process.env;
 const expectedDb=env.MANAGEMENT_READ_DATABASE;
 const expectedRole=env.MANAGEMENT_READ_DB_ROLE;
 let database;
+let operationsDatabase;
 let closeSocket;
 let stopped=false;
 async function stop() {
   stopped=true;
   if(closeSocket)await closeSocket();
+  if(operationsDatabase)await operationsDatabase.close();
   if(database)await database.close();
 }
 process.once("SIGTERM",()=>{void stop();});process.once("SIGINT",()=>{void stop();});
@@ -32,7 +35,8 @@ try {
   if(!facts||facts.actor!==expectedRole||facts.db!==expectedDb||!facts.scope||!facts.case_reads||facts.rolsuper||facts.rolbypassrls||facts.rolcreatedb||facts.rolcreaterole||facts.rolreplication||facts.membership||facts.direct)throw Error("MANAGEMENT_RUNTIME_ROLE_INVALID");
   const providers={store:createManagementIdentityProvider(env,"store"),platform:createManagementIdentityProvider(env,"platform")};
   if(!providers.store||!providers.platform)throw Error("MANAGEMENT_REALMS_REQUIRED");
-  const handle=createManagementBookHandler(database,providers);
+  operationsDatabase=await openManagementOperations(env,url,expectedRole);
+  const handle=createManagementBookHandler(database,providers,operationsDatabase);
   if(!stopped)closeSocket=await bindPrivate(managementSocketPath(env.MANAGEMENT_READ_SOCKET),async(req,res)=>{
     initializeRequestContext(req,res);
     try { if(!await handle(req,res,new URL(req.url??"/","http://localhost")))send(res,404,{error:"NOT_FOUND"}); } catch(error){sendError(res,error);}

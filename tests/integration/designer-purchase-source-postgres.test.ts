@@ -1054,7 +1054,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   async function assemblySetup() {
     const t=await checkoutSetup(), addressId=randomUUID();
     for (const line of t.lines) await createDesignerDeliveryJobsService(database,t.h.object.storage).stage(t.h.userId,line.designVersionId,new AbortController().signal);
-    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')",[addressId,t.h.userId]);
+    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','00000000000','synthetic address')",[addressId,t.h.userId]);
     const input={idempotencyKey:randomUUID(),addressId,note:"synthetic",lines:t.lines};
     const create=(request=input)=>createDesignerOrderAssembly(database,t.h.object.storage).create(t.h.userId,request,new AbortController().signal);
     const state=()=>database.query(`select (select count(*)::int from orders where user_id=$1) orders,
@@ -1081,7 +1081,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
 
     if (changed === "stock") await database.query("update product_variants set stock=5 where id=$1", [t.variantId]);
     const addressId = changed === "address" ? randomUUID() : t.input.addressId;
-    if (changed === "address") await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','newly chosen address')", [addressId, t.h.userId]);
+    if (changed === "address") await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','00000000000','newly chosen address')", [addressId, t.h.userId]);
     const quotes = createDesignerPurchaseQuoteRepository(database);
     const lines = await Promise.all(t.lines.map(async line => ({ ...line, expectedQuoteVersion: (await quotes.quote(t.h.userId, line)).quoteVersion })));
     const next = { ...t.input, idempotencyKey: randomUUID(), addressId, lines };
@@ -1096,7 +1096,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   });
   it.each([false,true])("prepares missing production copies on HTTP commit and recovers the original intent after storage failure=%s",async(failFirst)=>{
     const t=await checkoutSetup(),addressId=randomUUID(),key=randomUUID();
-    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')",[addressId,t.h.userId]);
+    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','00000000000','synthetic address')",[addressId,t.h.userId]);
     let failing=failFirst;
     const write=vi.fn(async(...args:Parameters<typeof t.h.object.storage.writeDesignerDeliveryCopy>)=>{
       if(failing)throw Error("synthetic private storage credential must not escape");
@@ -1159,7 +1159,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   });
   it("revalidates merchant price after production-copy IO and leaves the original intent unresolved",async()=>{
     const t=await checkoutSetup(),addressId=randomUUID(),key=randomUUID(),principal=submissionPrincipal(t.h.userId);
-    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')",[addressId,t.h.userId]);
+    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','00000000000','synthetic address')",[addressId,t.h.userId]);
     const input={idempotencyKey:key,addressId,note:"synthetic",lines:[t.lines[0]!]};
     const jobs=createDesignerDeliveryJobsService(database,t.h.object.storage);
     const stage=vi.fn(async(user:string,version:string,signal:AbortSignal)=>{
@@ -2209,7 +2209,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
   });
   it("rejects another account's real address and source, and preserves the captured address on replay", async () => {
     const t=await assemblySetup(), addressId=randomUUID();
-    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'foreign','000','foreign')",[addressId,t.h.foreign]);
+    await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'foreign','00000000001','foreign')",[addressId,t.h.foreign]);
     await expect(t.create({...t.input,addressId})).rejects.toMatchObject({code:"AI_DESIGNER_ORDER_ADDRESS_UNAVAILABLE"});
     await expect(createDesignerOrderAssembly(database,t.h.object.storage).create(t.h.foreign,{...t.input,addressId:null},new AbortController().signal)).rejects.toThrow();
     const created=await t.create();
@@ -2485,7 +2485,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
     await new Promise(resolve => setTimeout(resolve, wait + 80));
     const signal = new AbortController().signal;
     const quote = await createDesignerPurchaseQuoteRepository(database).quote(t.h.userId, { designVersionId: version.designVersionId, variantId: null, quantity: 1 });
-    const addressId = randomUUID(); await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','synthetic address')", [addressId, t.h.userId]);
+    const addressId = randomUUID(); await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','00000000000','synthetic address')", [addressId, t.h.userId]);
     const input = { idempotencyKey: randomUUID(), addressId, note: "", lines: [{ designVersionId: version.designVersionId, variantId: null, quantity: 1, expectedQuoteVersion: quote.quoteVersion }] };
     const jobs = createDesignerDeliveryJobsService(database, t.h.object.storage);
     const service = createDesignerOrderIntentsService(database, t.h.object.storage, { stageDelivery: (user, version, signal) => jobs.stage(user, version, signal) }), principal = submissionPrincipal(t.h.userId);
@@ -2562,7 +2562,7 @@ describe.skipIf(!url).sequential("confirmed Designer purchase source in PostgreS
       await expect(t.service.prepare(t.principal, { ...t.input, note: "changed" }, key)).rejects.toMatchObject({ code: "AI_DESIGNER_ORDER_INTENT_KEY_CONFLICT" });
       expect((await t.state()).rows[0]).toMatchObject({ orders: 0, movements: 0, snapshots: 0 });
       await database.query("update product_variants set stock=5 where id=$1", [t.variantId]);
-      const addressId = randomUUID(); await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','000','new address')", [addressId, t.h.userId]);
+      const addressId = randomUUID(); await database.query("insert into addresses(id,user_id,recipient,phone,detail) values($1,$2,'synthetic','00000000000','new address')", [addressId, t.h.userId]);
       const quotes = createDesignerPurchaseQuoteRepository(database), lines = await Promise.all(t.lines.map(async line => ({ ...line, expectedQuoteVersion: (await quotes.quote(t.h.userId, line)).quoteVersion })));
       const next = { ...t.input, idempotencyKey: randomUUID(), addressId, lines };
       expect(await t.service.prepare(t.principal, next, next.idempotencyKey)).toMatchObject({ state: "prepared" });

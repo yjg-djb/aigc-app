@@ -1,3 +1,4 @@
+import { readConsumerPurchaseCatalog } from "./designer-consumer-purchase.ts";
 import { createHash } from "node:crypto";
 import type { Database } from "../../core/database.ts";
 import { privateResultId } from "../../context/ai-private-result.ts";
@@ -31,27 +32,38 @@ export function createDesignerPurchaseSelectionRepository(database: Database) {
         // Source -> product/store -> category -> policy resources (UUID order) -> variant.
         // UPDATE on the parent also excludes a new child variant's FK key-share
         // lock while deciding whether a base product can be selected without SKU.
-        const product = (await tx.query<Product>(`select product.id,product.store_id,product.category_id,product.brand_id,product.ip_license_id
-          from products product join stores store on store.id=product.store_id
-          where product.id=$1 and store.id=$2 for update of product for share of store`, [productId,storeId])).rows[0];
-        if (!product) throw designerError("PURCHASE_PRODUCT_UNAVAILABLE", 409);
-        await tx.query("select id from product_categories where id=$1 for share", [product.category_id]);
-        await tx.query("select id from policy_governance_resources where id=any($1::uuid[]) order by id for share",
-          [[product.brand_id, product.ip_license_id].filter((id): id is string => id !== null)]);
-        if (variantId === null) {
-          if ((await tx.query("select id from product_variants where product_id=$1 limit 1", [productId])).rowCount) throw designerError("PURCHASE_VARIANT_REQUIRED", 409);
+        if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
+          const catalog=await readConsumerPurchaseCatalog(tx,designVersionId);
+          if(variantId===null && catalog.variants.length)throw designerError("PURCHASE_VARIANT_REQUIRED",409);
+          if(variantId!==null){
+            const variant=catalog.variants.find(item=>item.id===variantId);
+            if(!variant)throw designerError("PURCHASE_VARIANT_UNAVAILABLE",409);
+            if(!Number.isSafeInteger(variant.stock)||variant.stock<quantity)throw designerError("PURCHASE_STOCK_SHORTAGE",409);
+          }
+          await createDesignerPurchaseVersionRepository(bound).resolve(userId,designVersionId);
         } else {
-          const variant = (await tx.query<{ stock: number }>("select stock from product_variants where id=$1 and product_id=$2 for share", [variantId,productId])).rows[0];
-          if (!variant) throw designerError("PURCHASE_VARIANT_UNAVAILABLE", 409);
-          if (!Number.isSafeInteger(variant.stock) || variant.stock < quantity) throw designerError("PURCHASE_STOCK_SHORTAGE", 409);
+          const product = (await tx.query<Product>(`select product.id,product.store_id,product.category_id,product.brand_id,product.ip_license_id
+            from products product join stores store on store.id=product.store_id
+            where product.id=$1 and store.id=$2 for update of product for share of store`, [productId,storeId])).rows[0];
+          if (!product) throw designerError("PURCHASE_PRODUCT_UNAVAILABLE", 409);
+          await tx.query("select id from product_categories where id=$1 for share", [product.category_id]);
+          await tx.query("select id from policy_governance_resources where id=any($1::uuid[]) order by id for share",
+            [[product.brand_id, product.ip_license_id].filter((id): id is string => id !== null)]);
+          if (variantId === null) {
+            if ((await tx.query("select id from product_variants where product_id=$1 limit 1", [productId])).rowCount) throw designerError("PURCHASE_VARIANT_REQUIRED", 409);
+          } else {
+            const variant = (await tx.query<{ stock: number }>("select stock from product_variants where id=$1 and product_id=$2 for share", [variantId,productId])).rows[0];
+            if (!variant) throw designerError("PURCHASE_VARIANT_UNAVAILABLE", 409);
+            if (!Number.isSafeInteger(variant.stock) || variant.stock < quantity) throw designerError("PURCHASE_STOCK_SHORTAGE", 409);
+          }
+          // Lock waits can outlive time-limited source/store/license validity.
+          await createDesignerPurchaseVersionRepository(bound).resolve(userId, designVersionId);
+          const eligible = (await tx.query(`select product.id from products product join stores store on store.id=product.store_id
+            where product.id=$1 and store.id=$2 and product.status='active' and product.customizable
+             and product.brand_rights_current and product.ip_rights_current and store.status='active'
+             and store.qualification_expires_at>clock_timestamp() ${productPolicyAuthorityPredicate}`, [productId,storeId])).rowCount;
+          if (eligible !== 1) throw designerError("PURCHASE_PRODUCT_UNAVAILABLE", 409);
         }
-        // Lock waits can outlive time-limited source/store/license validity.
-        await createDesignerPurchaseVersionRepository(bound).resolve(userId, designVersionId);
-        const eligible = (await tx.query(`select product.id from products product join stores store on store.id=product.store_id
-          where product.id=$1 and store.id=$2 and product.status='active' and product.customizable
-           and product.brand_rights_current and product.ip_rights_current and store.status='active'
-           and store.qualification_expires_at>clock_timestamp() ${productPolicyAuthorityPredicate}`, [productId,storeId])).rowCount;
-        if (eligible !== 1) throw designerError("PURCHASE_PRODUCT_UNAVAILABLE", 409);
         // Identity, not price: two versions of the same SKU must never merge.
         const selectionKey = createHash("sha256").update(JSON.stringify(["designer-purchase-selection-v1",userId,designVersionId,productId,storeId,variantId])).digest("hex");
         return Object.freeze({ designVersionId, sourceSha256: version.sourceSha256, productId, storeId, variantId, quantity, selectionKey });

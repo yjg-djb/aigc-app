@@ -2,8 +2,11 @@ import type { IncomingMessage,ServerResponse } from "node:http";
 
 interface Context{readonly req:IncomingMessage;readonly res:ServerResponse;readonly url:URL}
 interface Mutation{readonly item:unknown;readonly replayed:boolean;}
-interface Service<P>{
-  operations(principal:P):Promise<unknown>;adminGenerations(principal:P,query:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;adminGeneration(principal:P,generationId:string):Promise<unknown>;adminGenerationEvidence(principal:P,generationId:string,query:{readonly kind:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;adminGuides(principal:P,query:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;adminGuide(principal:P,userId:string,idempotencyKey:string):Promise<unknown>;workers(principal:P,query:{readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;worker(principal:P,workerId:string):Promise<unknown>;manualTasks(principal:P,query:{readonly status:unknown;readonly taskType:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;manualTask(principal:P,taskId:string):Promise<unknown>;manualTaskEvents(principal:P,taskId:string,query:{readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;operateManualTask(principal:P,taskId:string,body:unknown):Promise<Mutation>;budget(principal:P,kind:unknown):Promise<unknown>;
+interface ManagementService<P>{
+  operations(principal:P):Promise<unknown>;adminGenerations(principal:P,query:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;adminGeneration(principal:P,generationId:string):Promise<unknown>;adminGenerationEvidence(principal:P,generationId:string,query:{readonly kind:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;adminGuides(principal:P,query:{readonly status:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;adminGuide(principal:P,userId:string,idempotencyKey:string):Promise<unknown>;workers(principal:P,query:{readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;worker(principal:P,workerId:string):Promise<unknown>;manualTasks(principal:P,query:{readonly status:unknown;readonly taskType:unknown;readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;manualTask(principal:P,taskId:string):Promise<unknown>;manualTaskEvents(principal:P,taskId:string,query:{readonly cursor:unknown;readonly limit:unknown}):Promise<unknown>;operateManualTask(principal:P,taskId:string,body:unknown):Promise<Mutation>;
+}
+interface Service<P> extends ManagementService<P>{
+  budget(principal:P,kind:unknown):Promise<unknown>;
   recentTemplates(principal:P,limit:unknown):Promise<unknown>;templateUsage(principal:P,templateKey:unknown):Promise<unknown>;recordTemplate(principal:P,body:unknown):Promise<Mutation>;previewDesignContext(principal:P,body:unknown):Promise<unknown>;
   createDesignSession(principal:P,body:unknown):Promise<Mutation>;analyzeIntent(principal:P,id:string,body:unknown):Promise<Mutation>;createStrategies(principal:P,id:string,body:unknown):Promise<Mutation>;
   designSessionByCreateKey(principal:P,key:string):Promise<unknown>;
@@ -18,7 +21,8 @@ interface Dependencies<P>{readonly service:Service<P>;readonly realUserTrafficAl
 function bodyWithMatchingKey(req:IncomingMessage,body:unknown):Record<string,unknown>{if(!body||typeof body!=="object"||Array.isArray(body))throw Object.assign(new Error("请求内容格式无效"),{statusCode:400,code:"AI_INPUT_INVALID",expose:true});const input=body as Record<string,unknown>,headerValue=req.headers["idempotency-key"],header=String(Array.isArray(headerValue)?headerValue[0]||"":headerValue||"").trim().toLowerCase(),bodyKey=String(input.idempotency_key||"").trim().toLowerCase();if(!header||!bodyKey||header!==bodyKey)throw Object.assign(new Error("请求头与请求体的 AI 幂等键必须一致"),{statusCode:400,code:"AI_IDEMPOTENCY_KEY_MISMATCH",expose:true});return{...input,idempotency_key:bodyKey};}
 function sendMutation(res:ServerResponse,send:Dependencies<unknown>["send"],key:string,result:Mutation,freshStatus=202):void{res.setHeader("X-Idempotency-Key",key);res.setHeader("X-Idempotency-Replayed",result.replayed?"true":"false");send(res,result.replayed?200:freshStatus,result.item);}
 function decode(value:string|undefined):string{return decodeURIComponent(value||"");}
-export function createAiGenerationRoutes<P>({service,realUserTrafficAllowed=true,authenticate,readJsonBody,send}:Dependencies<P>){return async({req,res,url}:Context):Promise<boolean>=>{
+export function createAiManagementRoutes<P>({service,authenticate,readJsonBody,send}:Omit<Dependencies<P>,"service"> & {service:ManagementService<P>}){
+ return async({req,res,url}:Context):Promise<boolean>=>{
   if(url.pathname==="/api/admin/operations/ai"&&req.method==="GET"){send(res,200,await service.operations(await authenticate(req)));return true;}
   if(url.pathname==="/api/admin/operations/ai/generations"&&req.method==="GET"){send(res,200,await service.adminGenerations(await authenticate(req),{status:url.searchParams.get("status"),cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit")}));return true;}
   if(url.pathname==="/api/admin/operations/ai/guides"&&req.method==="GET"){send(res,200,await service.adminGuides(await authenticate(req),{status:url.searchParams.get("status"),cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit")}));return true;}
@@ -30,6 +34,13 @@ export function createAiGenerationRoutes<P>({service,realUserTrafficAllowed=true
   if(url.pathname==="/api/admin/operations/ai/tasks"&&req.method==="GET"){send(res,200,await service.manualTasks(await authenticate(req),{status:url.searchParams.get("status"),taskType:url.searchParams.get("task_type"),cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit")}));return true;}
   const manualEvents=url.pathname.match(/^\/api\/admin\/operations\/ai\/tasks\/([^/]+)\/events$/u);if(manualEvents&&req.method==="GET"){send(res,200,await service.manualTaskEvents(await authenticate(req),decode(manualEvents[1]),{cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit")}));return true;}
   const manual=url.pathname.match(/^\/api\/admin\/operations\/ai\/tasks\/([^/]+)$/u);if(manual){const principal=await authenticate(req),id=decode(manual[1]);if(req.method==="GET"){send(res,200,await service.manualTask(principal,id));return true;}if(req.method==="PATCH"){const body=bodyWithMatchingKey(req,await readJsonBody(req)),result=await service.operateManualTask(principal,id,body);sendMutation(res,send as never,String(body.idempotency_key),result,200);return true;}return false;}
+  return false;
+ };
+}
+export function createAiGenerationRoutes<P>({service,realUserTrafficAllowed=true,authenticate,readJsonBody,send}:Dependencies<P>){
+ const management=createAiManagementRoutes({service,authenticate,readJsonBody,send});
+ return async({req,res,url}:Context):Promise<boolean>=>{
+  if(await management({req,res,url}))return true;
   if(!url.pathname.startsWith("/api/ai/"))return false;
   // Authenticated quota reads never invoke a provider; managed Agent admission uses the same credit account.
   if(url.pathname==="/api/ai/budget"&&req.method==="GET"){send(res,200,await service.budget(await authenticate(req),url.searchParams.get("kind")||"product"));return true;}

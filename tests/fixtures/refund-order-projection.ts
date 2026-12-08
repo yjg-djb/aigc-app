@@ -57,11 +57,11 @@ export function projectionFixtures(db: Database, buyer: IdentityPrincipal, merch
       providerEventId: eventId, status, amount: Number(row.amount), currency: "CNY", failureCode: status === "failed" ? "SYNTHETIC_DECLINED" : null,
       failureMessage: null, occurredAt: new Date().toISOString(), payloadHash: "b".repeat(64), verificationMethod: "webhook_signature", signatureVerified: true });
   }
-  async function setup(provider: Provider, amount = 100): Promise<Case> {
+  async function setup(provider: Provider, amount = 100, kind: "cancel_refund" | "refund_only" = "cancel_refund"): Promise<Case> {
     if (provider !== "stripe") {
       const context = () => ({ database: db, repository: payments, userId: buyer.accountId, storeId });
-      const s = provider === "alipay" ? await createAlipayRefundBusinessFixture(context, order)("cancel_refund", amount)
-        : await createWechatpayRefundBusinessFixture(context, order)("cancel_refund", amount);
+      const s = provider === "alipay" ? await createAlipayRefundBusinessFixture(context, order)(kind, amount)
+        : await createWechatpayRefundBusinessFixture(context, order)(kind, amount);
       if (provider === "wechatpay") s.state("SUCCESS");
       const apply = (id: string, sourceDb = db) => provider === "alipay" ? createPostgresAlipayRefundBusinessRepository(sourceDb).applyLatest(id)
         : createPostgresWechatpayRefundBusinessRepository(sourceDb).applyLatest(id);
@@ -80,7 +80,7 @@ export function projectionFixtures(db: Database, buyer: IdentityPrincipal, merch
     await db.query("insert into product_variants(id,product_id,name,sku,price,price_version,stock) values($1::uuid,$2,'Synthetic variant',$1::text,100,$3,10)", [variantId, productId, priceVersion]);
     await db.query(`insert into order_items(id,order_id,fulfillment_id,product_id,variant_id,store_id,product_name,sku,unit_price,quantity,line_total,price_version)
       values($1,$2,$3,$4::uuid,$5,$6,'Synthetic product',$4::text,100,1,100,$7)`, [itemId, target.orderId, target.fulfillmentId, productId, variantId, storeId, priceVersion]);
-    const saleId = await addSale(target.orderId, target.fulfillmentId, amount, "cancel_refund");
+    const saleId = await addSale(target.orderId, target.fulfillmentId, amount, kind);
     const authorize = async (id = saleId) => { const input = refundInput(); await sales.prepareRefund(admin.accountId, id, input, afterSaleFingerprint({ id, requested: "platform", ...input })); return String((await db.query("select id from payment_refunds where after_sale_id=$1", [id])).rows[0]!.id); };
     const apply = (id: string, sourceDb = db) => stripeResult(id, "succeeded", randomUUID(), sourceDb);
     return { provider, ...target, saleId, paymentId, variantId, itemId, principal: admin, amount, calls: [], authorize, observe: async () => {}, apply,

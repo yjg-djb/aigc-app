@@ -8,14 +8,14 @@ import { captureDesignerDeliveryCopy,type DesignerDeliveryCopy } from "../contex
 import { assertPrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
 
 const denied=()=>Object.assign(new Error("订单设计资料暂不可读取。"),{code:"DESIGNER_MERCHANT_DELIVERY_UNAVAILABLE",statusCode:404});
-type Delivery={order_id:string;order_item_id:string;user_id:string;design_version_id:string;store_id:string;snapshot_json:string;snapshot_sha256:string};
+export type MerchantDeliveryRecord={order_id:string;order_item_id:string;user_id:string;design_version_id:string;store_id:string;snapshot_json:string;snapshot_sha256:string};
 /** Candidate 0138: only the independently authenticated, active order store after payment.
  * Reads the immutable order copy, never the buyer's current generation or a public URL.
  */
 export function createDesignerMerchantDeliveryService(database:Database,reader:PrivateResultReader) {
-  async function authorize(principal:IdentityPrincipal,itemId:string):Promise<Delivery> {
+  async function authorize(principal:IdentityPrincipal,itemId:string):Promise<MerchantDeliveryRecord> {
     if(principal.accountDomain!=="store"||principal.role!=="merchant"||principal.accountId!==managementAccountId("store",principal.issuer,principal.subject))throw denied();
-    const row=(await database.query<Delivery>(`select d.*,i.store_id from designer_order_deliveries d
+    const row=(await database.query<MerchantDeliveryRecord>(`select d.*,i.store_id from designer_order_deliveries d
       join orders o on o.id=d.order_id and o.user_id=d.user_id
       join order_items i on i.id=d.order_item_id and i.order_id=o.id
       join order_fulfillments f on f.id=i.fulfillment_id and f.order_id=o.id and f.store_id=i.store_id
@@ -29,9 +29,9 @@ export function createDesignerMerchantDeliveryService(database:Database,reader:P
     if(!row)throw denied();return row;
   }
   return {
-    async read(principal:IdentityPrincipal,item:string,external:AbortSignal) {
+    async read(principal:IdentityPrincipal,item:string,external:AbortSignal,lookup=authorize) {
       const itemId=privateResultId(item),signal=AbortSignal.any([external,AbortSignal.timeout(15000)]);
-      signal.throwIfAborted();const row=await authorize(principal,itemId);
+      signal.throwIfAborted();const row=await lookup(principal,itemId);
       let copy:DesignerDeliveryCopy;
       try {
         if(createHash("sha256").update(row.snapshot_json).digest("hex")!==row.snapshot_sha256)throw denied();
@@ -45,7 +45,7 @@ export function createDesignerMerchantDeliveryService(database:Database,reader:P
       signal.throwIfAborted();
       if(!isUint8Array(bytes)||bytes.byteLength!==copy.byteLength||createHash("sha256").update(bytes).digest("hex")!==copy.sha256)throw denied();
       // Permission/payment may change during object IO; discard bytes before returning if it did.
-      const current=await authorize(principal,itemId);
+      const current=await lookup(principal,itemId);
       if(current.snapshot_sha256!==row.snapshot_sha256)throw denied();
       assertPrivateStorageIdentity(copy.storageIdentity,reader.storageIdentity);signal.throwIfAborted();
       return {bytes,contentType:copy.contentType};

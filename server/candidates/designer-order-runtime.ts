@@ -9,6 +9,7 @@ import { designerOrderLedger, type DesignerOrderSchema } from "./designer-order-
 import { createDesignerOrderIntentsService } from "./designer-order-intents-service.ts";
 import { createDesignerOrderIntentRoutes } from "../api/routes/designer-order-intent-routes.ts";
 import { createDesignerMerchantDeliveryService } from "./designer-merchant-delivery-service.ts";
+import type {MerchantDeliveryRecord} from "./designer-merchant-delivery-service.ts";
 import { createDesignerMerchantDeliveryRoutes } from "../api/routes/designer-merchant-delivery-routes.ts";
 import { createDesignerPurchaseService } from "./designer-purchase-service.ts";
 import { createDesignerPurchaseRoutes } from "../api/routes/designer-purchase-routes.ts";
@@ -100,10 +101,12 @@ export async function createDesignerOrderRuntimeCandidate(options:{
     quote:async(principal,body,signal)=>{const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return purchase.quote(principal,body,combined);},
   }});
   return Object.freeze({
-    createMerchantDeliveryRoute(authenticate:(req:IncomingMessage)=>Promise<IdentityPrincipal>) {
+    createMerchantDeliveryRoute(authenticate:(req:IncomingMessage)=>Promise<IdentityPrincipal>,
+      lookup?:(req:IncomingMessage,actor:string,itemId:string)=>Promise<MerchantDeliveryRecord>) {
       const delivery=createDesignerMerchantDeliveryService(database,reader);
-      const merchantRoute=createDesignerMerchantDeliveryRoutes({authenticate,read:async(principal,itemId,signal)=>{
-        const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);return delivery.read(principal,itemId,combined);
+      const merchantRoute=createDesignerMerchantDeliveryRoutes({authenticate,read:async(principal,itemId,signal,req)=>{
+        const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);
+        return delivery.read(principal,itemId,combined,lookup?(actor,id)=>lookup(req,actor.accountId,id):undefined);
       }});
       return (context:Parameters<typeof merchantRoute>[0])=>track(()=>merchantRoute(context));
     },

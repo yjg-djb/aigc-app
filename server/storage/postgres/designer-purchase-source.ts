@@ -54,7 +54,7 @@ export async function resolveDesignerPurchaseSource(
   if (!Number.isSafeInteger(choice.taskVersion) || choice.taskVersion < 1 || !/^[a-f0-9]{64}$/u.test(choice.identitySha256)) throw conflict();
   // Same lock and row-lock order as private-result revocation/confirmation.
   await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`ai-private-result:${choice.generationId}`]);
-  const row = (await tx.query<SourceRow>(`select d.session_id,d.session_version,d.snapshot,j.input job_input,
+  const row = (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" ? (await tx.query<{source: SourceRow|null}>("select ido_designer_web.purchase_source($1,$2) source",[choice.confirmationId,choice.generationId])).rows[0]?.source : (await tx.query<SourceRow>(`select d.session_id,d.session_version,d.snapshot,j.input job_input,
     a.request_fingerprint command_fingerprint,s.task_id,s.task_version,s.identity_sha256,s.identity_json,s.brief_json,
     c.request_fingerprint,s.asset_sha256,r.object_key,r.storage_identity,r.byte_length,r.content_type,original.expires_at
     from ai_design_confirmations c
@@ -69,7 +69,7 @@ export async function resolveDesignerPurchaseSource(
       and p.account_status='active' and j.status='completed' and r.state='active' and r.expires_at>clock_timestamp()
       and r.sha256=s.asset_sha256 and j.storage_path=r.object_key
       and j.image_url='/api/ai/private-results/'||j.id::text||'/content'
-    for share of p,j,r,original,c,s,d,a`, [choice.confirmationId, userId, choice.generationId])).rows[0];
+    for share of p,j,r,original,c,s,d,a`, [choice.confirmationId, userId, choice.generationId])).rows[0]);
   if (!row) throw designerError("PURCHASE_SOURCE_UNAVAILABLE", 404);
   if (row.task_id !== choice.taskId || row.task_version !== choice.taskVersion || row.identity_sha256 !== choice.identitySha256) throw conflict();
   const confirmationFingerprint = createHash("sha256").update(JSON.stringify([
@@ -95,7 +95,7 @@ export async function resolveDesignerPurchaseSource(
       || displayIdentityDigest(JSON.stringify(object(JSON.parse(row.brief_json)).identity_fingerprint)) !== row.identity_sha256) throw conflict();
   } catch { throw conflict(); }
   const descriptor = validatePrivateResult({ generationId: choice.generationId, userId, sha256: row.asset_sha256,
-    byteLength: Number(row.byte_length), contentType: row.content_type, expiresAt: row.expires_at.toISOString(),
+    byteLength: Number(row.byte_length), contentType: row.content_type, expiresAt: new Date(row.expires_at).toISOString(),
     storageIdentity: requirePrivateStorageIdentity(row.storage_identity) });
   if (privateResultKey(descriptor) !== row.object_key) throw conflict();
   return Object.freeze({ ...choice, userId, sessionId: row.session_id, sessionVersion: row.session_version,

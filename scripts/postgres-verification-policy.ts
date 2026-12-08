@@ -35,6 +35,21 @@ export const POSTGRES_VERIFICATION_POLICY = Object.freeze({
   // them; each lane is run against its own database. Listing them keeps the inventory exact: a new PostgreSQL suite must
   // be added to exactly one of the two lists (2026-11-08: the runner had refused every run since these lanes appeared).
   standaloneSuites: [
+    "tests/integration/account-deletion-runtime-roles-postgres.test.ts",
+    "tests/integration/agent-scheduler-asset-cleanup-postgres.test.ts",
+    "tests/integration/agent-scheduler-execution-postgres.test.ts",
+    "tests/integration/agent-scheduler-jobs-postgres.test.ts",
+    "tests/integration/agent-task-funding-postgres.test.ts",
+    "tests/integration/ai-experience-launch-postgres.test.ts",
+    "tests/integration/cancel-production-exclusion-postgres.test.ts",
+    "tests/integration/crowdfunding-purchase-postgres.test.ts",
+    "tests/integration/daily30-tool-postgres.test.ts",
+    "tests/integration/designer-consumer-task-read-postgres.test.ts",
+    "tests/integration/designer-funding-postgres.test.ts",
+    "tests/integration/migration0149-postgres.test.ts",
+    "tests/integration/platform-supervision-experience-postgres.test.ts",
+    "tests/integration/rectification-rls-postgres.test.ts",
+    "tests/integration/specialist-source-grants-postgres.test.ts",
     "tests/integration/account-deletion-execution-postgres.test.ts",
     "tests/integration/after-sale-refund-eligibility-postgres.test.ts",
     "tests/integration/after-sales-action-receipt-postgres.test.ts",

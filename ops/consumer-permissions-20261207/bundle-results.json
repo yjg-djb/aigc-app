@@ -1,0 +1,11 @@
+{
+  "localOnly": true,
+  "zip": "ido-permissions-b746f48dbb09c095.zip",
+  "sha256": "b746f48dbb09c0957e9b019545aedb7230f23eefc7d717e9dd77ab47efe8008b",
+  "sqlTransactionRollback": true,
+  "oldReferenceFunctionsRestored": true,
+  "servicesSourceMatch": 71,
+  "filesVerified": 137,
+  "restrictedScenarios": 81,
+  "managementHttp": 100
+}

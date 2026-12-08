@@ -1,4 +1,5 @@
-import {isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
+import {agentExecutionLease} from "../../candidates/agent-execution-lease.ts";
+import {isIsolatedAgentDatabase, isAgentSchedulerDatabase} from "../../candidates/agent-scheduler-binding.ts";
 import {pruneSchedulerGrants} from "./agent-scheduler-asset-cleanup.ts";
 import { requireMaterialAccess } from "./creative-material-repository.ts";
 import { materialIds } from "../../context/creative-material.ts";
@@ -11,7 +12,21 @@ import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 
 export function createPostgresDesignerReferenceRepository(database: Database): DesignerReferenceRepository {
   const results = createPostgresPrivateResultRepository(database);
+  const isolated = isIsolatedAgentDatabase(database);
+  const worker = isAgentSchedulerDatabase(database);
+  async function currentGrant(hash: string) {
+    const {rows} = await database.query<{item: DesignerReferenceGrant | null}>(
+      "select ido_agent_execution.read_designer_reference($1) as item", [hash]);
+    return rows[0]?.item ?? null;
+  }
   return {
+    ...(worker ? {async selectedSources(owner: string, id: string) {
+      const {rows} = await database.query<{sources: DesignerReferenceSource[] | null}>(
+        "select ido_agent_execution.designer_reference_sources($1,$2,$3,$4,$5,$6) sources", agentExecutionLease(owner,id));
+      if (!rows[0]?.sources) throw designerError("REFERENCE_UNAVAILABLE",409);
+      return rows[0].sources;
+    }} : {}),
+    ...(isolated ? {currentGrant} : {}),
     async resolveMaterials(owner,generationId) {
       const row=(await database.query<{ids:unknown}>("select snapshot->'referenceMaterialIds' ids from ai_designer_generations where id=$1::uuid and user_id=$2::uuid",[generationId,owner])).rows[0];
       const sources:DesignerReferenceSource[]=[];
@@ -59,11 +74,18 @@ export function createPostgresDesignerReferenceRepository(database: Database): D
       return product;
     },
     async save(hash, grant) {
+      if (worker) {
+        await database.query("select ido_agent_execution.issue_designer_reference($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13)",
+          [...agentExecutionLease(grant.owner,grant.generationId),hash,JSON.stringify(grant.source),grant.sha256,
+            grant.contentType,grant.byteLength,grant.expiresAt,grant.urlPrefix]);
+        return;
+      }
       await database.query(`insert into ai_designer_reference_grants(token_sha256,owner_id,generation_id,source_json,sha256,content_type,byte_length,expires_at,url_prefix)
         values($1,$2::uuid,$3::uuid,$4::jsonb,$5,$6,$7,$8::timestamptz,$9)`, [hash, grant.owner, grant.generationId,
         JSON.stringify(grant.source), grant.sha256, grant.contentType, grant.byteLength, grant.expiresAt, grant.urlPrefix]);
     },
     async find(hash) {
+      if (isolated) return currentGrant(hash);
       const row = (await database.query<{ owner_id: string; generation_id: string; source_json: DesignerReferenceSource;
         sha256: string; content_type: DesignerReferenceGrant["contentType"]; byte_length: number; expires_at: Date; url_prefix: string }>(`
         select * from ai_designer_reference_grants where token_sha256=$1 and expires_at>clock_timestamp()`, [hash])).rows[0];

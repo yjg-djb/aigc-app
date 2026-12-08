@@ -1,3 +1,4 @@
+import { readConsumerPurchaseCatalog } from "../storage/postgres/designer-consumer-purchase.ts";
 import type { IdentityPrincipal } from "../context/account.ts";
 import type { Database, QueryExecutor } from "../core/database.ts";
 import { privateResultId } from "../context/ai-private-result.ts";
@@ -26,7 +27,7 @@ export function createDesignerPurchaseService(database: Database) {
       signal.throwIfAborted();
       await tx.query("select set_config('app.account_id',$1,true)", [user]);
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`designer-purchase:${user}`]);
-      if (!(await tx.query("select id from profiles where id=$1 and account_domain='consumer' and account_status='active'", [user])).rows.length)
+      if (!(await tx.query((process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" ? "select 1 where ido_designer_web.actor()=$1::uuid" : "select id from profiles where id=$1 and account_domain='consumer' and account_status='active'"), [user])).rows.length)
         throw designerError("ORDER_OWNER_UNAVAILABLE", 403);
       const result = await work(scoped(tx), user);
       signal.throwIfAborted();
@@ -74,7 +75,7 @@ export function createDesignerPurchaseService(database: Database) {
   return { ...service, cart: createDesignerCartService(database),
     async product(principal: IdentityPrincipal, body: unknown, signal: AbortSignal) {
       const context = await service.context(principal, body, signal);
-      const row = (await database.query("select p.name,p.description,s.name store_name from products p join stores s on s.id=p.store_id where p.id=$1 and s.id=$2", [context.productId, context.storeId])).rows[0];
+      const row = (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" ? await run(principal,signal, async db => {const p=await readConsumerPurchaseCatalog(db,context.designVersionId);return {name:p.name, description:p.description, store_name:p.storeName};}) : (await database.query("select p.name,p.description,s.name store_name from products p join stores s on s.id=p.store_id where p.id=$1 and s.id=$2", [context.productId, context.storeId])).rows[0]);
       signal.throwIfAborted();
       if (!row) throw designerError("PURCHASE_PRODUCT_UNAVAILABLE", 404);
       return { context, product: { name: String(row.name), description: String(row.description ?? ""), storeName: String(row.store_name) } };

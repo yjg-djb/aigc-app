@@ -56,6 +56,17 @@ async function mutation<T>(tx: QueryExecutor, actor: string, key: string, operat
   await tx.query("insert into message_center.receipts(user_id,key,conversation_id,operation,fingerprint,result) values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)", [actor, key, conversationId, operation, fingerprint, JSON.stringify(result)]);
   return { item: result, replayed: false };
 }
+async function markMemberRead<T>(tx: QueryExecutor, key: string, id: string | null): Promise<MessageMutation<T>> {
+  const operation = id === null ? "read-all" : "notice-read";
+  const fingerprint = messageFingerprint({ operation, input: id === null ? {} : { id } });
+  try {
+    const result = await tx.query<MessageMutation<T>>("select * from ido_consumer_messages.mark_read($1,$2,$3,$4)", [operation, id, key, fingerprint]);
+    if (!result.rows[0]) throw Error("MESSAGE_RESULT_MISSING");
+    return result.rows[0];
+  } catch (error) {
+    return messageDatabaseError(error);
+  }
+}
 export function createMessageCenterRepository(database: Database) {
   const run = <T>(actor: string, fn: (tx: QueryExecutor) => Promise<T>) => database.run(async tx => { await setActor(tx, actor); return fn(tx); });
   return {
@@ -90,12 +101,12 @@ export function createMessageCenterRepository(database: Database) {
       if (!row) throw missing();
       return { id, title: String(row.title), body: String(row.body), type: String(row.type), category: notificationCategory(String(row.type)), createdAt: iso(row.created_at), isRead: Boolean(row.is_read), target: notificationTarget(String(row.type), row.data) };
     }),
-    readNotice: (actor: string, id: string, key: string) => run(actor, tx => mutation(tx, actor, key, "notice-read", { id }, null, async () => {
+    readNotice: (actor: string, id: string, key: string) => run(actor, tx => usesMemberMessages() ? markMemberRead<{id:string;read:true}>(tx,key,id) : mutation(tx, actor, key, "notice-read", { id }, null, async () => {
       const row = (await tx.query("update public.notifications set is_read=true,read_at=coalesce(read_at,clock_timestamp()) where id=$1::uuid and user_id=$2::uuid returning id", [id, actor])).rows[0];
       if (!row) throw missing();
       return { id, read: true as const };
     })),
-    readAll: (actor: string, key: string) => run(actor, tx => mutation(tx, actor, key, "read-all", {}, null, async () => {
+    readAll: (actor: string, key: string) => run(actor, tx => usesMemberMessages() ? markMemberRead<{read:true}>(tx,key,null) : mutation(tx, actor, key, "read-all", {}, null, async () => {
       // One statement snapshot: arrivals committed after this starts stay unread. A replay never expands it.
       await tx.query(`with seen as materialized(select p.conversation_id,max(m.sequence) through_sequence
         from message_center.participants p join message_center.messages m on m.conversation_id=p.conversation_id

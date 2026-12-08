@@ -1,0 +1,45 @@
+{
+  "archive": "ido-permissions-b746f48dbb09c095.zip",
+  "sha256": "b746f48dbb09c0957e9b019545aedb7230f23eefc7d717e9dd77ab47efe8008b",
+  "defaultVitest": {
+    "numPassedTests": 6460,
+    "numFailedTests": 3,
+    "numPendingTests": 2326
+  },
+  "imageSuiteRerun": {
+    "numPassedTests": 51,
+    "numFailedTests": 0,
+    "numPendingTests": 0
+  },
+  "defaultRunnableAfterRerun": 6463,
+  "dedicatedPostgresFiles": {
+    "main": [
+      22,
+      773
+    ],
+    "isolated": [
+      115,
+      1537
+    ]
+  },
+  "dedicatedReviewWorker": {
+    "numPassedTests": 5,
+    "numFailedTests": 0,
+    "numPendingTests": 0
+  },
+  "dedicatedKeycloakAndActivation": {
+    "numPassedTests": 10,
+    "numFailedTests": 0,
+    "numPendingTests": 0
+  },
+  "historicalMobileFixtureNotRun": [
+    "accepts the actual B8 development EAS profile and Expo config in a fresh process",
+    "accepts the actual B8 internal-release EAS profile and Expo config in a fresh process",
+    "accepts the actual iOS release profile and rejects simulator, extension, refresh and Apple-session changes"
+  ],
+  "nodeContractDedicatedMaintenance": {
+    "passed": 22,
+    "skipped": 0
+  },
+  "localOnly": true
+}

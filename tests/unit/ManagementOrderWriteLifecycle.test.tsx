@@ -52,6 +52,15 @@ describe("platform order write receipts", () => {
     expect(api.list).toHaveBeenCalledTimes(1);
   });
 
+  it("waits for buyer confirmation after dispatch", async () => {
+    mount();
+    api.detail.mockResolvedValue({ ...order("one"), status: "shipped" });
+    fireEvent.click(await screen.findByRole("button", { name: /OD-one/ }));
+    expect(await screen.findByText("等待买家确认收货")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "确认完成" })).not.toBeInTheDocument();
+    expect(api.update).not.toHaveBeenCalled();
+  });
+
   it("still refreshes the same active order from the server after a successful write", async () => {
     const write = deferred(); api.update.mockReturnValue(write.promise);
     mount(); await open("one");

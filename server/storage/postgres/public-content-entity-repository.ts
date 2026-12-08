@@ -59,7 +59,7 @@ with ${storeCreatorLinksSql}, active_links as (
   where product.store_id in(select id from entity_stores) and product.status='active'
     and product.brand_rights_current and product.ip_rights_current and store.status='active'
     and store.qualification_expires_at>statement_timestamp()
-    ${productPolicyAuthorityPredicate}
+${productPolicyAuthorityPredicate}
 ), identity as (
   select profile.id,coalesce(nullif(profile.display_name,''),'IDO 创作者') title,coalesce(profile.bio,'') subtitle,profile.avatar_url image_url,'创作者' badge
   from profiles profile where $1='creator' and profile.id=$2::uuid
@@ -110,10 +110,12 @@ export function publicCreatorStatement(): string {
 export async function readPublicContentEntity(database: Database, viewerId: string | null, type: PublicContentEntityType, id: string, query: PublicContentEntityQuery): Promise<PublicContentEntityPage | null> {
   // Counts and page contents share one PostgreSQL statement snapshot.
   const pageArgs = [query.tab, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1, query.sort, query.q, query.offset];
-  const result = type === "creator" && process.env.CROWDFUNDING_ENABLED === "true" && process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1"
+  const restricted = process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1";
+  const reader = type === "store" ? "ido_consumer_writes.store_page" : "ido_crowdfunding_consumer.creator_page";
+  const result = restricted && (type === "store" || process.env.CROWDFUNDING_ENABLED === "true")
     ? await database.run(async tx => {
         await tx.query("select set_config('app.account_id',$1,true)", [viewerId ?? ""]);
-        return tx.query<EntityRow>("select profile,items from ido_crowdfunding_consumer.creator_page($1,$2,$3,$4,$5,$6,$7,$8)", [id,...pageArgs]);
+        return tx.query<EntityRow>(`select profile,items from ${reader}($1,$2,$3,$4,$5,$6,$7,$8)`, [id,...pageArgs]);
       })
     : await database.query<EntityRow>(entitySql, [type, id, viewerId,...pageArgs]);
   const row = result.rows[0];

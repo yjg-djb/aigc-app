@@ -31,6 +31,8 @@ export function createDesignerReferenceService(options: {
     return { bytes, sha256: source.record.sha256, contentType: source.record.contentType };
   }
   async function sources(owner:string,id:string) {
+    const scoped=await repository.selectedSources?.(owner,id);
+    if(scoped) return scoped;
     const main=await repository.resolve(owner,id),extra=await repository.resolveMaterials?.(owner,id)??[];
     if(extra.length>3)throw unavailable();return [...(main?[main]:[]),...extra];
   }
@@ -43,10 +45,15 @@ export function createDesignerReferenceService(options: {
     const grant = await repository.find(digest(token));
     if (!grant || Date.parse(grant.expiresAt) <= Date.now()
       || identity && (grant.owner !== identity.owner || grant.generationId !== identity.id)) throw unavailable();
-    await assertSource(grant.owner, grant.generationId, grant.source);
+    const recheck = async () => {
+      if (!repository.currentGrant) return assertSource(grant.owner, grant.generationId, grant.source);
+      const current = await repository.currentGrant(digest(token));
+      if (!current || designerFingerprint(current) !== designerFingerprint(grant)) throw unavailable();
+    };
+    await recheck();
     const image = await readSource(grant.source, signal); signal.throwIfAborted();
     if (image.sha256 !== grant.sha256 || image.bytes.byteLength !== grant.byteLength || image.contentType !== grant.contentType) throw unavailable();
-    await assertSource(grant.owner, grant.generationId, grant.source);
+    await recheck();
     if (Date.parse(grant.expiresAt) <= Date.now()) throw unavailable();
     return { ...image, expiresAt: grant.expiresAt };
   }

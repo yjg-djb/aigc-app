@@ -1,0 +1,16 @@
+{
+  "baseline": "b5edd6091255de3cfbbb83a9aa33061f074932ae",
+  "sourceSha256": "9cdd1ae7c70e19843717dd435e5fd4c35bdd625bc1c730761573a993fe884c24",
+  "sourceEdits": {
+    "src/app/components/PlatformOrderManagementPage.tsx": "005dbbd4d39c87aa5dce25d8b1b51e5dc13e4586d17a25b7975bb48bb88339bb",
+    "src/app/features/management/AiExperienceSettings.tsx": "f2098f366ea20cb8e5217af260959afc37593df0a8e9ea11ae69a4282581fb4d",
+    "src/app/features/management/AiManualTasks.tsx": "af42b5a45138e7964bace54b9d251922c79b77e83e39bfdbb3bb71508a1e9fd5",
+    "src/app/features/management/UserManagement.tsx": "35b713eb4811e505b7f9f0ef2ca89652f8399758edab73277f9be3f86697ced3"
+  },
+  "installedGatewaySha256": "a024979edc6c571350bf4ca034be4a42d8af05ffebf0d4c9f1f97a55a37abd1a",
+  "oldWebManifest": "7e6c251224c05d9a06f7d59dfbd6e4fdd57be27b30223d456b245bac83a166de",
+  "newGatewaySha256": "7c8eb2073db7d92af487ebdea93e7ae82183e56bc24b86e6b83a258dccc5ad21",
+  "newWebManifest": "9f7be1742c95c4fe8dc6f584db6859735e170f7c5cce364c20dd190ad0ed3cb6",
+  "assets": 58,
+  "mobileBuilds": 0
+}

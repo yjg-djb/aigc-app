@@ -74,8 +74,8 @@ function contentStorageFixture(): Database & { readCreditAccounts(): ContentCred
     if (sql === "select id from profiles where identity_issuer=$1 and identity_subject=$2") {
       return [owner, other].filter(item => item.issuer === a && item.subject === b).map(item => ({ id: item.accountId }));
     }
-    if (sql === "select account_status from profiles where id=$1::uuid for share") {
-      return [owner, other].some(item => item.accountId === a) ? [{ account_status: "active" }] : [];
+    if (sql === "select display_name,account_status from profiles where id=$1::uuid for share" || sql === "select account_status from profiles where id=$1::uuid for share") {
+      return [owner, other].filter(item => item.accountId === a).map(item => ({ display_name: item.displayName, account_status: "active" }));
     }
     if (sql === "select * from ai_credit_accounts where user_id=$1::uuid"
       || sql === "select * from ai_credit_accounts where user_id=$1::uuid for update") {

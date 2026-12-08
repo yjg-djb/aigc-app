@@ -27,6 +27,16 @@ describe("management operation UI", () => {
     render(<StoreProfile store={store} onChanged={changed} />); fireEvent.click(screen.getByRole("button", { name: "保存店铺资料" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("不一致"); expect(changed).not.toHaveBeenCalled();
   });
+  it("keeps the claim available and hides generation retry for a restricted management response", async () => {
+    const task = { id: "task", title: "测试失败工单", status: "open", version: 1, priority: "high", taskType: "generation_failure",
+      userRef: "user", reason: "测试失败", assignedTo: null, generation: { status: "failed", retryable: true, attemptCount: 1 },
+      capabilities: { retryGeneration: false } };
+    mocks.request.mockImplementation(async (path: string) => path.endsWith("/task") ? task : { items: path.includes("/events") ? [] : [task], next_cursor: null });
+    render(<AiManualTasks canManage />);
+    fireEvent.click(await screen.findByRole("button", { name: /测试失败工单/ }));
+    expect(await screen.findByRole("button", { name: "领取任务" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /重试生成/ })).toBeNull();
+  });
   it("declares the exact AI task and generation version when retrying", async () => {
     const task = { id: "task", title: "生成失败复核", status: "open", version: 7, priority: "high", taskType: "generation_failed", userRef: "user", reason: "Test failure", assignedTo: null, generation: { generationId: "generation", status: "failed", attemptCount: 3, retryable: true } };
     mocks.request.mockImplementation(async (path: string, options?: { method?: string }) => { if (options?.method === "PATCH") throw new Error("版本冲突"); if (path.endsWith("/tasks/task")) return task; return { items: path.includes("/events") ? [] : [task], next_cursor: null }; });

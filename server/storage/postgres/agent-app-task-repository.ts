@@ -171,6 +171,27 @@ export function createPostgresAgentAppTaskRepository(database: Database, operati
     },
     async history(user, input) {
       const userId = privateResultId(user), query = captureAgentAppHistoryQuery(input);
+      if (isolatedWeb()) {
+        return database.run(async tx => {
+          await tx.query("select set_config('app.account_id',$1,true)",[userId]);
+          const params = [query.projectId ?? null, query.creative === "confirmed", query.after ?? null];
+          const eligible = `from ido_designer_web.mobile_history_index
+            where ($1::uuid is null or project_id=$1::uuid) and (not $2::boolean or in_confirmed_history)`;
+          if (query.after && !(await tx.query(`select generation_id ${eligible} and generation_id=$3::uuid`,params)).rows.length)
+            throw agentAppError("AI_AGENT_HISTORY_CURSOR_UNAVAILABLE",404);
+          const rows = (await tx.query<Row>(`with page as materialized (
+            select generation_id,created_at ${eligible}
+              and ($3::uuid is null or (created_at,generation_id)<(
+                select mark.created_at,mark.generation_id from ido_designer_web.mobile_history_index mark
+                where mark.generation_id=$3::uuid and ($1::uuid is null or mark.project_id=$1::uuid)
+                  and (not $2::boolean or mark.in_confirmed_history)))
+            order by created_at desc,generation_id desc limit $4)
+            select task.* from page cross join lateral ido_designer_web.task_read(page.generation_id) task
+            order by page.created_at desc,page.generation_id desc`,[...params,AGENT_HISTORY_PAGE_SIZE+1])).rows;
+          const items=rows.slice(0,AGENT_HISTORY_PAGE_SIZE).map(publicView);
+          return {items,nextAfter:rows.length>AGENT_HISTORY_PAGE_SIZE?items.at(-1)!.id:null};
+        });
+      }
       const parameters = [userId, query.projectId ?? null, query.after ?? null];
       // Display recovery still needs its own pending/completed tasks. Only creative
       // entries are narrowed to explicit user saves; generation history stays intact.

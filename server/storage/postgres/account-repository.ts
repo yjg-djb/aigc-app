@@ -1,4 +1,5 @@
 import { restrictedDeletionAdmission } from "./web-deletion-admission.ts";
+import { restrictedConsumerWrites } from "./web-consumer-write-paths.ts";
 import { synchronizeWebConsumer } from "./web-consumer-identity.ts";
 import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
@@ -120,6 +121,23 @@ async function lockAction(transaction: QueryExecutor, accountId: string, action:
   await transaction.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`${accountId}:${action}:${key}`]);
 }
 
+async function editMemberSettings<T extends AccountProfile | AccountPreferences>(
+  tx: QueryExecutor, action: "profile.update" | "preferences.update", input: object, fingerprint: string,
+): Promise<{ item: T; replayed: boolean }> {
+  const row = (await tx.query<{ outcome: string; item: T | null; replayed: boolean }>(
+    "select * from ido_consumer_writes.edit_account($1,$2::jsonb,$3)", [action, JSON.stringify(input), fingerprint],
+  )).rows[0];
+  if (row?.outcome === "ok" && row.item) return { item: row.item, replayed: row.replayed };
+  if (row?.outcome === "missing") throw accountError("账号资料不存在", 404, "ACCOUNT_PROFILE_NOT_FOUND");
+  if (row?.outcome === "disabled") throw accountError("当前账号状态不允许修改资料或偏好，请重新读取账号状态", 409, "ACCOUNT_WRITE_UNAVAILABLE");
+  if (row?.outcome === "conflict") throw accountError("重复请求内容不一致，请重新操作", 409, "ACCOUNT_IDEMPOTENCY_CONFLICT");
+  if (row?.outcome === "stale") {
+    if (action === "profile.update") throw accountError("个人资料已在其他设备更新，请重新载入", 409, "ACCOUNT_PROFILE_VERSION_CONFLICT");
+    throw accountError("偏好已在其他设备更新，请重新载入", 409, "ACCOUNT_PREFERENCES_VERSION_CONFLICT");
+  }
+  throw accountError("账户设置保存失败", 500, "ACCOUNT_SETTINGS_FAILED");
+}
+
 async function lockAccountStatus(transaction: QueryExecutor, accountId: string): Promise<unknown> {
   // Hold the lifecycle row through the preference/profile write and its receipt.
   // A concurrent status transition must happen entirely before or after this command.
@@ -237,6 +255,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
     async updateProfile(accountId,input,fingerprint) {
       return database.run(async transaction => {
         await setAccountContext(transaction,accountId);
+        if (restrictedConsumerWrites()) return editMemberSettings<AccountProfile>(transaction, "profile.update", input, fingerprint);
         await lockAction(transaction,accountId,"profile.update",input.idempotency_key);
         const replay = await existingAction<AccountProfile>(transaction,accountId,"profile.update",input.idempotency_key,fingerprint);
         if (replay) return { item:replay,replayed:true };
@@ -259,6 +278,7 @@ export function createPostgresAccountRepository(database: Database): AccountRepo
     async updatePreferences(accountId,input,fingerprint) {
       return database.run(async transaction => {
         await setAccountContext(transaction,accountId);
+        if (restrictedConsumerWrites()) return editMemberSettings<AccountPreferences>(transaction, "preferences.update", input, fingerprint);
         await lockAction(transaction,accountId,"preferences.update",input.idempotency_key);
         const replay = await existingAction<AccountPreferences>(transaction,accountId,"preferences.update",input.idempotency_key,fingerprint);
         if (replay) return { item:replay,replayed:true };

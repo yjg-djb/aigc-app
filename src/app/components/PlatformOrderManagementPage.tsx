@@ -45,7 +45,6 @@ function primaryAction(status: ApiOrder["status"]): { action: AdminOrderAction; 
   if (status === "pending_payment") return { action:"cancel", label:"关闭待付款订单", icon:Ban };
   if (status === "paid") return { action:"start_processing", label:"开始生产", icon:PackageCheck };
   if (status === "processing") return { action:"ship", label:"确认发货", icon:Truck };
-  if (status === "shipped") return { action:"complete", label:"确认完成", icon:CheckCircle2 };
   return null;
 }
 
@@ -154,7 +153,7 @@ export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBa
               </section>
             )}
 
-            {!mainAction && <section className="flex items-start gap-3 rounded-[18px] bg-white p-4 text-[11px] leading-5 text-slate-600 ring-1 ring-slate-100"><Clock3 size={17} className="mt-0.5 text-slate-400" /><div><strong>订单已进入终态</strong><p className="mt-1">{selected.admin_note || "无需继续履约操作"}</p></div></section>}
+            {!mainAction && <section className="flex items-start gap-3 rounded-[18px] bg-white p-4 text-[11px] leading-5 text-slate-600 ring-1 ring-slate-100"><Clock3 size={17} className="mt-0.5 text-slate-400" /><div><strong>{selected.status === "shipped" ? "等待买家确认收货" : "订单已进入终态"}</strong><p className="mt-1">{selected.status === "shipped" ? "买家确认或系统按期收货后，订单会更新为已完成。" : selected.admin_note || "无需继续履约操作"}</p></div></section>}
   </> : null;
 
   if (layout === "console") {

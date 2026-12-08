@@ -75,9 +75,15 @@ describe.skipIf(!connection).sequential("0149 launch allowance on the complete d
   },60000);
   it("serializes the last allowance and replays an identical intent once",async()=>{
     const p=sample();p.daily.total=1;p.protection.concurrent=3;await publish(p);const h=await setup(),input=h.createInput();
-    const responses=await Promise.all([create(h,input),create(h,input),create(h)]);
-    expect(responses.map(r=>r.status)).toEqual([202,202,429]);
-    expect(await allowance(h)).toMatchObject({dailyRemaining:0});await cancel(h,input.idempotencyKey);
+    const other=h.createInput();
+    const [first,replay,competitor]=await Promise.all([create(h,input),create(h,input),create(h,other)]);
+    expect(first.status).toBe(replay.status);
+    expect([first.status,competitor.status].sort()).toEqual([202,429]);
+    const winner=first.status===202?input:other;
+    expect((await create(h,winner)).status).toBe(202);
+    const reservations=await db.query("select generation_id from ai_credit_reservations where user_id=$1",[h.userId]);
+    expect(reservations.rows).toEqual([{generation_id:winner.idempotencyKey}]);
+    expect(await allowance(h)).toMatchObject({dailyRemaining:0});await cancel(h,winner.idempotencyKey);
     expect(await allowance(h)).toMatchObject({dailyRemaining:1});
     expect(await h.credit()).toMatchObject({available_credits:0,reserved_credits:0});
   });

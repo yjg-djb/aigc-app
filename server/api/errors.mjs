@@ -27,6 +27,10 @@ export function errorCodeForStatus(status) {
 
 export function normalizeErrorPayload(status, payload, traceId) {
   const source = payload && typeof payload === "object" ? payload : {};
+  // Database diagnostics stay in the server log. The client can report the request ID.
+  if (status >= 500 && (source.code === "42501" || /permission denied for (?:table|schema|relation|sequence|function) /i.test(String(source.message ?? "")))) {
+    return {code: "INTERNAL_ERROR", message: "服务暂时无法读取数据，请稍后重试。", traceId, retryable: true};
+  }
   const message = typeof source.message === "string" && source.message.trim()
     ? source.message
     : status >= 500 ? "服务处理失败" : "请求失败";

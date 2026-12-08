@@ -4,7 +4,7 @@ import { agentAppObject } from "../../context/agent-app-task.ts";
 import { privateResultId } from "../../context/ai-private-result.ts";
 import { designerAttributes, designerError, designerFingerprint, type DesignerTemplate } from "../../context/designer-session.ts";
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
-import { verifyDesignerWorkspaceSchema } from "./designer-workspace-schema.ts";
+import { designerWorkspaceChecksum, verifyDesignerWorkspaceSchema } from "./designer-workspace-schema.ts";
 
 const usableProduct = `product.status='active' and product.customizable and product.resource_type<>'element' and product.cover_url is not null
   and product.brand_rights_current and product.ip_rights_current and store.status='active' and store.qualification_expires_at>clock_timestamp()
@@ -18,6 +18,24 @@ const draftView=(row:DraftRow)=>({sessionId:row.session_id,text:row.text,attribu
 async function actor(tx:QueryExecutor,user:string) {
   if(!(await tx.query("select id from profiles where id=$1::uuid and account_status='active' for share",[user])).rows.length)throw designerError("NOT_FOUND",404);
 }
+const restrictedDrafts = () => process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1";
+function checkDraftOutcome(outcome: string | undefined) {
+  if (outcome === "ok") return;
+  if (outcome === "DRAFT_SCHEMA_REQUIRED") throw designerError(outcome,503);
+  if (outcome === "NOT_FOUND") throw designerError(outcome,404);
+  if (outcome === "INPUT_INVALID") throw designerError(outcome,400);
+  if (outcome === "DRAFT_CONFLICT" || outcome === "IDEMPOTENCY_CONFLICT") throw designerError(outcome);
+  throw Error("Unexpected draft result");
+}
+async function beginDraftRead(tx:QueryExecutor,user:string,id:string|null) {
+  if (restrictedDrafts()) {
+    await tx.query("select set_config('app.account_id',$1,true)",[user]);
+    checkDraftOutcome((await tx.query<{outcome:string}>("select ido_designer_web.phone_draft_guard($1,$2) outcome",[designerWorkspaceChecksum,id])).rows[0]?.outcome);
+    return;
+  }
+  await actor(tx,user);await verifyDesignerWorkspaceSchema(tx);
+  if(id && !(await tx.query("select id from ai_designer_sessions where id=$1::uuid and user_id=$2::uuid",[id,user])).rows.length)throw designerError("NOT_FOUND",404);
+}
 function cursor(value:unknown): {at:string;id:string}|null {
   if(value===null||value===undefined)return null;
   if(typeof value!=="string"||value.length>256||!/^[A-Za-z0-9_-]+$/.test(value))throw designerError("INPUT_INVALID",400);
@@ -27,17 +45,28 @@ function cursor(value:unknown): {at:string;id:string}|null {
   } catch {throw designerError("INPUT_INVALID",400);}
 }
 const encode=(at:string,id:string)=>Buffer.from(JSON.stringify({at,id})).toString("base64url");
+function templatePage(rows: readonly {id:string;name:string;category:string;store_name:string;cover_url:string;cursor_at:string}[]) {
+  const page=rows.slice(0,20),last=page.at(-1);
+  return {items:page.map(row=>({id:row.id,title:row.name,productType:row.category,storeName:row.store_name,coverUrl:row.cover_url})),
+    nextCursor:rows.length>20&&last?encode(last.cursor_at,last.id):null};
+}
 export function createDesignerWorkspaceRepository(database:Database) {
  return {
-  async credits(user:string) {privateResultId(user);return database.run(async tx=>{await ensureAiCreditAccount(tx,user);await actor(tx,user);
+  async credits(user:string) {privateResultId(user);return database.run(async tx=>{
+    if(process.env.WEB_CONSUMER_IDENTITY_SYNC==="restricted-v1"){
+      await tx.query("select set_config('app.account_id',$1,true)",[user]);
+      const row=(await tx.query<{available_credits:number|null;cycle_ends_at:Date|null}>("select available_credits,cycle_ends_at from ido_designer_web.phone_credit_balance")).rows[0];
+      if(!row)throw designerError("NOT_FOUND",404);
+      return {availableCredits:row.cycle_ends_at && row.cycle_ends_at>new Date()?row.available_credits:null};
+    }
+    await ensureAiCreditAccount(tx,user);await actor(tx,user);
     const row=(await tx.query<{available_credits:number;cycle_ends_at:Date}>("select available_credits,cycle_ends_at from ai_credit_accounts where user_id=$1::uuid",[user])).rows[0];
     return {availableCredits:row&&row.cycle_ends_at>new Date()?row.available_credits:null};});},
   async readDraft(user:string,id:string) {privateResultId(user);privateResultId(id);return database.run(async tx=>{
-    await actor(tx,user);await verifyDesignerWorkspaceSchema(tx);
-    if(!(await tx.query("select id from ai_designer_sessions where id=$1::uuid and user_id=$2::uuid",[id,user])).rows.length)throw designerError("NOT_FOUND",404);
-    const row=(await tx.query<DraftRow>("select * from designer_workspace.drafts where session_id=$1::uuid and user_id=$2::uuid",[id,user])).rows[0];
+    await beginDraftRead(tx,user,id);
+    const row=(await tx.query<DraftRow>(`select * from ${restrictedDrafts()?"ido_designer_web.phone_drafts":"designer_workspace.drafts"} where session_id=$1::uuid and user_id=$2::uuid`,[id,user])).rows[0];
     if(row?.pending_turn_id) {
-      const admitted=(await tx.query<{message:string}>("select message from ai_designer_turns where id=$1::uuid and session_id=$2::uuid and user_id=$3::uuid",[row.pending_turn_id,id,user])).rows[0];
+      const admitted=(await tx.query<{message:string}>(`select message from ${restrictedDrafts()?"ido_designer_web.turns":"ai_designer_turns"} where id=$1::uuid and session_id=$2::uuid and user_id=$3::uuid`,[row.pending_turn_id,id,user])).rows[0];
       if(admitted)return {item:{...draftView(row),pendingTurnId:null,text:row.text.trim()===admitted.message.trim()?"":row.text}};
     }
     return {item:row?draftView(row):null};});},
@@ -49,6 +78,15 @@ export function createDesignerWorkspaceRepository(database:Database) {
     if(Array.from(text).some(c=>c.charCodeAt(0)===127||c.charCodeAt(0)<32&&![9,10,13].includes(c.charCodeAt(0))))throw designerError("INPUT_INVALID",400);
     const fingerprint=designerFingerprint({text,attributes,revision,pendingTurnId});
     return database.run(async tx=>{
+      if (restrictedDrafts()) {
+        await tx.query("select set_config('app.account_id',$1,true)",[user]);
+        const result=await tx.query<{outcome:string}>("select ido_designer_web.phone_save_draft($1,$2,$3,$4,$5::jsonb,$6,$7,$8) outcome",
+          [id,key,revision,text,JSON.stringify(attributes),pendingTurnId,fingerprint,designerWorkspaceChecksum]);
+        checkDraftOutcome(result.rows[0]?.outcome);
+        const saved=(await tx.query<DraftRow>("select * from ido_designer_web.phone_drafts where session_id=$1 and user_id=$2",[id,user])).rows[0];
+        if(!saved)throw Error("Saved draft is missing");
+        return {item:draftView(saved)};
+      }
       await actor(tx,user);await verifyDesignerWorkspaceSchema(tx);
       if(!(await tx.query("select id from ai_designer_sessions where id=$1::uuid and user_id=$2::uuid for update",[id,user])).rows.length)throw designerError("NOT_FOUND",404);
       const prior=(await tx.query<DraftRow>("select * from designer_workspace.drafts where session_id=$1::uuid and user_id=$2::uuid",[id,user])).rows[0];
@@ -61,24 +99,25 @@ export function createDesignerWorkspaceRepository(database:Database) {
     });
   },
   async drafts(user:string,after:unknown) {privateResultId(user);const next=cursor(after);return database.run(async tx=>{
-    await actor(tx,user);await verifyDesignerWorkspaceSchema(tx);
+    await beginDraftRead(tx,user,null);
+    const limited=restrictedDrafts();
     // Resolve only this session's admitted send, just as readDraft does. Uncertain sends remain visible.
     // A late empty save or an undo is not new work. Content, attributes and later turns decide draft membership.
     // A turn admitted from the generated version is newer work, even before that version is confirmed.
     // Confirmation timestamps (including repeat saves) must never hide a queued or failed later turn.
     const rows=(await tx.query<{id:string;template:DesignerTemplate;updated_at:Date;cursor_at:string;text:string;revision:number;cover_url:string|null}>(`select s.id,s.template,
-      (select product.cover_url from products product join stores store on store.id=product.store_id where product.id=nullif(s.template->>'productId','')::uuid and ${usableProduct} limit 1) cover_url,
+      ${limited?"(select cover_url from ido_designer_web.mobile_templates where id=nullif(s.template->>'productId','')::uuid)":`(select product.cover_url from products product join stores store on store.id=product.store_id where product.id=nullif(s.template->>'productId','')::uuid and ${usableProduct} limit 1)`} cover_url,
       greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)) updated_at,
       to_char(greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)) at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at,
-      coalesce(nullif(recovered.text,''),(select message from ai_designer_turns where session_id=s.id and user_id=$1::uuid order by created_at desc,id desc limit 1),'') text,coalesce(d.revision,0) revision
-      from ai_designer_sessions s left join designer_workspace.drafts d on d.session_id=s.id and d.user_id=s.user_id
-      left join ai_designer_turns admitted on admitted.id=d.pending_turn_id and admitted.session_id=s.id and admitted.user_id=s.user_id
+      coalesce(nullif(recovered.text,''),(select message from ${limited?"ido_designer_web.turns":"ai_designer_turns"} where session_id=s.id and user_id=$1::uuid order by created_at desc,id desc limit 1),'') text,coalesce(d.revision,0) revision
+      from ${limited?"ido_designer_web.sessions":"ai_designer_sessions"} s left join ${limited?"ido_designer_web.phone_drafts":"designer_workspace.drafts"} d on d.session_id=s.id and d.user_id=s.user_id
+      left join ${limited?"ido_designer_web.turns":"ai_designer_turns"} admitted on admitted.id=d.pending_turn_id and admitted.session_id=s.id and admitted.user_id=s.user_id
       cross join lateral(select case when admitted.id is not null and btrim(d.text,$4::text)=btrim(admitted.message,$4::text) then '' else d.text end text,
         case when admitted.id is null then d.pending_turn_id else null end pending_turn_id) recovered
-      where s.user_id=$1::uuid and (d.session_id is not null or exists(select 1 from ai_designer_turns t where t.session_id=s.id and t.user_id=s.user_id))
-      and not exists(select 1 from ai_designer_generations g join ai_design_confirmations c on c.generation_id=g.id and c.user_id=g.user_id
+      where s.user_id=$1::uuid and (d.session_id is not null or exists(select 1 from ${limited?"ido_designer_web.turns":"ai_designer_turns"} t where t.session_id=s.id and t.user_id=s.user_id))
+      and not exists(select 1 from ${limited?"ido_designer_web.generations":"ai_designer_generations"} g join ${limited?"ido_designer_web.phone_draft_confirmations":"ai_design_confirmations"} c on c.generation_id=g.id and c.user_id=g.user_id
         where g.session_id=s.id and g.user_id=s.user_id and g.session_version>=s.version and coalesce(recovered.text,'')='' and recovered.pending_turn_id is null and (d.attributes is null or d.attributes=s.attributes)
-        and not exists(select 1 from ai_designer_turns newer where newer.session_id=s.id and newer.user_id=s.user_id and newer.expected_version>=g.session_version))
+        and not exists(select 1 from ${limited?"ido_designer_web.turns":"ai_designer_turns"} newer where newer.session_id=s.id and newer.user_id=s.user_id and newer.expected_version>=g.session_version))
       and ($2::timestamptz is null or (greatest(s.updated_at,coalesce(d.updated_at,s.updated_at)),s.id)<($2::timestamptz,$3::uuid))
       order by updated_at desc,s.id desc limit 21`,[user,next?.at??null,next?.id??null,draftTrimCharacters])).rows;
     const page=rows.slice(0,20),last=page.at(-1);
@@ -89,7 +128,21 @@ export function createDesignerWorkspaceRepository(database:Database) {
     const mode=parameters.get("mode")??"recommended",query=(parameters.get("q")??"").trim(),next=cursor(parameters.get("after"));
     if(!["recommended","following","saved"].includes(mode)||query.length>100)throw designerError("INPUT_INVALID",400);
     if(mode!=="recommended"&&!user)throw designerError("AUTHENTICATION_REQUIRED",401);
-    return database.run(async tx=>{if(user)await actor(tx,user);
+    return database.run(async tx=>{
+      if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
+        await tx.query("select set_config('app.account_id',$1,true)", [user ?? ""]);
+        if (user && !(await tx.query("select 1 where ido_designer_web.actor() is not null")).rows.length)
+          throw designerError("NOT_FOUND",404);
+        const rows = (await tx.query<{id:string;name:string;category:string;store_name:string;cover_url:string;cursor_at:string}>(`select id,name,category,store_name,cover_url,
+          to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at
+          from ido_designer_web.mobile_templates
+          where ($1='recommended' or $1='saved' and own_saved or $1='following' and own_followed)
+            and ($2='' or strpos(lower(name||' '||store_name||' '||category), lower($2))>0)
+            and ($3::timestamptz is null or (created_at,id)<($3::timestamptz,$4::uuid))
+          order by created_at desc,id desc limit 21`,[mode,query,next?.at??null,next?.id??null])).rows;
+        return templatePage(rows);
+      }
+      if(user)await actor(tx,user);
       const rows=(await tx.query<{id:string;name:string;category:string;store_name:string;cover_url:string;created_at:Date;cursor_at:string}>(`select product.id,product.name,product.category,store.name store_name,product.cover_url,product.created_at,
         to_char(product.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at
         from products product join stores store on store.id=product.store_id
@@ -99,8 +152,7 @@ export function createDesignerWorkspaceRepository(database:Database) {
         and ($3='' or strpos(lower(product.name||' '||store.name||' '||product.category),lower($3))>0)
         and ($4::timestamptz is null or (product.created_at,product.id)<($4::timestamptz,$5::uuid))
         order by product.created_at desc,product.id desc limit 21`,[user,mode,query,next?.at??null,next?.id??null])).rows;
-      const page=rows.slice(0,20),last=page.at(-1);
-      return {items:page.map(row=>({id:row.id,title:row.name,productType:row.category,storeName:row.store_name,coverUrl:row.cover_url})),nextCursor:rows.length>20&&last?encode(last.cursor_at,last.id):null};
+      return templatePage(rows);
     });
   }
  };
