@@ -8,8 +8,8 @@ interface EligibilityRow {
 }
 
 /** One statement gives reads a coherent snapshot. Call again after the creation lock, not with client amounts. */
-export async function readAfterSaleRefundEligibility(tx: QueryExecutor, actorId: string, fulfillmentId: string): Promise<AfterSaleRefundEligibility | null> {
-  const row = (await tx.query<EligibilityRow>(`with scope as (
+export async function readAfterSaleRefundEligibility(tx: QueryExecutor, actorId: string, fulfillmentId: string, restricted = false): Promise<AfterSaleRefundEligibility | null> {
+  const row = (await tx.query<EligibilityRow>(restricted ? "select * from ido_after_sale.buyer_balance($1::uuid)" : `with scope as (
       select f.id fulfillment_id,f.order_id,f.status,f.subtotal,o.currency,o.payment_status
       from order_fulfillments f join orders o on o.id=f.order_id where f.id=$1::uuid and o.user_id=$2::uuid
     ), sources as (
@@ -35,7 +35,7 @@ export async function readAfterSaleRefundEligibility(tx: QueryExecutor, actorId:
       from payment_refunds r where r.payment_id in(select id from sources) and r.status in('pending','processing','succeeded')) pr
     left join lateral (select a.id from after_sale_requests a where a.fulfillment_id=s.fulfillment_id
       and a.status not in('refund_confirmed','resolved','rejected','withdrawn') order by a.created_at,a.id limit 1) active on true`,
-  [fulfillmentId, actorId])).rows[0];
+  restricted ? [fulfillmentId] : [fulfillmentId, actorId])).rows[0];
   if (!row) return null;
   const consistent = row.consistent && [row.subtotal, row.available_amount, row.refunded_amount, row.pending_refund_amount].every(value => {
     const amount = Number(value), minor = Math.round(amount * 100);

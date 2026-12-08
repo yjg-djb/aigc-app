@@ -30,6 +30,18 @@ afterEach(() => { vi.useRealTimers(); });
 
 describe("Alipay bounded refund HTTP candidate", () => {
   for (const operation of ["refund", "query"] as const) {
+    it(`${operation} authenticates signed gateway JSON labelled as HTML`, async () => {
+      const f = fixture(operation);
+      const reply = response(bytes(operation));
+      reply.headers.set("content-type", "text/html;charset=utf-8");
+      f.fetcher.mockResolvedValueOnce(reply);
+      expect((await f.run()).status).toBe(operation === "refund" ? "query_required" : "succeeded");
+
+      const errorPage = response("<html>Service unavailable</html>");
+      errorPage.headers.set("content-type", "text/html;charset=utf-8");
+      f.fetcher.mockResolvedValueOnce(errorPage);
+      await expect(f.run()).rejects.toMatchObject(failure(operation));
+    });
     it(`${operation} sends exactly one fixed POST and authenticates the original response`, async () => {
       const f = fixture(operation), result = await f.run(); expect(result.status).toBe(operation === "refund" ? "query_required" : "succeeded");
       expect(f.fetcher).toHaveBeenCalledTimes(1); expect(f.fetcher.mock.calls[0]![0]).toBe(url);

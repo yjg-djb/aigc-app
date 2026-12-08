@@ -1,0 +1,9 @@
+{
+  "services": {
+    "management-book": {
+      "extra_hosts": {
+        "staging.fcztcx.com": "10.247.216.1"
+      }
+    }
+  }
+}

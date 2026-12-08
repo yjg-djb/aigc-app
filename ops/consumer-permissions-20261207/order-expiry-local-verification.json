@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-08",
+  "environment": "local disposable PostgreSQL with restricted application logins",
+  "sqlSha256": "fcb6f15a6b57aa11039aadfaa669d90d216fc1897ff5b296dff33da33d98f5e7",
+  "triggerBodyMd5": "0220db1e83ed3195cb72be8ce03c687b",
+  "worker": "ido_alipay_accounting",
+  "operation": "createPostgresCommerceRepository.expirePendingOrders with isolatedAccounting=true",
+  "before": {"sqlstate":"42501","status":"pending_payment","payment_status":"unpaid","stock":4,"restocks":0,"rewards":0,"payments":0},
+  "after": {"status":"cancelled","payment_status":"unpaid","stock":5,"restocks":1,"rewards":0,"payments":0},
+  "repeatExpiredCount": 0,
+  "policyTableReadDenied": true,
+  "policyTableUpdateDenied": true,
+  "permissionAppliedTwice": true,
+  "priorSchemaUsage": false,
+  "permissionRollback": "REVOKE USAGE ON SCHEMA ai_experience_policy FROM ido_alipay_accounting",
+  "rollbackScope": "Database permission only. Normal completed order transitions and their inventory records are retained."
+}

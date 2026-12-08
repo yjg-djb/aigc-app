@@ -1,0 +1,47 @@
+{
+  "environment": "Shenzhen mobile candidate",
+  "incidentWindow": ["2026-12-08T13:15:00+08:00", "2026-12-08T13:20:59+08:00"],
+  "orderNumberSuffix": "0021",
+  "amountCny": 199,
+  "sourceCommit": "d9359fb7186dfea402ba35eb8ddb176a1f2a5b4e",
+  "checkpoint": "checkpoint/before-shenzhen-payment-priority-20261208",
+  "sqlFile": "ops/consumer-permissions-20261207/accounting-payment-priority.sql",
+  "deployedSha256": "74ccb4c1f53d76545792099cf9ef8eb998d7e8ef114fcb744328b6beac1266e2",
+  "originalOrderRequests": {
+    "createIntent503": 6,
+    "recoverByKey404": 7,
+    "readPayment200": 9,
+    "appActionRequested": false,
+    "paymentRows": 0
+  },
+  "cause": "Payment reservation checked crowdfunding priority before inserting the first intent. The accounting login had no SELECT columns on either crowdfunding relation. PostgreSQL reported 42501 on crowdfunding_reservations.",
+  "change": "Accounting can read four active-campaign columns and three reservation columns. Reservations are visible only for the current buyer with a matching item in an unexpired pending unpaid order. Both relations retain row-level security.",
+  "restrictedLocalDatabase": {
+    "before": "Reproduced PostgreSQL 42501, HTTP 503, recovery 404, zero payments",
+    "after": "Two migration applications succeeded. First POST 201 and replay POST 200 returned the matching X-Idempotency-Key, with X-Idempotency-Replayed false then true, through the external accounting bridge. Recovery and signed app action both returned 200. One unpaid payment intent.",
+    "isolation": "Peer reservation could not admit purchase. Eligible owner's reservation was visible. Peer without an eligible order saw no rows. Selection and reservation writes were denied. Peer intent recovery returned 404. Different key for the same order returned 409.",
+    "signing": "Ephemeral synthetic merchant keys; no request to Alipay."
+  },
+  "liveAfter": {
+    "verifiedAt": "2026-12-08T14:04:18+08:00",
+    "actualAccountingLoginReadOnlyEligibility": "passed for the original order and its one product",
+    "orderStatus": "cancelled",
+    "paymentStatus": "unpaid",
+    "paymentRows": 0,
+    "accountingReadyHttp": 200,
+    "workerReady": true,
+    "publicReadiness": "ready",
+    "signerSocketConnected": true,
+    "signerContainerPath": "/run/ido-payment-socket/signer.sock",
+    "receiptForwarding": "The running edge forwards upstream status and headers, and Nginx has no explicit idempotency-header override. Historical success headers are unavailable for this failed order."
+  },
+  "realDeviceCollectionAndRefund": "Pending a fresh user-operated order on the installed clients.",
+  "rollbackSql": [
+    "BEGIN",
+    "REVOKE SELECT (campaign_id,user_id,quantity) ON public.crowdfunding_reservations FROM ido_alipay_accounting",
+    "REVOKE SELECT (id,product_id,status,priority_until) ON public.crowdfunding_campaigns FROM ido_alipay_accounting",
+    "DROP POLICY ido_accounting_order_reservation ON public.crowdfunding_reservations",
+    "DROP POLICY ido_accounting_active_priority ON public.crowdfunding_campaigns",
+    "COMMIT"
+  ]
+}

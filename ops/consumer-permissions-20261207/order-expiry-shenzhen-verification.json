@@ -1,0 +1,44 @@
+{
+  "environment": "Shenzhen mobile candidate",
+  "observedBeforeAt": "2026-12-08T04:42:29.800966Z",
+  "sourceCommit": "e49de9e60225f02b108ad4afae1b3ee8e9692f2b",
+  "checkpoint": "checkpoint/shenzhen-before-accounting-expiry-20261208",
+  "sqlFile": "ops/consumer-permissions-20261207/accounting-order-expiry.sql",
+  "verifiedSqlSha256": "fcb6f15a6b57aa11039aadfaa669d90d216fc1897ff5b296dff33da33d98f5e7",
+  "before": {
+    "expiredPendingPaymentOrders": 3,
+    "ordersWithPaymentRecords": 0,
+    "minimumOrderTotalCny": 139,
+    "maximumOrderTotalCny": 199,
+    "reservedOrderItems": 3,
+    "reservedUnits": 3,
+    "workerHadSchemaUsage": false
+  },
+  "change": "Granted USAGE on schema ai_experience_policy to the existing ido_alipay_accounting role. Verified the SQL digest on the instance before executing the transaction.",
+  "after": {
+    "cohort": "Same order IDs captured before the grant",
+    "automaticallyCancelledUnpaidOrders": 3,
+    "ordersStampedExpired": 3,
+    "orderItemsStampedRestored": 3,
+    "orderCreationStockMovements": 3,
+    "orderCreationStockDelta": -3,
+    "expiryStockMovements": 3,
+    "expiryStockDelta": 3,
+    "paymentRecords": 0,
+    "remainingOverdueUnpaidOrders": 0,
+    "workerHasSchemaUsage": true,
+    "workerCanCreateInPolicySchema": false,
+    "policyRelationsWithTableOrColumnPrivileges": 0
+  },
+  "publicCheckoutReadiness": {
+    "result": "passed",
+    "checkedAt": "2026-12-08T04:44:01.336Z",
+    "contract": "commerce-checkout-v2",
+    "releaseSha": "b5edd6091255de3cfbbb83a9aa33061f074932ae",
+    "blockers": [],
+    "authenticatedCheckoutVerifiedByProbe": false,
+    "paymentVerifiedByProbe": false
+  },
+  "permissionRollback": "REVOKE USAGE ON SCHEMA ai_experience_policy FROM ido_alipay_accounting",
+  "rollbackScope": "Reverts the grant only. Legitimate order expiry and stock movements remain recorded."
+}

@@ -10,6 +10,8 @@ export interface AlipayRefundHttpOptions extends AlipayMerchant {
 }
 const URL = "https://openapi.alipay.com/gateway.do";
 const CONTENT_TYPE = "application/x-www-form-urlencoded; charset=utf-8";
+// The gateway can label its RSA2-signed JSON receipt as UTF-8 HTML.
+const RESPONSE_CONTENT_TYPE = /^(?:application\/json|text\/html)(?:\s*;\s*charset=(?:utf-8|"utf-8"))?$/iu;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 function failure(operation: "refund" | "query") {
   return Object.assign(paymentError("支付宝退款结果尚未确认，请查询原退款请求", 502,
@@ -73,7 +75,7 @@ export function createAlipayRefundHttpTransport(options: AlipayRefundHttpOptions
       const response = await fetcher(URL, { method: "POST", headers: { Accept: "application/json", "Content-Type": CONTENT_TYPE }, body, redirect: "error", credentials: "omit", cache: "no-store", signal: controller.signal });
       try {
         check();
-        if (!response || response.redirected || response.url !== URL || response.status !== 200 || !response.body || !/^application\/json(?:\s*;\s*charset=(?:utf-8|"utf-8"))?$/iu.test(response.headers.get("content-type") ?? "")) throw failure(operation);
+        if (!response || response.redirected || response.url !== URL || response.status !== 200 || !response.body || !RESPONSE_CONTENT_TYPE.test(response.headers.get("content-type") ?? "")) throw failure(operation);
         const declared = response.headers.get("content-length");
         if (declared !== null && (!/^(?:0|[1-9][0-9]*)$/u.test(declared) || Number(declared) > 65536)) throw failure(operation);
         reader = response.body.getReader();

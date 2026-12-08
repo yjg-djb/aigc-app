@@ -16,6 +16,19 @@ const local = localAlipaySigning(pem);
 const command = createAlipayAppOrderSigner({ ...merchant, appPrivateKeyPem: pem, now: () => now }).prepareIntent(request, 'Synthetic');
 const fields = Object.fromEntries([...new URLSearchParams(command.orderString)].filter(([name]) => name !== 'sign'));
 
+test('limited refund permission matches one original payment and exact amount', () => {
+  const outTradeNo = request.localPaymentId.replaceAll('-', '');
+  const exception = captureSigningPolicy({...policy, singleRefund:{outTradeNo, amountMinor:10}});
+  const {notify_url, ...base} = fields;
+  const refund = (trade, amount) => ({...base, format:'JSON', method:'alipay.trade.refund',
+    biz_content:JSON.stringify({out_trade_no:trade, out_request_no:'b'.repeat(32), refund_amount:amount})});
+  assert.equal(validateAlipaySigningFields(refund(outTradeNo,'0.10'),exception,now).method,'alipay.trade.refund');
+  for (const input of [refund('c'.repeat(32),'0.10'),refund(outTradeNo,'0.01'),refund(outTradeNo,'0.11')])
+    assert.throws(()=>validateAlipaySigningFields(input,exception,now));
+  assert.throws(()=>validateAlipaySigningFields(refund(outTradeNo,'0.10'),policy,now));
+  assert.throws(()=>captureSigningPolicy({...exception,allowRefunds:true}));
+});
+
 test('isolated async signing produces the exact existing RSA2 cashier command', async () => {
   const signingProvider = { publicKeyPem: local.publicKeyPem, sign: async value => local.sign(validateAlipaySigningFields(value, policy, now)) };
   const remote = await createAlipayAppOrderPreparer({ ...merchant, signingProvider, now: () => now }).prepareIntent(request, 'Synthetic');

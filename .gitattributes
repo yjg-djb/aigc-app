@@ -11,6 +11,7 @@ ops/mobile-candidate/derive-session-review-runtime.py text eol=lf
 ops/media-repair/*.py text eol=lf
 ops/media-repair/*.mjs text eol=lf
 docs/parallel/2026-09-16/B41-mobile-upload-manifest.json text eol=lf
+docs/optimizations/2026-12-08/dual-mobile-build-v17-upload-manifest.json text eol=lf
 scripts/probe-designer-signer-linux.mjs text eol=lf
 
 # Product video delivery digests cover exact archived bytes.
@@ -572,3 +573,10 @@ ops/launch-release-20261112/test_isolated_existing_install.py text eol=lf
 ops/launch-release-20261112/isolated_cloud_install.py text eol=lf
 ops/launch-release-20261112/build_r3_cloud_install.py text eol=lf
 ops/launch-release-20261112/test_isolated_cloud_install.py text eol=lf
+
+# These two Shenzhen release inputs are verified byte-for-byte on the server.
+ops/consumer-permissions-20261207/management-jwks-route.json text eol=lf
+ops/consumer-permissions-20261207/store-after-sale-reads.sql text eol=lf
+
+# Hardware-independent checksum of the internal build handoff manifest.
+docs/optimizations/2026-12-08/dual-mobile-build-v17-upload-manifest.json text eol=lf

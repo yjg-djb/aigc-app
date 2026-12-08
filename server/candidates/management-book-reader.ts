@@ -68,14 +68,16 @@ import { createPostgresOrderReviewsRepository } from "../storage/postgres/order-
 import { createPostgresPlatformGovernanceRepository } from "../storage/postgres/platform-governance-repository.ts";
 import { createPostgresSettlementRepository } from "../storage/postgres/settlement-repository.ts";
 import { readJsonBody, send } from "../api/http.mjs";
-import { isPlatformAfterSaleRead, readPlatformAfterSales } from "./management-after-sale-reads.ts";
+import { managementAfterSaleRead, readManagementAfterSales } from "./management-after-sale-reads.ts";
+import {managementAfterSaleAction,handleAfterSaleReview} from "./management-after-sale-actions.ts";
 
 export function managementBookScope(method: string, path: string): string | null {
   const op=managementOperation(method,path);
   if(op) return op;
   if(method==="GET" && path==="/api/merchant/overview")return "store.dashboard";
   if(method==="GET" && (path==="/api/admin/overview" || path==="/api/admin/access"))return "platform.dashboard.read";
-  if(isPlatformAfterSaleRead(method,path))return "platform.after_sales.read";
+  const afterSale=managementAfterSaleRead(method,path);
+  if(afterSale)return afterSale.role==="merchant" ? "store.orders" : "platform.after_sales.read";
   if(method==="GET" && /^\/api\/merchant\/orders(?:\/[^/]+)?$/iu.test(path))return "store.orders";
   if(method==="GET" && /^\/api\/merchant\/(?:settlements|settlement-entries|settlement-batches)$/u.test(path))return "store.finance";
   if(method==="GET" && /^\/api\/admin\/orders(?:\/[^/]+)?$/iu.test(path))return "platform.orders.read";
@@ -147,6 +149,8 @@ export function createManagementBookHandler(database:Database,providers:{store:I
     const observation=op?.startsWith("platform.observability.") ? readObservationContext(req.headers["x-ido-observation-runtime"]) : null;
     const {db,ensurePrincipal,access}=scopedDatabase(op && operationsDb ? operationsDb : database,p,scope,!!op,observation?.deploymentScope);
     if(op){
+      const afterSaleAction=managementAfterSaleAction(req.method??"",url.pathname);
+      if(afterSaleAction)return handleAfterSaleReview(db,p,req,res,afterSaleAction);
       if(op.startsWith("store.onboarding.")){
         const service=createStoreOnboardingService(onboardingRepository(db));
         return createStoreOnboardingRoutes({authenticate:async()=>p,...service,send,
@@ -236,9 +240,10 @@ export function createManagementBookHandler(database:Database,providers:{store:I
       return createMerchantCatalogRoutes({service:storeOperations(db,ensurePrincipal,platform),authenticate:async()=>p,
         readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
     }
-    if(scope==="platform.after_sales.read"){
+    const afterSale=managementAfterSaleRead(req.method??"",url.pathname);
+    if(afterSale){
       res.setHeader("Cache-Control","no-store");
-      send(res,200,await readPlatformAfterSales(db,p.accountId,url));
+      send(res,200,await readManagementAfterSales(db,p.accountId,url,afterSale));
       return true;
     }
     const governance={...createPostgresPlatformGovernanceRepository(db,true),ensurePrincipal,access};

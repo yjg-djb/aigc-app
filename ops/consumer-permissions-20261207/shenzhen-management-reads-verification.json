@@ -1,0 +1,59 @@
+{
+  "environment": "Shenzhen mobile candidate",
+  "date": "2026-12-08",
+  "project": "ido-independent-b5edd609",
+  "baseline": "ae8670ab22874d4e5da81cbfbb3b7dfdc6b561cc",
+  "checkpoint": "checkpoint/before-shenzhen-management-jwks-20261208",
+  "incidents": [
+    {"requestId": "f6bbe7b3-7ea5-4017-b5b4-5a0db39be482", "path": "/api/merchant/onboarding", "before": 503, "after": 200},
+    {"requestId": "efae9eae-f882-4db4-b199-96d110d45cb9", "path": "/api/admin/access", "before": 503, "after": 200},
+    {"requestId": "3bc860d8-b244-4487-9a3d-23b9945f0d2e", "path": "/api/merchant/after-sales", "before": 500, "sqlState": "42501", "after": 200}
+  ],
+  "signingKeys": {
+    "cause": "On the two internal networks the management service received EAI_AGAIN for both official JWKS URLs. The same URLs returned 200 from API and accounting.",
+    "appliedAt": "2026-12-08T15:24:27+08:00",
+    "scope": "management-book extra_hosts: staging.fcztcx.com resolves to the Shenzhen backend bridge gateway, 10.247.216.1.",
+    "verified": "Default Node HTTPS fetch returned 200 for each realm, with two keys and one RSA signing key in each response. Both browser sessions passed server authorization.",
+    "fragment": "management-jwks-route.json",
+    "fragmentSha256": "3af08004fd1a2fdce9da4c69455e77a53a9cc78c02d453b09577110cb56531b6",
+    "afterComposeSha256": "9016b7ee12778cf479497424acaaaabd1a220a68940ea3d51aed9a03e610da7f"
+  },
+  "storeAfterSales": {
+    "cause": "The merchant GET list and detail were unclaimed by the isolated manager and fell through to the consumer API. Its active-store identity lookup hit PostgreSQL permission denial.",
+    "appliedAt": "2026-12-08T15:35:37+08:00",
+    "serviceSourceDirectory": "/srv/ido-independent-b5edd609/store-after-sales-d32507d6",
+    "fileSha256Lf": {
+      "server/candidates/management-book-reader.ts": "91d0e272838a83c31e057afb8b5875d5d22397e7a4a22ae0b8c10f505a1e7a6e",
+      "server/candidates/management-after-sale-reads.ts": "1687b565c3418df9c4a3945f68c9ac585f432f37ccf2332c1278d3be4d988636",
+      "ops/consumer-permissions-20261207/store-after-sale-reads.sql": "a80f9eda1125244be946d887e4fdded057598d5c26c0c1d8a7b8d9f83ca2de53"
+    },
+    "scope": "Only GET list and detail. The store view joins each case to its own fulfillment by fulfillment ID, order ID and store ID, using the existing active shop authorization. Receipts, evidence, actions and money movement retain their separate paths.",
+    "databaseChecks": "ido_management_book can SELECT the store view and cannot write it or select the underlying case table. ido_consumer_web cannot select the view.",
+    "activeCompose": "/srv/ido-independent-b5edd609/permissions/compose.site.json",
+    "afterComposeSha256": "ceba5f79c354250afafff05177830a5392e0e8a308af27702cf890ab1323e17c",
+    "restart": "Only management-book and api were recreated for the source mounts. All 13 project containers were running afterward."
+  },
+  "verification": {
+    "online": [
+      "Both original browser sessions entered their dashboards. The store displayed its 16 products and opened the new product form.",
+      "After the source deployment, the store after-sales list and refresh returned 200 with zero cases. Production detail with a populated case was not exercised.",
+      "After the final platform MFA, admin/access and admin/product-reviews returned 200. The approved queue displayed existing products and the pending queue was empty."
+    ],
+    "local": "All 82 restricted-database business checks passed, including a 0.01 CNY product creation and approval, repeated submissions, and authorized reads. A shared order across two stores exercised list pagination, detail, rejection of another store's detail and cursor, and denial of a suspended account. The new SQL ran twice. TypeScript and all 43 tests in five targeted unit suites passed.",
+    "localRegressionFixture": "Use the 2026-12-07 restricted-lab fixture. After install_fixture_permissions, apply store-after-sale-reads.sql with the fixture management login as management_role. Mount the two updated server modules and test-store-after-sale-reads.mjs in the local test image. In dashboardChecks, call verifyStoreAfterSaleReads({admin,shop,buyer,call,registrations,providers}) after the local HTTP handler starts. Expected merchant list statuses: 200, 400 for another actor's cursor, 403 for a suspended account. Expected detail statuses: 200 for own store, 404 for the other store.",
+    "realPaymentAndRefund": "Reserved for the user's device acceptance on iOS 37 and Android 29."
+  },
+  "applyToRestoredStack": [
+    "Recheck the Shenzhen bridge address, DNS and TLS using both configured JWKS URLs. Merge the supplied extra_hosts fragment only into management-book.",
+    "Install store-after-sale-reads.sql against the application database with psql variable management_role set to ido_management_book. Copy the two LF source files to the release directory and verify the recorded SHA-256 values.",
+    "In permissions/compose.site.json set read-only file binds (create_host_path=false) to /app/server/candidates/<filename> for both management-book and api. Replace any existing bind with the same target. Preserve all other service definitions.",
+    "Using each running service's Compose project and config_files labels, reconcile management-book first and then api with up -d --no-deps --no-build --pull never. Check both JWKS endpoints and the authenticated routes above."
+  ],
+  "rollback": {
+    "root": "/var/lib/ido-independent-cutovers/permissions-b746f48d",
+    "afterSaleBackup": "store-after-sales-20261208T073537Z/compose.site.before.json",
+    "jwksBackup": "management-jwks-20261208T072427Z/compose.site.before.json",
+    "procedure": "Compare current Compose to the recorded hash before restoring. If there are later changes, reverse only these source mounts or the single host mapping in the current file. To revert store reads, restore the pre-store-read mounts, reconcile api and management-book, then DROP VIEW ido_store_book.after_sale_cases without CASCADE. The view was absent before deployment and stores no business data. To also revert JWKS, remove the single mapping or restore its verified backup and reconcile management-book. The prior login failure is expected with the old mapping absent."
+  },
+  "separateObservation": "The database also logged permission denials for observability_ingest_receipts. Telemetry ingestion and its permissions were outside this repair."
+}

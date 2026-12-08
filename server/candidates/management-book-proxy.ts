@@ -10,12 +10,12 @@ export function managementSocketPath(value:string|undefined) {
 }
 
 export function managementBookProxy(env:NodeJS.ProcessEnv) {
-  return async({req,res,url}:{req:IncomingMessage;res:ServerResponse;url:URL})=>{
+  return async({req,res,url}:{req:IncomingMessage;res:ServerResponse;url:URL},reviewBody?:Buffer)=>{
     if(!managementBookScope(req.method??"",url.pathname) || (!env.MANAGEMENT_READ_SOCKET && env.WEB_CONSUMER_IDENTITY_SYNC!=="restricted-v1"))return false;
     try {
       const socketPath=managementSocketPath(env.MANAGEMENT_READ_SOCKET);
       checkPrivateSocket(socketPath);
-      const body=["PATCH","PUT","POST","DELETE"].includes(req.method??"")?await readLimited(req,65536):undefined;
+      const body=reviewBody??(["PATCH","PUT","POST","DELETE"].includes(req.method??"")?await readLimited(req,65536):undefined);
       const headers:Record<string,string>={};
       if(managementBookScope(req.method??"",url.pathname)?.startsWith("platform.observability.")){
         headers["x-ido-observation-runtime"]=observationContextHeader(env);
@@ -30,6 +30,7 @@ export function managementBookProxy(env:NodeJS.ProcessEnv) {
         upstream.on("error",reject);upstream.end(body);
       });
       const payload=await readLimited(response,8*1024*1024);
+      if(response.statusCode===409 && response.headers["x-ido-unsupported-review"]==="1")return false;
       const allowed=["content-type","content-disposition","cache-control","x-trace-id","x-request-id","x-idempotency-key","x-idempotency-replayed","x-reconciliation-export-id","x-reconciliation-export-rows","x-reconciliation-export-max-rows","access-control-expose-headers"];
       for(const name of allowed){const value=response.headers[name];if(typeof value==="string")res.setHeader(name,value);}
       res.writeHead(response.statusCode??503);res.end(payload);

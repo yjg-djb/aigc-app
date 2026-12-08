@@ -6,7 +6,10 @@ import { createMerchantCatalogService } from "../orchestration/merchant-catalog-
 import { catalogImportOperations } from "./management-catalog-import.ts";
 import { createPostgresMerchantCatalogRepository, mapManagedStore, mapManufacturingProfile, mapProductTemplate } from "../storage/postgres/merchant-catalog-repository.ts";
 
+import {managementAfterSaleAction} from "./management-after-sale-actions.ts";
 export function managementOperation(method:string, path:string):string|null {
+  const review=managementAfterSaleAction(method,path);
+  if(review)return review.role==="merchant"?"store.fulfillment.manage":"platform.orders.manage";
   if(method==="GET" && /^\/api\/admin\/refund-inventory\/(?:summary|effects(?:\/[^/]+(?:\/compensation-receipts\/[^/]+)?)?)$/u.test(path))return "platform.inventory.effects.read";
   if(method==="POST" && /^\/api\/admin\/refund-inventory\/(?:effects\/[^/]+\/compensations|compensations\/[^/]+\/actions)$/u.test(path))return "platform.inventory.effects.manage";
   if(method==="PATCH" && /^\/api\/admin\/orders\/[^/]+$/u.test(path))return "platform.orders.manage";

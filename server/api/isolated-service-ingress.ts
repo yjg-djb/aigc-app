@@ -6,6 +6,9 @@ import {managementBookProxy} from "../candidates/management-book-proxy.ts";
 import {managementBookScope} from "../candidates/management-book-reader.ts";
 import {alipayPublicRoute,genericRefundPath,genericRefundReadPath} from "../candidates/alipay-accounting-channel.ts";
 import {createRequestIdentityResolver} from "./request-identity.ts";
+import {managementAfterSaleAction,isAfterSaleReview} from "../candidates/management-after-sale-actions.ts";
+import {readAfterSaleActionBody} from "./routes/after-sales-routes.ts";
+import {readJsonBody} from "./http.mjs";
 
 type Route = (context:{req:IncomingMessage;res:ServerResponse;url:URL})=>Promise<boolean>;
 type Dispatch = (request:IncomingMessage,response:ServerResponse)=>Promise<void>;
@@ -39,7 +42,22 @@ export function createIsolatedServiceIngress(options:{
     before(ordinary:Dispatch):Dispatch{
       return async(req,res)=>{
         const url=new URL(req.url??"/","http://localhost");
-        const route=destination(req.method,url.pathname);
+        let route=destination(req.method,url.pathname);
+        const review=bookEnabled && managementAfterSaleAction(req.method??"",url.pathname);
+        if(review){
+          await endpointIdentity.authenticate(req);
+          const context={req,res,url};
+          if(req.method==="POST"){
+            const body=await readAfterSaleActionBody(req,request=>readJsonBody(request,65536));
+            if(isAfterSaleReview(review.role,body)){
+              if(!await books(context,Buffer.from(JSON.stringify(body))))await ordinary(req,res);
+              return;
+            }
+            route=null; // Money commands retain their dedicated accounting handler.
+          }else if(review.role==="platform" && options.payment?.dispatchAfterSaleAction){
+            if(await options.payment.dispatchAfterSaleAction(context))return;
+          }
+        }
         if(!route){
           const shared=sharedAfterSale(req.method,url.pathname);
           if(shared){
@@ -48,7 +66,10 @@ export function createIsolatedServiceIngress(options:{
           }
           await ordinary(req,res);return;
         }
-        if(!await route({req,res,url}))throw Object.assign(Error("专用服务未受理请求"),{statusCode:503,code:"ISOLATED_SERVICE_UNAVAILABLE",expose:true});
+        if(!await route({req,res,url})){
+          if(review && req.method==="GET"){await ordinary(req,res);return;}
+          throw Object.assign(Error("专用服务未受理请求"),{statusCode:503,code:"ISOLATED_SERVICE_UNAVAILABLE",expose:true});
+        }
       };
     }
   };

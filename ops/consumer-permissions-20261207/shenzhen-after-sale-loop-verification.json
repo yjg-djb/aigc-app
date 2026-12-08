@@ -1,0 +1,48 @@
+{
+  "environment": "Shenzhen mobile candidate",
+  "checkedAt": "2026-12-08T17:00:41+08:00",
+  "order": "OD202612080000000023",
+  "incident": "The buyer's after-sales list and refund eligibility reads hit SQLSTATE 42501 on after_sale_requests and payment_refunds.",
+  "release": {
+    "baseline": "4f2f881f6a75ddebadc45576426e385027f9f59e",
+    "checkpoint": "checkpoint/before-after-sale-loop-20261208",
+    "businessCode": "12f658187dbf847ab47e681420f72c79e59379c7",
+    "uploadedFile": "after-sale-loop-12f658187.zip",
+    "bytes": 46723,
+    "sha256": "381c5c617e8b46ef9e46e9faeb3a55cf5a3ad1986abe4f3f1bf483aa811d4776",
+    "activationDriver": "9d8e533a98d814b297b88dd7b9181d13b402f31d",
+    "activeDirectory": "/srv/ido-independent-b5edd609/after-sale-loop-12f658187-r2",
+    "effectiveComposeSha256": "a68e9a776e47eb7d1b4182fb15af607723cd3cd9aeb82f58536af6f24dbfb4fe",
+    "activeSignerSourceSha256": "2b0c7267fcfd5de8e683b6d890b23c70a6c1a288704c0624f70b254fcb6a7bb1"
+  },
+  "liveVerification": {
+    "collection": "Original verified successful Alipay payment in CNY, 10 fen.",
+    "buyerRead": "Read-only transaction under ido_consumer_web with the order owner's account bound. One consistent payment source, 10 fen available, zero existing cases and zero refund records.",
+    "storeAndPlatform": "Both signed-in after-sales queues loaded page 1 with zero cases.",
+    "signer": "Unsigned policy validation in the running signer accepted this payment for 10 fen, rejected 11 fen and rejected a different payment for 10 fen. General refund signing remains disabled.",
+    "payment": "After the signer unit restarted, its systemd RuntimeDirectory was recreated. The accounting container still saw the old directory without signer.sock. Restarting accounting remounted the correct directory. The authenticated accounting readiness endpoint returned 200, workerReady=true and matching release, role and database. The mobile gateway returned ok=true and status=ready.",
+    "businessWrites": "Left the real application, merchant acceptance, platform approval, Alipay remittance and real-device refund confirmation for the user."
+  },
+  "localVerification": "A restricted database fixture exercised buyer submission and replay, ownership isolation, merchant and platform decisions, accounting authorization, a simulated signed provider response and final refunded order projection.",
+  "refundConfirmation": {
+    "checkedAt": "2026-12-08T17:39:31+08:00",
+    "case": "AS202612080000000001",
+    "incident": "The platform prepared the refund at 17:18:09 and the accounting worker recorded its single dispatch at 17:18:11. The subsequent responses did not pass the refund transport media-type check, leaving the case processing during five original-query retries through 17:33:44.",
+    "providerEvidence": "A fresh original-refund query returned 200, text/html;charset=utf-8, a verified RSA2 JSON response, code 10000, REFUND_SUCCESS, refund and original total CNY 0.10. The original payment, Alipay transaction and original refund request numbers all matched.",
+    "source": "e7444e702",
+    "checkpoint": "checkpoint/before-alipay-refund-response-20261208",
+    "deploymentDirectory": "/srv/ido-independent-b5edd609/refund-receipt-e7444e702",
+    "refundTransportSha256": "73f225505d1fb5d2a7ce2237f9daf265f862b35b61f0667affc87193516c3956",
+    "activeComposeSha256": "f57492fb3cefd17930823f9bde7a53185f9fc1a92d2538a89df43b66b301a59e",
+    "deployment": "Updated only the accounting refund response reader. The activation verified the image, runtime environment, other mounts and isolation settings, then confirmed authenticated accounting readiness. The original Compose configuration is in prior-compose.json in the deployment directory. Restore this overlay before rolling back the earlier after-sales release.",
+    "reconciliation": "The normal refund client queried the existing number with a query-only outbound guard. The accounting repository persisted its authenticated observation and applied the normal order projection. Verified one refund row, one original dispatch, one signed success observation. Order and payment are refunded, refund succeeded, case refund_confirmed version 5. Reloading the signed-in platform case showed the same result.",
+    "testResult": "187 tests across five refund suites passed, including both operations receiving signed JSON with the observed media type and rejecting real HTML.",
+    "deviceAcceptance": "Customer-side wallet and mobile display remain for the tester to check."
+  },
+  "recovery": {
+    "driver": "deploy-verified.py",
+    "sha256": "496d8862b55876c55379a305f1f10c8e05d8f0b8603f2f0ac823aa0ead20a80c",
+    "procedure": "Use the verified driver with the rollback argument in the active directory. It uses prior-compose.json and activation.json there, the retained original signer container and the prior Compose configuration. After signer switch or rollback it checks the accounting mount and authenticated readiness. Preserve business rows and reconcile any in-flight provider refund before changing an active workflow.",
+    "verified": "First attempted switch restored the original stack. The final driver retained core=0:0 and the host-required signer version label. Its readiness check on the healthy deployment passed without restarting accounting again."
+  }
+}
