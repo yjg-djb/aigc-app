@@ -85,19 +85,31 @@ DECLARE tab text; permission text;
 BEGIN
  FOR tab,permission IN SELECT * FROM (VALUES
    ('orders','platform.orders.read'),('order_fulfillments','platform.orders.read'),('order_items','platform.orders.read'),('product_variants','platform.orders.read'),
-   ('store_settlement_batches','platform.finance.read'),('store_settlement_entries','platform.finance.read'),('store_settlement_batch_events','platform.finance.read'),
+   ('store_settlement_entries','platform.finance.read'),('store_settlement_batch_events','platform.finance.read'),
    ('store_settlement_batch_entries','platform.finance.read'),('settlement_reconciliation_imports','platform.finance.read'),('settlement_reconciliation_items','platform.finance.read'),
    ('settlement_adjustments','platform.finance.read')) t(name,cap) LOOP
    EXECUTE format('CREATE OR REPLACE VIEW ido_platform_book.%1$I WITH(security_barrier=true) AS SELECT t.* FROM public.%1$I t WHERE EXISTS (SELECT FROM ido_management_book.capability(%2$L))',tab,permission);
  END LOOP;
 END $platform$;
+CREATE OR REPLACE VIEW ido_platform_book.store_settlement_batches WITH(security_barrier=true) AS
+ SELECT b.*,s.name AS store_name
+ FROM public.store_settlement_batches b
+ LEFT JOIN public.stores s ON s.id=b.store_id
+ WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.finance.read'));
 CREATE OR REPLACE VIEW ido_platform_book.after_sale_cases WITH(security_barrier=true) AS
  SELECT a.id,a.request_no,a.order_id,a.fulfillment_id,a.request_type,a.status,a.reason,a.reason_code,
         a.requested_amount::double precision AS requested_amount,a.approved_amount::double precision AS approved_amount,
         a.version,a.created_at,a.updated_at,a.response_due_at,a.return_due_at,a.refund_due_at,a.refund_confirmed_at,a.resolved_at,
-        f.store_name,f.status AS fulfillment_status
+        f.store_name,f.status AS fulfillment_status,
+        o.order_no,
+        nullif(coalesce(o.address_snapshot->>'recipient',''),'') AS buyer_name,
+        (SELECT item.product_name FROM public.order_items item WHERE item.fulfillment_id=f.id ORDER BY item.created_at,item.id LIMIT 1) AS product_name,
+        (SELECT item.product_image FROM public.order_items item WHERE item.fulfillment_id=f.id ORDER BY item.created_at,item.id LIMIT 1) AS product_image,
+        a.return_tracking_carrier,a.return_tracking_no,a.merchant_response,a.platform_decision,a.return_address,
+        EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||a.fulfillment_id::text) AS is_settled
  FROM public.after_sale_requests a
  JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=a.order_id
+ JOIN public.orders o ON o.id=a.order_id
  WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'));
 CREATE OR REPLACE VIEW ido_platform_book.settlement_reconciliation_export_events WITH(security_barrier=true) AS
  SELECT e.export_id,e.actor_id,e.import_id,e.event_type,e.observed_row_count,e.row_count_complete,e.max_rows,e.source_event_key

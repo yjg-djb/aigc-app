@@ -13,6 +13,13 @@ export type ProductReviewQueueStatus = Extract<ProductStatus,"pending_review"|"a
 export interface ProductReviewQueueCursor { readonly at:string;readonly id:string }
 // query: product name / SKU substring (plain strpos); storeId: one store's products only.
 export interface ProductReviewQueueQuery { readonly status:ProductReviewQueueStatus;readonly query?:string;readonly storeId?:string;readonly cursor:ProductReviewQueueCursor|null;readonly limit:number }
+export interface ProductReviewChangeDiffItem {
+  readonly field: string;
+  readonly label: string;
+  readonly before: string;
+  readonly after: string;
+  readonly price_delta_pct?: number;
+}
 export interface ProductReviewQueueItem {
   readonly commerce_review: ProductReviewCommerce;
   readonly id:string;readonly store_id:string;readonly store_name:string;readonly sku:string|null;readonly name:string;readonly category:string;
@@ -20,8 +27,9 @@ export interface ProductReviewQueueItem {
   readonly submitted_at:string|null;readonly reviewed_at:string|null;readonly review_reason:string|null;readonly current_review_version_id:string|null;readonly updated_at:string;
   /** A reviewed change to a product that stays on sale in its approved version until this decision. */
   readonly change_request:boolean;
+  readonly change_diff?: readonly ProductReviewChangeDiffItem[];
 }
-export interface ProductReviewQueuePage { readonly items:readonly ProductReviewQueueItem[];readonly nextCursor:string|null }
+export interface ProductReviewQueuePage { readonly items:readonly ProductReviewQueueItem[];readonly nextCursor:string|null;readonly counts?:Readonly<Record<ProductReviewQueueStatus,number>> }
 export interface ProductReviewMutationResult { readonly product:MerchantProduct;readonly replayed:boolean }
 export interface ProductReviewBatchMutationResult { readonly batch:Readonly<Record<string,unknown>>;readonly items:readonly Readonly<Record<string,unknown>>[];readonly replayed:boolean }
 export interface MerchantProduct {
@@ -385,6 +393,36 @@ export function classifyProductEditReviewTier(
     reviewRequiredFields,
     priceDeltaRatio,
   };
+}
+
+export function buildProductReviewChangeDiff(
+  live: { readonly sku: string | null; readonly name: string; readonly category: string; readonly description: string | null; readonly cover_url: string | null; readonly base_price: number; readonly customizable: boolean },
+  proposed: { readonly sku: string | null; readonly name: string; readonly category: string; readonly description: string | null; readonly cover_url: string | null; readonly base_price: number; readonly customizable: boolean },
+): readonly ProductReviewChangeDiffItem[] {
+  const diffs: ProductReviewChangeDiffItem[] = [];
+  if (live.name !== proposed.name) diffs.push({ field: "name", label: "商品名称", before: live.name, after: proposed.name });
+  if ((live.sku ?? "") !== (proposed.sku ?? "")) diffs.push({ field: "sku", label: "商品 SKU", before: live.sku || "无", after: proposed.sku || "无" });
+  if (live.category !== proposed.category) diffs.push({ field: "category", label: "商品分类", before: live.category, after: proposed.category });
+  if (live.base_price !== proposed.base_price) {
+    const pct = live.base_price > 0 ? Math.round(((proposed.base_price - live.base_price) / live.base_price) * 1000) / 10 : undefined;
+    diffs.push({
+      field: "base_price",
+      label: "商品价格",
+      before: `¥${live.base_price.toFixed(2)}`,
+      after: `¥${proposed.base_price.toFixed(2)}`,
+      ...(pct !== undefined ? { price_delta_pct: pct } : {}),
+    });
+  }
+  if ((live.description ?? "").trim() !== (proposed.description ?? "").trim()) {
+    diffs.push({ field: "description", label: "商品描述", before: (live.description ?? "").slice(0, 80) || "空", after: (proposed.description ?? "").slice(0, 80) || "空" });
+  }
+  if ((live.cover_url ?? "") !== (proposed.cover_url ?? "")) {
+    diffs.push({ field: "cover_url", label: "商品主图", before: live.cover_url ? "原主图" : "无", after: proposed.cover_url ? "新主图" : "无" });
+  }
+  if (live.customizable !== proposed.customizable) {
+    diffs.push({ field: "customizable", label: "定制能力", before: live.customizable ? "支持定制" : "标准商品", after: proposed.customizable ? "支持定制" : "标准商品" });
+  }
+  return diffs;
 }
 
 /** Sale-pause flags stored in manufacturing_spec never alter AI template geometry/process compatibility. */

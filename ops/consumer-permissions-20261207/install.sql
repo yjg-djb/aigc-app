@@ -1336,7 +1336,24 @@ BEGIN
 END $scope$;
 CREATE OR REPLACE FUNCTION ido_platform_book.dashboard()
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $scope$
- SELECT to_jsonb(metrics) FROM (select (select count(*) from public.stores where status in('pending','under_review')) as pending_stores,(select count(*) from public.products where status='pending_review') as pending_products,(select count(*) from public.orders where status not in('completed','cancelled','refunded')) as active_orders,(select count(*) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn')) as active_after_sales,(select count(*) from public.content_reports where status in('pending','under_review')) as content_cases,(select count(*) from public.ai_manual_tasks where status in('open','in_progress')) as ai_tasks,(select count(*) from public.settlement_adjustments where status='pending') as finance_differences,(select count(*) from public.creation_projects where publication_status='pending_review') as pending_publications,(select count(*) from public.orders where created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_orders,(select coalesce(sum(total),0) from public.orders where paid_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai') and status not in('cancelled','refunded')) as today_sales,(select count(*) from public.profiles where coalesce(to_jsonb(profiles)->>'account_domain','consumer')='consumer' and created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_users,(select count(*) from public.ai_generation_jobs where created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_generations,(select count(*) from public.ai_generation_jobs where status='failed' and created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_generation_failures) metrics WHERE EXISTS(SELECT FROM ido_management_book.dashboard_actor('platform.dashboard.read'))
+ SELECT to_jsonb(metrics) FROM (select
+   (select count(*) from public.stores where status in('pending','under_review')) as pending_stores,
+   (select count(*) from public.products p left join public.product_review_versions r on r.id=p.current_review_version_id and r.product_id=p.id where p.status='pending_review' or (p.status='active' and r.status='pending')) as pending_products,
+   (select count(*) from public.crowdfunding_campaigns where status='reviewing') as pending_crowdfunding,
+   (select count(*) from public.order_item_reviews where moderation_status='pending_review') as pending_order_reviews,
+   (select count(*) from public.orders where status not in('completed','cancelled','refunded')) as active_orders,
+   (select count(*) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn')) as active_after_sales,
+   (select count(*) from public.after_sale_requests where status in('pending_platform','approved_pending_refund','refund_failed')) as platform_after_sales,
+   ((select count(*) from public.content_reports where status in('pending','under_review'))+(select count(*) from public.content_moderation_appeals where status='pending')) as content_cases,
+   (select count(*) from public.ai_manual_tasks where status in('open','in_progress')) as ai_tasks,
+   ((select count(*) from public.settlement_adjustments where status='pending')+(select count(*) from public.store_settlement_batches where status='draft')) as finance_differences,
+   ((select count(*) from public.creation_projects where publication_status='pending_review')+(select count(*) from public.content_publication_appeals where status='pending')) as pending_publications,
+   (select count(*) from public.orders where created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_orders,
+   (select coalesce(sum(total),0) from public.orders where paid_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai') and status not in('cancelled','refunded')) as today_sales,
+   (select count(*) from public.profiles where coalesce(to_jsonb(profiles)->>'account_domain','consumer')='consumer' and created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_users,
+   (select count(*) from public.ai_generation_jobs where created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_generations,
+   (select count(*) from public.ai_generation_jobs where status='failed' and created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_generation_failures
+ ) metrics WHERE EXISTS(SELECT FROM ido_management_book.dashboard_actor('platform.dashboard.read'))
 $scope$;
 REVOKE ALL ON FUNCTION ido_management_book.dashboard_actor(text),ido_store_book.dashboard(uuid,uuid),ido_platform_book.dashboard() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_management_book.dashboard_actor(text),ido_store_book.dashboard(uuid,uuid),ido_platform_book.dashboard() TO :"management_role";
@@ -1847,10 +1864,12 @@ END $guard$;
 
 CREATE OR REPLACE VIEW ido_management_ops.creation_projects WITH(security_barrier=true) AS
  SELECT c.id,c.user_id,c.public_title,c.public_body,c.cover_asset_ref,c.video_asset_ref,c.publication_status,c.moderation_status,
- c.publication_version,c.publication_policy_decision,c.updated_at FROM public.creation_projects c
+ c.publication_version,c.publication_policy_decision,c.updated_at,
+ (SELECT p.display_name FROM public.profiles p WHERE p.id=c.user_id) AS author_name
+ FROM public.creation_projects c
  WHERE c.publication_status<>'draft' AND EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.publications.read'));
 CREATE OR REPLACE VIEW ido_management_ops.content_publication_appeals WITH(security_barrier=true) AS
- SELECT a.id,a.status,a.reason,a.creation_id FROM public.content_publication_appeals a
+ SELECT a.id,a.status,a.reason,a.creation_id,a.created_at FROM public.content_publication_appeals a
  WHERE a.status='pending' AND EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.publications.read'));
 CREATE OR REPLACE VIEW ido_management_ops.platform_content_settings WITH(security_barrier=true) AS
  SELECT singleton,require_publication_review,version,updated_at FROM public.platform_content_settings
@@ -3442,7 +3461,24 @@ CREATE OR REPLACE VIEW ido_ai_tasks.ai_generation_jobs WITH (security_barrier=tr
  SELECT j.id,user_id,project_id,kind,status,provider,model,mode,input_fingerprint,billing_price_version,estimated_credits,provider_invoked,attempt_count,max_attempts,
  available_at,lease_owner,lease_until,error_code,retryable,cancel_requested_at,started_at,completed_at,created_at,updated_at,
  coalesce(to_jsonb(j)->>'billing_failure_policy','provider_invoked') billing_failure_policy,
- jsonb_build_object('title',input->'title','productType',input->'productType') input,
+ jsonb_build_object(
+   'title', coalesce(
+     nullif(j.input->>'title',''),
+     nullif(j.input#>>'{creative_agent,creative,title}',''),
+     nullif(j.input#>>'{display_agent,selection,headline}',''),
+     (SELECT p.name FROM public.products p WHERE (j.input#>>'{designer_origin,product_id}') ~* '^[0-9a-f-]{36}$' AND p.id=(j.input#>>'{designer_origin,product_id}')::uuid LIMIT 1),
+     nullif(CASE WHEN coalesce(j.input->>'vehicle_product_source','') LIKE '{%' THEN (j.input->>'vehicle_product_source')::jsonb->>'title' END,'')
+   ),
+   'productType', coalesce(
+     nullif(j.input->>'productType',''),
+     nullif(j.input#>>'{creative_agent,creative,product_type}',''),
+     nullif(j.input#>>'{display_agent,mode}','')
+   ),
+   'taskMode', coalesce(
+     nullif(j.input#>>'{display_agent,mode}',''),
+     CASE WHEN j.input ? 'creative_agent' THEN 'creative' WHEN j.kind='scene' THEN 'display' ELSE j.kind END
+   )
+ ) input,
  nullif(image_url IS NOT NULL,false) image_url,nullif(storage_path IS NOT NULL,false) storage_path
  FROM public.ai_generation_jobs j WHERE ido_ai_tasks.can_view();
 CREATE OR REPLACE VIEW ido_ai_tasks.profiles WITH (security_barrier=true) AS

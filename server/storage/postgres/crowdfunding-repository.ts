@@ -164,7 +164,7 @@ export function createPostgresCrowdfundingRepository(database: Database, indepen
     },
     review(actorId, id, action, note, expectedVersion, settings) {
       return database.run(async tx => {
-        const row = (await tx.query<{ status: string; version: number } & Row>(`select campaign.*,${openStore} store_open from public.crowdfunding_campaigns campaign
+        const row = (await tx.query<{ status: string; version: number; category_open?: boolean } & Row>(`select campaign.*,${openStore} store_open,exists(select 1 from public.product_categories category where category.name=campaign.category and category.status='active' and category.allows_products) category_open from public.crowdfunding_campaigns campaign
           join public.stores store on store.id=campaign.store_id where campaign.id=$1 for update of campaign`, [id])).rows[0];
         if (!row) throw crowdfundingError("众筹不存在", 404, "CROWDFUNDING_NOT_FOUND");
         if (row.version !== expectedVersion) throw crowdfundingError("众筹已被更新，请刷新后重试", 409, "CROWDFUNDING_VERSION_CONFLICT");
@@ -174,6 +174,12 @@ export function createPostgresCrowdfundingRepository(database: Database, indepen
           await event(tx, id, actorId, "platform", "reject", "reviewing", "rejected", note);
         } else {
           if (row.store_open !== true) throw crowdfundingError("店铺资质已失效或已停业，不能上线", 409, "CROWDFUNDING_STORE_CLOSED");
+          if (row.category_open !== true) throw crowdfundingError("该众筹所属商品分类已停用或不允许上架商品，不能上线", 409, "CROWDFUNDING_CATEGORY_CLOSED");
+          const rules = settings.crowdfunding;
+          const dur = Number(row.duration_days), qty = Number(row.target_quantity), minP = Number(row.price_min), maxP = Number(row.price_max);
+          if (dur < rules.minDurationDays || dur > rules.maxDurationDays || qty < rules.minTargetQuantity || qty > rules.maxTargetQuantity || (minP > 0 && maxP > minP * rules.maxPriceSpread + 1e-6)) {
+            throw crowdfundingError("该众筹的时长、目标件数或价格区间超出平台当前众筹规则，请驳回修改", 409, "CROWDFUNDING_RULES_VIOLATED");
+          }
           await tx.query(`update public.crowdfunding_campaigns set review_note=nullif($2,''),reviewed_by=$3,reviewed_at=now() where id=$1`, [id, note, actorId]);
           await goLive(tx, row, settings, actorId, "platform", "reviewing");
         }
