@@ -7,6 +7,7 @@ import { colors, radii, shadows, spacing, touchTargets, typography } from "../..
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { CompactChip } from "../../shared/ui/CompactChip";
+import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { zhCN } from "../../shared/messages/zh-CN";
 import type { BasicAttributes, AttributeGroup } from "./productAttributes.ts";
 import { productAttributeCopy as attributeCopy } from "../../shared/messages/productAttributes.ts";
@@ -72,27 +73,85 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
 }
 
 export type AttributeState = BasicAttributes;
-export function AttributePanel({ value, title, groups = [], status, onRetry, onChange, onClose }: {
-  value: BasicAttributes; title: string; groups?: readonly AttributeGroup[]; status?: string;
-  onRetry?: () => void; onChange: (key: string, option: string) => void; onClose: () => void;
+export type AttributePanelPreview = {
+  readonly imageUrl?: string | null;
+  readonly name: string;
+  readonly priceText?: string;
+  readonly stockText?: string;
+  readonly outOfStock?: boolean;
+  readonly verifiedByStore?: boolean;
+};
+export function AttributePanel({ value, title, groups = [], customGroups = [], preview, hint, status, onRetry, isOptionOutOfStock, onChange, onClose }: {
+  value: BasicAttributes; title: string; groups?: readonly AttributeGroup[]; customGroups?: readonly AttributeGroup[];
+  preview?: AttributePanelPreview; hint?: string; status?: string;
+  onRetry?: () => void; isOptionOutOfStock?: (key: string, option: string) => boolean;
+  onChange: (key: string, option: string) => void; onClose: () => void;
 }) {
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
-  const summary = groups.map(group => value[group.key]).filter(Boolean).join(" · ");
+  const allGroups = [...groups, ...customGroups];
+  const summary = allGroups.map(group => value[group.key]).filter(Boolean).join(" · ");
+  const renderGroup = (group: AttributeGroup) => (
+    <View key={group.key} style={styles.choiceSection}>
+      <Text style={styles.sectionLabel}>{group.label} <Text style={styles.sectionValue}>{value[group.key] ?? ""}</Text></Text>
+      <View style={styles.choiceRow}>
+        {group.options.map(option => {
+          const outOfStock = isOptionOutOfStock?.(group.key, option) ?? false;
+          return (
+            <CompactChip
+              key={option}
+              label={outOfStock ? attributeCopy.optionOutOfStock(option) : option}
+              muted={outOfStock}
+              selected={value[group.key] === option}
+              onPress={() => onChange(group.key, option)}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
   return <SheetSurface style={[styles.sheetPanel, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
     <View style={styles.handle} />
     <View style={styles.sheetHeader}>
       <View style={styles.sheetTitleRow}><Text accessibilityRole="header" style={[styles.sheetTitle, styles.headerCopy]}>{attributeCopy.title}</Text><Pressable accessibilityLabel={attributeCopy.close} accessibilityRole="button" onPress={onClose} style={({ pressed }) => [styles.closeButton, pressed && styles.pressed]}><OutlineIcon name="close" size={20} /></Pressable></View>
-      <Text style={styles.sheetSubtitle}>{title}</Text>
-      {summary ? <Text style={styles.attributeSummary}>{summary}</Text> : null}
+      {preview ? (
+        <View style={styles.variantPreviewCard}>
+          {preview.imageUrl ? (
+            <RemoteImage uri={preview.imageUrl} label={preview.name} usage="thumbnail" resizeMode="cover" style={styles.variantPreviewThumb} />
+          ) : (
+            <View style={styles.variantPreviewFallback}><OutlineIcon name="package" size={22} color={colors.muted} /></View>
+          )}
+          <View style={styles.variantPreviewBody}>
+            <Text numberOfLines={1} style={styles.variantPreviewName}>{preview.name}</Text>
+            <View style={styles.variantPreviewMetaRow}>
+              {preview.priceText ? <Text style={styles.variantPreviewPrice}>{preview.priceText}</Text> : null}
+              {preview.stockText ? (
+                <View style={[styles.stockPill, preview.outOfStock ? styles.stockPillEmpty : styles.stockPillOk]}>
+                  <Text style={[styles.stockPillText, preview.outOfStock ? styles.stockPillEmptyText : styles.stockPillOkText]}>{preview.stockText}</Text>
+                </View>
+              ) : null}
+              {preview.verifiedByStore ? (
+                <View style={styles.verifiedPill}><Text style={styles.verifiedPillText}>{attributeCopy.verifiedStore}</Text></View>
+              ) : null}
+            </View>
+            {summary ? <Text numberOfLines={1} style={styles.attributeSummary}>{summary}</Text> : null}
+          </View>
+        </View>
+      ) : (
+        <>
+          <Text style={styles.sheetSubtitle}>{title}</Text>
+          {summary ? <Text style={styles.attributeSummary}>{summary}</Text> : null}
+        </>
+      )}
     </View>
     <ScrollView showsVerticalScrollIndicator={false} style={styles.attributeScroll}>
-      {status || groups.length === 0 ? <Text accessibilityLiveRegion="polite" style={styles.sheetSubtitle}>{status ?? attributeCopy.empty}</Text> : null}
+      {hint && allGroups.length > 0 && !status ? <Text style={styles.attributeHint}>{hint}</Text> : null}
+      {status || allGroups.length === 0 ? <Text accessibilityLiveRegion="polite" style={styles.sheetSubtitle}>{status ?? attributeCopy.empty}</Text> : null}
       {onRetry ? <Pressable accessibilityRole="button" onPress={onRetry} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{attributeCopy.retry}</Text></Pressable> : null}
-      {groups.map(group => <View key={group.key} style={styles.choiceSection}>
-        <Text style={styles.sectionLabel}>{group.label} <Text style={styles.sectionValue}>{value[group.key] ?? ""}</Text></Text>
-        <View style={styles.choiceRow}>{group.options.map(option => <CompactChip key={option} label={option} selected={value[group.key] === option} onPress={() => onChange(group.key, option)} />)}</View>
-      </View>)}
-      {groups.length ? <Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{attributeCopy.apply}</Text></Pressable> : null}
+      {groups.length > 0 && customGroups.length > 0 ? <Text style={styles.groupHeading}>{attributeCopy.physicalSection}</Text> : null}
+      {groups.map(renderGroup)}
+      {customGroups.length > 0 ? <Text style={styles.groupHeading}>{attributeCopy.customSection}</Text> : null}
+      {customGroups.map(renderGroup)}
+      {allGroups.length ? <Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{attributeCopy.apply}</Text></Pressable> : null}
     </ScrollView>
   </SheetSurface>;
 }
@@ -195,6 +254,23 @@ const styles = StyleSheet.create({
   sheetTitle: { ...typography.title, color: colors.ink },
   sheetSubtitle: { ...typography.small, color: colors.muted, marginTop: 2 },
   attributeSummary: { ...typography.utility, color: colors.teal, fontWeight: "800", marginTop: 3 },
+  attributeHint: { ...typography.caption, color: colors.muted, backgroundColor: colors.raisedSurface, borderRadius: radii.sm, paddingHorizontal: 10, paddingVertical: 7, marginBottom: 10 },
+  groupHeading: { ...typography.caption, color: colors.muted, fontWeight: "800", marginTop: 4, marginBottom: 6, paddingHorizontal: 2 },
+  variantPreviewCard: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.xs, padding: spacing.xs + 2, borderRadius: radii.md, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  variantPreviewThumb: { width: 54, height: 54, borderRadius: radii.sm, backgroundColor: colors.softFill },
+  variantPreviewFallback: { width: 54, height: 54, borderRadius: radii.sm, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  variantPreviewBody: { flex: 1, minWidth: 0, gap: 2 },
+  variantPreviewName: { ...typography.label, color: colors.ink },
+  variantPreviewMetaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
+  variantPreviewPrice: { ...typography.label, color: colors.ink, fontWeight: "800" },
+  stockPill: { borderRadius: radii.pill, paddingHorizontal: 7, paddingVertical: 1 },
+  stockPillOk: { backgroundColor: colors.successSoft },
+  stockPillEmpty: { backgroundColor: colors.roseSoft },
+  stockPillText: { fontSize: 11, lineHeight: 14, fontWeight: "700" },
+  stockPillOkText: { color: colors.success },
+  stockPillEmptyText: { color: colors.rose },
+  verifiedPill: { borderRadius: radii.pill, paddingHorizontal: 7, paddingVertical: 1, backgroundColor: colors.tealSoft },
+  verifiedPillText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.teal },
   attributeScroll: { flexShrink: 1 },
   choiceSection: { borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11, marginBottom: 9 },
   sectionLabel: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },

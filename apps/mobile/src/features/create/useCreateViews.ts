@@ -6,7 +6,7 @@ import { createPublicCatalogRepository } from "../../shared/catalog/publicCatalo
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime";
 
 /** A generated work's views never borrow unmodified template photographs. */
-export function useCreateViews(template: CreateTemplate, task: AgentTask | null, enabled: boolean) {
+export function useCreateViews(template: CreateTemplate, task: AgentTask | null, enabled: boolean, preferredImageUrl?: string | null) {
   const gate = useScreenRequestGate(enabled && !!template.productId && !task);
   const { active: requestActive, isActive } = gate;
   const origin = mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined;
@@ -26,9 +26,10 @@ export function useCreateViews(template: CreateTemplate, task: AgentTask | null,
   // and swapping back (2026-11-09). Another product never reuses them.
   const current = gallery?.key === queryKey ? gallery : gallery && !gallery.error && gallery.productId === template.productId ? gallery : null;
   const cover = typeof template.image === "object" && "uri" in template.image ? template.image.uri : undefined;
-  const urls = [...new Set([cover, ...(current?.urls ?? [])].filter((uri): uri is string => !!uri))];
+  const variantPhoto = preferredImageUrl?.trim() || undefined;
+  const urls = [...new Set([variantPhoto, cover, ...(current?.urls ?? [])].filter((uri): uri is string => !!uri))];
   const assets = task?.state === "completed" ? task.assets.filter(asset => asset.kind === "design") : [];
-  const key = task ? `task:${task.id}:${task.taskVersion}` : `template:${template.productId ?? template.id}`;
+  const key = task ? `task:${task.id}:${task.taskVersion}` : `template:${template.productId ?? template.id}:${variantPhoto ?? ""}`;
   const [selection, setSelection] = useState({ key, index: 0 });
   const count = task ? Math.max(1, assets.length) : Math.max(1, urls.length);
   const index = selection.key === key ? Math.min(selection.index, count - 1) : 0;

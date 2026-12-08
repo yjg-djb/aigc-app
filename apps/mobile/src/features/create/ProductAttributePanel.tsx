@@ -1,15 +1,63 @@
 import { useProductAttributes } from "./useProductAttributes.ts";
-import { AttributePanel } from "./CreatePanels.tsx";
-import { allAttributeGroups, selectProductAttribute, visibleBasicAttributes, type BasicAttributes } from "./productAttributes.ts";
+import { AttributePanel, type AttributePanelPreview } from "./CreatePanels.tsx";
+import {
+  matchedProductVariant,
+  optionHasInStockVariant,
+  selectProductAttribute,
+  visibleBasicAttributes,
+  type BasicAttributes,
+  type ProductAttributes,
+} from "./productAttributes.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 import { productAttributeCopy as copy } from "../../shared/messages/productAttributes.ts";
 
-export function ProductAttributePanel({ productId, title, value, onChange, onClose }: {
-  productId: string; title: string; value: BasicAttributes; onChange: (value: BasicAttributes) => void; onClose: () => void;
+export type PreloadedProductAttributes = {
+  readonly model: ProductAttributes | null;
+  readonly error: string | null;
+  readonly retry: () => void;
+};
+
+export function ProductAttributePanel({ productId, title, value, fallbackCoverUrl, preloaded, onChange, onClose }: {
+  productId: string; title: string; value: BasicAttributes; fallbackCoverUrl?: string | null;
+  preloaded?: PreloadedProductAttributes;
+  onChange: (value: BasicAttributes) => void; onClose: () => void;
 }) {
-  const { model, error, retry } = useProductAttributes(productId, true);
-  return <AttributePanel title={title} value={model ? visibleBasicAttributes(model, value) : {}}
-    groups={model ? allAttributeGroups(model) : []} status={error ?? (!model ? copy.loading : undefined)}
+  const fetched = useProductAttributes(productId, !preloaded);
+  const { model, error, retry } = preloaded ?? fetched;
+  const visible = model ? visibleBasicAttributes(model, value) : {};
+  const matched = matchedProductVariant(model, visible);
+
+  let preview: AttributePanelPreview | undefined;
+  if (model && (model.groups.length > 0 || (model.customGroups?.length ?? 0) > 0)) {
+    const currency = model.currency ?? "CNY";
+    const prices = (model.variantRecords ?? []).map(item => item.price).filter(price => Number.isFinite(price));
+    const minPrice = prices.length ? Math.min(...prices) : undefined;
+    const priceText = matched
+      ? formatMoney(matched.price, currency)
+      : minPrice !== undefined
+        ? (prices.every(price => price === minPrice) ? formatMoney(minPrice, currency) : copy.priceFrom(formatMoney(minPrice, currency)))
+        : undefined;
+    preview = {
+      imageUrl: matched?.imageUrl ?? model.coverUrl ?? fallbackCoverUrl ?? null,
+      name: matched?.name ?? title,
+      priceText,
+      stockText: matched ? (matched.stock > 0 ? copy.stockAvailable(matched.stock) : copy.outOfStock) : undefined,
+      outOfStock: matched ? matched.stock <= 0 : false,
+      verifiedByStore: model.verifiedByStore,
+    };
+  }
+
+  return <AttributePanel
+    title={title}
+    value={visible}
+    groups={model ? model.groups : []}
+    customGroups={model ? (model.customGroups ?? []) : []}
+    preview={preview}
+    hint={model?.groups.length ? copy.hint : undefined}
+    status={error ?? (!model ? copy.loading : undefined)}
     onRetry={error ? retry : undefined}
+    isOptionOutOfStock={model ? (key, option) => !optionHasInStockVariant(model, key, option) : undefined}
     onChange={(key, option) => { if (model) onChange(selectProductAttribute(model, value, key, option)); }}
-    onClose={onClose} />;
+    onClose={onClose}
+  />;
 }

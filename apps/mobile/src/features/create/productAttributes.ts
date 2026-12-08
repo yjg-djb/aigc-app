@@ -3,8 +3,22 @@ import { productAttributeCopy } from "../../shared/messages/productAttributes.ts
 
 export type BasicAttributes = Readonly<Record<string, string>>;
 export type AttributeGroup = { readonly key: string; readonly label: string; readonly options: readonly string[] };
+export type ProductVariantRecord = {
+  readonly id: string;
+  readonly name: string;
+  readonly imageUrl: string | null;
+  readonly price: number;
+  readonly stock: number;
+  readonly attributes: BasicAttributes;
+};
 export type ProductAttributes = {
-  readonly groups: readonly AttributeGroup[]; readonly variants: readonly BasicAttributes[];
+  readonly groups: readonly AttributeGroup[];
+  readonly variants: readonly BasicAttributes[];
+  /** Full merchant SKU rows aligned with `variants`, preserving id, imageUrl, price, and stock. */
+  readonly variantRecords?: readonly ProductVariantRecord[];
+  readonly currency?: string;
+  readonly coverUrl?: string | null;
+  readonly verifiedByStore?: boolean;
   /** Store-declared customization choices. Independent of variants: they only tell the designer what to make. */
   readonly customGroups?: readonly AttributeGroup[];
 };
@@ -26,6 +40,12 @@ const fields = [
   ["finish", "表面工艺", ["finish", "表面工艺", "表面处理"]],
 ] as const;
 
+const STANDARD_ALIAS_SET = new Set<string>(fields.flatMap(([, , aliases]) => aliases));
+const EXCLUDED_ARTWORK_KEYS = new Set<string>([
+  "刻字", "刻字内容", "图案位置", "文案", "刻字位置", "印花位置", "刺绣位置", "定制内容", "图案",
+  "engraving", "position", "lettering", "text", "artwork", "pattern_position", "print_position", "design", "logo_position",
+]);
+
 export function productAttributes(variants: readonly PublicProductVariant[], productId: string): ProductAttributes {
   const rows = variants.filter(variant => variant.productId === productId);
   const groups: AttributeGroup[] = [];
@@ -41,7 +61,42 @@ export function productAttributes(variants: readonly PublicProductVariant[], pro
     });
     if (options.length) groups.push({ key, label, options });
   }
-  return { groups, variants: normalized.filter(row => Object.keys(row).length > 0) };
+  // Also preserve additional merchant-defined physical SKU axes (e.g. 版型, 款式, 领型, 内胆)
+  // while continuing to exclude artwork/lettering/placement keys.
+  const extraAxes = new Map<string, string[]>();
+  rows.forEach((row, index) => {
+    for (const [rawKey, rawValue] of Object.entries(row.attributes)) {
+      const key = rawKey.trim();
+      const lower = key.toLowerCase();
+      const value = rawValue.trim();
+      if (!key || key.length > 64 || !value || value.length > 300) continue;
+      if (key.startsWith(CUSTOM_ATTRIBUTE_PREFIX) || STANDARD_ALIAS_SET.has(lower) || EXCLUDED_ARTWORK_KEYS.has(lower)) continue;
+      normalized[index]![key] = value;
+      const list = extraAxes.get(key) ?? [];
+      if (!list.includes(value)) list.push(value);
+      extraAxes.set(key, list);
+    }
+  });
+  for (const [key, options] of extraAxes.entries()) {
+    if (options.length) groups.push({ key, label: key, options });
+  }
+
+  const validVariants: BasicAttributes[] = [];
+  const variantRecords: ProductVariantRecord[] = [];
+  rows.forEach((row, index) => {
+    const attrs = normalized[index]!;
+    if (Object.keys(attrs).length === 0) return;
+    validVariants.push(attrs);
+    variantRecords.push({
+      id: row.id,
+      name: row.name,
+      imageUrl: row.imageUrl,
+      price: row.price,
+      stock: row.stock,
+      attributes: attrs,
+    });
+  });
+  return { groups, variants: validVariants, variantRecords };
 }
 export function customizationGroups(customization: PublicProductCustomization | null | undefined): AttributeGroup[] {
   if (!customization) return [];
@@ -63,11 +118,38 @@ export function selectProductAttribute(model: ProductAttributes, value: BasicAtt
   if (key.startsWith(CUSTOM_ATTRIBUTE_PREFIX)) {
     return (model.customGroups ?? []).some(group => group.key === key && group.options.includes(option)) ? { ...current, [key]: option } : current;
   }
-  const candidates = model.variants.filter(row => row[key] === option);
+  const records = model.variantRecords;
+  const candidates = model.variants
+    .map((row, index) => ({ row, stock: records?.[index]?.stock ?? 1 }))
+    .filter(item => item.row[key] === option);
   // Pick a real merchant variant; never invent a combination from independent lists.
-  const selected = candidates.reduce<BasicAttributes | undefined>((best, row) => {
-    const score = (item: BasicAttributes) => Object.keys(current).filter(name => current[name] === item[name]).length;
-    return !best || score(row) > score(best) ? row : best;
+  // When scores tie, prefer an in-stock SKU so users default to purchasable inventory.
+  const selected = candidates.reduce<{ row: BasicAttributes; stock: number } | undefined>((best, candidate) => {
+    const score = (item: BasicAttributes) => Object.keys(current).filter(name => !name.startsWith(CUSTOM_ATTRIBUTE_PREFIX) && current[name] === item[name]).length;
+    if (!best) return candidate;
+    const candidateScore = score(candidate.row), bestScore = score(best.row);
+    if (candidateScore !== bestScore) return candidateScore > bestScore ? candidate : best;
+    return candidate.stock > 0 && best.stock <= 0 ? candidate : best;
   }, undefined);
-  return selected ? { ...selected, ...custom } : current;
+  return selected ? { ...selected.row, ...custom } : current;
+}
+export function matchedProductVariant(model: ProductAttributes | null | undefined, value: BasicAttributes): ProductVariantRecord | null {
+  if (!model?.variantRecords?.length) return null;
+  const visible = visibleBasicAttributes(model, value);
+  const physicalEntries = Object.entries(visible).filter(([key]) => !key.startsWith(CUSTOM_ATTRIBUTE_PREFIX));
+  if (!physicalEntries.length) return null;
+  const matches = model.variantRecords.filter(record =>
+    physicalEntries.every(([key, selected]) => record.attributes[key] === selected));
+  if (!matches.length) return null;
+  return matches.find(item => item.stock > 0) ?? matches[0]!;
+}
+export function optionHasInStockVariant(model: ProductAttributes | null | undefined, key: string, option: string): boolean {
+  if (!model?.variantRecords?.length || key.startsWith(CUSTOM_ATTRIBUTE_PREFIX)) return true;
+  const matching = model.variantRecords.filter(record => record.attributes[key] === option);
+  return !matching.length || matching.some(record => record.stock > 0);
+}
+export function physicalAttributeSummary(model: ProductAttributes | null | undefined, value: BasicAttributes): string {
+  if (!model) return "";
+  const visible = visibleBasicAttributes(model, value);
+  return model.groups.map(group => visible[group.key]).filter(Boolean).join(" · ");
 }

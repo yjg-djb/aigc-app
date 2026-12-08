@@ -2,6 +2,10 @@ import { creationTaskCredits } from "./creationTaskCredits.ts";
 import { useCreativeMaterials } from "../materials/useCreativeMaterials.ts";
 import { MaterialSelection } from "../materials/MaterialSelection.tsx";
 import { ProductAttributePanel } from "./ProductAttributePanel.tsx";
+import { matchedProductVariant, physicalAttributeSummary } from "./productAttributes.ts";
+import { useProductAttributes } from "./useProductAttributes.ts";
+import { rememberConfirmedDesignVariant } from "./confirmedDesignVariantMemory.ts";
+import { productAttributeCopy } from "../../shared/messages/productAttributes.ts";
 import { CreationSaveButton, type CreationSaveState } from "./CreationSaveButton.tsx";
 import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN.ts";
 import { creationProgressLabel } from "../agents/generationProgress.ts";
@@ -120,8 +124,21 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
     taskRevision: designer.workspaceRevision });
   const remainingCredits = useCreationCredits(registry.storage, screenActive && !localPreview && boundary.status === "ready", `${live.task?.id}:${live.task?.state}:${designer.session?.updatedAt}`);
   const [draftsOpen, setDraftsOpen] = useState(false);
+  const [panel, setPanel] = useState<UtilityPanel>(null);
+  const [attributesRequested, setAttributesRequested] = useState(false);
+  const [localAttributes, setLocalAttributes] = useState<AttributeState>({});
+  const attributes = localPreview ? localAttributes : designer.attributes;
+  const setAttributes = localPreview ? setLocalAttributes : designer.setAttributes;
+  const shouldLoadAttributes = !localPreview && Boolean(selectedTemplate.productId)
+    && (panel === "attributes" || attributesRequested || Object.keys(attributes).length > 0);
+  const productAttributesState = useProductAttributes(selectedTemplate.productId, shouldLoadAttributes);
+  const selectedVariant = matchedProductVariant(productAttributesState.model, attributes);
+  const lockedSpecLabel = selectedVariant?.name || physicalAttributeSummary(productAttributesState.model, attributes);
+  const templateCoverUri = typeof selectedTemplate.image === "object" && selectedTemplate.image !== null && "uri" in selectedTemplate.image
+    ? selectedTemplate.image.uri ?? null
+    : null;
   const [lastCompletedTask, setLastCompletedTask] = useState<typeof live.task>(null);
-  const views = useCreateViews(selectedTemplate, live.task?.state === "completed" ? live.task : lastCompletedTask, !localPreview);
+  const views = useCreateViews(selectedTemplate, live.task?.state === "completed" ? live.task : lastCompletedTask, !localPreview, selectedVariant?.imageUrl);
   const result = useCanvasImage(live.client, live.task, views.assetId ?? live.task?.assets.find(asset => asset.kind === "design")?.id);
   if (result.preview && live.task?.state === "completed" && lastCompletedTask?.id !== live.task.id) setLastCompletedTask(live.task);
   // Keep the last authorized design visible during a revision. This second
@@ -138,7 +155,6 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
-  const [panel, setPanel] = useState<UtilityPanel>(null);
   const [avatarPanelOpen, setAvatarPanelOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [localPrompt, setLocalPrompt] = useState("");
@@ -160,9 +176,6 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const voiceHold = useHoldToTalk(text => setPrompt((prompt.trim() ? `${prompt.trim()} ${text}` : text).slice(0, 240)));
   const defaultDesignerAvatar = require("../../../assets/ido-creation-logo.png");
   const designerAvatar = designerAvatarUri ? { uri: designerAvatarUri } : defaultDesignerAvatar;
-  const [localAttributes, setLocalAttributes] = useState<AttributeState>({});
-  const attributes = localPreview ? localAttributes : designer.attributes;
-  const setAttributes = localPreview ? setLocalAttributes : designer.setAttributes;
   const [saveState, setSaveState] = useState<CreationSaveState>("idle");
   const saveOwner = useRef<object | null>(null);
   const savedAction = useRef<(() => void) | null>(null);
@@ -317,6 +330,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           await live.confirm(design => {
             if (saveOwner.current !== owner) return;
             confirmed = true;
+            rememberConfirmedDesignVariant(session.sessionBinding, design.source.id, selectedVariant?.id);
             savedAction.current = () => {
               const latest = workspace.controller.snapshot();
               const unsent = latest.draft.trim() || Object.keys({ ...latest.attributes, ...latest.session?.attributes }).some(key => latest.attributes[key] !== latest.session?.attributes[key]);
@@ -374,7 +388,13 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           </View>
           <View style={[styles.heroBottom, keyboardVisible && styles.controlsHidden]}>
             <View style={styles.heroBottomLeft}>
-              <CanvasActionButton label="产品属性" onPress={() => setPanel("attributes")} icon="sliders" />
+              <CanvasActionButton label="产品属性" onPress={() => { setAttributesRequested(true); setPanel("attributes"); }} icon="sliders" />
+              {lockedSpecLabel ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={`当前已选规格：${lockedSpecLabel}`} onPress={() => { setAttributesRequested(true); setPanel("attributes"); }}
+                  style={({ pressed }) => [styles.specPill, pressed && styles.accountPressed]}>
+                  <Text numberOfLines={1} style={styles.specPillText}>{lockedSpecLabel}</Text>
+                </Pressable>
+              ) : null}
               {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
             </View>
             <CanvasActionButton label={creationDraftCopy.open} onPress={openDrafts} icon="draft" />
@@ -447,7 +467,22 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
         <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.modalRoot, panel === "designer" && styles.centeredModalRoot]}>
           <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
           {panel === "attributes" ? selectedTemplate.productId && !localPreview
-            ? <ProductAttributePanel key={selectedTemplate.productId} productId={selectedTemplate.productId} value={attributes} title={selectedTemplate.title} onChange={setAttributes} onClose={() => setPanel(null)} />
+            ? <ProductAttributePanel
+                key={selectedTemplate.productId}
+                productId={selectedTemplate.productId}
+                value={attributes}
+                title={selectedTemplate.title}
+                fallbackCoverUrl={templateCoverUri}
+                preloaded={productAttributesState}
+                onChange={next => {
+                  setAttributes(next);
+                  const nextVariant = matchedProductVariant(productAttributesState.model, next);
+                  if (nextVariant && nextVariant.id !== selectedVariant?.id) {
+                    showNotice(productAttributeCopy.variantSwitched(nextVariant.name));
+                  }
+                }}
+                onClose={() => setPanel(null)}
+              />
             : <AttributePanel value={attributes} title={selectedTemplate.title} onChange={(key, value) => setAttributes({ ...attributes, [key]: value })} onClose={() => setPanel(null)} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
           {panel === "designer" ? <DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /> : null}
@@ -479,7 +514,9 @@ const styles = StyleSheet.create({
   accountText: { ...typography.small, color: colors.ink, fontWeight: "700" },
   accountPressed: { opacity: 0.68 },
   heroBottom: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  heroBottomLeft: { flexDirection: "row", gap: 7 },
+  heroBottomLeft: { flexDirection: "row", alignItems: "center", gap: 7, flexShrink: 1 },
+  specPill: { maxWidth: 168, minHeight: 34, paddingHorizontal: 11, borderRadius: radii.pill, backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, justifyContent: "center" },
+  specPillText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
   heroBottomLeftHidden: { display: "none" },
   heroBottomExpanded: { justifyContent: "flex-end" },
   angleNotice: { position: "absolute", bottom: 64, left: 16, right: 16, alignItems: "center" },

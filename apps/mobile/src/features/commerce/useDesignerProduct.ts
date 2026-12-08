@@ -5,6 +5,7 @@ import { createDesignerPurchaseClient, type PurchaseProduct, type PurchaseQuote 
 import { createDesignerCartClient, type DesignerCartItem } from "../../shared/commerce/designerCartClient.ts";
 
 import { createDesignerCartAddRecovery } from "./designerCartAddRecovery.ts";
+import { readConfirmedDesignVariant } from "../create/confirmedDesignVariantMemory.ts";
 
 export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, cartItem?: DesignerCartItem) {
   const { active: focused, revision, client: apiClient, isActive } = useScreenRequestGate(), epoch = useRef(0), [attempt, setAttempt] = useState(0), [priceAttempt, setPriceAttempt] = useState(0);
@@ -33,7 +34,11 @@ export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, 
       fence();
       if (cartItem && (cartItem.designVersionId !== value.context.designVersionId || (cartItem.variantId === null ? value.context.variantRequired : !value.context.variants.some(item => item.id === cartItem.variantId)))) throw Error("CART_SELECTION_UNAVAILABLE");
       setProduct(value);
-      setVariant(current => value.context.variants.some(item => item.id === current) ? current : value.context.variants[0]?.id ?? null);
+      const remembered = readConfirmedDesignVariant(binding, confirmed.source.id);
+      setVariant(current =>
+        value.context.variants.some(item => item.id === current) ? current
+          : remembered && value.context.variants.some(item => item.id === remembered) ? remembered
+            : value.context.variants[0]?.id ?? null);
     }).catch(() => { if (ticket === epoch.current && isActive()) setError(true); });
     const counter = epoch; return () => { counter.current++; };
   }, [scope, binding, confirmed, cartItem, focused, apiClient, isActive]);

@@ -1,12 +1,31 @@
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { PublicProductDetail, PublicProductVariant, PublicCatalogPresentationRead } from "../src/shared/catalog/publicCatalogTypes";
-import { customizationGroups, productAttributes, selectProductAttribute, visibleBasicAttributes } from "../src/features/create/productAttributes";
+import {
+  customizationGroups,
+  matchedProductVariant,
+  optionHasInStockVariant,
+  productAttributes,
+  selectProductAttribute,
+  visibleBasicAttributes,
+} from "../src/features/create/productAttributes";
 import { readProductAttributes } from "../src/features/create/useProductAttributes";
 import { ProductAttributePanel } from "../src/features/create/ProductAttributePanel";
 
-const transport = vi.hoisted(() => ({ getProductDetail: vi.fn() }));
-vi.mock("../src/shared/catalog/publicCatalogRepository", async importOriginal => ({ ...await importOriginal<object>(), createPublicCatalogRepository: () => transport }));
+const transport = vi.hoisted(() => ({ getProductDetail: vi.fn(), createOptions: [] as unknown[] }));
+vi.mock("../src/shared/catalog/publicCatalogRepository", async importOriginal => {
+  const actual = await importOriginal<typeof import("../src/shared/catalog/publicCatalogRepository")>();
+  return {
+    ...actual,
+    createPublicCatalogRepository: (_client: unknown, options?: unknown) => {
+      transport.createOptions.push(options);
+      return transport;
+    },
+  };
+});
+vi.mock("../src/shared/config/mobileRuntime", () => ({
+  mobileApiConfiguration: { status: "configured", baseUrl: "https://api.fcztcx.com/mobile-candidate/app-api" },
+}));
 vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: { requestWithMetadata: vi.fn() } }));
 const variant = (id: string, productId: string, attributes: Record<string, string>): PublicProductVariant =>
   ({ id, productId, attributes, name: id, imageUrl: null, stock: 5, price: 100, priceVersion: "v1" });
@@ -25,7 +44,7 @@ function page(id: string, rows: PublicProductVariant[], cursor: string | null = 
   } };
 }
 const flush = async () => { await act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); }); };
-afterEach(() => { cleanup(); transport.getProductDetail.mockReset(); });
+afterEach(() => { cleanup(); transport.getProductDetail.mockReset(); transport.createOptions.length = 0; });
 
 it("uses only the selected merchant product's physical specs, without artwork controls or clothing defaults", () => {
   const model = productAttributes([...ring, variant("shirt", "shirt", { material: "防水尼龙", size: "M" })], "ring");
@@ -103,4 +122,28 @@ it("reads customization from the product detail and shows it in the same panel",
   const view = render(<ProductAttributePanel productId="ring" title="戒指" value={{ material: "925银", tone: "银色", size: "12号" }} onChange={change} onClose={vi.fn()} />); await flush();
   fireEvent.click(view.getByRole("button", { name: "手写" }));
   expect(change).toHaveBeenCalledExactlyOnceWith({ material: "925银", tone: "银色", size: "12号", "定制·刻字字体": "手写" });
+});
+
+it("passes publicAssetOrigin when reading product attributes so relative product images load cleanly", async () => {
+  transport.getProductDetail.mockResolvedValue(page("ring", ring));
+  render(<ProductAttributePanel productId="ring" title="戒指" value={{}} onChange={vi.fn()} onClose={vi.fn()} />);
+  await flush();
+  expect(transport.createOptions.at(-1)).toEqual({ publicAssetOrigin: "https://api.fcztcx.com" });
+});
+
+it("preserves custom merchant physical specs, resolves matched variant image/price/stock, and prefers in-stock SKUs", () => {
+  const skiVariants: PublicProductVariant[] = [
+    { id: "v-black-s", productId: "ski", name: "极夜黑 · 宽松 · S", imageUrl: "https://cdn.example/black.png", attributes: { 颜色: "极夜黑", 版型: "宽松", 尺码: "S" }, price: 1199, priceVersion: "v1", stock: 0 },
+    { id: "v-black-m", productId: "ski", name: "极夜黑 · 宽松 · M", imageUrl: "https://cdn.example/black.png", attributes: { 颜色: "极夜黑", 版型: "宽松", 尺码: "M" }, price: 1199, priceVersion: "v1", stock: 12 },
+    { id: "v-blue-m", productId: "ski", name: "冰川蓝 · 修身 · M", imageUrl: "https://cdn.example/blue.png", attributes: { 颜色: "冰川蓝", 版型: "修身", 尺码: "M" }, price: 1299, priceVersion: "v1", stock: 5 },
+  ];
+  const model = productAttributes(skiVariants, "ski");
+  expect(model.groups.map(group => group.key)).toEqual(["tone", "size", "版型"]);
+  const pickedBlack = selectProductAttribute(model, {}, "tone", "极夜黑");
+  expect(pickedBlack).toEqual({ tone: "极夜黑", size: "M", 版型: "宽松" });
+  expect(matchedProductVariant(model, pickedBlack)).toMatchObject({ id: "v-black-m", imageUrl: "https://cdn.example/black.png", price: 1199, stock: 12 });
+  const pickedBlue = selectProductAttribute(model, pickedBlack, "tone", "冰川蓝");
+  expect(matchedProductVariant(model, pickedBlue)).toMatchObject({ id: "v-blue-m", imageUrl: "https://cdn.example/blue.png", price: 1299 });
+  expect(optionHasInStockVariant(model, "size", "S")).toBe(false);
+  expect(optionHasInStockVariant(model, "size", "M")).toBe(true);
 });

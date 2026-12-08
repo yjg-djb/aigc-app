@@ -3,4 +3,13 @@ export const productAttributeCopy = {
   loading: "正在读取商品属性…", error: "商品属性未能加载", retry: "重试",
   empty: "商家暂未提供基础属性",
   process: "工艺",
+  physicalSection: "店铺在售规格",
+  customSection: "模板定制选项",
+  hint: "更换颜色、材质或尺码等物理规格将直接同步画布底图并锁定给 AI，不消耗 AI 次数",
+  stockAvailable: (count: number) => `有货 · 库存 ${count}`,
+  outOfStock: "暂时缺货",
+  verifiedStore: "店铺已验证可定制",
+  variantSwitched: (name: string) => `已切换规格：${name}`,
+  priceFrom: (amount: string) => `${amount} 起`,
+  optionOutOfStock: (option: string) => `${option}（缺货）`,
 } as const;

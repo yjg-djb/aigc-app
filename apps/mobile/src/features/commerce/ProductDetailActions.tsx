@@ -27,52 +27,43 @@ export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved 
   </View>;
 }
 
-export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false, inactive = false, cartIconRef, cartPulseKey = 0, cartPulseQuantity = 1 }: {
+export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false, inactive = false, cartIconRef, cartPulseKey = 0, cartPulseQuantity: _cartPulseQuantity = 1 }: {
   onStore: () => void; onSupport: () => void; onCart: () => void;
   onCustomize: () => void; onBuy: () => void; customizeDisabled?: boolean; buyDisabled?: boolean; cartDisabled?: boolean;
   /** The product is still being read: the bar keeps its place but nothing can be pressed. */
   inactive?: boolean;
   /** Anchor ref for the footer cart icon used by the add-to-cart fly-in animation. */
   cartIconRef?: Ref<View>;
-  /** Incremented when a flying product lands in the footer cart icon to play jelly bounce + ripple + +N. */
+  /** Incremented when a flying product lands in the footer cart icon to play jelly bounce + ripple. */
   cartPulseKey?: number;
-  /** Actual quantity added in the latest cart operation (shown as +N above the cart icon). */
+  /** Retained for caller compatibility; quantity is shown cleanly in the bottom toast capsule. */
   cartPulseQuantity?: number;
 }) {
+  void _cartPulseQuantity;
   const { width, fontScale } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [settledPulseKey, setSettledPulseKey] = useState(cartPulseKey);
   const [pulseProgress] = useState(() => new Animated.Value(0));
-  const [plusOneProgress] = useState(() => new Animated.Value(0));
   const pulsing = cartPulseKey > 0 && cartPulseKey !== settledPulseKey && !reducedMotion;
 
   useEffect(() => {
     if (!pulsing) return;
     let active = true;
     pulseProgress.setValue(0);
-    plusOneProgress.setValue(0);
     const bounceAnim = Animated.timing(pulseProgress, {
       toValue: 1,
       duration: 460,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: true,
     });
-    const plusAnim = Animated.timing(plusOneProgress, {
-      toValue: 1,
-      duration: 720,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
-    bounceAnim.start();
-    plusAnim.start(() => {
+    bounceAnim.start(() => {
       if (active) setSettledPulseKey(cartPulseKey);
     });
     return () => {
       active = false;
       bounceAnim.stop();
-      plusAnim.stop();
     };
-  }, [cartPulseKey, plusOneProgress, pulseProgress, pulsing]);
+  }, [cartPulseKey, pulseProgress, pulsing]);
 
   const cartBounceStyle = pulsing ? {
     transform: [
@@ -83,13 +74,6 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
   const rippleStyle = pulsing ? {
     opacity: pulseProgress.interpolate({ inputRange: [0, 0.08, 1], outputRange: [0, 0.65, 0] }),
     transform: [{ scale: pulseProgress.interpolate({ inputRange: [0, 1], outputRange: [0.75, 2.1] }) }],
-  } : undefined;
-  const plusOneStyle = pulsing ? {
-    opacity: plusOneProgress.interpolate({ inputRange: [0, 0.18, 0.75, 1], outputRange: [0, 1, 1, 0] }),
-    transform: [
-      { translateY: plusOneProgress.interpolate({ inputRange: [0, 0.25, 1], outputRange: [4, -16, -30] }) },
-      { scale: plusOneProgress.interpolate({ inputRange: [0, 0.22, 1], outputRange: [0.72, 1.06, 0.92] }) },
-    ],
   } : undefined;
 
   // Reserve enough room for all four CJK characters at the user's font size.
@@ -108,7 +92,6 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
         {icon === "cart" ? (
           <View ref={cartIconRef} collapsable={false} style={styles.iconFrame}>
             {pulsing ? <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.cartRipple, rippleStyle]} /> : null}
-            {pulsing ? <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.plusOnePill, plusOneStyle]}><Text style={styles.plusOneText}>+{Math.max(1, Math.trunc(cartPulseQuantity || 1))}</Text></Animated.View> : null}
             <Animated.View style={[styles.cartIconInner, cartBounceStyle]}>
               <Image accessible={false} source={utilityAssets[icon]} resizeMode="contain" style={styles.utilityIcon} />
               <View testID="add-cart-plus" accessible={false} style={styles.plusBadge}><Text style={styles.plusMark}>+</Text></View>
@@ -139,8 +122,6 @@ const styles = StyleSheet.create({
   iconFrame: { width: 24, height: 22, justifyContent: "center", alignItems: "center" },
   cartIconInner: { width: 24, height: 22, justifyContent: "center" },
   cartRipple: { position: "absolute", width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: "rgba(17,17,17,0.36)" },
-  plusOnePill: { position: "absolute", top: -6, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, shadowColor: "#000000", shadowOpacity: 0.14, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 3 },
-  plusOneText: { fontSize: 11, lineHeight: 14, fontWeight: "800", color: colors.ink },
   plusBadge: { position: "absolute", right: -3, top: -4, width: 13, height: 13, borderRadius: 7, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   plusMark: { color: colors.inverse, fontSize: 12, lineHeight: 13, fontWeight: "700" },
   utilityStacked: { flex: 1 }, utilityIcon: { width: 20, height: 20, tintColor: colors.ink },
