@@ -118,6 +118,16 @@ export type MerchantFulfillmentQueueItem = Pick<ApiOrderFulfillment, "id" | "ord
   currency: string;
   item_count: number;
   order_created_at: string;
+  first_product_name?: string | null;
+  first_product_image?: string | null;
+  has_customization?: boolean;
+  buyer_name?: string | null;
+  tracking_carrier?: string | null;
+  tracking_no?: string | null;
+  shipped_at?: string | null;
+  open_after_sale_id?: string | null;
+  open_after_sale_status?: string | null;
+  open_after_sale_type?: string | null;
 };
 
 export type OrderQueuePage<T> = {
@@ -177,4 +187,4 @@ export type OrderSubmissionIntent = {
 export type AdminOrderStatus = ApiOrder["status"] | "all";
 export type AdminOrderAction = "start_processing" | "ship" | "complete" | "cancel";
 export type MerchantOrderStatus = Exclude<OrderFulfillmentStatus, "pending_payment"> | "all";
-export type MerchantOrderAction = "start_processing" | "ship";
+export type MerchantOrderAction = "start_processing" | "ship" | "update_tracking";

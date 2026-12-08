@@ -1,32 +1,564 @@
-import { Loader2, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Image as ImageIcon, Loader2, MapPin, MessageCircle, MessageSquare, Package, RefreshCw, Send, ShieldCheck, Zap } from "lucide-react";
+import type { AfterSaleEvidence, AfterSaleMessage } from "../../../../clients/after-sales/contract";
 import { AfterSalesOperationForm } from "./AfterSalesOperationForm";
 import { reauthenticate } from "../../services/identity";
+import type { ApiRequestScope } from "../../services/httpClient";
 import { operationLabels } from "./operationsLabels";
 import { operationActions, type OperationRole } from "./operationsContract";
+import {
+  listAfterSaleCollabEvidence,
+  listAfterSaleCollabMessages,
+  loadAfterSaleEvidenceImage,
+  postAfterSaleCollabMessage,
+} from "./operationsCollabClient";
 import type { useAfterSalesOperations } from "./useAfterSalesOperations";
-import type { AfterSaleStatus, AfterSaleType } from "./types";
-const statusLabels: Record<AfterSaleStatus, string> = { pending_merchant: "待商家处理", awaiting_consumer: "待补充证据", merchant_rejected: "商家已拒绝", pending_platform: "待平台审核", awaiting_consumer_return: "待买家退货", return_in_transit: "退货运输中", inspecting_return: "待验货", approved_pending_refund: "待提交退款", replacement_pending: "待换货发出", replacement_shipped: "换货已发出", refund_processing: "退款处理中", refund_failed: "退款失败", refund_confirmed: "退款已确认", resolved: "已解决", rejected: "已拒绝", withdrawn: "已撤回" };
-const typeLabels: Record<AfterSaleType, string> = { cancel_refund: "取消退款", refund_only: "仅退款", return_refund: "退货退款", exchange: "换货", reship: "补发" };
-// The reason categories buyers pick in the APP (same codes and wording).
-const reasonLabels: Record<string, string> = { no_longer_needed: "不想要了", size_mismatch: "尺码不合适", quality_issue: "质量问题", not_as_described: "与描述不符", wrong_item: "商家发错货", not_received: "未收到货", other: "其他原因" };
-const button = "min-h-11 rounded-xl px-4 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2";
-export function AfterSalesQueueSection({ role, state }: { role: OperationRole; state: ReturnType<typeof useAfterSalesOperations> }) {
-  const { queue, controller, queueLocked: locked } = state, reading = queue.loading || queue.pageBusy;
-  return <section aria-labelledby="after-sales-queue-heading" className="mt-5 space-y-4">
-    <div className="flex items-center justify-between gap-3"><div><h2 id="after-sales-queue-heading" className="text-base font-extrabold text-slate-950">售后处理队列</h2><p className="mt-1 text-xs text-slate-500">第 {queue.history.length + 1} 页，本页 {queue.items.length} 条</p></div><button type="button" aria-label="刷新售后队列" disabled={locked || reading} onClick={() => void controller.refresh()} className={`${button} bg-white ring-1 ring-slate-200`}><RefreshCw size={16} aria-hidden="true"/></button></div>
-    <div role="group" aria-label="按售后原因筛选" className="flex flex-wrap gap-2">{([[null, "全部原因"], ...Object.entries(reasonLabels)] as [string | null, string][]).map(([code, label]) => <button key={code ?? "all"} type="button" aria-pressed={queue.reasonCode === code} disabled={locked || reading} onClick={() => void controller.filterReason(code)} className={`h-9 rounded-full px-3 text-xs font-bold disabled:opacity-50 ${queue.reasonCode === code ? "bg-slate-950 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}>{label}</button>)}</div>
-    {queue.loading && <p role="status" className="flex items-center gap-2 text-sm text-slate-600"><Loader2 size={18} className="animate-spin" aria-hidden="true"/>正在读取权威售后队列</p>}
-    {queue.error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{queue.error}</p>}
-    {!queue.loading && !queue.error && queue.items.length === 0 && <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500 ring-1 ring-slate-200">{queue.reasonCode ? `没有“${reasonLabels[queue.reasonCode] ?? queue.reasonCode}”的售后` : "当前没有售后任务"}</p>}
-    {queue.items.map(item => <article key={item.id} className="rounded-2xl bg-white p-4 ring-1 ring-slate-200"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><strong className="break-all text-sm text-slate-950">{item.request_no}</strong><p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">{item.reason_code && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-800 ring-1 ring-amber-200">{reasonLabels[item.reason_code] ?? item.reason_code}</span>}{typeLabels[item.request_type]} · 申请 ¥{item.requested_amount.toFixed(2)}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">{statusLabels[item.status]}</span></div><p className="mt-3 break-words text-sm leading-6 text-slate-700">{item.reason}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" disabled={locked || reading} onClick={() => void controller.review(item, null)} className={`${button} bg-slate-100 text-slate-800`}>查看当前详情</button>{operationActions(role, item).map(action => <button type="button" key={action} disabled={locked || reading} onClick={() => void controller.review(item, action)} className={`${button} bg-slate-950 text-white`}>{operationLabels[action]}</button>)}</div></article>)}
-    {(queue.history.length > 0 || queue.nextCursor || queue.pageError) && <div><nav aria-label="售后队列翻页" className="flex items-center justify-between gap-3"><button type="button" aria-label="售后队列上一页" disabled={locked || reading || !queue.history.length} onClick={() => void controller.previous()} className={`${button} bg-white ring-1 ring-slate-200`}>上一页</button><p role="status" className="text-sm">{queue.pageBusy ? "读取中" : `第 ${queue.history.length + 1} 页`}</p><button type="button" aria-label="售后队列下一页" disabled={locked || reading || !queue.nextCursor} onClick={() => void controller.next()} className={`${button} bg-white ring-1 ring-slate-200`}>下一页</button></nav>{queue.pageError && <p role="alert" className="mt-2 text-sm text-rose-700">{queue.pageError}</p>}</div>}
-    {queue.detailBusy && <p role="status" className="text-sm text-slate-600">正在核对当前售后详情…</p>}
-    {!queue.action && queue.detailError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{queue.detailError}</p>}
-    {queue.selected && <section aria-label="当前售后详情" className="space-y-4 rounded-2xl bg-white p-4 ring-2 ring-indigo-200"><div><h3 className="break-all text-base font-bold">{queue.selected.request_no}</h3><p className="mt-1 text-sm">当前状态：{statusLabels[queue.selected.status]} · 版本 {queue.selected.version}</p><p className="mt-1 break-all text-xs text-slate-500">订单：{queue.selected.order_id}</p><p className="mt-1 text-sm">申请金额 ¥{queue.selected.requested_amount.toFixed(2)} · 核准金额 {queue.selected.approved_amount === null ? "尚未核准" : `¥${queue.selected.approved_amount.toFixed(2)}`}</p><p className="mt-2 break-words text-sm leading-6 text-slate-600">申请原因：{queue.selected.reason}</p></div>
-      {queue.action ? <AfterSalesOperationForm key={`${queue.selected.id}:${queue.action}:${queue.revision}`} row={queue.selected} action={queue.action} controller={controller} locked={locked} error={queue.detailError}/> : <div className="flex flex-wrap gap-3"><button type="button" disabled={locked} onClick={() => { if (queue.selected) void controller.review(queue.selected, null); }} className={`${button} bg-slate-100`}>重读当前详情</button><button type="button" disabled={locked} onClick={controller.close} className={`${button} bg-slate-100`}>关闭详情</button></div>}
-    </section>}
-    {queue.intent && <section aria-label="未确认的售后操作" className="space-y-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950"><p>本次{operationLabels[queue.intent.command.action]}尚待核对，已锁定原内容。请保留当前页面；重新进入后先读取原售后详情。</p><p className="break-all">操作编号：{queue.intent.key}</p><button type="button" disabled={queue.busy} onClick={() => void controller.retry()} className={`${button} bg-white ring-1 ring-amber-300`}>{queue.busy ? "正在核对…" : queue.intent.receipt ? "仅重读售后结果" : "使用原操作重试"}</button></section>}
-    {queue.reauthRequired && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-amber-50 p-4 text-sm text-amber-950"><span>同意售后、确认退货验收会涉及退款。为保护资金安全，距离上次登录超过 10 分钟时需要重新输入一次密码。</span><button type="button" onClick={() => void reauthenticate()} className={`${button} bg-slate-900 text-white`}>重新输入密码</button></div>}
-    {queue.notice && <p role="status" aria-live="polite" className="rounded-xl bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">{queue.notice}</p>}
-  </section>;
+import type { AfterSaleRequest, AfterSaleStatus, AfterSaleType } from "./types";
+
+const statusLabels: Record<AfterSaleStatus, string> = {
+  pending_merchant: "待商家处理",
+  awaiting_consumer: "待补充证据",
+  merchant_rejected: "商家已拒绝",
+  pending_platform: "待平台审核",
+  awaiting_consumer_return: "待买家退货",
+  return_in_transit: "退货运输中",
+  inspecting_return: "待验货",
+  approved_pending_refund: "待提交退款",
+  replacement_pending: "待换货发出",
+  replacement_shipped: "换货已发出",
+  refund_processing: "退款处理中",
+  refund_failed: "退款失败",
+  refund_confirmed: "退款已确认",
+  resolved: "已解决",
+  rejected: "已拒绝",
+  withdrawn: "已撤回",
+};
+
+const statusTone: Partial<Record<AfterSaleStatus, string>> = {
+  pending_merchant: "bg-amber-50 text-amber-800 ring-1 ring-amber-200",
+  pending_platform: "bg-violet-50 text-violet-800 ring-1 ring-violet-200",
+  approved_pending_refund: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200",
+  refund_processing: "bg-blue-50 text-blue-800 ring-1 ring-blue-200",
+  refund_confirmed: "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
+  refund_failed: "bg-rose-50 text-rose-800 ring-1 ring-rose-200",
+  rejected: "bg-slate-100 text-slate-600",
+};
+
+const typeLabels: Record<AfterSaleType, string> = {
+  cancel_refund: "取消退款",
+  refund_only: "仅退款",
+  return_refund: "退货退款",
+  exchange: "换货",
+  reship: "补发",
+};
+
+const reasonLabels: Record<string, string> = {
+  no_longer_needed: "不想要了",
+  size_mismatch: "尺码不合适",
+  quality_issue: "质量问题",
+  not_as_described: "与描述不符",
+  wrong_item: "商家发错货",
+  not_received: "未收到货",
+  other: "其他原因",
+};
+
+type StatusBucket = "all" | "pending_action" | "returns" | "refunding" | "closed";
+const STATUS_BUCKETS: readonly { id: StatusBucket; label: string; matches: (s: AfterSaleStatus) => boolean }[] = [
+  { id: "all", label: "全部状态", matches: () => true },
+  { id: "pending_action", label: "待处理", matches: s => ["pending_merchant", "pending_platform", "inspecting_return", "replacement_pending"].includes(s) },
+  { id: "returns", label: "退货物流", matches: s => ["awaiting_consumer_return", "return_in_transit", "replacement_shipped"].includes(s) },
+  { id: "refunding", label: "退款中", matches: s => ["approved_pending_refund", "refund_processing", "refund_failed"].includes(s) },
+  { id: "closed", label: "已完结", matches: s => ["refund_confirmed", "resolved", "rejected", "withdrawn"].includes(s) },
+];
+
+const button = "min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2";
+
+function RouteBadge({ item, role }: { item: AfterSaleRequest; role: OperationRole }) {
+  if (role !== "merchant") return null;
+  if (item.request_type === "return_refund" && item.status === "pending_merchant") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+        <MapPin size={11} aria-hidden="true" />
+        受理后直发退货地址
+      </span>
+    );
+  }
+  if (item.direct_refund_eligible === true) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+        <Zap size={11} aria-hidden="true" />
+        商家直退 ≤¥{item.direct_refund_limit ?? 2000}
+      </span>
+    );
+  }
+  if (item.direct_refund_eligible === false) {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+        <ShieldCheck size={11} aria-hidden="true" />
+        {item.is_settled ? "已结算·转平台复核" : "超直退限额·转平台复核"}
+      </span>
+    );
+  }
+  return null;
+}
+
+function AfterSaleCollabDrawer({
+  role,
+  requestId,
+  scope,
+}: {
+  role: OperationRole;
+  requestId: string;
+  scope?: ApiRequestScope;
+}) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [evidence, setEvidence] = useState<AfterSaleEvidence[]>([]);
+  const [thumbs, setThumbs] = useState<Record<string, string>>({});
+  const [messages, setMessages] = useState<AfterSaleMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    setOpen(false);
+    setEvidence([]);
+    setMessages([]);
+    setError("");
+    setThumbs(prev => {
+      Object.values(prev).forEach(url => URL.revokeObjectURL(url));
+      return {};
+    });
+  }, [requestId]);
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    const controller = new AbortController();
+    const load = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const [ev, msgs] = await Promise.all([
+          listAfterSaleCollabEvidence(role, requestId),
+          listAfterSaleCollabMessages(role, requestId),
+        ]);
+        if (!active) return;
+        setEvidence(ev);
+        setMessages(msgs);
+        if (scope && ev.length > 0) {
+          for (const item of ev.slice(0, 6)) {
+            void loadAfterSaleEvidenceImage(role, requestId, item.id, scope, controller.signal)
+              .then(url => {
+                if (active) setThumbs(cur => ({ ...cur, [item.id]: url }));
+                else URL.revokeObjectURL(url);
+              })
+              .catch(() => undefined);
+          }
+        }
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : "举证与留言读取失败");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [open, role, requestId, scope]);
+
+  const sendMessage = async () => {
+    const trimmed = draft.trim();
+    if (!trimmed || sending) return;
+    setSending(true);
+    setError("");
+    try {
+      const created = await postAfterSaleCollabMessage(role, requestId, trimmed, crypto.randomUUID());
+      setMessages(cur => (cur.some(m => m.id === created.id) ? cur : [...cur, created]));
+      setDraft("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "留言发送失败");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+      <button
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        className="flex w-full items-center justify-between text-left text-xs font-bold text-slate-800"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <ImageIcon size={14} aria-hidden="true" className="text-slate-500" />
+          举证图片与售后工单留言
+        </span>
+        <span className="text-indigo-700">{open ? "收起" : "展开查看"}</span>
+      </button>
+
+      {open && (
+        <div className="mt-3 space-y-3 border-t border-slate-200/80 pt-3">
+          {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
+          {loading ? (
+            <p className="text-xs text-slate-500">正在加载举证图片与工单留言…</p>
+          ) : (
+            <>
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500">买家举证图片（{evidence.length}）</p>
+                {evidence.length === 0 ? (
+                  <p className="mt-1 text-xs text-slate-400">暂无上传图片举证</p>
+                ) : (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {evidence.map(item => (
+                      <div key={item.id} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                        {thumbs[item.id] ? (
+                          <a href={thumbs[item.id]} target="_blank" rel="noreferrer">
+                            <img src={thumbs[item.id]} alt={item.file_name} className="h-16 w-16 object-cover" />
+                          </a>
+                        ) : (
+                          <span className="flex h-16 w-16 items-center justify-center px-1 text-center text-[10px] text-slate-400">
+                            {item.file_name}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500">售后工单留言（{messages.length}）</p>
+                <div className="mt-1.5 max-h-44 space-y-2 overflow-y-auto">
+                  {messages.length === 0 ? (
+                    <p className="text-xs text-slate-400">暂无工单留言</p>
+                  ) : (
+                    messages.map(msg => (
+                      <div key={msg.id} className="rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-slate-200/80">
+                        <div className="flex items-center justify-between text-[10px] text-slate-400">
+                          <span className="font-semibold text-slate-700">
+                            {msg.sender_role === "merchant" ? "商家" : msg.sender_role === "platform" ? "平台" : "买家"}
+                          </span>
+                          <span>{new Date(msg.created_at).toLocaleString("zh-CN")}</span>
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{msg.body}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+                <div className="mt-2 flex gap-2">
+                  <input
+                    value={draft}
+                    maxLength={1000}
+                    disabled={sending}
+                    onChange={e => setDraft(e.target.value)}
+                    placeholder="发送工单补充说明给买家…"
+                    className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-slate-400"
+                  />
+                  <button
+                    type="button"
+                    disabled={sending || !draft.trim()}
+                    onClick={() => void sendMessage()}
+                    className="inline-flex h-9 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-40"
+                  >
+                    <Send size={12} aria-hidden="true" />
+                    发送
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AfterSalesQueueSection({
+  role,
+  state,
+  scope,
+  onOpenInbox,
+}: {
+  role: OperationRole;
+  state: ReturnType<typeof useAfterSalesOperations>;
+  scope?: ApiRequestScope;
+  onOpenInbox?: (orderId: string) => void;
+}) {
+  const { queue, controller, queueLocked: locked } = state;
+  const reading = queue.loading || queue.pageBusy;
+  const [bucket, setBucket] = useState<StatusBucket>("all");
+
+  const activeBucket = STATUS_BUCKETS.find(item => item.id === bucket) ?? STATUS_BUCKETS[0]!;
+  const visibleItems = queue.items.filter(item => activeBucket.matches(item.status));
+
+  const formatReturnAddress = (addr: Readonly<Record<string, unknown>> | null | undefined): string | null => {
+    if (!addr) return null;
+    const parts = [addr.recipient, addr.phone, [addr.province, addr.city, addr.district, addr.detail].filter(Boolean).join("")].filter(Boolean);
+    return parts.length ? parts.join(" · ") : null;
+  };
+
+  return (
+    <section aria-labelledby="after-sales-queue-heading" data-console-layout="flush" className="mt-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4">
+        <div>
+          <h2 id="after-sales-queue-heading" className="text-base font-extrabold text-slate-950">售后处理队列</h2>
+          <p className="mt-1 text-xs text-slate-500">
+            第 {queue.history.length + 1} 页，本页 {queue.items.length} 条
+            {role === "merchant" ? " · 未结算且 ≤ ¥2,000 同意后自动原路直退支付宝，无需平台人工复核" : ""}
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="刷新售后队列"
+          disabled={locked || reading}
+          onClick={() => void controller.refresh()}
+          className={`${button} bg-white ring-1 ring-slate-200 hover:bg-slate-50`}
+        >
+          <RefreshCw size={15} aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* Primary Status Tabs + Secondary Reason Filter */}
+      <div className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4">
+        <div role="tablist" aria-label="按售后状态筛选" className="flex flex-wrap gap-2">
+          {STATUS_BUCKETS.map(tab => {
+            const count = queue.items.filter(item => tab.matches(item.status)).length;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={bucket === tab.id}
+                onClick={() => setBucket(tab.id)}
+                className={`h-8 rounded-lg px-3 text-xs font-semibold transition ${
+                  bucket === tab.id ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                }`}
+              >
+                {tab.label} ({count})
+              </button>
+            );
+          })}
+        </div>
+        <div role="group" aria-label="按售后原因筛选" className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
+          <span className="mr-1 text-[11px] font-medium text-slate-400">原因：</span>
+          {([[null, "全部原因"], ...Object.entries(reasonLabels)] as [string | null, string][]).map(([code, label]) => (
+            <button
+              key={code ?? "all"}
+              type="button"
+              aria-pressed={queue.reasonCode === code}
+              disabled={locked || reading}
+              onClick={() => void controller.filterReason(code)}
+              className={`h-7 rounded-full px-2.5 text-[11px] font-semibold disabled:opacity-50 ${
+                queue.reasonCode === code ? "bg-slate-950 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {queue.loading && <p role="status" className="flex items-center gap-2 text-sm text-slate-600"><Loader2 size={18} className="animate-spin" aria-hidden="true" />正在读取权威售后队列</p>}
+      {queue.error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{queue.error}</p>}
+      {queue.reauthRequired && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+          <span>同意售后、确认退货验收会涉及退款。为保护资金安全，距离上次登录超过 10 分钟时需要重新输入一次密码。</span>
+          <button type="button" onClick={() => void reauthenticate()} className={`${button} bg-slate-900 text-white`}>重新输入密码</button>
+        </div>
+      )}
+      {queue.notice && <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">{queue.notice}</p>}
+      {queue.intent && (
+        <section aria-label="未确认的售后操作" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+          <p>本次{operationLabels[queue.intent.command.action]}尚待核对，已锁定原内容。请保留当前页面；重新进入后先读取原售后详情。</p>
+          <p className="break-all">操作编号：{queue.intent.key}</p>
+          <button type="button" disabled={queue.busy} onClick={() => void controller.retry()} className={`${button} bg-white ring-1 ring-amber-300`}>
+            {queue.busy ? "正在核对…" : queue.intent.receipt ? "仅重读售后结果" : "使用原操作重试"}
+          </button>
+        </section>
+      )}
+
+      <div className={queue.selected ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_440px] lg:items-start" : "space-y-3"}>
+        <div className="space-y-3">
+          {!queue.loading && !queue.error && visibleItems.length === 0 && (
+            <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-500 ring-1 ring-slate-200">
+              {queue.reasonCode ? `没有“${reasonLabels[queue.reasonCode] ?? queue.reasonCode}”的售后` : "当前筛选下没有售后任务"}
+            </p>
+          )}
+          {visibleItems.map(item => {
+            const isSelected = queue.selected?.id === item.id;
+            return (
+              <article
+                key={item.id}
+                className={`rounded-2xl bg-white p-4 transition ${isSelected ? "ring-2 ring-slate-900" : "ring-1 ring-slate-200 hover:ring-slate-300"}`}
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    {item.product_image ? (
+                      <img src={item.product_image} alt="" className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover" />
+                    ) : (
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400" aria-hidden="true">
+                        <Package size={18} />
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <strong className="break-all text-sm text-slate-950">{item.request_no}</strong>
+                        <RouteBadge item={item} role={role} />
+                      </div>
+                      <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                        {item.reason_code && (
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 font-bold text-amber-800 ring-1 ring-amber-200">
+                            {reasonLabels[item.reason_code] ?? item.reason_code}
+                          </span>
+                        )}
+                        <span className="font-semibold text-slate-700">{typeLabels[item.request_type]}</span>
+                        <span>· 申请 <strong className="tabular-nums text-slate-900">¥{item.requested_amount.toFixed(2)}</strong></span>
+                        {item.buyer_name && <span>· 买家 {item.buyer_name}</span>}
+                      </p>
+                      {(item.product_name || item.order_no) && (
+                        <p className="mt-1 truncate text-xs text-slate-500">
+                          {item.product_name ? `${item.product_name} · ` : ""}
+                          {item.order_no ? `订单 ${item.order_no}` : ""}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${statusTone[item.status] ?? "bg-slate-100 text-slate-700"}`}>
+                    {statusLabels[item.status]}
+                  </span>
+                </div>
+
+                <p className="mt-3 break-words rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-700">{item.reason}</p>
+
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button type="button" disabled={locked || reading} onClick={() => void controller.review(item, null)} className={`${button} bg-slate-100 text-slate-800 hover:bg-slate-200`}>
+                    查看当前详情
+                  </button>
+                  {operationActions(role, item).map(action => (
+                    <button
+                      type="button"
+                      key={action}
+                      disabled={locked || reading}
+                      onClick={() => void controller.review(item, action)}
+                      className={`${button} ${
+                        action === "reject" || action === "reject_inspection"
+                          ? "bg-white text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"
+                          : "bg-slate-950 text-white hover:bg-slate-800"
+                      }`}
+                    >
+                      {operationLabels[action]}
+                    </button>
+                  ))}
+                  {role === "merchant" && onOpenInbox && (
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => onOpenInbox(item.order_id)}
+                      className={`${button} ml-auto inline-flex items-center gap-1.5 bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50`}
+                    >
+                      <MessageCircle size={13} aria-hidden="true" />
+                      联系买家
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+
+          {(queue.history.length > 0 || queue.nextCursor || queue.pageError) && (
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3">
+              <nav aria-label="售后队列翻页" className="flex items-center justify-between gap-3">
+                <button type="button" aria-label="售后队列上一页" disabled={locked || reading || !queue.history.length} onClick={() => void controller.previous()} className={`${button} bg-white ring-1 ring-slate-200`}>上一页</button>
+                <p role="status" className="text-sm">{queue.pageBusy ? "读取中" : `第 ${queue.history.length + 1} 页`}</p>
+                <button type="button" aria-label="售后队列下一页" disabled={locked || reading || !queue.nextCursor} onClick={() => void controller.next()} className={`${button} bg-white ring-1 ring-slate-200`}>下一页</button>
+              </nav>
+              {queue.pageError && <p role="alert" className="mt-2 text-sm text-rose-700">{queue.pageError}</p>}
+            </div>
+          )}
+        </div>
+
+        {/* Right sticky detail & decision pane */}
+        {(queue.selected || queue.detailBusy || (!queue.action && queue.detailError)) && (
+          <div className="space-y-3 lg:sticky lg:top-24">
+            {queue.detailBusy && <p role="status" className="rounded-xl bg-white p-4 text-sm text-slate-600 ring-1 ring-slate-200">正在核对当前售后详情…</p>}
+            {!queue.action && queue.detailError && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{queue.detailError}</p>}
+            {queue.selected && (
+              <section aria-label="当前售后详情" className="space-y-4 rounded-2xl bg-white p-5 ring-2 ring-indigo-200">
+                <div className="space-y-1.5 border-b border-slate-100 pb-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="break-all text-base font-bold text-slate-950">{queue.selected.request_no}</h3>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusTone[queue.selected.status] ?? "bg-slate-100 text-slate-700"}`}>
+                      {statusLabels[queue.selected.status]}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600">当前状态：{statusLabels[queue.selected.status]} · 版本 {queue.selected.version}</p>
+                  <p className="break-all text-xs text-slate-500">
+                    订单：{queue.selected.order_no ? `${queue.selected.order_no} (${queue.selected.order_id})` : queue.selected.order_id}
+                  </p>
+                  {queue.selected.product_name && (
+                    <p className="text-xs text-slate-600">商品：{queue.selected.product_name}{queue.selected.buyer_name ? ` · 买家：${queue.selected.buyer_name}` : ""}</p>
+                  )}
+                  <p className="text-sm font-medium text-slate-900">
+                    申请金额 ¥{queue.selected.requested_amount.toFixed(2)} · 核准金额 {queue.selected.approved_amount === null ? "尚未核准" : `¥${queue.selected.approved_amount.toFixed(2)}`}
+                  </p>
+                  <p className="break-words text-xs leading-5 text-slate-600">申请原因：{queue.selected.reason}</p>
+                  {queue.selected.return_tracking_no && (
+                    <p className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs text-blue-900">
+                      买家退货物流：{queue.selected.return_tracking_carrier || "快递"} · {queue.selected.return_tracking_no}
+                    </p>
+                  )}
+                  {formatReturnAddress(queue.selected.return_address) && (
+                    <p className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
+                      退货收件地址：{formatReturnAddress(queue.selected.return_address)}
+                    </p>
+                  )}
+                </div>
+
+                <AfterSaleCollabDrawer role={role} requestId={queue.selected.id} scope={scope} />
+
+                {queue.action ? (
+                  <AfterSalesOperationForm
+                    key={`${queue.selected.id}:${queue.action}:${queue.revision}`}
+                    row={queue.selected}
+                    action={queue.action}
+                    controller={controller}
+                    locked={locked}
+                    error={queue.detailError}
+                  />
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => { if (queue.selected) void controller.review(queue.selected, null); }}
+                      className={`${button} bg-slate-100 text-slate-800`}
+                    >
+                      重读当前详情
+                    </button>
+                    {role === "merchant" && onOpenInbox && (
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => onOpenInbox(queue.selected!.order_id)}
+                        className={`${button} inline-flex items-center gap-1.5 bg-slate-900 text-white`}
+                      >
+                        <MessageSquare size={13} aria-hidden="true" />
+                        在客服工作台联系买家
+                      </button>
+                    )}
+                    <button type="button" disabled={locked} onClick={controller.close} className={`${button} bg-slate-100 text-slate-700`}>
+                      关闭详情
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }

@@ -19,6 +19,19 @@ export interface AfterSaleRequest {
   readonly refund_confirmed_at: string | null; readonly resolved_at: string | null;
   // The reason category the buyer picked (no_longer_needed, size_mismatch, ...); absent on older records and responses.
   readonly reason_code?: string;
+  // Optional Rule-1 & human-readable display metadata populated on enriched responses.
+  readonly order_no?: string | null;
+  readonly buyer_name?: string | null;
+  readonly product_name?: string | null;
+  readonly product_image?: string | null;
+  readonly return_tracking_carrier?: string | null;
+  readonly return_tracking_no?: string | null;
+  readonly merchant_response?: string | null;
+  readonly platform_decision?: string | null;
+  readonly return_address?: Readonly<Record<string, unknown>> | null;
+  readonly is_settled?: boolean;
+  readonly direct_refund_eligible?: boolean;
+  readonly direct_refund_limit?: number;
 }
 export interface AfterSaleEvidence { readonly id:string; readonly request_id:string; readonly file_name:string; readonly content_type:"image/jpeg"|"image/png"|"image/webp"; readonly byte_length:number; readonly sha256:string; readonly created_at:string; }
 export interface AfterSaleCreateInput {
@@ -88,7 +101,19 @@ export function decodeAfterSaleRequest(value: unknown, orderId: string): AfterSa
     fulfillment_status: r.fulfillment_status == null ? null : text(r.fulfillment_status),
     return_due_at: nullableDate(r.return_due_at), refund_due_at: nullableDate(r.refund_due_at),
     refund_confirmed_at: nullableDate(r.refund_confirmed_at), resolved_at: nullableDate(r.resolved_at),
-    ...(typeof r.reason_code === "string" && r.reason_code ? { reason_code: r.reason_code } : {}) };
+    ...(typeof r.reason_code === "string" && r.reason_code ? { reason_code: r.reason_code } : {}),
+    ...(typeof r.order_no === "string" ? { order_no: r.order_no } : {}),
+    ...(typeof r.buyer_name === "string" ? { buyer_name: r.buyer_name } : {}),
+    ...(typeof r.product_name === "string" ? { product_name: r.product_name } : {}),
+    ...(typeof r.product_image === "string" ? { product_image: r.product_image } : {}),
+    ...(typeof r.return_tracking_carrier === "string" ? { return_tracking_carrier: r.return_tracking_carrier } : {}),
+    ...(typeof r.return_tracking_no === "string" ? { return_tracking_no: r.return_tracking_no } : {}),
+    ...(typeof r.merchant_response === "string" ? { merchant_response: r.merchant_response } : {}),
+    ...(typeof r.platform_decision === "string" ? { platform_decision: r.platform_decision } : {}),
+    ...(r.return_address && typeof r.return_address === "object" && !Array.isArray(r.return_address) ? { return_address: r.return_address as Readonly<Record<string, unknown>> } : {}),
+    ...(typeof r.is_settled === "boolean" ? { is_settled: r.is_settled } : {}),
+    ...(typeof r.direct_refund_eligible === "boolean" ? { direct_refund_eligible: r.direct_refund_eligible } : {}),
+    ...(typeof r.direct_refund_limit === "number" && Number.isFinite(r.direct_refund_limit) ? { direct_refund_limit: r.direct_refund_limit } : {}) };
 }
 export function normalizeAfterSaleInput(input: AfterSaleCreateInput) {
   const reason = typeof input.reason === "string" ? input.reason.trim() : "", reasonCode = input.reasonCode ?? "other";

@@ -5,7 +5,11 @@ export type MerchantDetail = MerchantReceipt & { order_items: ApiOrderItem[]; or
 export interface MerchantCommand { readonly action: MerchantOrderAction; readonly note: string; readonly tracking_carrier: string; readonly tracking_no: string; }
 export const merchantUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const statuses = ["pending_payment", "paid", "processing", "shipped", "completed", "cancelled", "refunded"] as const;
-const actions = { start_processing: { from: "paid", to: "processing", field: "processing_at" }, ship: { from: "processing", to: "shipped", field: "shipped_at" }} as const;
+const actions = {
+  start_processing: { from: "paid", to: "processing", field: "processing_at" },
+  ship: { from: "processing", to: "shipped", field: "shipped_at" },
+  update_tracking: { from: "shipped", to: "shipped", field: "shipped_at" },
+} as const;
 const invalid = () => new Error("店铺订单数据或归属校验失败，请重新读取。");
 export function merchantRecord(value: unknown): Record<string, unknown> { if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid(); return value as Record<string, unknown>; }
 function text(value: unknown, optional = false): string { if (optional && value == null) return ""; if (typeof value !== "string" || !optional && !value.trim()) throw invalid(); return value; }
@@ -42,7 +46,19 @@ export function decodeMerchantQueue(value: unknown, requestedStatus: MerchantOrd
   const items = row.items.map(value => {
     const r = merchantRecord(value), current = status(r.status), currency = text(r.currency);
     if (requestedStatus !== "all" && current !== requestedStatus || !Number.isSafeInteger(r.item_count) || Number(r.item_count) < 1 || !/^[A-Z]{3}$/u.test(currency)) throw invalid();
-    return { id: uuid(r.id), order_id: uuid(r.order_id), order_no: text(r.order_no), status: current, subtotal: amount(r.subtotal), currency, item_count: Number(r.item_count), order_created_at: date(r.order_created_at), created_at: date(r.created_at), updated_at: date(r.updated_at) };
+    return {
+      id: uuid(r.id), order_id: uuid(r.order_id), order_no: text(r.order_no), status: current, subtotal: amount(r.subtotal), currency, item_count: Number(r.item_count), order_created_at: date(r.order_created_at), created_at: date(r.created_at), updated_at: date(r.updated_at),
+      ...(r.first_product_name !== undefined ? { first_product_name: text(r.first_product_name, true) || null } : {}),
+      ...(r.first_product_image !== undefined ? { first_product_image: text(r.first_product_image, true) || null } : {}),
+      ...(typeof r.has_customization === "boolean" ? { has_customization: r.has_customization } : {}),
+      ...(r.buyer_name !== undefined ? { buyer_name: text(r.buyer_name, true) || null } : {}),
+      ...(r.tracking_carrier !== undefined ? { tracking_carrier: text(r.tracking_carrier, true) || null } : {}),
+      ...(r.tracking_no !== undefined ? { tracking_no: text(r.tracking_no, true) || null } : {}),
+      ...(r.shipped_at !== undefined ? { shipped_at: r.shipped_at == null ? null : date(r.shipped_at) } : {}),
+      ...(r.open_after_sale_id !== undefined ? { open_after_sale_id: r.open_after_sale_id == null ? null : uuid(r.open_after_sale_id) } : {}),
+      ...(r.open_after_sale_status !== undefined ? { open_after_sale_status: text(r.open_after_sale_status, true) || null } : {}),
+      ...(r.open_after_sale_type !== undefined ? { open_after_sale_type: text(r.open_after_sale_type, true) || null } : {}),
+    };
   });
   if (new Set(items.map(item => item.id)).size !== items.length) throw invalid();
   return { items, next_cursor: next as string | null, has_more: Boolean(next) };
@@ -50,7 +66,7 @@ export function decodeMerchantQueue(value: unknown, requestedStatus: MerchantOrd
 export function normalizeMerchantCommand(original: MerchantReceipt, input: MerchantCommand): MerchantCommand {
   if (!Object.hasOwn(actions, input.action) || original.status !== actions[input.action].from) throw new Error("履约状态已变化，请先刷新详情。");
   const command = { action: input.action, note: input.note.trim(), tracking_carrier: input.tracking_carrier.trim(), tracking_no: input.tracking_no.trim() };
-  if (command.note.length > 500 || command.tracking_carrier.length > 100 || command.tracking_no.length > 120 || command.action === "ship" && (command.tracking_carrier.length < 2 || command.tracking_no.length < 5)) throw new Error("请填写有效物流公司与运单号；备注最多 500 字。");
+  if (command.note.length > 500 || command.tracking_carrier.length > 100 || command.tracking_no.length > 120 || (command.action === "ship" || command.action === "update_tracking") && (command.tracking_carrier.length < 2 || command.tracking_no.length < 5)) throw new Error("请填写有效物流公司与运单号；备注最多 500 字。");
   return command;
 }
 function sameScope(original: MerchantReceipt, row: MerchantReceipt) {
@@ -58,10 +74,11 @@ function sameScope(original: MerchantReceipt, row: MerchantReceipt) {
 }
 export function assertMerchantReceipt(original: MerchantReceipt, command: MerchantCommand, receipt: MerchantReceipt) {
   sameScope(original, receipt); const rule = actions[command.action];
-  if (receipt.status !== rule.to || !receipt[rule.field] || receipt.merchant_note !== command.note || (command.tracking_no && receipt.tracking_no !== command.tracking_no) || (command.tracking_carrier && receipt.tracking_carrier !== command.tracking_carrier)) throw new Error("履约操作回执与原操作不一致，请保留原操作重试。");
+  const noteMatches = command.action === "update_tracking" ? (!command.note || receipt.merchant_note === command.note) : receipt.merchant_note === command.note;
+  if (receipt.status !== rule.to || !receipt[rule.field] || !noteMatches || (command.tracking_no && receipt.tracking_no !== command.tracking_no) || (command.tracking_carrier && receipt.tracking_carrier !== command.tracking_carrier)) throw new Error("履约操作回执与原操作不一致，请保留原操作重试。");
 }
 export function assertMerchantAuthority(receipt: MerchantReceipt, command: MerchantCommand, detail: MerchantDetail) {
   sameScope(receipt, detail); const field = actions[command.action].field;
-  const allowed = command.action === "start_processing" ? ["processing", "shipped", "completed", "cancelled", "refunded"] : command.action === "ship" ? ["shipped", "completed", "cancelled", "refunded"] : ["completed", "refunded"];
-  if (!allowed.includes(detail.status) || detail[field] !== receipt[field] || command.action === "ship" && (detail.tracking_carrier !== receipt.tracking_carrier || detail.tracking_no !== receipt.tracking_no)) throw new Error("最新详情尚未确认本次履约变更，请继续重读；不会再次提交。");
+  const allowed = command.action === "start_processing" ? ["processing", "shipped", "completed", "cancelled", "refunded"] : ["shipped", "completed", "cancelled", "refunded"];
+  if (!allowed.includes(detail.status) || detail[field] !== receipt[field] || (command.action === "ship" || command.action === "update_tracking") && (detail.tracking_carrier !== receipt.tracking_carrier || detail.tracking_no !== receipt.tracking_no)) throw new Error("最新详情尚未确认本次履约变更，请继续重读；不会再次提交。");
 }

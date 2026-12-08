@@ -1,24 +1,364 @@
-import { managementLabel } from "./managementLabels";
 import { useState } from "react";
+import { Copy, MapPin, ShieldCheck, Smartphone, Store, Upload } from "lucide-react";
+import { managementLabel } from "./managementLabels";
 import { getMerchantStore, updateMerchantStore } from "../merchant/api";
 import { uploadProductImage } from "../catalog/api";
-import type { MerchantStore } from "../merchant/types";
+import type { MerchantStore, StoreReturnAddress } from "../merchant/types";
 import { qualificationStateLabel, storeQualification } from "./storeQualification";
+
+const EMPTY_RETURN_ADDRESS: StoreReturnAddress = {
+  recipient: "",
+  phone: "",
+  province: "",
+  city: "",
+  district: "",
+  detail: "",
+};
+
+const fieldCls = "mt-1.5 min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-[14px] text-slate-900 outline-none focus:border-slate-400";
+
 export function StoreProfile({ store, onChanged }: { store: MerchantStore; onChanged: (store: MerchantStore) => void }) {
-  const [name, setName] = useState(store.name), [description, setDescription] = useState(store.description || ""), [logo, setLogo] = useState(store.logo_url || ""), [error, setError] = useState(""), [notice, setNotice] = useState(""), [busy, setBusy] = useState(false), [uploading, setUploading] = useState(false);
+  const [name, setName] = useState(store.name);
+  const [description, setDescription] = useState(store.description || "");
+  const [logo, setLogo] = useState(store.logo_url || "");
+  const [logoBroken, setLogoBroken] = useState(false);
+  const [retAddr, setRetAddr] = useState<StoreReturnAddress>(() => ({
+    ...EMPTY_RETURN_ADDRESS,
+    ...(store.return_address ?? {}),
+  }));
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const hasAnyReturnField = Object.values(retAddr).some(v => v.trim().length > 0);
+  const returnAddressComplete =
+    retAddr.recipient.trim().length >= 1 &&
+    retAddr.phone.trim().length >= 6 &&
+    retAddr.province.trim().length >= 1 &&
+    retAddr.city.trim().length >= 1 &&
+    retAddr.detail.trim().length >= 4;
+
   const save = async () => {
-    setBusy(true); setError(""); setNotice("");
-    try { await updateMerchantStore({ name: name.trim(), description: description.trim(), logo_url: logo.trim() || null }); const current = await getMerchantStore(); if (!current || current.id !== store.id || current.name !== name.trim() || current.description !== description.trim() || (current.logo_url || "") !== logo.trim()) throw new Error("保存后的店铺资料与提交内容不一致，请刷新确认"); onChanged(current); setNotice("店铺资料已保存，APP 店铺页将读取更新后的内容。"); }
-    catch (e) { setError(e instanceof Error ? e.message : "保存失败"); } finally { setBusy(false); }
+    setError("");
+    setNotice("");
+    if (hasAnyReturnField && !returnAddressComplete) {
+      setError("请完整填写默认退货收件人、联系电话、省市及详细地址（至少 4 字），或清空全部退货地址字段。");
+      return;
+    }
+    setBusy(true);
+    try {
+      const normalizedReturn: StoreReturnAddress | null = hasAnyReturnField
+        ? {
+            recipient: retAddr.recipient.trim(),
+            phone: retAddr.phone.trim(),
+            province: retAddr.province.trim(),
+            city: retAddr.city.trim(),
+            district: retAddr.district.trim(),
+            detail: retAddr.detail.trim(),
+          }
+        : null;
+      await updateMerchantStore({
+        name: name.trim(),
+        description: description.trim(),
+        logo_url: logo.trim() || null,
+        return_address: normalizedReturn,
+      });
+      const current = await getMerchantStore();
+      if (
+        !current ||
+        current.id !== store.id ||
+        current.name !== name.trim() ||
+        current.description !== description.trim() ||
+        (current.logo_url || "") !== logo.trim()
+      ) {
+        throw new Error("保存后的店铺资料与提交内容不一致，请刷新确认");
+      }
+      onChanged(current);
+      setNotice("店铺资料与默认退货地址已保存，APP 店铺页与退货售后流程将自动读取最新配置。");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "保存失败");
+    } finally {
+      setBusy(false);
+    }
   };
-  // The logo goes through the same image upload as product photos; the server keeps it public while the store uses it.
+
   const uploadLogo = async (file: File | undefined) => {
     if (!file) return;
-    setUploading(true); setError(""); setNotice("");
-    try { setLogo((await uploadProductImage(file)).url); setNotice("标志已上传，保存后在 APP 店铺页显示。"); }
-    catch (e) { setError(e instanceof Error ? e.message.replace("商品图片", "店铺标志") : "标志上传失败"); } finally { setUploading(false); }
+    setUploading(true);
+    setError("");
+    setNotice("");
+    try {
+      const uploaded = await uploadProductImage(file);
+      setLogo(uploaded.url);
+      setLogoBroken(false);
+      setNotice("标志已上传，点击「保存店铺资料」后在 APP 店铺页生效。");
+    } catch (e) {
+      setError(e instanceof Error ? e.message.replace("商品图片", "店铺标志") : "标志上传失败");
+    } finally {
+      setUploading(false);
+    }
   };
-  const copyId = () => void navigator.clipboard.writeText(store.id).then(() => setNotice("店铺编号已复制。"), () => setError("无法复制，请手动选择编号：" + store.id));
-  const qualification = storeQualification(store), stateTone = qualification.state === "current" ? "text-emerald-700" : qualification.state === "expiring" ? "text-amber-800" : "text-rose-700";
-  return <section className="max-w-3xl"><h2 className="text-2xl font-bold">店铺资料</h2><p className="my-4 flex flex-wrap items-center gap-3 text-sm text-slate-600">店铺类型：{managementLabel(store.store_type)}<button type="button" onClick={copyId} title={store.id} className="h-8 rounded-md border bg-white px-3 text-[13px] text-slate-700">复制店铺编号</button></p>{error && <p role="alert" className="my-4 text-rose-700">{error}</p>}{notice && <p role="status" className="my-4 text-emerald-700">{notice}</p>}{store.qualification_expires_at !== undefined && <div className="mb-5 rounded-xl border bg-white p-5"><h3 className="font-semibold">店铺资质</h3><dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3"><div><dt className="text-slate-500">资质类型</dt><dd>{store.qualification_type ? managementLabel(store.qualification_type) : "未登记"}</dd></div><div><dt className="text-slate-500">有效期至</dt><dd>{qualification.expiresOn || "—"}</dd></div><div><dt className="text-slate-500">状态</dt><dd className={stateTone}>{qualificationStateLabel[qualification.state]}{qualification.state === "expiring" ? `（还剩 ${qualification.daysLeft} 天）` : ""}</dd></div></dl><p className="mt-3 text-sm text-slate-600">资质由平台审核登记。资质过期或未登记时，店铺商品会暂停在 APP 展示和销售；需要更新时请联系平台。</p></div>}<form onSubmit={event => { event.preventDefault(); void save(); }}><fieldset disabled={busy} className="space-y-5 rounded-xl border bg-white p-5"><label className="block text-sm">店铺名称<input required minLength={2} maxLength={80} value={name} onChange={event => setName(event.target.value)} className="mt-2 min-h-11 w-full rounded-lg border px-3" /></label><label className="block text-sm">店铺简介<textarea required minLength={4} maxLength={500} value={description} onChange={event => setDescription(event.target.value)} className="mt-2 min-h-28 w-full rounded-lg border p-3" /></label><div className="text-sm"><p>店铺标志</p><div className="mt-2 flex items-center gap-4"><div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-slate-50 text-xs text-slate-400">{logo ? <img src={logo} alt="店铺标志预览" className="h-full w-full object-cover" /> : "未设置"}</div><div className="space-y-2"><div className="flex flex-wrap gap-2"><label className={`inline-flex min-h-10 cursor-pointer items-center rounded-lg border px-4 ${uploading ? "opacity-40" : ""}`}>{uploading ? "正在上传…" : logo ? "更换标志" : "上传标志"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} className="sr-only" onChange={event => { void uploadLogo(event.target.files?.[0]); event.target.value = ""; }} /></label>{logo && <button type="button" onClick={() => setLogo("")} className="min-h-10 rounded-lg px-3 text-slate-600">移除</button>}</div><p className="text-xs text-slate-500">JPG、PNG 或 WebP，建议正方形。APP 店铺页、搜索结果和商品详情的“进店逛逛”都会显示。</p></div></div></div><p className="text-sm leading-6 text-slate-600">资质主体、有效期及经营状态由平台审核，不能通过修改公开资料变更。</p><button disabled={uploading} className="min-h-11 rounded-lg bg-slate-900 px-5 text-white disabled:opacity-40">{busy ? "正在保存…" : "保存店铺资料"}</button></fieldset></form></section>;
+
+  const copyId = () =>
+    void navigator.clipboard
+      .writeText(store.id)
+      .then(() => setNotice("店铺编号已复制。"), () => setError("无法复制，请手动选择编号：" + store.id));
+
+  const qualification = storeQualification(store);
+  const stateTone =
+    qualification.state === "current"
+      ? "bg-emerald-50 text-emerald-700"
+      : qualification.state === "expiring"
+        ? "bg-amber-50 text-amber-800"
+        : "bg-rose-50 text-rose-700";
+
+  return (
+    <section data-console-layout="flush" className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900">店铺资料</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-3 text-sm text-slate-500">
+            <span>店铺类型：{managementLabel(store.store_type)}</span>
+            <button
+              type="button"
+              onClick={copyId}
+              title={store.id}
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <Copy size={12} aria-hidden="true" />
+              复制店铺编号
+            </button>
+          </p>
+        </div>
+      </div>
+
+      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{error}</p>}
+      {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <form
+          onSubmit={event => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <fieldset disabled={busy} className="space-y-6">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+              <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
+                <Store size={16} className="text-slate-500" aria-hidden="true" />
+                <h3 className="text-[15px] font-bold text-slate-900">基本公开信息</h3>
+              </div>
+
+              <label className="block text-sm font-medium text-slate-700">
+                店铺名称
+                <input
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  value={name}
+                  onChange={event => setName(event.target.value)}
+                  className={fieldCls}
+                />
+              </label>
+
+              <label className="block text-sm font-medium text-slate-700">
+                店铺简介
+                <textarea
+                  required
+                  minLength={4}
+                  maxLength={500}
+                  value={description}
+                  onChange={event => setDescription(event.target.value)}
+                  className={`${fieldCls} min-h-28 py-2.5`}
+                />
+                <span className="mt-1 block text-right text-xs text-slate-400">{description.length} / 500</span>
+              </label>
+
+              <div className="text-sm">
+                <p className="font-medium text-slate-700">店铺标志</p>
+                <div className="mt-2.5 flex items-center gap-4">
+                  <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-400">
+                    {logo && !logoBroken ? (
+                      <img src={logo} alt="店铺标志预览" className="h-full w-full object-cover" onError={() => setLogoBroken(true)} />
+                    ) : (
+                      <Store size={22} className="text-slate-300" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                      <label className={`inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-[13px] font-semibold text-slate-700 hover:bg-slate-50 ${uploading ? "opacity-40" : ""}`}>
+                        <Upload size={14} aria-hidden="true" />
+                        {uploading ? "正在上传…" : logo ? "更换标志" : "上传标志"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={uploading}
+                          className="sr-only"
+                          onChange={event => {
+                            void uploadLogo(event.target.files?.[0]);
+                            event.target.value = "";
+                          }}
+                        />
+                      </label>
+                      {logo && (
+                        <button type="button" onClick={() => { setLogo(""); setLogoBroken(false); }} className="min-h-9 rounded-lg px-3 text-[13px] text-slate-600 hover:bg-slate-100">
+                          移除
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500">JPG、PNG 或 WebP，建议正方形。APP 店铺页、搜索结果和商品详情的“进店逛逛”都会显示。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <MapPin size={16} className="text-slate-500" aria-hidden="true" />
+                  <h3 className="text-[15px] font-bold text-slate-900">默认退货收件地址</h3>
+                </div>
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">退货退款自动带出</span>
+              </div>
+              <p className="text-xs leading-5 text-slate-500">
+                同意买家的「退货退款 / 换货」售后申请时，系统将自动向买家展示此退货收件地址，无需每次手工填写。
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-slate-700">
+                  退货收件人
+                  <input
+                    value={retAddr.recipient}
+                    maxLength={60}
+                    placeholder="如：日常衣橱售后仓"
+                    onChange={e => setRetAddr(cur => ({ ...cur, recipient: e.target.value }))}
+                    className={fieldCls}
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  联系电话
+                  <input
+                    value={retAddr.phone}
+                    maxLength={30}
+                    placeholder="如：13800138000"
+                    onChange={e => setRetAddr(cur => ({ ...cur, phone: e.target.value }))}
+                    className={fieldCls}
+                  />
+                </label>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="block text-sm font-medium text-slate-700">
+                  省 / 直辖市
+                  <input
+                    value={retAddr.province}
+                    maxLength={40}
+                    placeholder="如：广东省"
+                    onChange={e => setRetAddr(cur => ({ ...cur, province: e.target.value }))}
+                    className={fieldCls}
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  城市
+                  <input
+                    value={retAddr.city}
+                    maxLength={40}
+                    placeholder="如：深圳市"
+                    onChange={e => setRetAddr(cur => ({ ...cur, city: e.target.value }))}
+                    className={fieldCls}
+                  />
+                </label>
+                <label className="block text-sm font-medium text-slate-700">
+                  区 / 县
+                  <input
+                    value={retAddr.district}
+                    maxLength={40}
+                    placeholder="如：南山区"
+                    onChange={e => setRetAddr(cur => ({ ...cur, district: e.target.value }))}
+                    className={fieldCls}
+                  />
+                </label>
+              </div>
+              <label className="block text-sm font-medium text-slate-700">
+                详细地址
+                <input
+                  value={retAddr.detail}
+                  maxLength={200}
+                  placeholder="街道、园区、楼栋与收件仓门牌号"
+                  onChange={e => setRetAddr(cur => ({ ...cur, detail: e.target.value }))}
+                  className={fieldCls}
+                />
+              </label>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-6 py-4">
+              <p className="text-xs leading-5 text-slate-500">资质主体、有效期及经营状态由平台审核，不能通过修改公开资料变更。</p>
+              <button
+                type="submit"
+                disabled={uploading}
+                className="min-h-10 rounded-lg bg-slate-900 px-5 text-[14px] font-semibold text-white transition hover:bg-slate-800 disabled:opacity-40"
+              >
+                {busy ? "正在保存…" : "保存店铺资料"}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+
+        <aside className="space-y-5 lg:sticky lg:top-24">
+          {store.qualification_expires_at !== undefined && (
+            <div className="rounded-xl border border-slate-200 bg-white p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                  <ShieldCheck size={16} className="text-slate-500" aria-hidden="true" />
+                  店铺资质
+                </h3>
+                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${stateTone}`}>
+                  {qualificationStateLabel[qualification.state]}
+                  {qualification.state === "expiring" ? `（还剩 ${qualification.daysLeft} 天）` : ""}
+                </span>
+              </div>
+              <dl className="mt-4 space-y-2.5 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-slate-500">资质类型</dt>
+                  <dd className="font-medium text-slate-900">{store.qualification_type ? managementLabel(store.qualification_type) : "未登记"}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <dt className="text-slate-500">有效期至</dt>
+                  <dd className="font-medium tabular-nums text-slate-900">{qualification.expiresOn || "—"}</dd>
+                </div>
+              </dl>
+              <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+                资质由平台审核登记。资质过期或未登记时，店铺商品会暂停在 APP 展示和销售；需要更新时请联系平台。
+              </p>
+            </div>
+          )}
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <h3 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">
+              <Smartphone size={15} className="text-slate-500" aria-hidden="true" />
+              APP 店铺名片实时预览
+            </h3>
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 to-white p-4 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  {logo && !logoBroken ? (
+                    <img src={logo} alt="" className="h-full w-full object-cover" onError={() => setLogoBroken(true)} />
+                  ) : (
+                    <Store size={20} className="text-slate-300" aria-hidden="true" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-bold text-slate-900">{name.trim() || "未命名店铺"}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500">{managementLabel(store.store_type)} · 官方认证</p>
+                </div>
+                <span className="rounded-full bg-slate-900 px-3 py-1 text-[11px] font-semibold text-white">进店逛逛</span>
+              </div>
+              <p className="mt-3 line-clamp-2 text-[12px] leading-5 text-slate-600">
+                {description.trim() || "填写店铺简介后，将实时展示在 APP 店铺主页与商品详情卡片中。"}
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  );
 }

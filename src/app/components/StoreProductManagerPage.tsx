@@ -44,8 +44,12 @@ export type ProductForm = {
   name: string;
   category: string;
   customizable: boolean;
-  status: "draft" | "pending_review";
+  status: "draft" | "pending_review" | "active";
   price: string;
+  shippingFee: string;
+  deliveryMinDays: string;
+  deliveryMaxDays: string;
+  afterSalesSummary: string;
   coverUrl: string;
   gallery: string[];
   material: string;
@@ -57,6 +61,52 @@ export type ProductForm = {
   licenseId: string|null;
 };
 
+export interface LiveProductEditTier {
+  readonly tier: "exempt" | "review_required";
+  readonly changed: boolean;
+  readonly reasons: readonly string[];
+}
+
+export function evaluateLiveProductEditTier(editing: MarketApiProduct | null, form: ProductForm, commerceRulesDirty: boolean): LiveProductEditTier | null {
+  if (!editing || editing.status !== "active") return null;
+  const reasons: string[] = [];
+  if ((form.sku.trim() || null) !== (editing.sku || null)) reasons.push("SKU");
+  if (form.name.trim() !== editing.name) reasons.push("商品名称");
+  if ((form.categoryId || null) !== (editing.category_id || null)) reasons.push("商品分类");
+  if ((form.policyMode === "none" ? null : form.brandId) !== (editing.brand_id || null)) reasons.push("品牌授权");
+  if ((form.policyMode === "licensed" ? form.licenseId : null) !== (editing.ip_license_id || null)) reasons.push("IP 授权");
+  if (form.description.trim() !== (editing.description || "").trim()) reasons.push("商品描述");
+  if (form.coverUrl.trim() !== (editing.cover_url || "").trim()) reasons.push("商品主图");
+  const curGallery = (editing.gallery || []).map(u => u.trim()).filter(Boolean);
+  const nextGallery = form.gallery.map(u => u.trim()).filter(Boolean);
+  if (JSON.stringify(curGallery) !== JSON.stringify(nextGallery)) reasons.push("商品图集");
+  if (form.customizable !== (editing.customizable !== false)) reasons.push("购买方式");
+  if (commerceRulesDirty) reasons.push("定制计价规则");
+  if (form.material.trim() !== String(editing.metadata?.material || "").trim()) reasons.push("材质信息");
+  if (form.size.trim() !== String(editing.metadata?.size || "").trim()) reasons.push("尺寸信息");
+
+  const curPrice = Number(editing.base_price || 0);
+  const nextPrice = Number(form.price || 0);
+  const priceChanged = nextPrice !== curPrice;
+  if (priceChanged) {
+    if (curPrice <= 0 || nextPrice <= 0 || Math.abs(nextPrice - curPrice) / curPrice > 0.200000001) {
+      reasons.push("调价幅度超过 ±20%");
+    }
+  }
+  const opChanged =
+    priceChanged ||
+    Number(form.shippingFee || 0) !== Number(editing.shipping_fee ?? 0) ||
+    Number(form.deliveryMinDays || 7) !== Number(editing.delivery_min_days ?? 7) ||
+    Number(form.deliveryMaxDays || 14) !== Number(editing.delivery_max_days ?? 14) ||
+    form.afterSalesSummary.trim() !== String(editing.after_sales_summary || "质量问题可申请售后复核").trim();
+
+  return {
+    tier: reasons.length > 0 ? "review_required" : "exempt",
+    changed: reasons.length > 0 || opChanged,
+    reasons,
+  };
+}
+
 export type ProductMode = "list" | "form" | "import" | "variants" | "manufacturing" | "inventory";
 export const PRODUCT_FILTERS = [['all', '全部'], ['pending_review', '待审核'], ['rejected', '已驳回'], ['active', '已上架'], ['draft', '草稿'], ['archived', '已归档'],['suspended','平台下架']] as const satisfies readonly (readonly [MerchantProductListStatus, string])[];
 
@@ -67,6 +117,10 @@ const EMPTY_FORM: ProductForm = {
   customizable: true,
   status: "draft",
   price: "",
+  shippingFee: "0",
+  deliveryMinDays: "7",
+  deliveryMaxDays: "14",
+  afterSalesSummary: "质量问题可申请售后复核",
   coverUrl: "",
   gallery: [],
   material: "",
@@ -86,6 +140,10 @@ function productToForm(product: MarketApiProduct): ProductForm {
     customizable: product.customizable !== false,
     status: product.status === "pending_review" ? "pending_review" : "draft",
     price: String(product.base_price),
+    shippingFee: String(product.shipping_fee ?? 0),
+    deliveryMinDays: String(product.delivery_min_days ?? 7),
+    deliveryMaxDays: String(product.delivery_max_days ?? 14),
+    afterSalesSummary: String(product.after_sales_summary || "质量问题可申请售后复核"),
     coverUrl: product.cover_url || "",
     gallery: [...(product.gallery || [])],
     material: String(product.metadata?.material || ""),
@@ -198,30 +256,46 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     setForm(current => ({ ...current, [key]: value }));
   };
 
-  const draft = (status: ProductForm["status"]): ProductDraft => ({
-    sku: form.sku.trim() || undefined,
-    name: form.name.trim(),
-    category: form.category,
-    category_id:form.categoryId,
-    brand_id:form.policyMode==="none"?null:form.brandId,
-    ip_license_id:form.policyMode==="licensed"?form.licenseId:null,
-    resource_type: "product",
-    description: form.description.trim() || `${form.name.trim()}，支持继续完善个性化定制。`,
-    cover_url: form.coverUrl.trim(),
-    // Kept as edited (previously always sent empty, which dropped the product's other photos on every save).
-    gallery: form.gallery.map(url => url.trim()).filter(Boolean).slice(0, GALLERY_LIMIT),
-    base_price: Number(form.price || 0),
-    currency: "CNY",
-    customizable: form.customizable,
-    // Untouched rules stay server-owned; explicit edits retain sibling schema fields.
-    ...commerceRulePatch(commerceRules, editing?.customization_schema),
-    status,
-    metadata: {
-      material: form.material.trim() || "可选材质",
-      size: form.size.trim() || "多规格",
-      label: status === "draft" ? "草稿" : "待审核",
-    },
-  });
+  const liveEditTier = useMemo(
+    () => evaluateLiveProductEditTier(editing, form, commerceRules.dirty),
+    [editing, form, commerceRules.dirty],
+  );
+
+  const draft = (status: ProductForm["status"]): ProductDraft => {
+    const isExemptLive = status === "active" && editing?.status === "active";
+    const shippingFee = Number(form.shippingFee || 0);
+    const deliveryMinDays = Math.max(1, Math.trunc(Number(form.deliveryMinDays || 7) || 7));
+    const deliveryMaxDays = Math.max(deliveryMinDays, Math.trunc(Number(form.deliveryMaxDays || 14) || 14));
+    const afterSalesSummary = form.afterSalesSummary.trim() || "质量问题可申请售后复核";
+    return {
+      sku: isExemptLive ? (editing.sku || undefined) : (form.sku.trim() || undefined),
+      name: isExemptLive ? editing.name : form.name.trim(),
+      category: isExemptLive ? editing.category : form.category,
+      category_id: isExemptLive ? (editing.category_id || null) : form.categoryId,
+      brand_id: isExemptLive ? (editing.brand_id || null) : (form.policyMode==="none"?null:form.brandId),
+      ip_license_id: isExemptLive ? (editing.ip_license_id || null) : (form.policyMode==="licensed"?form.licenseId:null),
+      resource_type: "product",
+      description: isExemptLive ? (editing.description || "") : (form.description.trim() || `${form.name.trim()}，支持继续完善个性化定制。`),
+      cover_url: isExemptLive ? (editing.cover_url || "") : form.coverUrl.trim(),
+      gallery: isExemptLive ? [...(editing.gallery || [])] : form.gallery.map(url => url.trim()).filter(Boolean).slice(0, GALLERY_LIMIT),
+      base_price: Number(form.price || 0),
+      currency: "CNY",
+      shipping_fee: Number.isFinite(shippingFee) && shippingFee >= 0 ? shippingFee : 0,
+      delivery_min_days: deliveryMinDays,
+      delivery_max_days: deliveryMaxDays,
+      after_sales_summary: afterSalesSummary,
+      customizable: isExemptLive ? (editing.customizable !== false) : form.customizable,
+      ...(isExemptLive ? {} : commerceRulePatch(commerceRules, editing?.customization_schema)),
+      status,
+      metadata: isExemptLive
+        ? (editing.metadata || {})
+        : {
+            material: form.material.trim() || "可选材质",
+            size: form.size.trim() || "多规格",
+            label: status === "draft" ? "草稿" : "待审核",
+          },
+    };
+  };
 
   const run = async (action: () => Promise<unknown>, success: string, refreshMarket = false) => {
     setBusy(true);
@@ -258,6 +332,20 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     setMode("form");
   };
 
+  const startDuplicate = (product: MarketApiProduct) => {
+    setEditing(null);
+    setForm({
+      ...productToForm(product),
+      sku: "",
+      name: `${product.name}（副本）`.slice(0, 80),
+      status: "draft",
+    });
+    setCommerceRules(readCommerceRuleForm(product.customization_schema));
+    setCategoryAuthorityReady(false);
+    setNotice("已复制商品内容为新草稿，修改后可保存或提交审核。");
+    setMode("form");
+  };
+
   const startVariants = (product: MarketApiProduct) => {
     setVariantProduct(product);
     setNotice("");
@@ -273,9 +361,11 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     const data = draft(status);
     const signature=JSON.stringify({operation:editing?"update":"create",productId:editing?.id||null,expectedUpdatedAt:editing?.updated_at||null,data});
     const key=productIntent.keyFor(signature);
-    const success = status === "pending_review"
-      ? editing?.status === "active" ? "商品修改已提交审核，审核期间原版本继续销售" : "商品已提交平台审核"
-      : editing?.status === "active" ? "商品已下架并保存为草稿" : editing?.status === "pending_review" ? "商品已撤回并保存为草稿" : "商品草稿已保存";
+    const success = status === "active"
+      ? "免审修改已即时生效，原商品与 AI 模板保持正常售卖"
+      : status === "pending_review"
+        ? editing?.status === "active" ? "商品修改已提交审核，审核期间原版本继续销售" : "商品已提交平台审核"
+        : editing?.status === "active" ? "商品已下架并保存为草稿" : editing?.status === "pending_review" ? "商品已撤回并保存为草稿" : "商品草稿已保存";
     const saved = await run(
       () => editing ? updateMerchantProduct(editing.id, data,editing.updated_at,key) : createProduct(data,key),
       success,
@@ -343,7 +433,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     store, mode, setMode, onChanged, products, filter, setFilter, query, setQuery, counts, loading, loadingMore, listError, continuationError, hasMore, nextCursor,
     loadMoreProducts, retryProducts: () => void loadOwnProducts({ status: filter, query }),
     retryManufacturingProducts: () => void loadOwnProducts({ status: "all", cursor: nextCursor, append: Boolean(nextCursor) }), refreshAfterImport,
-    startNew, startEdit, startVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm,
+    startNew, startEdit, startDuplicate, startVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm, liveEditTier,
     setCategory: selection => setForm(current => ({ ...current, category: selection.categoryName, categoryId: selection.categoryId })),
     setPolicy: selection => setForm(current => ({ ...current, policyMode: selection.mode, brandId: selection.brandId, licenseId: selection.licenseId })),
     onCategoryAuthorityChange: handleCategoryAuthorityChange, commerceRules, setCommerceRules, commerceIssue, publishIssues, saveProduct, uploadCover, uploadGallery, setGallery, setCoverFromGallery,

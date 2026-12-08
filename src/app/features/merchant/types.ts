@@ -1,4 +1,13 @@
 import type { StoredZone } from "./designZones";
+export type StoreReturnAddress = {
+  recipient: string;
+  phone: string;
+  province: string;
+  city: string;
+  district: string;
+  detail: string;
+};
+
 export type MerchantStore = {
   id: string;
   name: string;
@@ -10,6 +19,7 @@ export type MerchantStore = {
   /** Platform-registered qualification; the APP hides the store's products once it is missing or expired. */
   qualification_type?: string | null;
   qualification_expires_at?: string | null;
+  return_address?: StoreReturnAddress | null;
 };
 
 export type StoreApplicationStatus = "draft" | "pending" | "active" | "rejected" | "disabled";

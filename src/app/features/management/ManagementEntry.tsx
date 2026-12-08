@@ -10,7 +10,8 @@ import { ManagementOverview } from "./ManagementOverview";
 import { managementPathDomain } from "../../services/identityConfiguration";
 import { getStoreOnboarding, type StoreOnboardingState } from "./storeOnboardingApi";
 import { ManagementPageBoundary } from "./ManagementPageBoundary";
-import { reminderBadge, useStoreAfterSaleReminder, useStoreOrderReminder } from "./useStoreOrderReminder";
+import { reminderBadge, useStoreAfterSaleReminder, useStoreInboxReminder, useStoreOrderReminder } from "./useStoreOrderReminder";
+import { openStoreOrderConversation } from "../inbox/api";
 import { qualificationWarning, storeQualification } from "./storeQualification";
 
 const ManagementAuthPage = lazy(() => import("./ManagementAuthPage").then(m => ({ default: m.ManagementAuthPage })));
@@ -37,6 +38,7 @@ const ManualTasks = lazy(() => import("./AiManualTasks").then(m => ({ default: m
 const AiExperience = lazy(() => import("./AiExperienceSettings").then(m => ({ default: m.AiExperienceSettings })));
 const AiOperations = lazy(() => import("./AiOperationsSettings").then(m => ({ default: m.AiOperationsSettings })));
 const AfterSales = lazy(() => import("../after-sales/AfterSalesOperationsPage").then(m => ({ default: m.AfterSalesOperationsPage })));
+const StoreInbox = lazy(() => import("../inbox/StoreInboxPage").then(m => ({ default: m.StoreInboxPage })));
 const StoreCrowdfunding = lazy(() => import("../crowdfunding/StoreCrowdfundingPage").then(m => ({ default: m.StoreCrowdfundingPage })));
 const CrowdfundingReview = lazy(() => import("../crowdfunding/PlatformCrowdfundingPages").then(m => ({ default: m.PlatformCrowdfundingReview })));
 const CommunitySettings = lazy(() => import("../crowdfunding/PlatformCrowdfundingPages").then(m => ({ default: m.CommunitySettingsPage })));
@@ -63,6 +65,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const section = location.pathname.split("/")[3] || "overview", base = `/manage/${scope}`;
   const reminder = useStoreOrderReminder(scope === "store" && ready && !onboarding, store?.id ?? null), orderBadge = reminderBadge(reminder);
   const afterSaleReminder = useStoreAfterSaleReminder(scope === "store" && ready && !onboarding, store?.id ?? null), afterSaleBadge = reminderBadge(afterSaleReminder);
+  const inboxReminder = useStoreInboxReminder(scope === "store" && ready && !onboarding, store?.id ?? null), inboxBadge = reminderBadge(inboxReminder);
   useEffect(() => {
     const plain = document.title.replace(/^\(\d+\+?\) /u, "");
     document.title = orderBadge ? `(${orderBadge}) ${plain}` : plain;
@@ -81,7 +84,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     void load(); return () => { active = false; };
   }, [scope, revision]);
   const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
-  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["products", "商品 · 规格 · 素材模板"], ["crowdfunding", "众筹"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
+  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["inbox", "客服与评价"], ["products", "商品 · 规格 · 素材模板"], ["crowdfunding", "众筹"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
     ["overview", "平台看板"],
     ...(permitted("platform.roles.read") || permitted("platform.roles.manage") ? [["store-accounts", "店铺管理账号"], ["platform-accounts", "平台管理账号"]] : []),
     ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
@@ -102,8 +105,16 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   // Store accounts sign in again with their password; the platform console also asks for the one-time code.
   const authenticateAgain = async () => { try { await (scope === "store" ? reauthenticate() : requestMfa()); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
   const signOutNow = () => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"));
+  const openInboxForOrder = async (orderId: string) => {
+    try {
+      const opened = await openStoreOrderConversation(orderId, crypto.randomUUID());
+      navigate(`${base}/inbox?conversation=${encodeURIComponent(opened.id)}`);
+    } catch {
+      navigate(`${base}/inbox`);
+    }
+  };
   const qualification = scope === "store" && store && store.qualification_expires_at !== undefined ? storeQualification(store) : null, qualificationText = qualification ? qualificationWarning(qualification) : null;
-  const badges = orderBadge || afterSaleBadge ? { ...(orderBadge ? { orders: orderBadge } : {}), ...(afterSaleBadge ? { "after-sales": afterSaleBadge } : {}) } : undefined;
+  const badges = orderBadge || afterSaleBadge || inboxBadge ? { ...(orderBadge ? { orders: orderBadge } : {}), ...(afterSaleBadge ? { "after-sales": afterSaleBadge } : {}), ...(inboxBadge ? { inbox: inboxBadge } : {}) } : undefined;
   if (!error && !onboarding && ready) return <Suspense fallback={<p role="status" className="p-8">正在加载管理控制台…</p>}><ManagementConsoleFrame scope={scope} heading={scope === "store" ? (store?.name || "店铺管理") : "平台管理"} entries={entries as [string, string][]} section={section} base={base}
     badges={badges}
     alert={qualificationText || reminder.arrived > 0 || afterSaleReminder.arrived > 0 ? <>
@@ -115,9 +126,10 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} base={base} /> : scope === "store" && store ? <>
           {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
-          {section === "after-sales" && <AfterSales role="merchant" onBack={back} onSignIn={signOutNow} />}
+          {section === "after-sales" && <AfterSales role="merchant" onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} />}
+          {section === "inbox" && <StoreInbox />}
           {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
-          {section === "orders" && <MerchantOrders store={store} onBack={back} onSignIn={signOutNow} layout="console" />}
+          {section === "orders" && <MerchantOrders store={store} onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} layout="console" />}
           {section === "settlements" && <Settlements onBack={back} backLabel="返回看板" />}
           {section === "crowdfunding" && <StoreCrowdfunding />}
         </> : scope === "platform" ? <>

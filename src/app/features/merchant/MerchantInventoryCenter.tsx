@@ -15,10 +15,19 @@ function AlertSection({alerts,loading,loadingMore,error,continuationError,onRetr
   </section>;
 }
 
+const MOVEMENT_SOURCE_LABELS: Record<string, string> = {
+  checkout: "买家下单扣减",
+  manual: "商家手工调整",
+  variant_generation: "批量生成规格",
+  order_restore: "取消订单回补",
+  order_expiry: "超时未付释放",
+  refund_inventory_compensation: "售后退款回补",
+};
+
 function MovementSection({items,loading,loadingMore,error,continuationError,hasMore,onRetry,onLoadMore}:{items:InventoryMovement[];loading:boolean;loadingMore:boolean;error:string;continuationError:string;hasMore:boolean;onRetry:()=>void;onLoadMore:()=>void}){
   return <section aria-labelledby="merchant-inventory-movements-title" aria-busy={loading||loadingMore} className="rounded-[22px] bg-white p-4 ring-1 ring-slate-100">
     <div className="mb-3 flex items-center gap-2"><Boxes size={16}/><h2 id="merchant-inventory-movements-title" className="text-[14px] font-extrabold">库存流水</h2></div>
-    {loading?<Busy label="正在读取库存流水"/>:error?<ErrorState message={error} label="重试读取库存流水" onRetry={onRetry}/>:items.length?<div className="space-y-3">{items.map(item=><article key={item.id} className="border-b border-slate-100 pb-3 text-[10px] last:border-0"><div className="flex justify-between gap-3"><strong className="text-slate-700">{item.product_name} · {item.variant_name}</strong><span className={item.delta<0?"text-red-600":"text-emerald-700"}>{item.delta>0?"+":""}{item.delta}</span></div><p className="mt-1 leading-4 text-slate-500">{item.previous_stock??"--"} → {item.new_stock??"已删除"} · {item.reason||item.source} · {new Date(item.created_at).toLocaleString("zh-CN")}</p></article>)}</div>:<p className="py-8 text-center text-[11px] text-slate-500">暂无库存变更记录</p>}
+    {loading?<Busy label="正在读取库存流水"/>:error?<ErrorState message={error} label="重试读取库存流水" onRetry={onRetry}/>:items.length?<div className="space-y-3">{items.map(item=><article key={item.id} className="border-b border-slate-100 pb-3 text-[10px] last:border-0"><div className="flex justify-between gap-3"><strong className="text-slate-700">{item.product_name} · {item.variant_name}</strong><span className={item.delta<0?"text-red-600":"text-emerald-700"}>{item.delta>0?"+":""}{item.delta}</span></div><p className="mt-1 leading-4 text-slate-500">{item.previous_stock??"--"} → {item.new_stock??"已删除"} · {item.reason||MOVEMENT_SOURCE_LABELS[item.source]||item.source} · {new Date(item.created_at).toLocaleString("zh-CN")}</p></article>)}</div>:<p className="py-8 text-center text-[11px] text-slate-500">暂无库存变更记录</p>}
     {continuationError&&<div className="mt-3"><ErrorState message={continuationError} label="重试加载更多流水" onRetry={onLoadMore}/></div>}
     {hasMore&&!continuationError&&<button type="button" aria-busy={loadingMore} disabled={loadingMore} onClick={onLoadMore} className="mt-3 min-h-11 w-full rounded-[13px] bg-slate-100 px-4 text-[11px] font-extrabold text-slate-700 active:bg-slate-200 disabled:opacity-60">{loadingMore?"正在加载更多流水":"加载更多流水"}</button>}
   </section>;

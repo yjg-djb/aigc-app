@@ -60,7 +60,7 @@ export async function updateStoreQualification(storeId: string,input: StoreQuali
   return result.data;
 }
 
-export async function updateMerchantStore(input: Pick<MerchantStore,"name" | "description" | "logo_url">): Promise<MerchantStore> {
+export async function updateMerchantStore(input: Pick<MerchantStore,"name" | "description" | "logo_url" | "return_address">): Promise<MerchantStore> {
   return (await apiRequest<{ store:MerchantStore }>("/api/merchant/store",{ method:"PATCH",body:JSON.stringify(input) })).store;
 }
 

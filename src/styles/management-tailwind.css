@@ -42,6 +42,7 @@
 @source '../app/features/after-sales/inventoryContract.ts';
 @source '../app/features/after-sales/inventoryController.ts';
 @source '../app/features/after-sales/operationsClient.ts';
+@source '../app/features/after-sales/operationsCollabClient.ts';
 @source '../app/features/after-sales/operationsContract.ts';
 @source '../app/features/after-sales/operationsController.ts';
 @source '../app/features/after-sales/operationsLabels.ts';
@@ -73,6 +74,9 @@
 @source '../app/features/crowdfunding/PlatformCrowdfundingPages.tsx';
 @source '../app/features/crowdfunding/StoreCrowdfundingPage.tsx';
 @source '../app/features/crowdfunding/api.ts';
+@source '../app/features/inbox/StoreInboxPage.tsx';
+@source '../app/features/inbox/StoreReviewsTab.tsx';
+@source '../app/features/inbox/api.ts';
 @source '../app/features/management/AiExperienceSettings.tsx';
 @source '../app/features/management/AiManualTasks.tsx';
 @source '../app/features/management/AiOperationsSettings.tsx';

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import "./management-console.css";
 import {
-  BadgeCheck, Banknote, Bot, Boxes, ClipboardCheck, FileSearch, FolderTree, Gauge, Headset, KeyRound, LogOut, Menu, MessageSquareWarning,
+  BadgeCheck, Banknote, Bot, Boxes, ClipboardCheck, FileSearch, FolderTree, Gauge, Headset, KeyRound, LogOut, Menu, MessageCircle, MessageSquareWarning,
   Package, ReceiptText, ScrollText, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Store, Target, UserCog, Users, Wand2, X,
 } from "lucide-react";
 
@@ -10,7 +10,7 @@ type Entry = readonly [id: string, label: string];
 type Group = { title: string; ids: readonly string[] };
 
 const icons: Record<string, typeof Gauge> = {
-  overview: Gauge, profile: Store, "after-sales": Headset, products: Package, orders: ShoppingBag, settlements: Banknote,
+  overview: Gauge, profile: Store, inbox: MessageCircle, "after-sales": Headset, products: Package, orders: ShoppingBag, settlements: Banknote,
   "store-accounts": KeyRound, "platform-accounts": UserCog, users: Users, publications: Sparkles, content: MessageSquareWarning,
   crowdfunding: Target, "community-settings": SlidersHorizontal,
   stores: BadgeCheck, rights: ShieldCheck, ai: Wand2, "ai-experience": SlidersHorizontal, "ai-operations": Settings2, "ai-tasks": Bot, finance: ReceiptText, governance: ScrollText, categories: FolderTree,
@@ -18,7 +18,7 @@ const icons: Record<string, typeof Gauge> = {
 const groups: Record<"store" | "platform", readonly Group[]> = {
   store: [
     { title: "概览", ids: ["overview"] },
-    { title: "经营", ids: ["products", "crowdfunding", "orders", "after-sales"] },
+    { title: "经营", ids: ["products", "crowdfunding", "orders", "after-sales", "inbox"] },
     { title: "财务", ids: ["settlements"] },
     { title: "设置", ids: ["profile"] },
   ],

@@ -21,7 +21,8 @@ import { useOrderQueue } from "../features/orders/useOrderQueue";
 import { useMerchantOrderConnection, type MerchantConnection } from "../features/orders/useMerchantOrderConnection";
 import type { MerchantDetail } from "../features/orders/merchantOrderContract";
 import { MerchantDesignDownload } from "../features/orders/MerchantDesignDownload";
-import { MerchantOrderConsoleView } from "./MerchantOrderConsoleView";
+import { apiRequest } from "../services/httpClient";
+import { MerchantOrderConsoleView, type MerchantBatchExecutionItem } from "./MerchantOrderConsoleView";
 
 export const STATUS_LABELS: Record<OrderFulfillmentStatus, string> = {
   pending_payment: "待付款",
@@ -66,13 +67,13 @@ export function primaryAction(status: OrderFulfillmentStatus): { action: Merchan
 export const MERCHANT_ORDER_FILTERS = [['all','全部'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const satisfies readonly (readonly [MerchantOrderStatus, string])[];
 
 /** layout="console" renders the desktop management-console view; the default "panel" is the in-app layout. */
-export function MerchantOrderManagementPage({ store, onBack, onSignIn, layout = "panel" }: { store: MerchantStore; onBack: () => void; onSignIn?: () => void; layout?: "panel" | "console" }) {
+export function MerchantOrderManagementPage({ store, onBack, onSignIn, onOpenInbox, layout = "panel" }: { store: MerchantStore; onBack: () => void; onSignIn?: () => void; onOpenInbox?: (orderId: string) => void; layout?: "panel" | "console" }) {
   const identity = useMerchantOrderConnection(store.id);
   if (!identity.connection) return <section className="space-y-4 p-5"><p role="status" className="text-sm text-slate-700">{identity.message}</p><button type="button" onClick={onSignIn ?? identity.retry} className="min-h-11 rounded-xl bg-slate-950 px-4 text-sm text-white">{onSignIn ? "重新登录" : "重新核验身份"}</button><button type="button" onClick={onBack} className="ml-3 min-h-11 rounded-xl bg-slate-100 px-4 text-sm">{layout === "console" ? "返回看板" : "返回市场"}</button></section>;
-  return <MerchantOrderWorkspace key={`${store.id}:${identity.revision}:${identity.connection.id}`} store={store} onBack={onBack} connection={identity.connection} layout={layout}/>;
+  return <MerchantOrderWorkspace key={`${store.id}:${identity.revision}:${identity.connection.id}`} store={store} onBack={onBack} onOpenInbox={onOpenInbox} connection={identity.connection} layout={layout}/>;
 }
 
-function MerchantOrderWorkspace({ store, onBack, connection, layout }: { store: MerchantStore; onBack: () => void; connection: MerchantConnection; layout: "panel" | "console" }) {
+function MerchantOrderWorkspace({ store, onBack, onOpenInbox, connection, layout }: { store: MerchantStore; onBack: () => void; onOpenInbox?: (orderId: string) => void; connection: MerchantConnection; layout: "panel" | "console" }) {
   const [status, setStatus] = useState<MerchantOrderStatus>("all");
   const queue = useOrderQueue(status, connection.api.list, connection.api.read);
   const actionState = useSyncExternalStore(connection.actions.subscribe, connection.actions.getSnapshot);
@@ -126,13 +127,71 @@ function MerchantOrderWorkspace({ store, onBack, connection, layout }: { store: 
   const mainAction = selected ? primaryAction(selected.status) : null;
   const MainActionIcon = mainAction?.icon || CheckCircle2;
 
-  if(afterSalesOpen)return <AfterSalesOperationsPage role="merchant" onBack={()=>{setAfterSalesOpen(false);if(selected)void openOrder(selected.id);else void queue.retry();}}/>;
+  const runBatchAction = async (
+    action: "start_processing" | "ship",
+    rows: readonly { id: string; orderNo: string; carrier?: string; trackingNo?: string }[],
+  ): Promise<MerchantBatchExecutionItem[]> => {
+    const results: MerchantBatchExecutionItem[] = [];
+    const preflightMap = new Map<string, { status: string; message: string | null }>();
+    try {
+      const preflight = await apiRequest<{ rows?: { fulfillment_id: string; status: string; message: string | null }[] }>(
+        "/api/merchant/orders/batch/preflight",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            action,
+            items: rows.map(row => ({
+              fulfillment_id: row.id,
+              tracking_carrier: row.carrier?.trim() || null,
+              tracking_no: row.trackingNo?.trim() || null,
+            })),
+          }),
+        },
+      );
+      for (const item of preflight.rows ?? []) preflightMap.set(item.fulfillment_id, { status: item.status, message: item.message });
+    } catch {
+      // Fallback to direct per-item authoritative check when preflight endpoint is unavailable.
+    }
+    for (const row of rows) {
+      const check = preflightMap.get(row.id);
+      if (check && check.status !== "eligible") {
+        results.push({ id: row.id, orderNo: row.orderNo, ok: false, message: check.message || "状态不符合批量处理条件" });
+        continue;
+      }
+      try {
+        const fresh = await connection.api.read(row.id);
+        await connection.api.write(
+          fresh,
+          {
+            action,
+            note: "",
+            tracking_carrier: row.carrier?.trim() || "",
+            tracking_no: row.trackingNo?.trim() || "",
+          },
+          crypto.randomUUID(),
+        );
+        results.push({ id: row.id, orderNo: row.orderNo, ok: true, message: action === "ship" ? "已发货" : "已开始生产" });
+      } catch (error) {
+        results.push({
+          id: row.id,
+          orderNo: row.orderNo,
+          ok: false,
+          message: error instanceof Error ? error.message : "处理失败",
+        });
+      }
+    }
+    await queue.retry();
+    return results;
+  };
+
+  if(afterSalesOpen)return <AfterSalesOperationsPage role="merchant" onBack={()=>{setAfterSalesOpen(false);if(selected)void openOrder(selected.id);else void queue.retry();}} onOpenInbox={onOpenInbox}/>;
   if (layout === "console") return <MerchantOrderConsoleView ctx={{
     store, status, setStatus, query, setQuery, orders: shownOrders, loading: queue.loading, error: queue.error, retry: () => void queue.retry(),
     hasMore: queue.hasMore, loadingMore: queue.loadingMore, loadMore: () => void queue.loadMore(), continuationError: queue.continuationError, retryMore: () => void queue.retryMore(),
     detailLoading: queue.detailLoading, detailError: queue.detailError, selected, openOrder: id => void openOrder(id), closeOrder: queue.close,
     note, setNote, carrier, setCarrier, trackingNo, setTrackingNo, busy: locked, notice, runAction: action => void runAction(action), openAfterSales: () => setAfterSalesOpen(true),
-    pending: actionState.intent ? { label: actionState.intent.command.action === "ship" ? "发货" : "履约变更", key: actionState.intent.key, receiptOnly: Boolean(actionState.intent.receipt) } : null,
+    onOpenInbox, runBatchAction,
+    pending: actionState.intent ? { label: actionState.intent.command.action === "ship" ? "发货" : actionState.intent.command.action === "update_tracking" ? "修改运单" : "履约变更", key: actionState.intent.key, receiptOnly: Boolean(actionState.intent.receipt) } : null,
     checking: busy, retryPending: () => void retryAction(),
   }} />;
 
