@@ -28,7 +28,8 @@ BEGIN
  IF bound_product IS NOT NULL THEN
    SELECT jsonb_build_object('productId',product.id,'storeId',product.store_id,'productType',coalesce(nullif(product.category,''),'product'),
      'address',product.cover_url,'attributes',jsonb_build_object('try_on_slot',product.catalog_attributes->'try_on_slot','product_type',product.catalog_attributes->'product_type'),
-     'metadata',jsonb_build_object('try_on_slot',product.metadata->'try_on_slot')) INTO catalog
+     'metadata',jsonb_build_object('try_on_slot',product.metadata->'try_on_slot'),
+     'variants',coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'name',v.name,'image_url',v.image_url,'attributes',v.attributes,'stock',v.stock) ORDER BY v.created_at,v.id) FROM public.product_variants v WHERE v.product_id=product.id),'[]'::jsonb)) INTO catalog
    FROM public.products product JOIN public.stores store ON store.id=product.store_id
    WHERE product.id=bound_product AND product.status='active' AND product.customizable AND product.brand_rights_current AND product.ip_rights_current
      AND store.status='active' AND store.qualification_expires_at>clock_timestamp()

@@ -8,13 +8,14 @@ import {compileDesignerGeneration} from "../../context/designer-generation.ts";
 import {captureCreativeAgentCommand} from "../../context/creative-agent-task.ts";
 import {materialIds,materialError} from "../../context/creative-material.ts";
 import {designerGenerationProductType} from "../../context/designer-product-type.ts";
+import {matchProductVariantByAttributes,type ProductVariantSpecRow} from "../../context/product-variant-matching.ts";
 import {manufacturingConstraintsFromRow,type ManufacturingSourceRow} from "./manufacturing-constraints-repository.ts";
 
 type Current=Pick<DesignerSession,"id"|"version"|"template"|"attributes"|"design">;
 type GenerateInput=ReturnType<typeof captureDesignerGenerate>;
 type LastTurn=Partial<Record<"referenceMaterialIds"|"manufacturing"|"attributes",unknown>>;
 type Previous={taskId:string;brief:Readonly<Record<string,unknown>>;instruction:string};
-type ReferenceCatalog={productId:string;storeId:string;address:string|null};
+type ReferenceCatalog={productId:string;storeId:string;address:string|null;variantId?:string|null};
 export type DesignerContinuationIntent={id:string;userId:string;sessionId:string;version:number;priceVersion:string;scopeHash:string};
 
 function guidanceDesign(original:AiGuideResult|null,currentVersion:number,input:GenerateInput,fingerprint:string,guidance:GenerationGuidance){
@@ -31,7 +32,8 @@ function guidanceDesign(original:AiGuideResult|null,currentVersion:number,input:
 /** Both the existing interactive path and the independent continuation compile this same decision. */
 export function prepareDesignerDecision(user:string,current:Current,originalDesign:AiGuideResult|null,input:GenerateInput,
     fingerprint:string,generationProductType:string,previous:Previous|undefined,turnInput:LastTurn|undefined,
-    live:ManufacturingConstraints|null,referenceCatalog:ReferenceCatalog|null,referenceMaterialIds:readonly string[]){
+    live:ManufacturingConstraints|null,referenceCatalog:ReferenceCatalog|null,referenceMaterialIds:readonly string[],
+    selectedVariant?:Pick<ProductVariantSpecRow,"name"|"attributes">|null){
   if(!current.design||current.design.status!=="ready_to_generate"||current.design.mode!=="live")throw designerError("DESIGN_NOT_READY");
   const manufacturing=restoreManufacturingConstraints(turnInput?.manufacturing);
   // Store zones are read live, and used only while the store's boundary is still exactly the one
@@ -56,14 +58,14 @@ export function prepareDesignerDecision(user:string,current:Current,originalDesi
   // Diagnostics use bounded codes, never model prose, private image URLs or font guesses.
   const compositionRouting={version:1,mode:composition?"composition":"whole_image",
     reason:"command" in decision?"STORE_MEASURED_ZONE":decision.fallback};
-  const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing,composition);
+  const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing,composition,selectedVariant);
   captureCreativeAgentCommand(user,command.input.creative_agent);
   return {kind:"generate" as const,command,snapshot:{template:current.template,attributes:current.attributes,design:originalDesign,command,referenceCatalog,referenceMaterialIds,compositionRouting}};
 }
 
 export interface DesignerInputSource {
   id:string;owner:string;version:number;template:DesignerTemplate;attributes:Record<string,string>;design:AiGuideResult|null;
-  turn:LastTurn;catalog:(ReferenceCatalog & {productType:string;attributes:unknown;metadata:unknown})|null;
+  turn:LastTurn;catalog:(ReferenceCatalog & {productType:string;attributes:unknown;metadata:unknown;variants?:readonly ProductVariantSpecRow[]})|null;
   previous:{taskId:string;brief:Record<string,unknown>;productType:string|null}|null;
   manufacturing:ManufacturingSourceRow|null;materials:readonly {id:string;contentType:string}[];
 }
@@ -79,12 +81,15 @@ export function compileDesignerInput(source:DesignerInputSource,user:string,inpu
   const current={id:source.id,version:source.version,template:source.template,attributes:source.attributes,design:source.design?normalizeAiGuideResult(source.design):null};
   if(!current.design||current.design.status!=="ready_to_generate"||current.design.mode!=="live")throw designerError("DESIGN_NOT_READY");
   let type=current.template.productType,reference:ReferenceCatalog|null=null;
+  let selectedVariant:ProductVariantSpecRow|null=null;
   if(current.template.productId){
     const catalog=source.catalog;
     if(!catalog)throw designerError("PRODUCT_UNAVAILABLE",404);
     if(catalog.storeId!==current.template.storeId||catalog.productId!==current.template.productId||catalog.productType!==type)throw designerError("PRODUCT_CHANGED");
     type=designerGenerationProductType(type,catalog.attributes,catalog.metadata);
-    reference={productId:catalog.productId,storeId:catalog.storeId,address:catalog.address};
+    selectedVariant=matchProductVariantByAttributes(catalog.variants,current.attributes);
+    const variantAddress=selectedVariant?.image_url?.trim()||null;
+    reference={productId:catalog.productId,storeId:catalog.storeId,address:variantAddress??catalog.address,...(variantAddress&&selectedVariant?{variantId:selectedVariant.id}:{})};
   }
   let previous:Previous|undefined;
   if(source.previous){
@@ -101,5 +106,5 @@ export function compileDesignerInput(source:DesignerInputSource,user:string,inpu
     if(!material.contentType.startsWith("image/"))throw designerError("REFERENCE_TYPE_INVALID",400);
   }
   const live=current.template.productId?manufacturingConstraintsFromRow(source.manufacturing):null;
-  return prepareDesignerDecision(user,current,source.design,input,fingerprint,type,previous,source.turn,live,reference,ids);
+  return prepareDesignerDecision(user,current,source.design,input,fingerprint,type,previous,source.turn,live,reference,ids,selectedVariant);
 }

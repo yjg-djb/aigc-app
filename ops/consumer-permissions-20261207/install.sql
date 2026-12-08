@@ -166,7 +166,10 @@ BEGIN
  IF NOT FOUND THEN RETURN NULL;END IF;
  template_id:=(entry.snapshot#>>'{template,productId}')::uuid;
  IF template_id IS NOT NULL THEN
-  SELECT jsonb_build_object('kind','catalog','productId',p.id,'storeId',p.store_id,'address',p.cover_url) INTO primary_image
+  SELECT jsonb_build_object('kind','catalog','productId',p.id,'storeId',p.store_id,'address',
+    coalesce((SELECT v.image_url FROM ido_public_catalog.product_variants v
+      WHERE v.product_id=p.id AND nullif(entry.snapshot#>>'{referenceCatalog,variantId}','') IS NOT NULL
+        AND v.id=(entry.snapshot#>>'{referenceCatalog,variantId}')::uuid AND v.image_url IS NOT NULL),p.cover_url)) INTO primary_image
   FROM ido_public_catalog.products p JOIN ido_public_catalog.stores s ON s.id=p.store_id
   WHERE p.id=template_id AND p.store_id=(entry.snapshot#>>'{template,storeId}')::uuid
   AND p.status='active' AND p.customizable AND p.brand_rights_current AND p.ip_rights_current AND s.status='active' AND s.qualification_expires_at>clock_timestamp();

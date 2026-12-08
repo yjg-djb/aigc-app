@@ -13,6 +13,7 @@ import { runDesignerContinuation } from "./designer-worker-admission.ts";
 import { generateForConsumer } from "./designer-consumer-generation.ts";
 import {composeDesignerDialogue,enqueueConsumerDialogue} from "./designer-consumer-dialogue.ts";
 import { prepareDesignerDecision } from "./designer-continuation-input.ts";
+import { matchProductVariantByAttributes, type ProductVariantSpecRow } from "../../context/product-variant-matching.ts";
 import { designerGenerationProductType } from "../../context/designer-product-type.ts";
 
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
@@ -341,14 +342,31 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         const current=await view(tx,row);
         if(current.status!=="idle"||!current.design||current.design.status!=="ready_to_generate"||current.design.mode!=="live")throw designerError("DESIGN_NOT_READY");
         // Revalidate availability now; historical source remains immutable even if a shop later closes.
-        let referenceCatalog:{productId:string;storeId:string;address:string|null}|null=null;
+        let referenceCatalog:{productId:string;storeId:string;address:string|null;variantId?:string|null}|null=null;
+        let selectedVariant:ProductVariantSpecRow|null=null;
         let generationProductType=current.template.productType;
         if(row.template.productId){
           const template=await resolveTemplate(tx,{...row.template,productId:row.template.productId});
           if(template.storeId!==row.template.storeId||template.productType!==row.template.productType)throw designerError("PRODUCT_CHANGED");
           const source=(await tx.query<{cover_url:string|null;catalog_attributes:unknown;metadata:unknown}>("select cover_url,catalog_attributes,metadata from products where id=$1::uuid and store_id=$2::uuid for share",[template.productId,template.storeId])).rows[0];
+          const variantRows=(await tx.query<{id:string;name:string;image_url:string|null;attributes:unknown;stock:number}>(
+            "select id,name,image_url,attributes,stock from product_variants where product_id=$1::uuid order by created_at,id for share",
+            [template.productId],
+          )).rows.map((item): ProductVariantSpecRow => ({
+            id:String(item.id),name:String(item.name),image_url:item.image_url?String(item.image_url):null,
+            attributes:item.attributes&&typeof item.attributes==="object"&&!Array.isArray(item.attributes)
+              ? Object.fromEntries(Object.entries(item.attributes as Record<string,unknown>).map(([k,v])=>[k,String(v)]))
+              : {},
+            stock:Number(item.stock??0),
+          }));
+          selectedVariant=matchProductVariantByAttributes(variantRows,current.attributes);
+          const variantAddress=selectedVariant?.image_url?.trim()||null;
           generationProductType=designerGenerationProductType(template.productType,source?.catalog_attributes,source?.metadata);
-          referenceCatalog={productId:template.productId!,storeId:template.storeId!,address:source?.cover_url??null};
+          referenceCatalog={
+            productId:template.productId!,storeId:template.storeId!,
+            address:variantAddress??source?.cover_url??null,
+            ...(variantAddress&&selectedVariant?{variantId:selectedVariant.id}:{}),
+          };
         }
         let previous:{taskId:string;brief:Readonly<Record<string,unknown>>;instruction:string}|undefined;
         if(current.latestGeneration&&current.latestGeneration.sessionVersion<current.version){
@@ -378,7 +396,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         }
         const live=row.template.productId?await readManufacturingConstraints(tx,row.template.productId):null;
         const decision=prepareDesignerDecision(user,current,row.design,input,fingerprint,generationProductType,previous,
-          materialTurn?.input,live,referenceCatalog,referenceMaterialIds);
+          materialTurn?.input,live,referenceCatalog,referenceMaterialIds,selectedVariant);
         if(decision.kind==="guidance"){
           await tx.query("update ai_designer_sessions set version=$3,design=$4::jsonb,updated_at=clock_timestamp() where id=$1::uuid and user_id=$2::uuid",
             [row.id,row.user_id,row.version+1,JSON.stringify(decision.design)]);

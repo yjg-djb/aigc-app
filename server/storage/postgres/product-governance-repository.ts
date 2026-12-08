@@ -127,6 +127,7 @@ export function createPostgresProductGovernanceRepository(database:Database, ind
     async isProductPhotoInUse(storeId,photoPath){
       const row=first(await database.query<Row>(`select exists(select 1 from products p where p.store_id=$1::uuid and (right(coalesce(p.cover_url,''),length($2))=$2
           or exists(select 1 from jsonb_array_elements_text(case when jsonb_typeof(p.gallery)='array' then p.gallery else '[]'::jsonb end) url where right(url,length($2))=$2)))
+        or exists(select 1 from product_variants v join products vp on vp.id=v.product_id where vp.store_id=$1::uuid and right(coalesce(v.image_url,''),length($2))=$2)
         or exists(select 1 from product_templates t,jsonb_array_elements(case when jsonb_typeof(t.manufacturing_rules->'design_zones')='array' then t.manufacturing_rules->'design_zones' else '[]'::jsonb end) zone
           where t.store_id=$1::uuid and right(coalesce(zone#>>'{photo,url}',''),length($2))=$2)
         or exists(select 1 from stores s where s.id=$1::uuid and right(coalesce(s.logo_url,''),length($2))=$2) as used`,[storeId,photoPath]));

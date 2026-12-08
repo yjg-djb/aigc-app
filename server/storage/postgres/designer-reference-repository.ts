@@ -40,7 +40,7 @@ export function createPostgresDesignerReferenceRepository(database: Database): D
     async resolve(owner, generationId): Promise<DesignerReferenceSource | null> {
       privateResultId(owner); privateResultId(generationId);
       const row = (await database.query<{ product_id: string | null; store_id: string | null; previous_task: string | null;
-        reference_catalog: { productId: string; storeId: string; address: string | null } | null }>(`
+        reference_catalog: { productId: string; storeId: string; address: string | null; variantId?: string | null } | null }>(`
         select d.snapshot->'template'->>'productId' product_id,d.snapshot->'template'->>'storeId' store_id,
           d.snapshot->'referenceCatalog' reference_catalog,
           j.input->'creative_agent'->'creative'->>'source_task_id' previous_task
@@ -58,8 +58,18 @@ export function createPostgresDesignerReferenceRepository(database: Database): D
         if (!catalog) throw designerError("REFERENCE_UNAVAILABLE", 409);
         if (!row.previous_task) {
           const captured = row.reference_catalog;
-          if (!captured || !captured.address || captured.productId !== catalog.id || captured.storeId !== catalog.store_id
-            || captured.address !== catalog.cover_url) throw designerError("REFERENCE_UNAVAILABLE", 409);
+          if (!captured || !captured.address || captured.productId !== catalog.id || captured.storeId !== catalog.store_id) {
+            throw designerError("REFERENCE_UNAVAILABLE", 409);
+          }
+          let addressMatched = captured.address === catalog.cover_url;
+          if (!addressMatched && captured.variantId) {
+            const variant = (await database.query<{ image_url: string | null }>(
+              "select image_url from product_variants where id=$1::uuid and product_id=$2::uuid",
+              [captured.variantId, catalog.id],
+            )).rows[0];
+            addressMatched = Boolean(variant?.image_url && variant.image_url === captured.address);
+          }
+          if (!addressMatched) throw designerError("REFERENCE_UNAVAILABLE", 409);
           product = { kind: "catalog", productId: catalog.id, storeId: catalog.store_id, address: captured.address };
         }
       }
