@@ -1,80 +1,272 @@
 import { useEffect, useRef, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 
 const capabilities = ["dialogue", "image", "vision", "review"] as const;
 const labels = { dialogue: "设计师对话", image: "图片生成", vision: "图片理解与检查", review: "内容审核" };
 type Capability = typeof capabilities[number];
 type Limits = Record<`${Capability}_limit`, number>;
-interface Settings extends Limits { enabled: boolean; alert_percent: number; version: number; updated_at: string }
-type Status = { available: false; message: string } | { available: true; settings: Settings;
-  usage: { capability: Capability; reserved_calls: number; last_reserved_at: string }[];
-  bound_capabilities: Capability[]; checked_at: string; month: string; timezone: string };
+interface Settings extends Limits {
+  enabled: boolean;
+  alert_percent: number;
+  version: number;
+  updated_at: string;
+}
+type Status =
+  | { available: false; message: string }
+  | {
+      available: true;
+      settings: Settings;
+      usage: { capability: Capability; reserved_calls: number; last_reserved_at: string }[];
+      bound_capabilities: Capability[];
+      checked_at: string;
+      month: string;
+      timezone: string;
+    };
+
+const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-slate-500 focus:bg-white";
 
 export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
-  const [status, setStatus] = useState<Status | null>(null), [draft, setDraft] = useState<Settings | null>(null);
-  const [reason, setReason] = useState(""), [error, setError] = useState(""), [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false), [intent, setIntent] = useState<{ signature: string; key: string } | null>(null);
-  const errorRef = useRef<HTMLParagraphElement>(null), requestActive = useRef(false);
-  const accept = (value: Status) => { setStatus(value); setDraft(value.available ? value.settings : null); };
-  const load = async () => {const value=await apiRequest<Status>("/api/admin/ai-operations");accept(value);return value;};
-  useEffect(() => { let active = true;
-    void apiRequest<Status>("/api/admin/ai-operations").then(value => { if (active) accept(value); })
+  const [status, setStatus] = useState<Status | null>(null);
+  const [draft, setDraft] = useState<Settings | null>(null);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [intent, setIntent] = useState<{ signature: string; key: string } | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  const requestActive = useRef(false);
+
+  const accept = (value: Status) => {
+    setStatus(value);
+    setDraft(value.available ? value.settings : null);
+  };
+  const load = async () => {
+    const value = await apiRequest<Status>("/api/admin/ai-operations");
+    accept(value);
+    return value;
+  };
+  useEffect(() => {
+    let active = true;
+    void apiRequest<Status>("/api/admin/ai-operations")
+      .then(value => { if (active) accept(value); })
       .catch(e => { if (active) setError(e instanceof Error ? e.message : "AI 设置读取失败"); });
     return () => { active = false; };
   }, []);
+
   const refresh = async () => {
-    if (requestActive.current) return; requestActive.current = true; setBusy(true); setError(""); setNotice("");
-    try { await load(); setIntent(null); setReason(""); } catch (e) { setError(e instanceof Error ? e.message : "AI 设置读取失败"); }
-    finally { requestActive.current = false; setBusy(false); }
+    if (requestActive.current) return;
+    requestActive.current = true;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await load();
+      setIntent(null);
+      setReason("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "AI 设置读取失败");
+    } finally {
+      requestActive.current = false;
+      setBusy(false);
+    }
   };
-  const valid = draft && capabilities.every(key => Number.isSafeInteger(draft[`${key}_limit`]) && draft[`${key}_limit`] >= 0 && draft[`${key}_limit`] <= 1_000_000)
-    && Number.isInteger(draft.alert_percent) && draft.alert_percent >= 50 && draft.alert_percent <= 95;
+
+  const valid =
+    draft &&
+    capabilities.every(key => Number.isSafeInteger(draft[`${key}_limit`]) && draft[`${key}_limit`] >= 0 && draft[`${key}_limit`] <= 1_000_000) &&
+    Number.isInteger(draft.alert_percent) &&
+    draft.alert_percent >= 50 &&
+    draft.alert_percent <= 95;
+
   const save = async () => {
     if (!draft || !valid || !canManage || requestActive.current || reason.trim().length < 4) return;
-    requestActive.current = true; setBusy(true); setError(""); setNotice("");
+    requestActive.current = true;
+    setBusy(true);
+    setError("");
+    setNotice("");
     const { version, enabled, dialogue_limit, image_limit, vision_limit, review_limit, alert_percent } = draft;
     const body = { enabled, dialogue_limit, image_limit, vision_limit, review_limit, alert_percent, expected_version: version, reason: reason.trim() };
-    const signature = JSON.stringify(body), key = intent?.signature === signature ? intent.key : crypto.randomUUID();
+    const signature = JSON.stringify(body);
+    const key = intent?.signature === signature ? intent.key : crypto.randomUUID();
     setIntent({ signature, key });
     try {
-      await apiRequest("/api/admin/ai-operations", { method: "PATCH", headers: { "Idempotency-Key": key }, body: JSON.stringify({ ...body, idempotency_key: key }) });
-      const latest=await load();
-      if(!latest.available||latest.settings.version<=version)throw Error("保存后的配置尚未核实，请刷新核对。");
-      setIntent(null); setReason("");
-      const unchanged=capabilities.every(key=>latest.settings[`${key}_limit`]===draft[`${key}_limit`])&&latest.settings.enabled===draft.enabled&&latest.settings.alert_percent===draft.alert_percent;
-      setNotice(unchanged?"设置已保存并重新读取。服务是否正常出图仍以实际任务结果为准。":"保存后配置又发生了变化，页面已显示服务端最新值，请核对。");
-    } catch (e) { setError(e instanceof Error ? e.message : "保存未确认，请保留当前设置重试或刷新核对"); setTimeout(() => errorRef.current?.focus(), 0); }
-    finally { requestActive.current = false; setBusy(false); }
+      await apiRequest("/api/admin/ai-operations", {
+        method: "PATCH",
+        headers: { "Idempotency-Key": key },
+        body: JSON.stringify({ ...body, idempotency_key: key }),
+      });
+      const latest = await load();
+      if (!latest.available || latest.settings.version <= version) throw Error("保存后的配置尚未核实，请刷新核对。");
+      setIntent(null);
+      setReason("");
+      const unchanged =
+        capabilities.every(k => latest.settings[`${k}_limit`] === draft[`${k}_limit`]) &&
+        latest.settings.enabled === draft.enabled &&
+        latest.settings.alert_percent === draft.alert_percent;
+      setNotice(unchanged ? "设置已保存并重新读取。服务是否正常出图仍以实际任务结果为准。" : "保存后配置又发生了变化，页面已显示服务端最新值，请核对。");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "保存未确认，请保留当前设置重试或刷新核对");
+      setTimeout(() => errorRef.current?.focus(), 0);
+    } finally {
+      requestActive.current = false;
+      setBusy(false);
+    }
   };
-  return <section className="max-w-5xl space-y-6">
-    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-bold">AI 运营设置</h2>
-      <button type="button" onClick={() => void refresh()} disabled={busy||(!status&&!error)} className="min-h-11 rounded-lg border bg-white px-4 disabled:opacity-50">刷新配置与用量</button></div>
-    <p className="leading-7 text-slate-600">这里管理平台调用 AI 服务的总量保护。启用持续服务后，正常对话不再按测试次数或短期有效期限制；用户无需分别购买对话、出图和审核额度。</p>
-    {error && <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p>}
-    {notice && <p role="status" className="rounded-lg bg-emerald-50 p-4 text-emerald-800">{notice}</p>}
-    {!status ? !error && <p role="status">正在读取当前设置…</p> : !status.available ? <p role="status" className="rounded-lg border bg-amber-50 p-5 text-amber-900">{status.message}</p> : <>
-      <div className="rounded-xl border bg-white p-5"><h3 className="font-semibold">服务端当前配置：{status.settings.enabled ? "允许新调用" : "已暂停新调用"}</h3>
-        <p className="mt-2 text-sm leading-6 text-slate-600">统计周期：{status.month}（北京时间自然月） · 配置版本 {status.settings.version}。设置不自动到期；每月独立记账，历史记录保留。</p>
-        <p className="mt-2 text-sm leading-6 text-slate-600">以下是已预留调用次数，包含失败或结果待核对的调用，不是作品数或供应商账单。当前尚不支持人民币账单对账或按金额硬停。</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">{capabilities.map(capability => {
-          const used = status.usage.find(row => row.capability === capability)?.reserved_calls ?? 0, cap = status.settings[`${capability}_limit`];
-          const alert = used > 0 && used >= cap * status.settings.alert_percent / 100;
-          return <div key={capability} className="rounded-lg border p-4"><h4 className="font-medium">{labels[capability]}</h4><p className="mt-2 text-lg tabular-nums">{used.toLocaleString()} / {cap.toLocaleString()} 次</p>
-            <p className="mt-1 text-sm text-slate-600">{!status.bound_capabilities.includes(capability) ? "尚未绑定运行服务" : used === 0 ? "本月尚无持续服务调用记录" : alert ? "已达告警线，请检查用量" : "未达告警线"}</p></div>;
-        })}</div>
+
+  return (
+    <section data-console-layout="flush" className="max-w-5xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <p className="max-w-3xl text-xs leading-5 text-slate-600">
+          这里管理平台调用 AI 服务的总量保护。启用持续服务后，正常对话不再按测试次数或短期有效期限制；用户无需分别购买对话、出图和审核额度。
+        </p>
+        <button
+          type="button"
+          onClick={() => void refresh()}
+          disabled={busy || (!status && !error)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <RefreshCw size={13} aria-hidden="true" />
+          刷新配置与用量
+        </button>
       </div>
-      {canManage && draft ? <form className="space-y-4 rounded-xl border bg-white p-5" onSubmit={event => { event.preventDefault(); void save(); }}>
-        <h3 className="font-semibold">调整后续调用</h3>
-        <fieldset disabled={busy} className="space-y-4 disabled:opacity-60"><label className="flex min-h-11 items-center gap-3"><input type="checkbox" checked={draft.enabled} onChange={event => setDraft({ ...draft, enabled: event.target.checked })}/>允许新的 AI 服务调用</label>
-          <p className="text-sm leading-6 text-slate-600">关闭后停止新调用，正在进行的请求继续核对结果。达到总量后暂停对应调用；提高上限不会清零已用量。填 0 表示关闭该类新调用。</p>
-          <div className="grid gap-4 sm:grid-cols-2">{capabilities.map(capability => <label key={capability} className="block">{labels[capability]}每月上限（次）
-            <input required type="number" min={0} max={1_000_000} step={1} value={Number.isNaN(draft[`${capability}_limit`]) ? "" : draft[`${capability}_limit`]} onChange={event => setDraft({ ...draft, [`${capability}_limit`]: event.target.value === "" ? NaN : Number(event.target.value) })} className="mt-2 min-h-11 w-full rounded-lg border px-3 text-base" /></label>)}</div>
-          <label className="block">用量告警线（50%–95%）<input required type="number" min={50} max={95} step={1} value={Number.isNaN(draft.alert_percent) ? "" : draft.alert_percent} onChange={event => setDraft({ ...draft, alert_percent: event.target.value === "" ? NaN : Number(event.target.value) })} className="mt-2 min-h-11 w-full rounded-lg border px-3 text-base" /></label>
-          <p className="text-sm text-slate-600">告警显示在本页；短信和邮件通知尚未开通。</p>
-          <label className="block">变更原因<textarea required minLength={4} maxLength={500} rows={2} value={reason} onChange={event => setReason(event.target.value)} className="mt-2 w-full rounded-lg border p-3 text-base" /></label>
-          <button disabled={!valid || reason.trim().length < 4} className="min-h-11 rounded-lg bg-slate-900 px-5 text-white disabled:opacity-50">{busy ? "正在保存并核对…" : "保存设置"}</button>
-        </fieldset>
-      </form> : <p className="text-sm text-slate-600">当前角色仅可查看，由具有 AI 管理权限的管理员修改。</p>}
-    </>}
-  </section>;
+
+      {error && <p ref={errorRef} tabIndex={-1} role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</p>}
+      {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{notice}</p>}
+
+      {!status ? (
+        !error && <p role="status" className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">正在读取当前设置…</p>
+      ) : !status.available ? (
+        <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">{status.message}</p>
+      ) : (
+        <>
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-bold text-slate-900">服务端当前配置：{status.settings.enabled ? "允许新调用" : "已暂停新调用"}</h3>
+              <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${status.settings.enabled ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
+                配置版本 v{status.settings.version}
+              </span>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-slate-600">统计周期：{status.month}（北京时间自然月）。设置不自动到期；每月独立记账，历史记录保留。</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">以下是已预留调用次数，包含失败或结果待核对的调用，不是作品数或供应商账单。当前尚不支持人民币账单对账或按金额硬停。</p>
+
+            <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
+              {capabilities.map(capability => {
+                const row = status.usage.find(r => r.capability === capability);
+                const used = row?.reserved_calls ?? 0;
+                const cap = status.settings[`${capability}_limit`];
+                const pct = cap > 0 ? Math.min(100, Math.round((used / cap) * 1000) / 10) : 0;
+                const alert = cap > 0 && used > 0 && used >= (cap * status.settings.alert_percent) / 100;
+                const bound = status.bound_capabilities.includes(capability);
+                return (
+                  <div key={capability} className={`rounded-xl border p-4 ${alert ? "border-rose-200 bg-rose-50/40" : "border-slate-200 bg-slate-50/60"}`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <h4 className="text-sm font-bold text-slate-900">{labels[capability]}</h4>
+                      <span className={`text-xs font-semibold tabular-nums ${alert ? "text-rose-700" : "text-slate-500"}`}>
+                        {cap > 0 ? `${pct}%` : "已关闭"}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-lg font-bold tabular-nums text-slate-900">
+                      {used.toLocaleString()} / {cap.toLocaleString()} 次
+                    </p>
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div className={`h-full rounded-full ${alert ? "bg-rose-500" : cap === 0 ? "bg-slate-400" : "bg-emerald-500"}`} style={{ width: `${cap > 0 ? Math.max(used > 0 ? 2 : 0, pct) : 0}%` }} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-600">
+                      <span>
+                        {!bound ? "尚未绑定运行服务" : cap === 0 ? "已关闭此类新调用" : used === 0 ? "本月尚无持续服务调用记录" : alert ? "已达告警线，请检查用量" : "未达告警线"}
+                      </span>
+                      {row?.last_reserved_at && (
+                        <span className="text-[11px] text-slate-400">最近：{new Date(row.last_reserved_at).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {canManage && draft ? (
+            <form
+              className="space-y-4 rounded-xl border border-slate-200 bg-white p-5"
+              onSubmit={event => {
+                event.preventDefault();
+                void save();
+              }}
+            >
+              <h3 className="text-base font-bold text-slate-900">调整后续调用</h3>
+              <fieldset disabled={busy} className="space-y-4 disabled:opacity-60">
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={draft.enabled}
+                    onChange={event => setDraft({ ...draft, enabled: event.target.checked })}
+                    className="h-4 w-4 rounded border-slate-300"
+                  />
+                  允许新的 AI 服务调用
+                </label>
+                <p className="text-xs leading-5 text-slate-500">关闭后停止新调用，正在进行的请求继续核对结果。达到总量后暂停对应调用；提高上限不会清零已用量。填 0 表示关闭该类新调用。</p>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {capabilities.map(capability => (
+                    <label key={capability} className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                      {labels[capability]}每月上限（次）
+                      <input
+                        required
+                        type="number"
+                        min={0}
+                        max={1_000_000}
+                        step={1}
+                        value={Number.isNaN(draft[`${capability}_limit`]) ? "" : draft[`${capability}_limit`]}
+                        onChange={event => setDraft({ ...draft, [`${capability}_limit`]: event.target.value === "" ? NaN : Number(event.target.value) })}
+                        className={inputClass}
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                    用量告警线（50%–95%）
+                    <input
+                      required
+                      type="number"
+                      min={50}
+                      max={95}
+                      step={1}
+                      value={Number.isNaN(draft.alert_percent) ? "" : draft.alert_percent}
+                      onChange={event => setDraft({ ...draft, alert_percent: event.target.value === "" ? NaN : Number(event.target.value) })}
+                      className={inputClass}
+                    />
+                  </label>
+                  <p className="self-end pb-2.5 text-xs text-slate-500">告警显示在本页；短信和邮件通知尚未开通。</p>
+                </div>
+
+                <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                  变更原因
+                  <textarea
+                    required
+                    minLength={4}
+                    maxLength={500}
+                    rows={2}
+                    value={reason}
+                    placeholder="填写至少 4 个字符的变更说明，将写入审计记录"
+                    onChange={event => setReason(event.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm font-normal text-slate-900 outline-none focus:border-slate-500 focus:bg-white"
+                  />
+                </label>
+
+                <button type="submit" disabled={!valid || reason.trim().length < 4} className="h-10 rounded-lg bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+                  {busy ? "正在保存并核对…" : "保存设置"}
+                </button>
+              </fieldset>
+            </form>
+          ) : (
+            <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">当前角色仅可查看，由具有 AI 管理权限的管理员修改。</p>
+          )}
+        </>
+      )}
+    </section>
+  );
 }
+

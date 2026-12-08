@@ -69,6 +69,7 @@
 @source '../app/features/catalog/useProductCategories.ts';
 @source '../app/features/content/ContentSafetyPanel.tsx';
 @source '../app/features/content/ContentSafetySections.tsx';
+@source '../app/features/content/OrderReviewModerationTab.tsx';
 @source '../app/features/content/api.ts';
 @source '../app/features/content/publicContentPresentation.ts';
 @source '../app/features/crowdfunding/PlatformCrowdfundingPages.tsx';

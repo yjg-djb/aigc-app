@@ -111,6 +111,11 @@ export type AdminOrderQueueItem = Pick<ApiOrder, "id" | "order_no" | "status" | 
   fulfillment_count: number;
   first_item_name?: string | null;
   store_names?: string | null;
+  buyer_name?: string | null;
+  has_customization?: boolean;
+  tracking_carrier?: string | null;
+  tracking_no?: string | null;
+  open_after_sale_status?: string | null;
 };
 
 export type MerchantFulfillmentQueueItem = Pick<ApiOrderFulfillment, "id" | "order_id" | "status" | "subtotal" | "created_at" | "updated_at"> & {

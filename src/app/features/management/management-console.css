@@ -2,6 +2,7 @@
 
 /* Console type scale: many management sub-panels were built for the phone shell (9–12px text,
    extra-bold weights, 20–22px radii). Inside the desktop console only, lift them to readable sizes. */
+.ido-management-console .text-\[8px\] { font-size: 11px; line-height: 1.5; }
 .ido-management-console .text-\[9px\] { font-size: 11px; line-height: 1.5; }
 .ido-management-console .text-\[10px\] { font-size: 12px; line-height: 1.55; }
 .ido-management-console .text-\[11px\] { font-size: 13px; line-height: 1.55; }
@@ -17,7 +18,7 @@
 .ido-management-console main > div > header:first-child > button[aria-label^="返回"]:first-child { display: none; }
 /* Desktop-built pages render a bare <section>: give it the console card, and keep form fields at a readable width.
    Pages that render their own multi-card desktop layout opt out with data-console-layout="flush" to avoid double-nested boxes. */
-.ido-management-console aside { contain: paint; }
+.ido-management-console > aside { contain: paint; }
 .ido-management-console main > section:not([role="alert"]):not([aria-labelledby="management-overview-title"]):not([data-console-layout="flush"]) {
   background: #fff; border: 1px solid rgb(226 232 240); border-radius: 12px; padding: 24px;
 }

@@ -3,13 +3,14 @@ import { useLocation, useNavigate } from "react-router";
 import { useAuthSession } from "../auth/useAuthSession";
 import { reauthenticate, requestMfa, signOut } from "../../services/identity";
 import { getMerchantStore } from "../merchant/api";
-import { getPlatformAccess } from "../admin/api";
+import { getPlatformAccess, getPlatformOverview } from "../admin/api";
 import type { MerchantStore } from "../merchant/types";
 import type { PlatformAccess } from "../admin/types";
 import { ManagementOverview } from "./ManagementOverview";
 import { managementPathDomain } from "../../services/identityConfiguration";
 import { getStoreOnboarding, type StoreOnboardingState } from "./storeOnboardingApi";
 import { ManagementPageBoundary } from "./ManagementPageBoundary";
+import { platformRoleLabel } from "./managementLabels";
 import { reminderBadge, useStoreAfterSaleReminder, useStoreInboxReminder, useStoreOrderReminder } from "./useStoreOrderReminder";
 import { openStoreOrderConversation } from "../inbox/api";
 import { qualificationWarning, storeQualification } from "./storeQualification";
@@ -66,6 +67,35 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const reminder = useStoreOrderReminder(scope === "store" && ready && !onboarding, store?.id ?? null), orderBadge = reminderBadge(reminder);
   const afterSaleReminder = useStoreAfterSaleReminder(scope === "store" && ready && !onboarding, store?.id ?? null), afterSaleBadge = reminderBadge(afterSaleReminder);
   const inboxReminder = useStoreInboxReminder(scope === "store" && ready && !onboarding, store?.id ?? null), inboxBadge = reminderBadge(inboxReminder);
+  const [platformBadges, setPlatformBadges] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (scope !== "platform" || !ready) return;
+    let active = true;
+    const fmt = (n: unknown) => { const v = Number(n ?? 0); return v > 99 ? "99+" : v > 0 ? String(v) : ""; };
+    const poll = async () => {
+      try {
+        const res = await getPlatformOverview() as { queues?: Record<string, number> } | null;
+        if (!active || !res?.queues) return;
+        const q = res.queues;
+        const next: Record<string, string> = {};
+        const pairs: readonly [string, number][] = [
+          ["stores", Number(q.stores ?? 0)],
+          ["products", Number(q.products ?? 0)],
+          ["crowdfunding", Number(q.crowdfunding ?? 0)],
+          ["publications", Number(q.publications ?? 0)],
+          ["content", Number(q.content ?? 0) + Number(q.order_reviews ?? 0)],
+          ["after-sales", Number(q.platform_after_sales ?? q.after_sales ?? 0)],
+          ["finance", Number(q.finance ?? 0)],
+          ["ai-tasks", Number(q.ai ?? 0)],
+        ];
+        for (const [k, v] of pairs) { const text = fmt(v); if (text) next[k] = text; }
+        setPlatformBadges(next);
+      } catch { /* Silent background badge refresh */ }
+    };
+    void poll();
+    const timer = setInterval(() => { if (typeof document === "undefined" || document.visibilityState === "visible") void poll(); }, 60_000);
+    return () => { active = false; clearInterval(timer); };
+  }, [scope, ready, revision]);
   useEffect(() => {
     const plain = document.title.replace(/^\(\d+\+?\) /u, "");
     document.title = orderBadge ? `(${orderBadge}) ${plain}` : plain;
@@ -94,7 +124,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ...(permitted("platform.catalog.read") ? [["products", "商品审核"], ["categories", "商品分类"]] : []),
     ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
     ...(permitted("platform.market.read") ? [["crowdfunding", "众筹审核"], ["community-settings", "众筹与创作者设置"]] : []),
-    ...(permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
+    ...(permitted("platform.policy.read") || permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
     ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-operations", "AI 运营设置"], ["ai-experience", "创作与展示规则"], ["ai-tasks", "AI 人工处理"]] : []),
     ...(permitted("platform.finance.read") ? [["finance", "结算与财务核对"]] : []),
     ["governance", "规则 · 任务 · 审计"],
@@ -114,7 +144,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     }
   };
   const qualification = scope === "store" && store && store.qualification_expires_at !== undefined ? storeQualification(store) : null, qualificationText = qualification ? qualificationWarning(qualification) : null;
-  const badges = orderBadge || afterSaleBadge || inboxBadge ? { ...(orderBadge ? { orders: orderBadge } : {}), ...(afterSaleBadge ? { "after-sales": afterSaleBadge } : {}), ...(inboxBadge ? { inbox: inboxBadge } : {}) } : undefined;
+  const storeBadges = orderBadge || afterSaleBadge || inboxBadge ? { ...(orderBadge ? { orders: orderBadge } : {}), ...(afterSaleBadge ? { "after-sales": afterSaleBadge } : {}), ...(inboxBadge ? { inbox: inboxBadge } : {}) } : undefined;
+  const badges = scope === "store" ? storeBadges : (Object.keys(platformBadges).length > 0 ? platformBadges : undefined);
   if (!error && !onboarding && ready) return <Suspense fallback={<p role="status" className="p-8">正在加载管理控制台…</p>}><ManagementConsoleFrame scope={scope} heading={scope === "store" ? (store?.name || "店铺管理") : "平台管理"} entries={entries as [string, string][]} section={section} base={base}
     badges={badges}
     alert={qualificationText || reminder.arrived > 0 || afterSaleReminder.arrived > 0 ? <>
@@ -122,11 +153,11 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
       {reminder.arrived > 0 && <ArrivalNotice text={`有 ${reminder.arrived} 个新订单待处理`} onOpen={() => { reminder.dismiss(); navigate(`${base}/orders`); }} onDismiss={reminder.dismiss} />}
       {afterSaleReminder.arrived > 0 && <ArrivalNotice text={`有 ${afterSaleReminder.arrived} 个新售后申请待处理`} onOpen={() => { afterSaleReminder.dismiss(); navigate(`${base}/after-sales`); }} onDismiss={afterSaleReminder.dismiss} />}
     </> : null}
-    note={<>{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.join("、")}`}<br />数据和操作结果以服务端为准。</>} onSignOut={signOutNow}>
+    note={<>{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.map(platformRoleLabel).join("、")}`}<br />数据和操作结果以服务端为准。</>} onSignOut={signOutNow}>
     <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
-        {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} base={base} /> : scope === "store" && store ? <>
+        {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} base={base} permissions={access?.permissions} /> : scope === "store" && store ? <>
           {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
-          {section === "after-sales" && <AfterSales role="merchant" onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} />}
+          {section === "after-sales" && <AfterSales role="merchant" onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} layout="console" />}
           {section === "inbox" && <StoreInbox />}
           {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
           {section === "orders" && <MerchantOrders store={store} onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} layout="console" />}
@@ -137,7 +168,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "products" && <ProductReview onBack={back} onChanged={changed} layout="console" />}
           {section === "orders" && <PlatformOrders onBack={back} layout="console" />}
           {section === "categories" && <Categories canManage={permitted("platform.catalog.manage")} />}
-          {section === "rights" && <PolicyEditor />}
+          {section === "rights" && <PolicyEditor canManage={permitted("platform.policy.manage")} />}
           {section === "ai" && <AiTasks />}
           {section === "ai-tasks" && <ManualTasks canManage={permitted("platform.ai.manage")} />}
           {section === "ai-experience" && <AiExperience canEdit={permitted("platform.ai.policy.edit")} canPublish={permitted("platform.ai.policy.publish")} />}
@@ -148,8 +179,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "platform-accounts" && <Accounts key="platform" domain="platform" canManage={permitted("platform.roles.manage")} />}
           {section === "publications" && <Publications canModerate={permitted("platform.content.moderate")} canConfigure={permitted("platform.content.configure")} />}
           {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}
-          {section === "after-sales" && <AfterSales role="platform" onBack={back} />}
-          {section === "governance" && <Governance onBack={back} />}
+          {section === "after-sales" && <AfterSales role="platform" onBack={back} layout="console" />}
+          {section === "governance" && <Governance onBack={back} layout="console" />}
           {section === "crowdfunding" && <CrowdfundingReview canReview={permitted("platform.market.manage")} />}
           {section === "community-settings" && <CommunitySettings canManage={permitted("platform.market.manage")} />}
         </> : <p role="alert">当前账号没有可管理的营业店铺。</p>}

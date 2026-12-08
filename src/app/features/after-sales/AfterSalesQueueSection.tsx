@@ -65,7 +65,7 @@ const reasonLabels: Record<string, string> = {
 type StatusBucket = "all" | "pending_action" | "returns" | "refunding" | "closed";
 const STATUS_BUCKETS: readonly { id: StatusBucket; label: string; matches: (s: AfterSaleStatus) => boolean }[] = [
   { id: "all", label: "全部状态", matches: () => true },
-  { id: "pending_action", label: "待处理", matches: s => ["pending_merchant", "pending_platform", "inspecting_return", "replacement_pending"].includes(s) },
+  { id: "pending_action", label: "待处理", matches: s => ["pending_merchant", "awaiting_consumer", "merchant_rejected", "pending_platform", "inspecting_return", "replacement_pending"].includes(s) },
   { id: "returns", label: "退货物流", matches: s => ["awaiting_consumer_return", "return_in_transit", "replacement_shipped"].includes(s) },
   { id: "refunding", label: "退款中", matches: s => ["approved_pending_refund", "refund_processing", "refund_failed"].includes(s) },
   { id: "closed", label: "已完结", matches: s => ["refund_confirmed", "resolved", "rejected", "withdrawn"].includes(s) },
@@ -74,7 +74,30 @@ const STATUS_BUCKETS: readonly { id: StatusBucket; label: string; matches: (s: A
 const button = "min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2";
 
 function RouteBadge({ item, role }: { item: AfterSaleRequest; role: OperationRole }) {
-  if (role !== "merchant") return null;
+  if (role === "platform") {
+    if (item.status === "refund_failed") {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+          退款失败待重试
+        </span>
+      );
+    }
+    if (item.status === "pending_platform") {
+      const limit = item.direct_refund_limit ?? 2000;
+      const reason = item.is_settled
+        ? "已结算·平台复核"
+        : item.requested_amount > limit
+          ? `超 ¥${limit.toLocaleString("zh-CN")}·平台复核`
+          : "待平台裁决";
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+          <ShieldCheck size={11} aria-hidden="true" />
+          {reason}
+        </span>
+      );
+    }
+    return null;
+  }
   if (item.request_type === "return_refund" && item.status === "pending_merchant") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
@@ -406,6 +429,11 @@ export function AfterSalesQueueSection({
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <strong className="break-all text-sm text-slate-950">{item.request_no}</strong>
+                        {role === "platform" && item.store_name && (
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                            {item.store_name}
+                          </span>
+                        )}
                         <RouteBadge item={item} role={role} />
                       </div>
                       <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
@@ -497,6 +525,7 @@ export function AfterSalesQueueSection({
                   <p className="text-xs text-slate-600">当前状态：{statusLabels[queue.selected.status]} · 版本 {queue.selected.version}</p>
                   <p className="break-all text-xs text-slate-500">
                     订单：{queue.selected.order_no ? `${queue.selected.order_no} (${queue.selected.order_id})` : queue.selected.order_id}
+                    {role === "platform" && queue.selected.store_name ? ` · 店铺：${queue.selected.store_name}` : ""}
                   </p>
                   {queue.selected.product_name && (
                     <p className="text-xs text-slate-600">商品：{queue.selected.product_name}{queue.selected.buyer_name ? ` · 买家：${queue.selected.buyer_name}` : ""}</p>
@@ -505,6 +534,12 @@ export function AfterSalesQueueSection({
                     申请金额 ¥{queue.selected.requested_amount.toFixed(2)} · 核准金额 {queue.selected.approved_amount === null ? "尚未核准" : `¥${queue.selected.approved_amount.toFixed(2)}`}
                   </p>
                   <p className="break-words text-xs leading-5 text-slate-600">申请原因：{queue.selected.reason}</p>
+                  {queue.selected.merchant_response && (
+                    <p className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-700">商家说明：{queue.selected.merchant_response}</p>
+                  )}
+                  {queue.selected.platform_decision && (
+                    <p className="rounded-lg bg-violet-50 px-3 py-1.5 text-xs text-violet-900">平台裁决：{queue.selected.platform_decision}</p>
+                  )}
                   {queue.selected.return_tracking_no && (
                     <p className="rounded-lg bg-blue-50 px-3 py-1.5 text-xs text-blue-900">
                       买家退货物流：{queue.selected.return_tracking_carrier || "快递"} · {queue.selected.return_tracking_no}

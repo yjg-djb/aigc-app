@@ -8,7 +8,7 @@ import { PolicyReviewList, type PolicyCollection, type PolicyRegistration } from
 export interface NamedOption { id: string; name: string }
 
 /** Brand and IP licence registrations: the list first, a grouped new-registration panel beside it (V9). */
-export function PolicyEditor() {
+export function PolicyEditor({ canManage = true }: { canManage?: boolean }) {
   const [collection, setCollection] = useState<PolicyCollection>("brands");
   const [creating, setCreating] = useState(false), [revision, setRevision] = useState(0), [notice, setNotice] = useState("");
   const [stores, setStores] = useState<NamedOption[]>([]), [brands, setBrands] = useState<NamedOption[]>([]), [categories, setCategories] = useState<ManagedCategory[]>([]);
@@ -21,14 +21,16 @@ export function PolicyEditor() {
     return () => { active = false; };
   }, [revision]);
   const storeName = (id?: string) => stores.find(store => store.id === id)?.name;
-  return <section>
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold">品牌与 IP 授权</h2>
-      <p className="mt-2 text-sm leading-6 text-slate-600">登记权利来源、授权店铺和有效期。商品绑定授权后，APP 的商品展示和交易仍由服务端按授权范围校验。</p></div>
-      <button type="button" onClick={() => { setCreating(true); setNotice(""); }} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-slate-900 px-4 text-white"><Plus size={16} aria-hidden="true" />新增登记</button></div>
-    {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">{notice}</p>}
-    <div className={`mt-5 grid gap-5 ${creating ? "lg:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
-      <PolicyReviewList key={`${collection}:${revision}`} collection={collection} onCollectionChange={value => { setCollection(value); }} storeName={storeName} />
-      {creating && <RegistrationPanel collection={collection} stores={stores} brands={brands} categories={categories} onClose={() => setCreating(false)}
+  const categoryName = (id: string) => categories.find(category => category.id === id)?.name ?? id;
+  return <section data-console-layout="flush" className="space-y-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <p className="text-xs leading-5 text-slate-600">登记权利来源、授权店铺和有效期。商品绑定授权后，APP 的商品展示和交易仍由服务端按授权范围校验。</p>
+      {canManage && <button type="button" onClick={() => { setCreating(true); setNotice(""); }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 text-[13px] font-semibold text-white hover:bg-slate-800"><Plus size={14} aria-hidden="true" />新增登记</button>}
+    </div>
+    {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}
+    <div className={`grid gap-5 ${creating && canManage ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}>
+      <PolicyReviewList key={`${collection}:${revision}`} collection={collection} onCollectionChange={value => { setCollection(value); }} storeName={storeName} categoryName={categoryName} canManage={canManage} />
+      {creating && canManage && <RegistrationPanel collection={collection} stores={stores} brands={brands} categories={categories} onClose={() => setCreating(false)}
         onSaved={() => { setCreating(false); setRevision(value => value + 1); setNotice("已保存为待审核，请在列表中审核通过后启用。"); }} />}
     </div>
   </section>;

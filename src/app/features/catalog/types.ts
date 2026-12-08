@@ -17,14 +17,22 @@ export type MerchantPolicyOptionPage = {
   brands:MerchantBrandOption[];brand_has_more:boolean;brand_next_cursor:string|null;
   licenses:MerchantIpLicenseOption[];license_has_more:boolean;license_next_cursor:string|null;
 };
+export type ProductReviewChangeDiffItem = {
+  field: string;
+  label: string;
+  before: string;
+  after: string;
+  price_delta_pct?: number;
+};
 export type ProductReviewQueueItem = {
   commerce_review?: import("./productReviewCommerce").ProductReviewCommerce;
   id:string;store_id:string;store_name:string;sku:string|null;name:string;category:string;description:string|null;cover_url:string|null;base_price:number;
   customizable:boolean;status:ProductReviewStatus;submitted_at:string|null;reviewed_at:string|null;review_reason:string|null;current_review_version_id:string|null;updated_at:string;
   /** A change to a live product: the approved version keeps selling until this review is decided. */
   change_request?:boolean;
+  change_diff?:ProductReviewChangeDiffItem[];
 };
-export type ProductReviewQueuePage = {items:ProductReviewQueueItem[];next_cursor:string|null;has_more:boolean};
+export type ProductReviewQueuePage = {items:ProductReviewQueueItem[];next_cursor:string|null;has_more:boolean;counts?:Partial<Record<ProductReviewStatus,number>>};
 
 export type ProductVariant = {
   id: string;
