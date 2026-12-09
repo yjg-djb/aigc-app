@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-09",
+  "purpose": "User-authorized iOS and Android internal builds (v18) from GO commit 56d0b2742 including unpaid order cancellation, pre-shipment cancel_refund, unified red unread badges, cart animation polish, drafts, and live product attributes",
+  "sourceCommit": "56d0b27422be982778633050c7a025b262d148cb",
+  "checkpoint": "checkpoint/before-phase1-20261208",
+  "sourceArchiveSha256": "acf7f664c1f757959c5b0bbed7f72ea811e0959cf3236d52b8a33bdb8a0e14ff",
+  "uploadManifestSha256": "8b01c6a77efb8cdabe37a4df05f23f07bcc200aa8ba035541bd54f423e596c62",
+  "fileCount": 1095,
+  "prebuild": {
+    "checkoutReadiness": {
+      "result": "passed",
+      "checkedAt": "2026-12-09T09:43:52.320Z",
+      "contract": "commerce-checkout-v2",
+      "releaseSha": "b5edd6091255de3cfbbb83a9aa33061f074932ae",
+      "blockers": [],
+      "authenticatedCheckoutVerifiedByProbe": false,
+      "paymentVerifiedByProbe": false
+    },
+    "mobileGuardrails": "passed",
+    "stagingBuildBinding": "passed",
+    "buildProfilesCheck": "passed",
+    "guardRegressions": "10/10 passed",
+    "bundledModules": {
+      "ios": 1272,
+      "android": 1269
+    },
+    "sourceVerifiedBeforeUpload": true
+  },
+  "candidatePaymentWindowEnds": "2026-12-13T03:00:00.000Z",
+  "newArtifactDevicePaymentVerified": false,
+  "distribution": "internal",
+  "auxiliaryFingerprintUpload": "Declined by the project's source upload policy on both builds; the reviewed source archive was uploaded.",
+  "artifacts": {
+    "ios": {
+      "jobId": "35ed7509-d16c-4ba3-b56b-5746bd2140bc",
+      "state": "FINISHED",
+      "profile": "internal-release",
+      "createdAt": "2026-12-09T09:51:37.593Z",
+      "completedAt": "2026-12-09T09:55:58.898Z",
+      "file": "deliverables/mobile-build-20261209-v1/IDO-iOS-38.ipa",
+      "installPage": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/35ed7509-d16c-4ba3-b56b-5746bd2140bc",
+      "appVersion": "0.1.0",
+      "bytes": 14397738,
+      "packageId": "com.fcztcx.mobile",
+      "sha256": "45fc834ae731f28182191729da783d19b16709e85d11781cb3bedd7daf9e8870",
+      "version": "38",
+      "binaryChecks": {
+        "speechPermissions": true,
+        "paymentCallbackScheme": true,
+        "nativePaymentCandidate": true,
+        "nativePaymentExpiry": true,
+        "nativeSpeechModule": true,
+        "stagingBundleApi": true,
+        "stagingBundleIssuer": true,
+        "stagingRuntime": true,
+        "hasCancelOrderFlow": true,
+        "noRecognizedKeyMaterial": true,
+        "noPrivateSigningFiles": true
+      }
+    },
+    "android": {
+      "jobId": "deb9028c-d338-44bf-82ac-18142865b5c9",
+      "state": "FINISHED",
+      "profile": "internal-video-android",
+      "createdAt": "2026-12-09T09:51:57.140Z",
+      "completedAt": "2026-12-09T09:59:30.810Z",
+      "file": "deliverables/mobile-build-20261209-v1/IDO-Android-30.apk",
+      "installPage": "https://expo.dev/accounts/ido_pp/projects/ai-personalization-mobile/builds/deb9028c-d338-44bf-82ac-18142865b5c9",
+      "appVersion": "0.1.0",
+      "bytes": 78734678,
+      "packageId": "com.fcztcx.mobile",
+      "sha256": "6febd759e5a072cc76476925173500aa0047ec65e90bc84bb29357886bba431c",
+      "version": "30",
+      "binaryChecks": {
+        "speechPermissions": true,
+        "paymentCallbackScheme": true,
+        "nativePaymentCandidate": true,
+        "nativePaymentExpiry": true,
+        "nativeSpeechModule": true,
+        "stagingBundleApi": true,
+        "stagingBundleIssuer": true,
+        "stagingRuntime": true,
+        "hasCancelOrderFlow": true,
+        "noRecognizedKeyMaterial": true,
+        "noPrivateSigningFiles": true
+      }
+    }
+  }
+}

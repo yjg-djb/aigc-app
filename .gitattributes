@@ -580,3 +580,4 @@ ops/consumer-permissions-20261207/store-after-sale-reads.sql text eol=lf
 
 # Hardware-independent checksum of the internal build handoff manifest.
 docs/optimizations/2026-12-08/dual-mobile-build-v17-upload-manifest.json text eol=lf
+docs/optimizations/2026-12-09/dual-mobile-build-v18-upload-manifest.json text eol=lf
