@@ -12,10 +12,10 @@ export async function readDesignerPurchaseSummary(db: Database, user: string, de
   const product = await db.query("select id from products where id=$1 and store_id=$2 for update", [source.productId, source.storeId]);
   if (product.rowCount !== 1) throw designerError("PURCHASE_PRODUCT_UNAVAILABLE", 409);
   // Lock in UUID order, then choose by amount. A sold-out first SKU cannot hide another available SKU.
-  return (await db.query<{ id: string; stock: number; price: string }>(
-    "select id,stock,price::text from product_variants where product_id=$1 order by id for share", [source.productId])).rows;
+  return (await db.query<{ id: string; stock: number; price: string; sale_paused: boolean }>(
+    "select id,stock,price::text,coalesce(manufacturing_spec->>'sale_paused','false')='true' as sale_paused from product_variants where product_id=$1 order by id for share", [source.productId])).rows;
   })();
-  const available = variants.filter(row => Number.isSafeInteger(row.stock) && row.stock > 0);
+  const available = variants.filter(row => row.sale_paused !== true && Number.isSafeInteger(row.stock) && row.stock > 0);
   if (variants.length && !available.length) throw designerError("PURCHASE_STOCK_SHORTAGE", 409);
   // The quote path validates money, rules, source, store, policy and inventory again.
   available.sort((a, b) => Number(a.price) - Number(b.price) || a.id.localeCompare(b.id));

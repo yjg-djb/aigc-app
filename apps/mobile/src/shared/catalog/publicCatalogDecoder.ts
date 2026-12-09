@@ -100,6 +100,10 @@ function decodeStore(value: unknown, path: string): PublicStore | null {
 
 function decodeVariant(value: unknown, path: string): PublicProductVariant {
   const source = record(value, path);
+  const spec = source.manufacturing_spec && typeof source.manufacturing_spec === "object" && !Array.isArray(source.manufacturing_spec)
+    ? source.manufacturing_spec as Record<string, unknown>
+    : null;
+  const salePaused = source.sale_paused === true || spec?.sale_paused === true;
   return {
     id: nonEmptyText(source.id, `${path}.id`),
     productId: nonEmptyText(source.product_id, `${path}.product_id`),
@@ -109,6 +113,7 @@ function decodeVariant(value: unknown, path: string): PublicProductVariant {
     price: finiteNumber(source.price, `${path}.price`),
     priceVersion: nonEmptyText(source.price_version, `${path}.price_version`),
     stock: integer(source.stock, `${path}.stock`),
+    ...(salePaused ? { salePaused: true } : {}),
   };
 }
 
@@ -234,12 +239,17 @@ export function decodePublicProductDetail(value: unknown): PublicProductDetail {
       total: integer(reviews.total, "productDetail.reviews.total"),
       items: array(reviews.items, "productDetail.reviews.items").map((item, index) => {
         const review = record(item, `productDetail.reviews.items[${index}]`);
+        const merchantReply = review.merchant_reply === undefined ? null : nullableText(review.merchant_reply, `productDetail.reviews.items[${index}].merchant_reply`);
+        const merchantRepliedAt = review.merchant_replied_at === undefined || review.merchant_replied_at === null
+          ? null
+          : dateText(review.merchant_replied_at, `productDetail.reviews.items[${index}].merchant_replied_at`);
         return {
           id: nonEmptyText(review.id, `productDetail.reviews.items[${index}].id`),
           reviewerName: nonEmptyText(review.reviewer_name, `productDetail.reviews.items[${index}].reviewer_name`),
           rating: finiteNumber(review.rating, `productDetail.reviews.items[${index}].rating`),
           body: text(review.body, `productDetail.reviews.items[${index}].body`),
           publishedAt: dateText(review.published_at, `productDetail.reviews.items[${index}].published_at`),
+          ...(merchantReply ? { merchantReply, merchantRepliedAt } : {}),
         };
       }),
       nextCursor: opaqueCursor(reviews.next_cursor, "productDetail.reviews.next_cursor"),

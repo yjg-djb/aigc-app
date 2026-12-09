@@ -330,7 +330,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
           await live.confirm(design => {
             if (saveOwner.current !== owner) return;
             confirmed = true;
-            rememberConfirmedDesignVariant(session.sessionBinding, design.source.id, selectedVariant?.id);
+            const confirmedVariant = matchedProductVariant(productAttributesState.model, workspace.controller.snapshot().session?.attributes ?? {});
+            rememberConfirmedDesignVariant(session.sessionBinding, design.source.id, confirmedVariant?.id);
             savedAction.current = () => {
               const latest = workspace.controller.snapshot();
               const unsent = latest.draft.trim() || Object.keys({ ...latest.attributes, ...latest.session?.attributes }).some(key => latest.attributes[key] !== latest.session?.attributes[key]);

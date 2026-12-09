@@ -1,4 +1,5 @@
 import type { ProductReviewCommerce } from "./product-review-commerce.ts";
+import { isRelativeCatalogImageAddress } from "./catalog-image-address.ts";
 import { DEFAULT_DESIGNER_COMMERCE_RULES, parseDesignerCommerceRules } from "./designer-commerce-rules.ts";
 import { createHash } from "node:crypto";
 
@@ -296,8 +297,29 @@ export function normalizeProductMutation(body: Record<string,unknown>,current?: 
   return { idempotency_key,expected_updated_at:body.expected_updated_at ? String(body.expected_updated_at) : undefined,payload:normalized };
 }
 
+function assertAllowedVariantImageUrl(image: string | null): void {
+  if (!image) return;
+  if (isRelativeCatalogImageAddress(image)) return;
+  if (!HTTPS_PATTERN.test(image)) throw productGovernanceError("规格图片必须使用 HTTPS 地址", 400, "PRODUCT_URL_INVALID");
+  const rawAllowlist = process.env.AI_TRY_ON_IMAGE_ALLOWED_ORIGINS?.trim();
+  if (!rawAllowlist) return;
+  let parsed: URL;
+  try { parsed = new URL(image); } catch { throw productGovernanceError("规格图片地址格式无效", 400, "PRODUCT_URL_INVALID"); }
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash) {
+    throw productGovernanceError("规格图片必须使用受信任的 HTTPS 地址", 400, "PRODUCT_URL_INVALID");
+  }
+  const allowedOrigins = new Set(
+    rawAllowlist.split(",").map(item => item.trim()).filter(Boolean).flatMap(item => {
+      try { return [new URL(item).origin]; } catch { return []; }
+    }),
+  );
+  if (allowedOrigins.size > 0 && !allowedOrigins.has(parsed.origin)) {
+    throw productGovernanceError("规格图片域名不在平台允许的受信任资源源站列表中，请通过后台上传图片", 400, "PRODUCT_IMAGE_ORIGIN_UNALLOWED");
+  }
+}
+
 export function normalizeVariant(body: Record<string,unknown>): ProductVariantInput {
-  const image=bounded(body.image_url,"规格图片",0,2048,false);if (image && !HTTPS_PATTERN.test(image)) throw productGovernanceError("规格图片必须使用 HTTPS 地址");
+  const image=bounded(body.image_url,"规格图片",0,2048,false);assertAllowedVariantImageUrl(image);
   return { name:bounded(body.name,"规格名称",1,100) || "规格",sku:bounded(body.sku,"规格 SKU",0,80,false),barcode:bounded(body.barcode,"条码",0,80,false),image_url:image,
     attributes:stringObject(body.attributes),price:money(body.price,"规格价格"),stock:nonnegativeInteger(body.stock,"库存"),low_stock_threshold:nonnegativeInteger(body.low_stock_threshold ?? 5,"低库存阈值"),
     weight_grams:body.weight_grams===null || body.weight_grams===undefined ? null : nonnegativeInteger(body.weight_grams,"重量",10_000_000),manufacturing_spec:object(body.manufacturing_spec) };
@@ -356,6 +378,7 @@ const EXEMPT_OPERATION_FIELDS = [
 export function classifyProductEditReviewTier(
   current: Pick<MerchantProduct, "sku" | "name" | "category" | "category_id" | "brand_id" | "ip_license_id" | "catalog_attributes" | "resource_type" | "description" | "cover_url" | "gallery" | "base_price" | "currency" | "delivery_min_days" | "delivery_max_days" | "after_sales_summary" | "shipping_method" | "shipping_fee" | "customizable" | "customization_schema" | "metadata">,
   next: Readonly<Record<string, unknown>>,
+  baselineApprovedPrice?: number | null,
 ): ProductEditTierDecision {
   const currentRecord = current as unknown as Record<string, unknown>;
   const changedFields: string[] = [];
@@ -373,14 +396,17 @@ export function classifyProductEditReviewTier(
     }
   }
   const currentPrice = Number(current.base_price ?? 0);
+  const referencePrice = baselineApprovedPrice != null && Number.isFinite(baselineApprovedPrice) && baselineApprovedPrice > 0
+    ? baselineApprovedPrice
+    : currentPrice;
   const nextPrice = Number(next.base_price ?? currentPrice);
   let priceDeltaRatio: number | null = null;
   if (nextPrice !== currentPrice) {
     changedFields.push("base_price");
-    if (currentPrice <= 0 || nextPrice <= 0) {
+    if (referencePrice <= 0 || nextPrice <= 0) {
       reviewRequiredFields.push("base_price");
     } else {
-      priceDeltaRatio = Math.abs(nextPrice - currentPrice) / currentPrice;
+      priceDeltaRatio = Math.abs(nextPrice - referencePrice) / referencePrice;
       if (priceDeltaRatio > PRODUCT_EXEMPT_PRICE_CHANGE_RATIO + 1e-9) {
         reviewRequiredFields.push("base_price");
       }
@@ -395,14 +421,85 @@ export function classifyProductEditReviewTier(
   };
 }
 
+const VARIANT_COMPLIANCE_FIELDS = ["name", "sku", "barcode", "image_url", "attributes", "weight_grams", "manufacturing_spec"] as const;
+
+export function classifyVariantEditReviewTier(
+  current: Pick<ProductVariant, "name" | "sku" | "barcode" | "image_url" | "attributes" | "price" | "stock" | "low_stock_threshold" | "weight_grams" | "manufacturing_spec">,
+  next: Pick<ProductVariantInput, "name" | "sku" | "barcode" | "image_url" | "attributes" | "price" | "stock" | "low_stock_threshold" | "weight_grams" | "manufacturing_spec">,
+  baselineApprovedPrice?: number | null,
+): ProductEditTierDecision {
+  const changedFields: string[] = [];
+  const reviewRequiredFields: string[] = [];
+  const compareVal = (field: typeof VARIANT_COMPLIANCE_FIELDS[number], source: Record<string, unknown>) =>
+    field === "manufacturing_spec" ? stripVariantSaleControlKeys((source[field] as Record<string, unknown>) || {}) : (source[field] ?? null);
+
+  for (const field of VARIANT_COMPLIANCE_FIELDS) {
+    const prev = compareVal(field, current as unknown as Record<string, unknown>);
+    const curr = compareVal(field, next as unknown as Record<string, unknown>);
+    if (JSON.stringify(canonical(prev)) !== JSON.stringify(canonical(curr))) {
+      changedFields.push(field);
+      reviewRequiredFields.push(field);
+    }
+  }
+  if (current.stock !== next.stock) changedFields.push("stock");
+  if (current.low_stock_threshold !== next.low_stock_threshold) changedFields.push("low_stock_threshold");
+  if (Boolean(current.manufacturing_spec?.sale_paused === true) !== Boolean(next.manufacturing_spec?.sale_paused === true)) {
+    changedFields.push("sale_paused");
+  }
+  const currentPrice = Number(current.price ?? 0);
+  const referencePrice = baselineApprovedPrice != null && Number.isFinite(baselineApprovedPrice) && baselineApprovedPrice > 0
+    ? baselineApprovedPrice
+    : currentPrice;
+  const nextPrice = Number(next.price ?? currentPrice);
+  let priceDeltaRatio: number | null = null;
+  if (nextPrice !== currentPrice) {
+    changedFields.push("price");
+    if (referencePrice <= 0 || nextPrice <= 0) {
+      reviewRequiredFields.push("price");
+    } else {
+      priceDeltaRatio = Math.abs(nextPrice - referencePrice) / referencePrice;
+      if (priceDeltaRatio > PRODUCT_EXEMPT_PRICE_CHANGE_RATIO + 1e-9) {
+        reviewRequiredFields.push("price");
+      }
+    }
+  }
+  return {
+    tier: reviewRequiredFields.length > 0 ? "review_required" : "exempt",
+    changedFields,
+    reviewRequiredFields,
+    priceDeltaRatio,
+  };
+}
+
+export interface ProductReviewDiffComparable {
+  readonly sku: string | null;
+  readonly name: string;
+  readonly category: string;
+  readonly category_id?: string | null;
+  readonly brand_id?: string | null;
+  readonly ip_license_id?: string | null;
+  readonly resource_type?: string | null;
+  readonly currency?: string | null;
+  readonly description: string | null;
+  readonly cover_url: string | null;
+  readonly gallery?: readonly string[] | null;
+  readonly base_price: number;
+  readonly customizable: boolean;
+  readonly customization_schema?: Readonly<Record<string, unknown>> | null;
+  readonly catalog_attributes?: Readonly<Record<string, unknown>> | null;
+  readonly metadata?: Readonly<Record<string, unknown>> | null;
+}
+
 export function buildProductReviewChangeDiff(
-  live: { readonly sku: string | null; readonly name: string; readonly category: string; readonly description: string | null; readonly cover_url: string | null; readonly base_price: number; readonly customizable: boolean },
-  proposed: { readonly sku: string | null; readonly name: string; readonly category: string; readonly description: string | null; readonly cover_url: string | null; readonly base_price: number; readonly customizable: boolean },
+  live: ProductReviewDiffComparable,
+  proposed: ProductReviewDiffComparable,
 ): readonly ProductReviewChangeDiffItem[] {
   const diffs: ProductReviewChangeDiffItem[] = [];
   if (live.name !== proposed.name) diffs.push({ field: "name", label: "商品名称", before: live.name, after: proposed.name });
   if ((live.sku ?? "") !== (proposed.sku ?? "")) diffs.push({ field: "sku", label: "商品 SKU", before: live.sku || "无", after: proposed.sku || "无" });
-  if (live.category !== proposed.category) diffs.push({ field: "category", label: "商品分类", before: live.category, after: proposed.category });
+  if (live.category !== proposed.category || (live.category_id ?? null) !== (proposed.category_id ?? null)) {
+    diffs.push({ field: "category", label: "商品分类", before: live.category || "未设", after: proposed.category || "未设" });
+  }
   if (live.base_price !== proposed.base_price) {
     const pct = live.base_price > 0 ? Math.round(((proposed.base_price - live.base_price) / live.base_price) * 1000) / 10 : undefined;
     diffs.push({
@@ -413,14 +510,50 @@ export function buildProductReviewChangeDiff(
       ...(pct !== undefined ? { price_delta_pct: pct } : {}),
     });
   }
+  if ((live.currency ?? "CNY") !== (proposed.currency ?? "CNY")) {
+    diffs.push({ field: "currency", label: "结算币种", before: live.currency || "CNY", after: proposed.currency || "CNY" });
+  }
+  if ((live.resource_type ?? "product") !== (proposed.resource_type ?? "product")) {
+    diffs.push({ field: "resource_type", label: "商品类型", before: live.resource_type || "product", after: proposed.resource_type || "product" });
+  }
+  if ((live.brand_id ?? null) !== (proposed.brand_id ?? null)) {
+    diffs.push({ field: "brand_id", label: "品牌绑定", before: live.brand_id ? `品牌 ${live.brand_id.slice(0, 8)}` : "未绑定", after: proposed.brand_id ? `品牌 ${proposed.brand_id.slice(0, 8)}` : "未绑定" });
+  }
+  if ((live.ip_license_id ?? null) !== (proposed.ip_license_id ?? null)) {
+    diffs.push({ field: "ip_license_id", label: "IP 授权", before: live.ip_license_id ? `授权 ${live.ip_license_id.slice(0, 8)}` : "未绑定", after: proposed.ip_license_id ? `授权 ${proposed.ip_license_id.slice(0, 8)}` : "未绑定" });
+  }
   if ((live.description ?? "").trim() !== (proposed.description ?? "").trim()) {
     diffs.push({ field: "description", label: "商品描述", before: (live.description ?? "").slice(0, 80) || "空", after: (proposed.description ?? "").slice(0, 80) || "空" });
   }
   if ((live.cover_url ?? "") !== (proposed.cover_url ?? "")) {
     diffs.push({ field: "cover_url", label: "商品主图", before: live.cover_url ? "原主图" : "无", after: proposed.cover_url ? "新主图" : "无" });
   }
+  if (live.gallery !== undefined || proposed.gallery !== undefined) {
+    const prevGallery = live.gallery ?? [], nextGallery = proposed.gallery ?? [];
+    if (JSON.stringify(canonical(prevGallery)) !== JSON.stringify(canonical(nextGallery))) {
+      diffs.push({ field: "gallery", label: "商品图集", before: `${prevGallery.length} 张`, after: `${nextGallery.length} 张` });
+    }
+  }
   if (live.customizable !== proposed.customizable) {
     diffs.push({ field: "customizable", label: "定制能力", before: live.customizable ? "支持定制" : "标准商品", after: proposed.customizable ? "支持定制" : "标准商品" });
+  }
+  if (live.customization_schema !== undefined || proposed.customization_schema !== undefined) {
+    const prevSchema = live.customization_schema ?? {}, nextSchema = proposed.customization_schema ?? {};
+    if (JSON.stringify(canonical(prevSchema)) !== JSON.stringify(canonical(nextSchema))) {
+      diffs.push({ field: "customization_schema", label: "定制规则配置", before: `${Object.keys(prevSchema).length} 项配置`, after: `${Object.keys(nextSchema).length} 项配置` });
+    }
+  }
+  if (live.catalog_attributes !== undefined || proposed.catalog_attributes !== undefined) {
+    const prevAttr = live.catalog_attributes ?? {}, nextAttr = proposed.catalog_attributes ?? {};
+    if (JSON.stringify(canonical(prevAttr)) !== JSON.stringify(canonical(nextAttr))) {
+      diffs.push({ field: "catalog_attributes", label: "类目属性", before: `${Object.keys(prevAttr).length} 项属性`, after: `${Object.keys(nextAttr).length} 项属性` });
+    }
+  }
+  if (live.metadata !== undefined || proposed.metadata !== undefined) {
+    const prevMeta = live.metadata ?? {}, nextMeta = proposed.metadata ?? {};
+    if (JSON.stringify(canonical(prevMeta)) !== JSON.stringify(canonical(nextMeta))) {
+      diffs.push({ field: "metadata", label: "扩展元数据", before: `${Object.keys(prevMeta).length} 项`, after: `${Object.keys(nextMeta).length} 项` });
+    }
   }
   return diffs;
 }

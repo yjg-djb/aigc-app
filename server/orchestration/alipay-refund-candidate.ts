@@ -30,7 +30,13 @@ export function createAlipayRefundCandidate(repositories: Repositories, options:
     }),
     scheduler: Object.freeze({ async runOnce(signal?: AbortSignal) {
       if (signal?.aborted) throw Object.assign(new Error("退款调度已停止"), { code: "ALIPAY_REFUND_COMMAND_STOPPED" });
-      await business.prepareNextDirectRefund();
+      // Isolate direct-refund candidate preparation from ready-command execution so a poisoned candidate never blocks queued refunds.
+      try {
+        await business.prepareNextDirectRefund();
+      } catch (error) {
+        const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+        if (code === "ALIPAY_REFUND_COMMAND_STOPPED") throw error;
+      }
       const lease = await operations.claim(merchantKey, workerId, leaseSeconds);
       if (!lease) return { status: "idle" as const };
       let outcome: AlipayRefundWorkOutcome;

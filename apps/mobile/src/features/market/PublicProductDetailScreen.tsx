@@ -339,6 +339,12 @@ function ProductReviewRow({ review }: { readonly review: PublicProductReview }) 
   return <View style={styles.review}>
     <View style={styles.reviewTop}><Text style={styles.reviewName}>{review.reviewerName}</Text><Text accessibilityLabel={`${review.rating} 星`} style={styles.reviewRating}>{"★".repeat(Math.max(0, Math.min(5, Math.round(review.rating))))}</Text></View>
     <Text style={styles.reviewBody}>{review.body || "用户未填写文字评价。"}</Text>
+    {review.merchantReply ? (
+      <View style={styles.merchantReplyBox}>
+        <Text style={styles.merchantReplyLabel}>商家回复</Text>
+        <Text style={styles.merchantReplyBody}>{review.merchantReply}</Text>
+      </View>
+    ) : null}
     <Text style={styles.reviewDate}>{new Date(review.publishedAt).toLocaleDateString("zh-CN")}</Text>
   </View>;
 }
@@ -462,6 +468,9 @@ const styles = StyleSheet.create({
   reviewName: { ...typography.label, color: colors.ink, flex: 1 },
   reviewRating: { ...typography.small, color: colors.warning },
   reviewBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
+  merchantReplyBox: { marginTop: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.md, backgroundColor: colors.canvas },
+  merchantReplyLabel: { ...typography.caption, color: colors.ink, fontWeight: "700" },
+  merchantReplyBody: { ...typography.small, color: colors.secondaryInk, marginTop: 2 },
   reviewDate: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
   reviewPagination: { marginHorizontal: -spacing.md, paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md, backgroundColor: colors.surface },
   paginationStatus: { ...typography.small, color: colors.muted },

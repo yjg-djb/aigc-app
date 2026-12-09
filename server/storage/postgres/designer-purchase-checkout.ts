@@ -76,8 +76,9 @@ export function createDesignerPurchaseCheckoutRepository(database: Database) {
           budgets.set(key, { productId: quote.productId, variantId: quote.variantId, quantity });
         }
         for (const budget of budgets.values()) if (budget.variantId !== null) {
-          const row = (await tx.query<{ stock: number }>("select stock from product_variants where id=$1 and product_id=$2 for share", [budget.variantId,budget.productId])).rows[0];
-          if (!row || !Number.isSafeInteger(row.stock) || row.stock < budget.quantity) throw designerError("PURCHASE_STOCK_SHORTAGE", 409);
+          const row = (await tx.query<{ stock: number; sale_paused: boolean }>("select stock,coalesce(manufacturing_spec->>'sale_paused','false')='true' as sale_paused from product_variants where id=$1 and product_id=$2 for share", [budget.variantId,budget.productId])).rows[0];
+          if (!row || row.sale_paused) throw designerError("PURCHASE_VARIANT_UNAVAILABLE", 409);
+          if (!Number.isSafeInteger(row.stock) || row.stock < budget.quantity) throw designerError("PURCHASE_STOCK_SHORTAGE", 409);
         }
         const sum = (values: number[]) => {
           const amount = values.reduce((total,value) => total+value,0);

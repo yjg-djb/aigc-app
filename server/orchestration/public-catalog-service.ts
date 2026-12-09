@@ -105,12 +105,14 @@ function projectMarketItem(item: MarketExperienceItem): Record<string, unknown> 
 }
 
 function productReviewItem(review: PublicProductReview): Record<string, unknown> {
+  const reply = typeof review.merchant_reply === "string" && review.merchant_reply.trim() ? review.merchant_reply.trim() : null;
   return {
     id:review.id,
     reviewer_name:review.reviewer_name || "IDO 用户",
     rating:review.rating,
     body:review.body,
     published_at:review.published_at,
+    ...(reply ? { merchant_reply: reply, merchant_replied_at: review.merchant_replied_at ?? null } : {}),
   };
 }
 

@@ -41,8 +41,8 @@ export function ProductAttributePanel({ productId, title, value, fallbackCoverUr
       imageUrl: matched?.imageUrl ?? model.coverUrl ?? fallbackCoverUrl ?? null,
       name: matched?.name ?? title,
       priceText,
-      stockText: matched ? (matched.stock > 0 ? copy.stockAvailable(matched.stock) : copy.outOfStock) : undefined,
-      outOfStock: matched ? matched.stock <= 0 : false,
+      stockText: matched ? (matched.salePaused ? "已暂停售卖" : matched.stock > 0 ? copy.stockAvailable(matched.stock) : copy.outOfStock) : undefined,
+      outOfStock: matched ? (matched.salePaused === true || matched.stock <= 0) : false,
       verifiedByStore: model.verifiedByStore,
     };
   }

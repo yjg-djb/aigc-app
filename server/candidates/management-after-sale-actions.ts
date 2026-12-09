@@ -2,7 +2,7 @@ import type {IncomingMessage,ServerResponse} from "node:http";
 import type {Database} from "../core/database.ts";
 import {assertRecentStoreAuthentication,type IdentityPrincipal} from "../context/account.ts";
 import {
-  afterSaleError,afterSaleFingerprint,assertAfterSaleApprovedAmount,normalizeAfterSaleAction,
+  afterSaleError,afterSaleFingerprint,assertAfterSaleApprovedAmount,encodeAfterSaleMessageListCursor,normalizeAfterSaleAction,
   normalizeAfterSaleMessage,normalizeAfterSaleMessageListQuery,publicAfterSaleRequest,
   requireAfterSaleUuid,resolveMerchantAutoRefundLimit,type AfterSaleActionInput,type AfterSaleProjectionRow,
 } from "../context/after-sales.ts";
@@ -84,18 +84,42 @@ export async function handleAfterSaleCollab(db:Database,p:IdentityPrincipal,req:
       res.setHeader("X-Content-Type-Options","nosniff");
       res.statusCode=200;res.end(Buffer.from(row.bytes));return true;
     }
-    const items=(await db.query("select * from ido_after_sale.list_evidence($1)",[id])).rows;
+    let items: readonly Record<string,unknown>[];
+    try {
+      items=(await db.query<Record<string,unknown>>("select * from ido_after_sale.list_evidence($1)",[id])).rows;
+    } catch (error) {
+      const code=error&&typeof error==="object"&&"code" in error?String(error.code):"";
+      if(code==="P4303")throw afterSaleError("无权访问该售后凭证",403,"AFTER_SALE_ACTION_FORBIDDEN");
+      if(code==="P4304")throw afterSaleError("售后申请不存在或无权访问",404,"AFTER_SALE_NOT_FOUND");
+      throw error;
+    }
     res.setHeader("Cache-Control","no-store");send(res,200,items);return true;
   }
   if(req.method==="GET"){
     const query=normalizeAfterSaleMessageListQuery({cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit")},p.accountId,target.role,id);
-    const items=(await db.query("select * from ido_after_sale.list_messages($1,$2)",[id,query.limit])).rows;
-    res.setHeader("Cache-Control","no-store");send(res,200,{items,next_cursor:null});return true;
+    let rows: readonly (Record<string,unknown> & { id: string; cursor_created_at?: string; created_at?: unknown })[];
+    try {
+      rows=(await db.query<Record<string,unknown> & { id: string; cursor_created_at?: string; created_at?: unknown }>(
+        "select * from ido_after_sale.list_messages($1,$2,$3::timestamptz,$4::uuid)",
+        [id,query.limit+1,query.cursor?.at??null,query.cursor?.id??null],
+      )).rows;
+    } catch (error) {
+      const code=error&&typeof error==="object"&&"code" in error?String(error.code):"";
+      if(code==="P4303")throw afterSaleError("无权访问该售后留言",403,"AFTER_SALE_ACTION_FORBIDDEN");
+      if(code==="P4304")throw afterSaleError("售后申请不存在或无权访问",404,"AFTER_SALE_NOT_FOUND");
+      throw error;
+    }
+    const page=rows.slice(0,query.limit), last=page.at(-1);
+    const items=page.map(({ cursor_created_at: _cursorAt, ...rest }) => { void _cursorAt; return rest; });
+    const next_cursor=rows.length>query.limit&&last
+      ? encodeAfterSaleMessageListCursor(last.cursor_created_at ?? (last.created_at instanceof Date ? last.created_at.toISOString() : String(last.created_at)), last.id, p.accountId, target.role, id)
+      : null;
+    res.setHeader("Cache-Control","no-store");send(res,200,{items,next_cursor});return true;
   }
   const input=normalizeAfterSaleMessage(await readJsonBody(req,65536),target.role,req.headers["idempotency-key"]);
   const fp=afterSaleFingerprint({id,...input});
   const row=(await db.query<{outcome:string;item:Record<string,unknown>|null}>(
-    "select * from ido_after_sale.post_message($1,$2,$3,$4,$5)",[id,input.audience,input.body,input.idempotencyKey,fp])).rows[0];
+    "select * from ido_after_sale.post_message($1,$2,$3,$4,$5,$6::jsonb)",[id,input.audience,input.body,input.idempotencyKey,fp,JSON.stringify(input.attachments)])).rows[0];
   if(!row?.item){
     if(row?.outcome==="missing")throw afterSaleError("售后申请不存在或无权访问",404,"AFTER_SALE_NOT_FOUND");
     if(row?.outcome==="rate_limited")throw afterSaleError("消息发送过于频繁，请稍后重试",429,"AFTER_SALE_MESSAGE_RATE_LIMITED");

@@ -16,6 +16,7 @@ export function variantOperations(db: Database): Pick<ProductGovernanceRepositor
       missing: ["商品不存在或不属于当前店铺", 404, "MERCHANT_PRODUCT_NOT_FOUND"],
       variant: ["商品规格不存在", 404, "PRODUCT_VARIANT_NOT_FOUND"],
       locked: ["审核或治理中的商品不能修改规格", 409, "PRODUCT_VARIANT_LOCKED"],
+      review_required: ["在售商品仅支持免审修改库存、预警阈值、停复售及 ±20% 内调价；修改规格名称、图片、物理属性或超幅调价需调整商品版本并提交审核", 409, "PRODUCT_VARIANT_REVIEW_REQUIRED"],
       stale: ["规格或库存已被其他操作修改，请刷新后重试", 409, "PRODUCT_VARIANT_STATE_CONFLICT"],
       conflict: ["该操作标识已用于其他内容，请刷新后重试", 409, "PRODUCT_MUTATION_IDEMPOTENCY_CONFLICT"],
       duplicate: ["SKU、条码或规格属性组合已存在", 409, "PRODUCT_UNIQUE_CONFLICT"],

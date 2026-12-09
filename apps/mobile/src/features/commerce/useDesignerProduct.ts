@@ -34,11 +34,13 @@ export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, 
       fence();
       if (cartItem && (cartItem.designVersionId !== value.context.designVersionId || (cartItem.variantId === null ? value.context.variantRequired : !value.context.variants.some(item => item.id === cartItem.variantId)))) throw Error("CART_SELECTION_UNAVAILABLE");
       setProduct(value);
+      const persisted = value.context.selectedVariantId ?? null;
       const remembered = readConfirmedDesignVariant(binding, confirmed.source.id);
       setVariant(current =>
         value.context.variants.some(item => item.id === current) ? current
-          : remembered && value.context.variants.some(item => item.id === remembered) ? remembered
-            : value.context.variants[0]?.id ?? null);
+          : persisted && value.context.variants.some(item => item.id === persisted) ? persisted
+            : remembered && value.context.variants.some(item => item.id === remembered) ? remembered
+              : value.context.variants[0]?.id ?? null);
     }).catch(() => { if (ticket === epoch.current && isActive()) setError(true); });
     const counter = epoch; return () => { counter.current++; };
   }, [scope, binding, confirmed, cartItem, focused, apiClient, isActive]);

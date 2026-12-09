@@ -4,7 +4,7 @@ import { array, boolean, choice, hash, integer, invalid, record, text, uuid } fr
 import { cachedAgentRead, rememberAgentRead } from "./agentReadCache.ts";
 
 export type PurchaseContext = { designVersionId: string; confirmationId: string; productId: string; storeId: string;
-  variants: readonly { id: string; name: string }[]; variantRequired: boolean; validity: "quote_required" };
+  variants: readonly { id: string; name: string }[]; variantRequired: boolean; selectedVariantId?: string | null; validity: "quote_required" };
 export type PurchaseSelection = { designVersionId: string; variantId: string | null; quantity: number };
 export type PurchaseQuote = PurchaseSelection & { quoteVersion: string; totalMinor: number; unitPriceMinor: number;
   customizationFeeMinor: number; shippingFeeMinor: number; scope: string;
@@ -12,11 +12,17 @@ export type PurchaseQuote = PurchaseSelection & { quoteVersion: string; totalMin
 export type PurchaseProduct = { context: PurchaseContext; product: { name: string; description: string; storeName: string } };
 
 function decodeContext(value: unknown, confirmed: ConfirmedDesign): PurchaseContext {
-  const raw = record(value, ["designVersionId", "confirmationId", "productId", "storeId", "variants", "variantRequired", "validity"]);
+  const raw = record(value, ["designVersionId", "confirmationId", "productId", "storeId", "variants", "variantRequired", "selectedVariantId", "validity"]);
   const variants = array(raw.variants, 10000).map(value => { const row = record(value, ["id", "name"]); return { id: uuid(row.id), name: text(row.name, 500) }; });
   const variantRequired = boolean(raw.variantRequired);
+  const selectedVariantId = raw.selectedVariantId === undefined || raw.selectedVariantId === null ? null : uuid(raw.selectedVariantId);
   if (uuid(raw.confirmationId) !== confirmed.confirmationId || variantRequired !== (variants.length > 0) || new Set(variants.map(row => row.id)).size !== variants.length) return invalid();
-  return { designVersionId: uuid(raw.designVersionId), confirmationId: confirmed.confirmationId, productId: uuid(raw.productId), storeId: uuid(raw.storeId), variants, variantRequired, validity: choice(raw.validity, ["quote_required"]) };
+  return {
+    designVersionId: uuid(raw.designVersionId), confirmationId: confirmed.confirmationId,
+    productId: uuid(raw.productId), storeId: uuid(raw.storeId), variants, variantRequired,
+    ...(selectedVariantId ? { selectedVariantId } : {}),
+    validity: choice(raw.validity, ["quote_required"]),
+  };
 }
 
 /** `cacheScope` (the sign-in session): the read-only product and price summary answers are reused for 30 s, so a
@@ -47,12 +53,7 @@ export function createDesignerPurchaseClient(transport: AgentAppTransport, fence
       const confirmed = restoreConfirmedDesign(value);
       const data = record(await request("context", { confirmationId: confirmed.confirmationId, generationId: confirmed.source.id,
         ...confirmed.design }), ["context"]);
-      const raw = record(data.context, ["designVersionId", "confirmationId", "productId", "storeId", "variants", "variantRequired", "validity"]);
-      const variants = array(raw.variants, 10000).map(value => { const row = record(value, ["id", "name"]); return { id: uuid(row.id), name: text(row.name, 500) }; });
-      const variantRequired = boolean(raw.variantRequired);
-      if (uuid(raw.confirmationId) !== confirmed.confirmationId || variantRequired !== (variants.length > 0) || new Set(variants.map(row => row.id)).size !== variants.length) return invalid();
-      return { designVersionId: uuid(raw.designVersionId), confirmationId: confirmed.confirmationId, productId: uuid(raw.productId), storeId: uuid(raw.storeId),
-        variants, variantRequired, validity: choice(raw.validity, ["quote_required"]) };
+      return decodeContext(data.context, confirmed);
     },
     async summary(designVersionId: string): Promise<{ unitPriceMinor: number; customizationFeeMinor: number; priceKind: "from" | "exact" }> {
       const id = uuid(designVersionId), data = record(await request("summary", { designVersionId: id }), ["summary"]);

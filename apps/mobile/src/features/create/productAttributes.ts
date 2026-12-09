@@ -9,6 +9,7 @@ export type ProductVariantRecord = {
   readonly imageUrl: string | null;
   readonly price: number;
   readonly stock: number;
+  readonly salePaused?: boolean;
   readonly attributes: BasicAttributes;
 };
 export type ProductAttributes = {
@@ -93,6 +94,7 @@ export function productAttributes(variants: readonly PublicProductVariant[], pro
       imageUrl: row.imageUrl,
       price: row.price,
       stock: row.stock,
+      ...(row.salePaused ? { salePaused: true } : {}),
       attributes: attrs,
     });
   });
@@ -120,16 +122,19 @@ export function selectProductAttribute(model: ProductAttributes, value: BasicAtt
   }
   const records = model.variantRecords;
   const candidates = model.variants
-    .map((row, index) => ({ row, stock: records?.[index]?.stock ?? 1 }))
+    .map((row, index) => ({
+      row,
+      purchasable: records?.[index] ? records[index]!.salePaused !== true && records[index]!.stock > 0 : true,
+    }))
     .filter(item => item.row[key] === option);
   // Pick a real merchant variant; never invent a combination from independent lists.
-  // When scores tie, prefer an in-stock SKU so users default to purchasable inventory.
-  const selected = candidates.reduce<{ row: BasicAttributes; stock: number } | undefined>((best, candidate) => {
+  // Prefer purchasable (not paused, stock > 0) SKUs so users default to sellable inventory.
+  const selected = candidates.reduce<{ row: BasicAttributes; purchasable: boolean } | undefined>((best, candidate) => {
     const score = (item: BasicAttributes) => Object.keys(current).filter(name => !name.startsWith(CUSTOM_ATTRIBUTE_PREFIX) && current[name] === item[name]).length;
     if (!best) return candidate;
     const candidateScore = score(candidate.row), bestScore = score(best.row);
-    if (candidateScore !== bestScore) return candidateScore > bestScore ? candidate : best;
-    return candidate.stock > 0 && best.stock <= 0 ? candidate : best;
+    if (candidate.purchasable !== best.purchasable) return candidate.purchasable ? candidate : best;
+    return candidateScore > bestScore ? candidate : best;
   }, undefined);
   return selected ? { ...selected.row, ...custom } : current;
 }
@@ -139,14 +144,14 @@ export function matchedProductVariant(model: ProductAttributes | null | undefine
   const physicalEntries = Object.entries(visible).filter(([key]) => !key.startsWith(CUSTOM_ATTRIBUTE_PREFIX));
   if (!physicalEntries.length) return null;
   const matches = model.variantRecords.filter(record =>
-    physicalEntries.every(([key, selected]) => record.attributes[key] === selected));
+    physicalEntries.every(([key, selected]) => key in record.attributes && record.attributes[key] === selected));
   if (!matches.length) return null;
-  return matches.find(item => item.stock > 0) ?? matches[0]!;
+  return matches.find(item => item.salePaused !== true && item.stock > 0) ?? matches[0]!;
 }
 export function optionHasInStockVariant(model: ProductAttributes | null | undefined, key: string, option: string): boolean {
   if (!model?.variantRecords?.length || key.startsWith(CUSTOM_ATTRIBUTE_PREFIX)) return true;
   const matching = model.variantRecords.filter(record => record.attributes[key] === option);
-  return !matching.length || matching.some(record => record.stock > 0);
+  return !matching.length || matching.some(record => record.salePaused !== true && record.stock > 0);
 }
 export function physicalAttributeSummary(model: ProductAttributes | null | undefined, value: BasicAttributes): string {
   if (!model) return "";

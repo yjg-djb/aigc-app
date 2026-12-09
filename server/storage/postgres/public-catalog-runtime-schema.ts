@@ -49,7 +49,19 @@ export async function installPublicCatalogRuntime(db:Database,name:string,role:s
     const published=Object.keys(views).map(v=>schema+"."+v);
     if(remove){await tx.query("drop view "+published.join(",")+" restrict");await tx.query("drop schema "+schema+" restrict");return;}
     await tx.query("create schema if not exists "+schema+"; comment on schema "+schema+" is '"+marker+"'; revoke all on schema "+schema+" from public");
-    for(const [key,view] of Object.entries(views))await tx.query("create or replace view "+schema+"."+key+" with (security_barrier=true) as "+view);
+    const hasOrderItemReviews = Boolean((await tx.query<{ ok: boolean }>("select to_regclass('public.order_item_reviews') is not null as ok")).rows[0]?.ok);
+    const productReviewsView = hasOrderItemReviews
+      ? `select r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.status,r.published_at,
+          case when oir.moderation_status='active' then nullif(btrim(oir.merchant_reply),'') else null end as merchant_reply,
+          case when oir.moderation_status='active' and nullif(btrim(oir.merchant_reply),'') is not null then oir.merchant_replied_at else null end as merchant_replied_at
+        from public.product_reviews r join ido_public_catalog.products p on p.id=r.product_id
+        left join public.order_item_reviews oir on oir.review_id=r.id
+        where r.status='active'`
+      : `select r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.status,r.published_at,
+          null::text as merchant_reply,null::timestamptz as merchant_replied_at
+        from public.product_reviews r join ido_public_catalog.products p on p.id=r.product_id
+        where r.status='active'`;
+    for(const [key,view] of Object.entries(views))await tx.query("create or replace view "+schema+"."+key+" with (security_barrier=true) as "+(key==="product_reviews"?productReviewsView:view));
     await tx.query("revoke all on "+published.join(",")+" from public");
     await tx.query("grant usage on schema "+schema+" to "+role);
     await tx.query("grant select on "+published.join(",")+" to "+role);

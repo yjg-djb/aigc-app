@@ -127,6 +127,8 @@ export interface PublicProductReview {
   readonly rating: number;
   readonly body: string;
   readonly published_at: string;
+  readonly merchant_reply?: string | null;
+  readonly merchant_replied_at?: string | null;
 }
 
 export interface PublicProductReviewPageSnapshot {

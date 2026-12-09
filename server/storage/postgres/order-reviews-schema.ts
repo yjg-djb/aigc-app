@@ -66,6 +66,19 @@ do $$ begin
     using (user_id = nullif(current_setting('app.account_id', true), '')::uuid)
     with check (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
 end $$;
+do $$ begin
+  if to_regnamespace('ido_public_catalog') is not null and to_regclass('ido_public_catalog.products') is not null then
+    execute $view$
+      create or replace view ido_public_catalog.product_reviews with (security_barrier=true) as
+      select r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.status,r.published_at,
+        case when oir.moderation_status='active' then nullif(btrim(oir.merchant_reply),'') else null end as merchant_reply,
+        case when oir.moderation_status='active' and nullif(btrim(oir.merchant_reply),'') is not null then oir.merchant_replied_at else null end as merchant_replied_at
+      from public.product_reviews r join ido_public_catalog.products p on p.id=r.product_id
+      left join public.order_item_reviews oir on oir.review_id=r.id
+      where r.status='active'
+    $view$;
+  end if;
+end $$;
 
 create or replace function public.read_order_review_moderation_queue(
   p_actor_id uuid,

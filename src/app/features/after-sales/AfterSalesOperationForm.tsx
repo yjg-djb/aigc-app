@@ -19,7 +19,7 @@ function Rule1OutcomeBanner({ row, action }: { row: AfterSaleRequest; action: Op
     const limit = row.direct_refund_limit ?? 2000;
     return (
       <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-5 text-emerald-900">
-        <strong>符合商家直退规则（未结算且 ≤ ¥{limit}）：</strong>提交后将直接核准全额 ¥{row.requested_amount.toFixed(2)}，由支付宝原路自动退回买家账户，无需平台人工复核。
+        <strong>符合商家直退条件（未结算且 ≤ ¥{limit}）：</strong>提交后将直接核准全额 ¥{row.requested_amount.toFixed(2)} 并进入「待退款」队列，免平台售后初审；实际原路退款执行与到账状态以服务端支付通道回执（及当前通道授权范围核对结果）为准。
       </div>
     );
   }
@@ -28,7 +28,7 @@ function Rule1OutcomeBanner({ row, action }: { row: AfterSaleRequest; action: Op
     const reason = row.is_settled ? "该订单已完成结算入账" : `单笔申请金额超过 ¥${limit} 直退限额`;
     return (
       <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-5 text-violet-900">
-        <strong>需转平台复核（{reason}）：</strong>提交后将自动进入平台复核队列，由平台核对资金后放款。
+        <strong>需转平台资金复核（{reason}）：</strong>提交后将保留商家同意与验货结论并转入平台复核队列，由平台核对资金与通道状态后安排退款。
       </div>
     );
   }

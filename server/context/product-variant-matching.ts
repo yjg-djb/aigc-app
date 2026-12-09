@@ -10,6 +10,7 @@ export interface ProductVariantSpecRow {
   readonly image_url: string | null;
   readonly attributes: Readonly<Record<string, string>>;
   readonly stock: number;
+  readonly sale_paused?: boolean;
 }
 
 const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
@@ -53,41 +54,61 @@ function normalizePhysicalMap(raw: Readonly<Record<string, string>> | null | und
   return result;
 }
 
+export type ProductVariantResolution =
+  | { readonly status: "none"; readonly variant: null }
+  | { readonly status: "matched"; readonly variant: ProductVariantSpecRow }
+  | { readonly status: "unavailable"; readonly variant: null; readonly reason: "sale_paused" | "out_of_stock" | "no_matching_sku" };
+
+export function resolveProductVariantSelection(
+  variants: readonly ProductVariantSpecRow[] | null | undefined,
+  attributes: Readonly<Record<string, string>> | null | undefined,
+): ProductVariantResolution {
+  const selected = normalizePhysicalMap(attributes);
+  const selectedEntries = Object.entries(selected);
+  if (!selectedEntries.length || !variants?.length) {
+    return { status: "none", variant: null };
+  }
+
+  let bestAvailable: { variant: ProductVariantSpecRow; exact: boolean } | null = null;
+  let sawPausedMatch = false;
+  let sawOutOfStockMatch = false;
+
+  for (const variant of variants) {
+    const normalized = normalizePhysicalMap(variant.attributes);
+    const variantKeys = Object.keys(normalized);
+    if (!variantKeys.length) continue;
+    // Every user-selected physical dimension MUST be explicitly present and equal on the SKU.
+    const allSelectedMatched = selectedEntries.every(([key, expected]) => key in normalized && normalized[key] === expected);
+    if (!allSelectedMatched) continue;
+    if (variant.sale_paused === true) {
+      sawPausedMatch = true;
+      continue;
+    }
+    if (!Number.isFinite(variant.stock) || variant.stock <= 0) {
+      sawOutOfStockMatch = true;
+      continue;
+    }
+    const exact = variantKeys.length === selectedEntries.length;
+    if (!bestAvailable || (exact && !bestAvailable.exact)) {
+      bestAvailable = { variant, exact };
+    }
+  }
+
+  if (bestAvailable) {
+    return { status: "matched", variant: bestAvailable.variant };
+  }
+  return {
+    status: "unavailable",
+    variant: null,
+    reason: sawPausedMatch ? "sale_paused" : sawOutOfStockMatch ? "out_of_stock" : "no_matching_sku",
+  };
+}
+
 export function matchProductVariantByAttributes(
   variants: readonly ProductVariantSpecRow[] | null | undefined,
   attributes: Readonly<Record<string, string>> | null | undefined,
 ): ProductVariantSpecRow | null {
-  if (!variants?.length) return null;
-  const selected = normalizePhysicalMap(attributes);
-  const selectedEntries = Object.entries(selected);
-  if (!selectedEntries.length) return null;
-
-  let best: { variant: ProductVariantSpecRow; matched: number; exact: boolean } | null = null;
-  for (const variant of variants) {
-    const normalized = normalizePhysicalMap(variant.attributes);
-    if (!Object.keys(normalized).length) continue;
-    let matched = 0;
-    let conflict = false;
-    for (const [key, expected] of selectedEntries) {
-      if (!(key in normalized)) continue;
-      if (normalized[key] !== expected) {
-        conflict = true;
-        break;
-      }
-      matched += 1;
-    }
-    if (conflict || matched === 0) continue;
-    const exact = matched === selectedEntries.length && matched === Object.keys(normalized).length;
-    if (
-      !best
-      || (exact && !best.exact)
-      || (exact === best.exact && matched > best.matched)
-      || (exact === best.exact && matched === best.matched && variant.stock > 0 && best.variant.stock <= 0)
-    ) {
-      best = { variant, matched, exact };
-    }
-  }
-  return best?.variant ?? null;
+  return resolveProductVariantSelection(variants, attributes).variant;
 }
 
 /**

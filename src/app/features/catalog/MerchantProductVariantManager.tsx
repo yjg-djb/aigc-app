@@ -170,10 +170,22 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
   const remove = async (variant: ProductVariant) => { if (window.confirm(`确认删除规格“${variant.name}”吗？`)) await controller.remove(variant); };
   const toggleSalePause = async (variant: ProductVariant) => {
     const paused = variant.manufacturing_spec?.sale_paused === true;
-    const prevStock = Number(variant.manufacturing_spec?.pre_pause_stock ?? 0);
-    const nextStock = paused ? Math.max(1, Number.isInteger(prevStock) && prevStock > 0 ? prevStock : 10) : 0;
-    const nextSpec = { ...(variant.manufacturing_spec || {}), sale_paused: !paused, ...(!paused ? { pre_pause_stock: variant.stock } : {}) };
-    await controller.update(variant, { name: variant.name, sku: variant.sku || null, barcode: variant.barcode || null, image_url: variant.image_url || null, price: Number(variant.price), stock: nextStock, low_stock_threshold: Number(variant.low_stock_threshold ?? 5), weight_grams: variant.weight_grams ?? null, attributes: variant.attributes || {}, manufacturing_spec: nextSpec });
+    // Sale state is strictly separated from physical inventory: pausing/resuming never zeroes or fabricates stock.
+    const { pre_pause_stock: _legacyPrePauseStock, ...baseSpec } = variant.manufacturing_spec || {};
+    void _legacyPrePauseStock;
+    const nextSpec = { ...baseSpec, sale_paused: !paused };
+    await controller.update(variant, {
+      name: variant.name,
+      sku: variant.sku || null,
+      barcode: variant.barcode || null,
+      image_url: variant.image_url || null,
+      price: Number(variant.price),
+      stock: Number(variant.stock),
+      low_stock_threshold: Number(variant.low_stock_threshold ?? 5),
+      weight_grams: variant.weight_grams ?? null,
+      attributes: variant.attributes || {},
+      manufacturing_spec: nextSpec,
+    });
   };
   const openGeneration = () => { controller.clearNotice(); setFormOpen(false); setGenerationOpen(true); setGeneration({ axes: defaultAxes(), skuPrefix: product.sku || `SKU-${product.id.slice(0, 8)}`, price: String(product.base_price), stock: "0", lowStockThreshold: "5" }); };
   const axes = generationAxes(generation.axes), combinations = axes.reduce((count, axis) => count * axis.values.length, axes.length ? 1 : 0);

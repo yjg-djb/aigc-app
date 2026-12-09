@@ -37,7 +37,7 @@ export function createDesignerPurchaseSelectionRepository(database: Database) {
           if(variantId===null && catalog.variants.length)throw designerError("PURCHASE_VARIANT_REQUIRED",409);
           if(variantId!==null){
             const variant=catalog.variants.find(item=>item.id===variantId);
-            if(!variant)throw designerError("PURCHASE_VARIANT_UNAVAILABLE",409);
+            if(!variant||variant.sale_paused===true)throw designerError("PURCHASE_VARIANT_UNAVAILABLE",409);
             if(!Number.isSafeInteger(variant.stock)||variant.stock<quantity)throw designerError("PURCHASE_STOCK_SHORTAGE",409);
           }
           await createDesignerPurchaseVersionRepository(bound).resolve(userId,designVersionId);
@@ -52,8 +52,8 @@ export function createDesignerPurchaseSelectionRepository(database: Database) {
           if (variantId === null) {
             if ((await tx.query("select id from product_variants where product_id=$1 limit 1", [productId])).rowCount) throw designerError("PURCHASE_VARIANT_REQUIRED", 409);
           } else {
-            const variant = (await tx.query<{ stock: number }>("select stock from product_variants where id=$1 and product_id=$2 for share", [variantId,productId])).rows[0];
-            if (!variant) throw designerError("PURCHASE_VARIANT_UNAVAILABLE", 409);
+            const variant = (await tx.query<{ stock: number; sale_paused: boolean }>("select stock,coalesce(manufacturing_spec->>'sale_paused','false')='true' as sale_paused from product_variants where id=$1 and product_id=$2 for share", [variantId,productId])).rows[0];
+            if (!variant || variant.sale_paused) throw designerError("PURCHASE_VARIANT_UNAVAILABLE", 409);
             if (!Number.isSafeInteger(variant.stock) || variant.stock < quantity) throw designerError("PURCHASE_STOCK_SHORTAGE", 409);
           }
           // Lock waits can outlive time-limited source/store/license validity.

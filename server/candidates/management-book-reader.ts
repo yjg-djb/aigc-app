@@ -1,3 +1,4 @@
+export { managementRequestDomain } from "../engines/management-identity.ts";
 import {managementOperation,storeOperations} from "./management-store-operations.ts";
 import {onboardingRepository} from "./management-onboarding.ts";
 import {createManagementAccountService} from "../orchestration/management-account-service.ts";

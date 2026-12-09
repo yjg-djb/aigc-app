@@ -1,9 +1,7 @@
 import type {IncomingMessage,ServerResponse} from "node:http";
 import type {RateLimitIdentity} from "./request-security.ts";
-import type {IdentityPrincipal} from "../context/account.ts";
-import {managementRequestDomain} from "../engines/management-identity.ts";
 import {managementBookProxy} from "../candidates/management-book-proxy.ts";
-import {managementBookScope} from "../candidates/management-book-reader.ts";
+import {managementBookScope,managementRequestDomain} from "../candidates/management-book-reader.ts";
 import {alipayPublicRoute,genericRefundPath,genericRefundReadPath} from "../candidates/alipay-accounting-channel.ts";
 import {createRequestIdentityResolver} from "./request-identity.ts";
 import {managementAfterSaleAction,isAfterSaleReview} from "../candidates/management-after-sale-actions.ts";
@@ -18,7 +16,7 @@ export function createIsolatedServiceIngress(options:{
   environment: NodeJS.ProcessEnv;
   payment?: {dispatch:Route;dispatchAfterSaleAction?:Route} | null;
   ordinaryRateIdentity: RateIdentity;
-  verifyToken(request:IncomingMessage,domain:"store"|"platform"|null): Promise<IdentityPrincipal>;
+  verifyToken(request:IncomingMessage,domain:"store"|"platform"|null): Promise<RateLimitIdentity>;
 }) {
   const books=managementBookProxy(options.environment);
   const bookEnabled=Boolean(options.environment.MANAGEMENT_READ_SOCKET)||options.environment.WEB_CONSUMER_IDENTITY_SYNC==="restricted-v1";

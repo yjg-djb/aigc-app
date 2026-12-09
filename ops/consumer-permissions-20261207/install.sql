@@ -25,7 +25,17 @@ create index designer_workspace_owner on designer_workspace.drafts(user_id,updat
 INSERT INTO designer_workspace.schema_version VALUES (1,'1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3');
 \endif
 DO $$ BEGIN IF (SELECT count(*)=1 AND bool_and(version=1 AND checksum='1be4164f38413ae82b419176637fecb0f94dc6684f0e5a67452856dccef136c3') FROM designer_workspace.schema_version) IS DISTINCT FROM true THEN RAISE EXCEPTION 'Unexpected drafts schema'; END IF; END $$;
-CREATE ROLE ido_management_operations LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD :'operations_verifier';
+SELECT set_config('ido.setup.ops_verifier', :'operations_verifier', true) \gset
+DO $ops_role$
+DECLARE existing pg_roles%ROWTYPE;
+BEGIN
+ SELECT * INTO existing FROM pg_roles WHERE rolname='ido_management_operations';
+ IF NOT FOUND THEN
+   EXECUTE format('CREATE ROLE ido_management_operations LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD %L', current_setting('ido.setup.ops_verifier'));
+ ELSIF NOT existing.rolcanlogin OR existing.rolsuper OR existing.rolbypassrls OR existing.rolcreatedb OR existing.rolcreaterole OR existing.rolreplication THEN
+   RAISE EXCEPTION 'Existing ido_management_operations role has unexpected privileges';
+ END IF;
+END $ops_role$;
 GRANT CONNECT ON DATABASE :"expected_db" TO ido_management_operations;
 -- member-reads.sql
 SET LOCAL lock_timeout='4s';
@@ -35,10 +45,10 @@ DO $guard$ BEGIN
  WHERE web_role=current_setting('ido.flow_web')) OR NOT EXISTS(SELECT FROM pg_namespace WHERE nspname='ido_designer_web' AND nspowner=current_user::regrole)
  THEN RAISE EXCEPTION 'unexpected member read target'; END IF;
 END $guard$;
-CREATE VIEW ido_designer_web.phone_preferences WITH (security_barrier=true) AS
+CREATE OR REPLACE VIEW ido_designer_web.phone_preferences WITH (security_barrier=true) AS
  SELECT user_id,follow_enabled,interaction_enabled,include_message_preview,version,updated_at
  FROM public.notification_preferences WHERE user_id=(SELECT ido_designer_web.actor());
-CREATE FUNCTION ido_designer_web.phone_confirmation(target uuid,checksum text)
+CREATE OR REPLACE FUNCTION ido_designer_web.phone_confirmation(target uuid,checksum text)
 RETURNS TABLE(id uuid,task_id uuid,task_version integer,identity_sha256 text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $f$
  SELECT c.id,s.task_id,s.task_version::integer,s.identity_sha256
@@ -48,7 +58,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $f$
  AND s.asset_sha256=(ido_designer_web.private_asset(target,checksum)->>'sha256')
  ORDER BY c.confirmed_at,c.id LIMIT 1;
 $f$;
-CREATE VIEW ido_designer_web.phone_credit_balance WITH (security_barrier=true) AS
+CREATE OR REPLACE VIEW ido_designer_web.phone_credit_balance WITH (security_barrier=true) AS
  SELECT a.id,c.available_credits,c.cycle_ends_at FROM (SELECT ido_designer_web.actor() id) a
  LEFT JOIN public.ai_credit_accounts c ON c.user_id=a.id WHERE a.id IS NOT NULL;
 REVOKE ALL ON ido_designer_web.phone_preferences,ido_designer_web.phone_credit_balance FROM PUBLIC;
@@ -62,7 +72,7 @@ DO $check$ BEGIN
  IF current_database()<>current_setting('ido.flow_db') OR NOT EXISTS(SELECT FROM ido_agent_runtime.binding WHERE web_role=current_setting('ido.flow_web'))
  THEN RAISE EXCEPTION 'incorrect member target'; END IF;
 END $check$;
-CREATE FUNCTION ido_designer_web.phone_comments(target uuid,after_at timestamptz,after_id uuid,requested integer)
+CREATE OR REPLACE FUNCTION ido_designer_web.phone_comments(target uuid,after_at timestamptz,after_id uuid,requested integer)
 RETURNS TABLE(id uuid,creation_id uuid,parent_id uuid,user_id uuid,author_name text,author_avatar_url text,
  body text,status text,moderation_status text,created_at timestamptz,cursor_at text)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $f$
@@ -91,12 +101,12 @@ DO $check$ BEGIN
  OR NOT EXISTS(SELECT FROM pg_namespace WHERE nspname='ido_designer_web' AND nspowner=current_user::regrole)
  THEN RAISE EXCEPTION 'Unexpected designer draft target'; END IF;
 END $check$;
-CREATE VIEW ido_designer_web.phone_drafts WITH(security_barrier=true) AS
+CREATE OR REPLACE VIEW ido_designer_web.phone_drafts WITH(security_barrier=true) AS
  SELECT session_id,user_id,text,attributes,revision,operation_id,fingerprint,updated_at,pending_turn_id
  FROM designer_workspace.drafts WHERE user_id=(SELECT ido_designer_web.actor());
-CREATE VIEW ido_designer_web.phone_draft_confirmations WITH(security_barrier=true) AS
+CREATE OR REPLACE VIEW ido_designer_web.phone_draft_confirmations WITH(security_barrier=true) AS
  SELECT generation_id,user_id FROM public.ai_design_confirmations WHERE user_id=(SELECT ido_designer_web.actor());
-CREATE FUNCTION ido_designer_web.phone_draft_guard(expected text,target uuid)
+CREATE OR REPLACE FUNCTION ido_designer_web.phone_draft_guard(expected text,target uuid)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $f$
 DECLARE me uuid:=ido_designer_web.actor();
 BEGIN
@@ -106,7 +116,7 @@ BEGIN
  IF target IS NOT NULL AND NOT EXISTS(SELECT FROM public.ai_designer_sessions WHERE id=target AND user_id=me) THEN RETURN 'NOT_FOUND'; END IF;
  RETURN 'ok';
 END $f$;
-CREATE FUNCTION ido_designer_web.phone_save_draft(target uuid,request uuid,expected_revision bigint,body text,attrs jsonb,pending uuid,hash text,expected_schema text)
+CREATE OR REPLACE FUNCTION ido_designer_web.phone_save_draft(target uuid,request uuid,expected_revision bigint,body text,attrs jsonb,pending uuid,hash text,expected_schema text)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $f$
 DECLARE me uuid:=ido_designer_web.actor(); prior designer_workspace.drafts%ROWTYPE; guarded text;
 BEGIN
@@ -153,7 +163,7 @@ END $guard$;
 -- Only the worker with this job's current lease can request a list. Each subsequent token read resolves the same snapshot again.
 CREATE OR REPLACE FUNCTION ido_agent_execution.designer_selected_sources(target uuid,actor uuid)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $f$
-DECLARE entry record; template_id uuid; primary_image jsonb; picked jsonb; result jsonb:='[]'::jsonb; material_id_text text; material jsonb;
+DECLARE entry record; template_id uuid; primary_image jsonb; prev_design jsonb; picked jsonb; result jsonb:='[]'::jsonb; material_id_text text; material jsonb; variant_switched boolean;
 BEGIN
  SELECT d.snapshot,d.session_id,j.input#>>'{creative_agent,creative,source_task_id}' previous_task INTO entry
  FROM public.ai_designer_generations d JOIN public.ai_generation_jobs j ON (j.id,j.user_id)=(d.id,d.user_id)
@@ -165,16 +175,19 @@ BEGIN
  AND NOT EXISTS(SELECT FROM public.ai_agent_app_failures WHERE generation_id=target);
  IF NOT FOUND THEN RETURN NULL;END IF;
  template_id:=(entry.snapshot#>>'{template,productId}')::uuid;
+ variant_switched:=coalesce((entry.snapshot#>>'{referenceCatalog,variantSwitched}')='true',false);
  IF template_id IS NOT NULL THEN
   SELECT jsonb_build_object('kind','catalog','productId',p.id,'storeId',p.store_id,'address',
     coalesce((SELECT v.image_url FROM ido_public_catalog.product_variants v
       WHERE v.product_id=p.id AND nullif(entry.snapshot#>>'{referenceCatalog,variantId}','') IS NOT NULL
-        AND v.id=(entry.snapshot#>>'{referenceCatalog,variantId}')::uuid AND v.image_url IS NOT NULL),p.cover_url)) INTO primary_image
+        AND v.id=(entry.snapshot#>>'{referenceCatalog,variantId}')::uuid
+        AND coalesce(v.manufacturing_spec->>'sale_paused','false')<>'true'
+        AND v.image_url IS NOT NULL),p.cover_url)) INTO primary_image
   FROM ido_public_catalog.products p JOIN ido_public_catalog.stores s ON s.id=p.store_id
   WHERE p.id=template_id AND p.store_id=(entry.snapshot#>>'{template,storeId}')::uuid
   AND p.status='active' AND p.customizable AND p.brand_rights_current AND p.ip_rights_current AND s.status='active' AND s.qualification_expires_at>clock_timestamp();
   IF NOT FOUND THEN RETURN NULL;END IF;
-  IF entry.previous_task IS NULL THEN
+  IF entry.previous_task IS NULL OR variant_switched THEN
    IF primary_image->>'address' IS NULL OR (primary_image->>'productId',primary_image->>'storeId',primary_image->>'address') IS DISTINCT FROM
     (entry.snapshot#>>'{referenceCatalog,productId}',entry.snapshot#>>'{referenceCatalog,storeId}',entry.snapshot#>>'{referenceCatalog,address}') THEN RETURN NULL;END IF;
    result:=jsonb_build_array(primary_image);
@@ -185,7 +198,7 @@ BEGIN
  IF entry.previous_task IS NOT NULL THEN
   SELECT jsonb_build_object('kind','design','record',jsonb_build_object('generationId',r.generation_id,'userId',actor,
     'sha256',r.sha256,'contentType',r.content_type,'byteLength',r.byte_length,'storageIdentity',r.storage_identity,'objectKey',r.object_key,
-    'expiresAt',to_char(r.expires_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) INTO primary_image
+    'expiresAt',to_char(r.expires_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))) INTO prev_design
   FROM public.ai_confirmed_design_sources s JOIN public.ai_private_results r ON (r.generation_id,r.user_id)=(s.generation_id,s.user_id)
   JOIN public.ai_generation_jobs prev ON (prev.id,prev.user_id)=(r.generation_id,r.user_id)
   WHERE s.task_id=entry.previous_task::uuid AND s.user_id=actor AND s.project_id=entry.session_id
@@ -196,7 +209,7 @@ BEGIN
    AND r.object_key='ai-private-results/'||actor||'/'||r.generation_id||'/'||r.sha256||'.'||
      CASE r.content_type WHEN 'image/jpeg' THEN 'jpg' WHEN 'image/png' THEN 'png' WHEN 'image/webp' THEN 'webp' END;
   IF NOT FOUND THEN RETURN NULL; END IF;
-  result:=jsonb_build_array(primary_image);
+  result:=CASE WHEN variant_switched THEN result||jsonb_build_array(prev_design) ELSE jsonb_build_array(prev_design) END;
  END IF;
  IF (SELECT count(DISTINCT x) FROM jsonb_array_elements_text(picked) e(x))<>jsonb_array_length(picked) THEN RETURN NULL; END IF;
  FOR material_id_text IN SELECT x FROM jsonb_array_elements_text(picked) WITH ORDINALITY e(x,n) ORDER BY n LOOP
@@ -883,7 +896,8 @@ BEGIN
  'base_price',product.base_price::text,'shipping_fee',product.shipping_fee::text,'currency',product.currency,'price_version',product.price_version,
  'customization_schema',jsonb_build_object('commerce_rules',product.customization_schema->'commerce_rules'),
  'delivery_min_days',product.delivery_min_days,'delivery_max_days',product.delivery_max_days,'shipping_method',product.shipping_method,
- 'variants',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',v.id,'stock',v.stock,'name',v.name,'price',v.price::text,'price_version',v.price_version) ORDER BY v.id)
+ 'selectedVariantId',(SELECT nullif(d.snapshot#>>'{referenceCatalog,variantId}','') FROM public.ai_designer_generations d WHERE d.id=(source->>'generationId')::uuid AND d.user_id=ido_designer_web.actor()),
+ 'variants',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',v.id,'stock',v.stock,'name',v.name,'price',v.price::text,'price_version',v.price_version,'sale_paused',(coalesce(v.manufacturing_spec->>'sale_paused','false')='true')) ORDER BY v.id)
  FROM public.product_variants v WHERE v.product_id=product.id),'[]'::jsonb))
  INTO result FROM public.products product JOIN public.stores store ON store.id=product.store_id
  WHERE product.id=bound_product AND store.id=bound_store AND product.status='active' AND product.customizable
@@ -1338,12 +1352,20 @@ BEGIN
  RETURN report;
 END $scope$;
 CREATE OR REPLACE FUNCTION ido_platform_book.dashboard()
-RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $scope$
- SELECT to_jsonb(metrics) FROM (select
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $scope$
+DECLARE
+ pending_reviews bigint := 0;
+ report jsonb;
+BEGIN
+ IF NOT EXISTS(SELECT FROM ido_management_book.dashboard_actor('platform.dashboard.read')) THEN RETURN NULL; END IF;
+ IF to_regclass('public.order_item_reviews') IS NOT NULL THEN
+  EXECUTE 'SELECT count(*) FROM public.order_item_reviews WHERE moderation_status=''pending_review''' INTO pending_reviews;
+ END IF;
+ SELECT to_jsonb(metrics) INTO report FROM (select
    (select count(*) from public.stores where status in('pending','under_review')) as pending_stores,
    (select count(*) from public.products p left join public.product_review_versions r on r.id=p.current_review_version_id and r.product_id=p.id where p.status='pending_review' or (p.status='active' and r.status='pending')) as pending_products,
    (select count(*) from public.crowdfunding_campaigns where status='reviewing') as pending_crowdfunding,
-   (select count(*) from public.order_item_reviews where moderation_status='pending_review') as pending_order_reviews,
+   pending_reviews as pending_order_reviews,
    (select count(*) from public.orders where status not in('completed','cancelled','refunded')) as active_orders,
    (select count(*) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn')) as active_after_sales,
    (select count(*) from public.after_sale_requests where status in('pending_platform','approved_pending_refund','refund_failed')) as platform_after_sales,
@@ -1356,8 +1378,9 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg
    (select count(*) from public.profiles where coalesce(to_jsonb(profiles)->>'account_domain','consumer')='consumer' and created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_users,
    (select count(*) from public.ai_generation_jobs where created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_generations,
    (select count(*) from public.ai_generation_jobs where status='failed' and created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_generation_failures
- ) metrics WHERE EXISTS(SELECT FROM ido_management_book.dashboard_actor('platform.dashboard.read'))
-$scope$;
+ ) metrics;
+ RETURN report;
+END $scope$;
 REVOKE ALL ON FUNCTION ido_management_book.dashboard_actor(text),ido_store_book.dashboard(uuid,uuid),ido_platform_book.dashboard() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_management_book.dashboard_actor(text),ido_store_book.dashboard(uuid,uuid),ido_platform_book.dashboard() TO :"management_role";
 -- management-operations.sql
@@ -1640,7 +1663,7 @@ BEGIN
       RETURN QUERY SELECT 'account_conflict',NULL::jsonb,false;RETURN;
     ELSIF NOT FOUND THEN
      IF owner_profile.account_status<>'active' THEN RETURN QUERY SELECT 'account_conflict',NULL::jsonb,false;RETURN; END IF;
-     IF NOT (acting.roles && ARRAY['super_admin','merchant_reviewer']) THEN RETURN QUERY SELECT 'permission',NULL::jsonb,false;RETURN; END IF;
+     IF NOT ('super_admin'=ANY(acting.roles)) THEN RETURN QUERY SELECT 'permission',NULL::jsonb,false;RETURN; END IF;
      identity_bytes:=substring(sha256(convert_to('["ido-account-domain-v1","store",'||to_json(rtrim(owner_profile.identity_issuer,'/'))::text||','||
        to_json(owner_profile.identity_subject)::text||']','UTF8')) from 1 for 16);
      identity_bytes:=set_byte(set_byte(identity_bytes,6,(get_byte(identity_bytes,6)&15)|80),8,(get_byte(identity_bytes,8)&63)|128);
@@ -1648,7 +1671,7 @@ BEGIN
      INSERT INTO public.management_accounts(id,account_domain,identity_issuer,identity_subject,display_name,store_id)
       VALUES(before.owner_id,'store',owner_profile.identity_issuer,owner_profile.identity_subject,owner_profile.display_name,target) RETURNING * INTO account;
      INSERT INTO public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,after_state,metadata)
-      VALUES(acting.actor_id,CASE WHEN 'super_admin'=ANY(acting.roles) THEN 'platform.roles.manage' ELSE 'platform.merchant.review' END,'management_account.update','management_account',account.id::text,eventkey||':account','店铺入驻审核通过并开通管理权限',
+      VALUES(acting.actor_id,'platform.roles.manage','management_account.update','management_account',account.id::text,eventkey||':account','店铺入驻审核通过并开通管理权限',
        to_jsonb(account),jsonb_build_object('fingerprint',encode(sha256(convert_to('["'||account.id||'","'||target||'"]','UTF8')),'hex')));
     END IF;
    END IF;
@@ -1724,17 +1747,19 @@ GRANT SELECT ON ido_store_catalog.products,ido_store_catalog.product_variants,id
 
 CREATE OR REPLACE VIEW ido_catalog_review.products WITH (security_barrier=true) AS
  SELECT p.id,p.store_id,p.sku,p.name,p.category,p.description,p.cover_url,p.base_price,p.customizable,p.status,
-  p.submitted_at,p.reviewed_at,p.review_reason,p.current_review_version_id,p.updated_at
+  p.submitted_at,p.reviewed_at,p.review_reason,p.current_review_version_id,p.updated_at,
+  p.category_id,p.brand_id,p.ip_license_id,p.gallery,p.resource_type,p.currency,p.catalog_attributes,p.customization_schema,p.metadata
  FROM public.products p WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
 CREATE OR REPLACE VIEW ido_catalog_review.stores WITH (security_barrier=true) AS
  SELECT s.id,s.name FROM public.stores s WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
 CREATE OR REPLACE VIEW ido_catalog_review.product_review_versions WITH (security_barrier=true) AS
  SELECT v.id,v.product_id,v.store_id,v.status,jsonb_build_object('product',jsonb_build_object(
   'id',p.value->'id','store_id',p.value->'store_id','sku',p.value->'sku','name',p.value->'name','category',p.value->'category',
+  'category_id',p.value->'category_id','brand_id',p.value->'brand_id','ip_license_id',p.value->'ip_license_id',
+  'resource_type',p.value->'resource_type','currency',p.value->'currency','gallery',p.value->'gallery',
+  'catalog_attributes',p.value->'catalog_attributes','metadata',p.value->'metadata',
   'description',p.value->'description','cover_url',p.value->'cover_url','base_price',p.value->'base_price','customizable',p.value->'customizable',
-  'customization_schema',CASE WHEN jsonb_typeof(p.value->'customization_schema')='object'
-    THEN (CASE WHEN (p.value->'customization_schema') ? 'commerce_rules' THEN jsonb_build_object('commerce_rules',p.value#>'{customization_schema,commerce_rules}') ELSE '{}'::jsonb END)
-    ELSE p.value->'customization_schema' END)) AS snapshot
+  'customization_schema',coalesce(p.value->'customization_schema','{}'::jsonb))) AS snapshot
  FROM public.product_review_versions v JOIN public.products item ON item.current_review_version_id=v.id AND item.store_id=v.store_id AND item.id=v.product_id
  CROSS JOIN LATERAL (SELECT v.snapshot->'product' AS value) p
  WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
@@ -1759,7 +1784,7 @@ LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,public,pg_
 <<request>>
 DECLARE actor record; product public.products%ROWTYPE; old public.product_variants%ROWTYPE; saved public.product_variants%ROWTYPE;
  prior public.product_mutation_idempotency%ROWTYPE; entry jsonb; result jsonb; items jsonb:='[]'; skipped integer:=0;
- old_stock integer; event_name text; note text; stamp timestamptz; source text;
+ old_stock integer; event_name text; note text; stamp timestamptz; source text; baseline_variant_price numeric; next_variant_price numeric;
 BEGIN
  IF command IS NULL OR command NOT IN ('variant.create','variant.update','variant.generate','variant.delete') OR idem IS NULL OR product_id IS NULL
  OR fingerprint IS NULL OR fingerprint!~'^[a-f0-9]{64}$' OR historical IS NULL OR historical!~'^[a-f0-9]{64}$'
@@ -1795,7 +1820,7 @@ BEGIN
  FOR entry IN SELECT value FROM jsonb_array_elements(candidates) LOOP
    IF jsonb_typeof(entry->'name') IS DISTINCT FROM 'string' OR char_length(btrim(entry->>'name')) NOT BETWEEN 1 AND 100 OR
     char_length(entry->>'sku')>80 OR char_length(entry->>'barcode')>80 OR
-    (entry->>'image_url' IS NOT NULL AND (char_length(entry->>'image_url')>2048 OR entry->>'image_url'!~*'^https://[^[:space:]]+$')) OR
+    (entry->>'image_url' IS NOT NULL AND (char_length(entry->>'image_url')>2048 OR (entry->>'image_url'!~*'^https://[^[:space:]]+$' AND entry->>'image_url'!~'^/[A-Za-z0-9._~!$&''()*+,;=:@%/-]+([?][A-Za-z0-9._~!$&''()*+,;=:@%/?-]+)?$'))) OR
     jsonb_typeof(entry->'price') IS DISTINCT FROM 'number' OR (entry->>'price')::numeric NOT BETWEEN 0 AND 99999999 OR
     jsonb_typeof(entry->'stock') IS DISTINCT FROM 'number' OR (entry->>'stock')::integer NOT BETWEEN 0 AND 1000000 OR
     jsonb_typeof(entry->'low_stock_threshold') IS DISTINCT FROM 'number' OR (entry->>'low_stock_threshold')::integer NOT BETWEEN 0 AND 1000000 OR
@@ -1805,8 +1830,25 @@ BEGIN
     old.name IS DISTINCT FROM (entry->>'name') OR old.sku IS DISTINCT FROM (entry->>'sku') OR old.barcode IS DISTINCT FROM (entry->>'barcode')
     OR old.image_url IS DISTINCT FROM (entry->>'image_url') OR old.attributes IS DISTINCT FROM (entry->'attributes')
     OR old.price IS DISTINCT FROM (entry->>'price')::numeric OR old.weight_grams IS DISTINCT FROM (entry->>'weight_grams')::integer
-    OR old.manufacturing_spec IS DISTINCT FROM (entry->'manufacturing_spec')
+    OR (coalesce(old.manufacturing_spec,'{}'::jsonb) - 'sale_paused' - 'pre_pause_stock') IS DISTINCT FROM (coalesce(entry->'manufacturing_spec','{}'::jsonb) - 'sale_paused' - 'pre_pause_stock')
    ) THEN RETURN QUERY SELECT 'locked',NULL::jsonb,false;RETURN; END IF;
+   IF command='variant.update' AND product.status='active' THEN
+    next_variant_price:=(entry->>'price')::numeric;
+    baseline_variant_price:=NULL;
+    IF product.approved_review_version_id IS NOT NULL THEN
+      SELECT nullif(elem->>'price','')::numeric INTO baseline_variant_price
+      FROM public.product_review_versions rv,
+        LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(rv.snapshot->'variants')='array' THEN rv.snapshot->'variants' ELSE '[]'::jsonb END) elem
+      WHERE rv.id=product.approved_review_version_id AND rv.product_id=product.id AND elem->>'id'=old.id::text LIMIT 1;
+    END IF;
+    baseline_variant_price:=coalesce(nullif(baseline_variant_price,0), old.price);
+    IF old.name IS DISTINCT FROM (entry->>'name') OR old.sku IS DISTINCT FROM (entry->>'sku') OR old.barcode IS DISTINCT FROM (entry->>'barcode')
+     OR old.image_url IS DISTINCT FROM (entry->>'image_url') OR old.attributes IS DISTINCT FROM (entry->'attributes')
+     OR old.weight_grams IS DISTINCT FROM (entry->>'weight_grams')::integer
+     OR (coalesce(old.manufacturing_spec,'{}'::jsonb) - 'sale_paused' - 'pre_pause_stock') IS DISTINCT FROM (coalesce(entry->'manufacturing_spec','{}'::jsonb) - 'sale_paused' - 'pre_pause_stock')
+     OR (next_variant_price IS DISTINCT FROM old.price AND (baseline_variant_price<=0 OR next_variant_price<=0 OR abs(next_variant_price-baseline_variant_price) > baseline_variant_price * 0.200000001))
+    THEN RETURN QUERY SELECT 'review_required',NULL::jsonb,false;RETURN; END IF;
+   END IF;
    IF command='variant.generate' AND entry->'attributes'<>'{}'::jsonb AND EXISTS(SELECT FROM public.product_variants v
       WHERE v.product_id=product.id AND v.attributes=entry->'attributes') THEN skipped:=skipped+1;CONTINUE; END IF;
    stamp:=clock_timestamp();
@@ -2503,7 +2545,7 @@ CREATE OR REPLACE FUNCTION ido_management_ops.edit_product(target uuid,idem uuid
 RETURNS TABLE(outcome text,item jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
 DECLARE actor uuid; shop uuid; current public.products%ROWTYPE; saved public.products%ROWTYPE; prior public.product_mutation_idempotency%ROWTYPE;
  next_status text:=data->>'status'; changes jsonb; changed boolean; compliance_changed boolean; price_review_needed boolean; exempt_live_update boolean;
- pending_change boolean; current_version uuid; approved_version uuid; next_version integer; category_name text; next_price numeric;
+ pending_change boolean; current_version uuid; approved_version uuid; next_version integer; category_name text; next_price numeric; baseline_price numeric;
 BEGIN
  SELECT a.actor_id,a.store_id INTO actor,shop FROM ido_management_ops.actor('store.products.edit') a;
  IF actor IS NULL THEN RETURN QUERY SELECT 'denied',NULL::jsonb; RETURN; END IF;
@@ -2529,7 +2571,13 @@ BEGIN
  changed:=EXISTS(SELECT FROM jsonb_each(changes) e(k,v) WHERE (ido_management_ops.product_dto(current)->k) IS DISTINCT FROM v);
  compliance_changed:=EXISTS(SELECT FROM jsonb_each(changes) e(k,v) WHERE k=ANY(ARRAY['sku','name','category','category_id','brand_id','ip_license_id','catalog_attributes','resource_type','description','cover_url','gallery','currency','customizable','customization_schema','metadata']) AND (ido_management_ops.product_dto(current)->k) IS DISTINCT FROM v);
  next_price:=coalesce((changes->>'base_price')::numeric, current.base_price);
- price_review_needed:=next_price IS DISTINCT FROM current.base_price AND (current.base_price<=0 OR next_price<=0 OR abs(next_price-current.base_price) > current.base_price * 0.200000001);
+ baseline_price:=NULL;
+ IF current.approved_review_version_id IS NOT NULL THEN
+   SELECT nullif(rv.snapshot#>>'{product,base_price}','')::numeric INTO baseline_price
+   FROM public.product_review_versions rv WHERE rv.id=current.approved_review_version_id AND rv.product_id=target;
+ END IF;
+ baseline_price:=coalesce(nullif(baseline_price,0), current.base_price);
+ price_review_needed:=next_price IS DISTINCT FROM current.base_price AND (baseline_price<=0 OR next_price<=0 OR abs(next_price-baseline_price) > baseline_price * 0.200000001);
  current_version:=current.current_review_version_id; approved_version:=current.approved_review_version_id;
  pending_change:=current.status='active' AND current_version IS NOT NULL AND current_version IS DISTINCT FROM approved_version;
  exempt_live_update:=current.status='active' AND next_status='active' AND NOT pending_change AND NOT compliance_changed AND NOT price_review_needed;
@@ -4118,14 +4166,14 @@ BEGIN
  IF ord_id IS NOT NULL THEN
   SELECT jsonb_build_object(
    'order_id',o.id,'order_no',o.order_no,'fulfillment_id',f.id,'fulfillment_status',f.status,
-   'total_amount',coalesce(f.subtotal_amount,o.total_amount)::numeric,
-   'tracking_company',f.tracking_company,'tracking_number',f.tracking_number,'created_at',o.created_at,
+   'total_amount',f.subtotal::numeric,
+   'tracking_company',f.tracking_carrier,'tracking_number',f.tracking_no,'created_at',o.created_at,
    'items',coalesce((SELECT jsonb_agg(jsonb_build_object(
     'product_name',oi.product_name,'product_image',oi.product_image,'quantity',oi.quantity,
-    'line_total',oi.line_total,'has_customization',(oi.customization_snapshot IS NOT NULL AND oi.customization_snapshot<>'{}'::jsonb)
-   ) ORDER BY oi.created_at ASC) FROM public.order_items oi WHERE oi.order_id=o.id AND oi.store_id=shop),'[]'::jsonb)
+    'line_total',oi.line_total,'has_customization',(oi.customization IS NOT NULL AND oi.customization<>'{}'::jsonb)
+   ) ORDER BY oi.created_at ASC) FROM public.order_items oi WHERE oi.fulfillment_id=f.id AND oi.store_id=shop),'[]'::jsonb)
   ) INTO ord
-  FROM public.orders o LEFT JOIN public.order_fulfillments f ON f.order_id=o.id AND f.store_id=shop WHERE o.id=ord_id;
+  FROM public.orders o JOIN public.order_fulfillments f ON f.order_id=o.id AND f.store_id=shop WHERE o.id=ord_id;
  END IF;
  IF as_id IS NOT NULL THEN
   SELECT jsonb_build_object(

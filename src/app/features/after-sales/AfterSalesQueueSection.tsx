@@ -8,7 +8,7 @@ import { operationLabels } from "./operationsLabels";
 import { operationActions, type OperationRole } from "./operationsContract";
 import {
   listAfterSaleCollabEvidence,
-  listAfterSaleCollabMessages,
+  listAfterSaleCollabMessagePage,
   loadAfterSaleEvidenceImage,
   postAfterSaleCollabMessage,
 } from "./operationsCollabClient";
@@ -140,6 +140,8 @@ function AfterSaleCollabDrawer({
   const [evidence, setEvidence] = useState<AfterSaleEvidence[]>([]);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [messages, setMessages] = useState<AfterSaleMessage[]>([]);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -147,6 +149,7 @@ function AfterSaleCollabDrawer({
     setOpen(false);
     setEvidence([]);
     setMessages([]);
+    setNextCursor(null);
     setError("");
     setThumbs(prev => {
       Object.values(prev).forEach(url => URL.revokeObjectURL(url));
@@ -162,13 +165,14 @@ function AfterSaleCollabDrawer({
       setLoading(true);
       setError("");
       try {
-        const [ev, msgs] = await Promise.all([
+        const [ev, page] = await Promise.all([
           listAfterSaleCollabEvidence(role, requestId),
-          listAfterSaleCollabMessages(role, requestId),
+          listAfterSaleCollabMessagePage(role, requestId),
         ]);
         if (!active) return;
         setEvidence(ev);
-        setMessages(msgs);
+        setMessages(page.items);
+        setNextCursor(page.nextCursor);
         if (scope && ev.length > 0) {
           for (const item of ev.slice(0, 6)) {
             void loadAfterSaleEvidenceImage(role, requestId, item.id, scope, controller.signal)
@@ -191,6 +195,24 @@ function AfterSaleCollabDrawer({
       controller.abort();
     };
   }, [open, role, requestId, scope]);
+
+  const loadOlderMessages = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    setError("");
+    try {
+      const page = await listAfterSaleCollabMessagePage(role, requestId, { cursor: nextCursor });
+      setMessages(cur => {
+        const seen = new Set(cur.map(m => m.id));
+        return [...cur, ...page.items.filter(m => !seen.has(m.id))];
+      });
+      setNextCursor(page.nextCursor);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "加载更早留言失败");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const sendMessage = async () => {
     const trimmed = draft.trim();
@@ -269,6 +291,16 @@ function AfterSaleCollabDrawer({
                         <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{msg.body}</p>
                       </div>
                     ))
+                  )}
+                  {nextCursor && (
+                    <button
+                      type="button"
+                      disabled={loadingMore}
+                      onClick={() => void loadOlderMessages()}
+                      className="w-full rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      {loadingMore ? "正在加载更早留言…" : "加载更早留言"}
+                    </button>
                   )}
                 </div>
                 <div className="mt-2 flex gap-2">

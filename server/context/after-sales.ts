@@ -70,6 +70,8 @@ export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Rec
     ...(item.product_image !== undefined ? { product_image: item.product_image ? String(item.product_image) : null } : {}),
     ...(item.return_tracking_carrier !== undefined ? { return_tracking_carrier: item.return_tracking_carrier ? String(item.return_tracking_carrier) : null } : {}),
     ...(item.return_tracking_no !== undefined ? { return_tracking_no: item.return_tracking_no ? String(item.return_tracking_no) : null } : {}),
+    ...(item.return_received_at !== undefined ? { return_received_at: item.return_received_at ? String(item.return_received_at) : null } : {}),
+    ...(item.inspected_at !== undefined ? { inspected_at: item.inspected_at ? String(item.inspected_at) : null } : {}),
     ...(item.merchant_response !== undefined ? { merchant_response: item.merchant_response ? String(item.merchant_response) : null } : {}),
     ...(item.platform_decision !== undefined ? { platform_decision: item.platform_decision ? String(item.platform_decision) : null } : {}),
     ...(item.return_address !== undefined && item.return_address && typeof item.return_address === "object" && Object.keys(item.return_address as object).length > 0 ? { return_address: item.return_address } : {}),
@@ -253,7 +255,7 @@ export function assertAfterSaleAction(
   status:AfterSaleStatus,
   type:AfterSaleType,
   action:string,
-  options?: { readonly directRefundEligible?: boolean; readonly directReturnAddress?: boolean },
+  options?: { readonly directRefundEligible?: boolean; readonly directReturnAddress?: boolean; readonly returnReceived?: boolean },
 ):AfterSaleStatus{
   const common:Record<string,readonly [readonly AfterSaleStatus[],AfterSaleStatus]>={
     "consumer:withdraw":[["pending_merchant","awaiting_consumer","merchant_rejected","pending_platform"],"withdrawn"],"consumer:supplement":[["awaiting_consumer"],"pending_merchant"],"consumer:escalate":[["merchant_rejected"],"pending_platform"],"consumer:submit_return":[["awaiting_consumer_return"],"return_in_transit"],"consumer:confirm_resolution":[["replacement_shipped"],"resolved"],
@@ -271,7 +273,7 @@ export function assertAfterSaleAction(
     if(status!=="inspecting_return")throw afterSaleError("当前售后状态不允许执行该操作",409,"AFTER_SALE_TRANSITION_CONFLICT");
     return options?.directRefundEligible===false?"pending_platform":"approved_pending_refund";
   }
-  if(role==="platform"&&action==="approve"){if(status!=="pending_platform")throw afterSaleError("售后状态已变化",409,"AFTER_SALE_TRANSITION_CONFLICT");return type==="return_refund"?"awaiting_consumer_return":["cancel_refund","refund_only"].includes(type)?"approved_pending_refund":"replacement_pending";}
+  if(role==="platform"&&action==="approve"){if(status!=="pending_platform")throw afterSaleError("售后状态已变化",409,"AFTER_SALE_TRANSITION_CONFLICT");return type==="return_refund"&&!options?.returnReceived?"awaiting_consumer_return":["cancel_refund","refund_only","return_refund"].includes(type)?"approved_pending_refund":"replacement_pending";}
   const rule=common[`${role}:${action}`];if(!rule||!rule[0].includes(status))throw afterSaleError("当前售后状态不允许执行该操作",409,"AFTER_SALE_TRANSITION_CONFLICT");return rule[1];
 }
 

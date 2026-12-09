@@ -36,6 +36,7 @@ export type PublicProductVariant = {
   readonly price: number;
   readonly priceVersion: string;
   readonly stock: number;
+  readonly salePaused?: boolean;
 };
 
 export type PublicProduct = {
@@ -115,6 +116,8 @@ export type PublicProductDetail = {
       readonly rating: number;
       readonly body: string;
       readonly publishedAt: string;
+      readonly merchantReply?: string | null;
+      readonly merchantRepliedAt?: string | null;
     }[];
     readonly nextCursor: string | null;
   };

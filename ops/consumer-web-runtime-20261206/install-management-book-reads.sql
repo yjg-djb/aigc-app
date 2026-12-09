@@ -48,8 +48,10 @@ SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
    OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission:'||f.id)
    OR EXISTS(SELECT FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
      WHERE a.fulfillment_id=f.id AND r.status='succeeded' AND a.status='refund_confirmed'
-       AND (NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='refund:'||r.id)
-         OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission-refund:'||r.id)))))
+       AND (NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='refund:'||r.id AND e.amount=round(-r.amount,2))
+         OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission-refund:'||r.id AND e.amount>=0)))
+   OR coalesce((SELECT sum(e.amount) FROM public.store_settlement_entries e WHERE e.fulfillment_id=f.id AND e.entry_type='commission_refund'),0)
+      > coalesce((SELECT abs(e.amount) FROM public.store_settlement_entries e WHERE e.source_event_key='commission:'||f.id),0)))
 $sql$;
 CREATE OR REPLACE FUNCTION ido_store_book.management_store_can_access(actor uuid,target uuid)
 RETURNS boolean LANGUAGE sql STABLE SET search_path=pg_catalog,pg_temp AS $sql$
@@ -116,17 +118,21 @@ CREATE OR REPLACE VIEW ido_platform_book.settlement_reconciliation_export_events
  FROM public.settlement_reconciliation_export_events e WHERE e.actor_id IN (SELECT a.actor_id FROM ido_management_book.capability('platform.finance.read') a)
  AND e.max_rows=5000 AND e.source_event_key='reconciliation-export:'||e.export_id||':'||e.event_type WITH LOCAL CHECK OPTION;
 DO $moderation$
-DECLARE spec record; result_type text;
+DECLARE spec record; proc_oid oid; result_type text; mgmt_role name:=current_setting('ido.book.role');
 BEGIN
  FOR spec IN SELECT * FROM (VALUES
  ('read_order_review_moderation_queue','actor uuid,state text,after_time timestamptz,after_id uuid,page_size integer','uuid,text,timestamptz,uuid,integer','platform.content.read','actor,state,after_time,after_id,page_size'),
  ('moderate_order_item_review','actor uuid,review uuid,action text,reason text,key text,fingerprint text','uuid,uuid,text,text,text,text','platform.content.moderate','actor,review,action,reason,key,fingerprint')
  ) f(name,args,types,cap,params) LOOP
-   SELECT pg_get_function_result(to_regprocedure('public.'||spec.name||'('||spec.types||')')) INTO STRICT result_type;
+   proc_oid:=to_regprocedure('public.'||spec.name||'('||spec.types||')');
+   IF proc_oid IS NULL THEN CONTINUE; END IF;
+   SELECT pg_get_function_result(proc_oid) INTO STRICT result_type;
    EXECUTE format('CREATE OR REPLACE FUNCTION ido_management_book.%I(%s) RETURNS %s LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $body$
      BEGIN IF NOT EXISTS(SELECT 1 FROM ido_management_book.capability(%L) a WHERE a.actor_id=actor)
         THEN RAISE EXCEPTION ''ORDER_REVIEW_MODERATION_FORBIDDEN''; END IF;
        RETURN QUERY SELECT * FROM public.%I(%s); END $body$',spec.name,spec.args,result_type,spec.cap,spec.name,spec.params);
+   EXECUTE format('REVOKE ALL ON FUNCTION ido_management_book.%I(%s) FROM PUBLIC',spec.name,spec.types);
+   EXECUTE format('GRANT EXECUTE ON FUNCTION ido_management_book.%I(%s) TO %I',spec.name,spec.types,mgmt_role);
  END LOOP;
 END $moderation$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA ido_management_book,ido_store_book FROM PUBLIC;
@@ -134,12 +140,24 @@ GRANT USAGE ON SCHEMA ido_management_book,ido_store_book,ido_platform_book TO :"
 REVOKE ALL ON ido_platform_book.after_sale_cases FROM PUBLIC;
 GRANT SELECT ON ido_platform_book.after_sale_cases TO :"management_role";
 GRANT EXECUTE ON FUNCTION ido_management_book.capability(text),ido_management_book.sales_current(),ido_store_book.management_store_can_access(uuid,uuid) TO :"management_role";
-GRANT EXECUTE ON FUNCTION ido_management_book.read_order_review_moderation_queue(uuid,text,timestamptz,uuid,integer),ido_management_book.moderate_order_item_review(uuid,uuid,text,text,text,text) TO :"management_role";
+SELECT set_config('ido.book.web_role', :'web_role', true) \gset
+DO $revoke_review_mod$
+DECLARE fn text; w name:=current_setting('ido.book.web_role'); m name:=current_setting('ido.book.role');
+BEGIN
+ FOREACH fn IN ARRAY ARRAY[
+   'public.read_order_review_moderation_queue(uuid,text,timestamptz,uuid,integer)',
+   'public.moderate_order_item_review(uuid,uuid,text,text,text,text)'
+ ] LOOP
+   IF to_regprocedure(fn) IS NOT NULL THEN
+     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM %I', fn, w);
+     EXECUTE format('GRANT EXECUTE ON FUNCTION ido_management_book.%s TO %I', substring(fn from 8), m);
+   END IF;
+ END LOOP;
+END $revoke_review_mod$;
 GRANT SELECT ON ido_store_book.stores,ido_store_book.order_fulfillments,ido_store_book.orders,ido_store_book.order_items,ido_store_book.product_variants,
  ido_store_book.store_settlement_entries,ido_store_book.store_settlement_batches,ido_store_book.store_settlement_batch_entries,ido_store_book.store_settlement_batch_events,
  ido_platform_book.orders,ido_platform_book.order_fulfillments,ido_platform_book.order_items,ido_platform_book.product_variants,ido_platform_book.store_settlement_batches,
  ido_platform_book.store_settlement_entries,ido_platform_book.store_settlement_batch_events,ido_platform_book.store_settlement_batch_entries,
  ido_platform_book.settlement_reconciliation_imports,ido_platform_book.settlement_reconciliation_items,ido_platform_book.settlement_adjustments TO :"management_role";
 GRANT INSERT(export_id,actor_id,import_id,event_type,observed_row_count,row_count_complete,max_rows,source_event_key) ON ido_platform_book.settlement_reconciliation_export_events TO :"management_role";
-REVOKE EXECUTE ON FUNCTION public.read_order_review_moderation_queue(uuid,text,timestamptz,uuid,integer),public.moderate_order_item_review(uuid,uuid,text,text,text,text) FROM :"web_role";
 COMMIT;

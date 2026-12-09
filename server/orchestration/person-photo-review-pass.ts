@@ -1,9 +1,8 @@
 import type {ImageValidator} from "../context/image-validation.ts";
-import {capturePersonPhotoSource,personPhotoBytes,personPhotoError,personPhotoReviewInput,
-  type PersonPhotoSource,type PersonPhotoReview,type PersonPhotoStorage} from "../context/try-on-person-media.ts";
-import {withPersonPhotoReviewLease,type createPostgresPersonPhotoRuntime} from "../storage/postgres/person-photo-runtime.ts";
+import {capturePersonPhotoSource,personPhotoBytes,personPhotoError,personPhotoReviewInput,withPersonPhotoReviewLease,
+  type PersonPhotoSource,type PersonPhotoReview,type PersonPhotoRuntimeRepository,type PersonPhotoStorage} from "../context/try-on-person-media.ts";
 
-export function createPersonPhotoReviewPass(repository:ReturnType<typeof createPostgresPersonPhotoRuntime>,storage:PersonPhotoStorage,
+export function createPersonPhotoReviewPass(repository:PersonPhotoRuntimeRepository,storage:PersonPhotoStorage,
   review:PersonPhotoReview,consentVersion:string,validator?:ImageValidator){
   async function read(source:PersonPhotoSource,key:string,signal:AbortSignal){
     signal.throwIfAborted();

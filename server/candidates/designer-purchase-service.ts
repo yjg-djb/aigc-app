@@ -45,11 +45,31 @@ export function createDesignerPurchaseService(database: Database) {
       return run(principal, signal, async (db, user) => {
         const versions = createDesignerPurchaseVersionRepository(db), version = await versions.capture(user, captured);
         const { source } = await versions.resolve(user, version.designVersionId);
-        const variants = (await db.query<{ id: string; name: string }>(
-          "select id,name from product_variants where product_id=$1 order by id", [source.productId])).rows;
+        let variants: Array<{ id: string; name: string }>;
+        let selectedVariantId: string | null;
+        if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
+          const catalog = await readConsumerPurchaseCatalog(db, version.designVersionId);
+          const activeVariants = catalog.variants.filter(item => item.sale_paused !== true);
+          variants = activeVariants.map(item => ({ id: item.id, name: item.name }));
+          const lockedId = catalog.selectedVariantId ?? null;
+          selectedVariantId = lockedId && activeVariants.some(item => item.id === lockedId && item.stock > 0) ? lockedId : null;
+        } else {
+          const rawVariants = (await db.query<{ id: string; name: string; stock: number; sale_paused: boolean }>(
+            "select id,name,stock,coalesce(manufacturing_spec->>'sale_paused','false')='true' as sale_paused from product_variants where product_id=$1 order by id",
+            [source.productId],
+          )).rows;
+          const activeVariants = rawVariants.filter(item => !item.sale_paused);
+          variants = activeVariants.map(item => ({ id: item.id, name: item.name }));
+          const genRow = (await db.query<{ variant_id: string | null }>(
+            "select nullif(snapshot#>>'{referenceCatalog,variantId}','') as variant_id from ai_designer_generations where id=$1::uuid and user_id=$2::uuid",
+            [source.generationId, user],
+          )).rows[0];
+          const lockedId = genRow?.variant_id ?? null;
+          selectedVariantId = lockedId && activeVariants.some(item => item.id === lockedId && item.stock > 0) ? lockedId : null;
+        }
         return { designVersionId: version.designVersionId, confirmationId: version.confirmationId,
           productId: source.productId, storeId: source.storeId, variants,
-          variantRequired: variants.length > 0, validity: "quote_required" as const };
+          variantRequired: variants.length > 0, ...(selectedVariantId ? { selectedVariantId } : {}), validity: "quote_required" as const };
       });
     },
     summary(principal: IdentityPrincipal, body: unknown, signal: AbortSignal) {

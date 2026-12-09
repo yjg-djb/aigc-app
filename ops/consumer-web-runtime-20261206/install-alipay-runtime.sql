@@ -82,11 +82,14 @@ END
 $actor$;
 -- The caller supplies only a refund identifier. Amount, store and commission come from the locked business records.
 -- Only write refund settlement entries when this fulfillment was already credited with a sale entry (otherwise net merchant impact is 0).
+-- Refund commission reversal is strictly derived from the original sale/commission ledger snapshot (capped cumulatively across partial refunds).
 CREATE OR REPLACE FUNCTION ido_alipay_runtime.append_confirmed_refund_entries(target uuid)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $entries$
-DECLARE added integer; verified_fulfillment uuid;
+DECLARE added integer; verified_fulfillment uuid; verified_store uuid; verified_order uuid; verified_amount numeric; verified_currency text;
+ orig_sale numeric; orig_comm numeric; orig_rate numeric; prev_refunded numeric; prev_comm_reversed numeric; target_cum_comm numeric; comm_refund numeric;
 BEGIN
- SELECT a.fulfillment_id INTO verified_fulfillment
+ SELECT a.fulfillment_id, s.id, a.order_id, r.amount, r.currency
+ INTO verified_fulfillment, verified_store, verified_order, verified_amount, verified_currency
  FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
  JOIN public.payments p ON p.id=r.payment_id AND p.order_id=r.order_id AND p.provider=r.provider
  JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=r.order_id AND f.store_id=a.store_id
@@ -98,16 +101,32 @@ BEGIN
    AND e.metadata->'observation'->>'outRequestNo'=r.provider_refund_id
    AND e.metadata->'observation'->>'payloadHash'=e.payload_hash);
  IF NOT FOUND THEN RAISE EXCEPTION 'Refund ledger evidence mismatch'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='sale:'||verified_fulfillment::text) THEN
+ SELECT se.amount, abs(ce.amount),
+   coalesce((se.metadata->>'commission_rate')::numeric, CASE WHEN se.amount>0 THEN round(abs(ce.amount)/se.amount, 6) ELSE 0 END)
+ INTO orig_sale, orig_comm, orig_rate
+ FROM public.store_settlement_entries se
+ JOIN public.store_settlement_entries ce ON ce.source_event_key='commission:'||verified_fulfillment::text
+ WHERE se.source_event_key='sale:'||verified_fulfillment::text;
+ IF NOT FOUND THEN
   RETURN 0;
  END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('refund-settlement:'||verified_fulfillment::text, 0));
+ SELECT
+   coalesce(sum(abs(e.amount)) FILTER (WHERE e.entry_type='refund'), 0),
+   coalesce(sum(e.amount) FILTER (WHERE e.entry_type='commission_refund'), 0)
+ INTO prev_refunded, prev_comm_reversed
+ FROM public.store_settlement_entries e
+ WHERE e.fulfillment_id=verified_fulfillment AND e.payment_refund_id IS DISTINCT FROM target;
+ target_cum_comm:=CASE
+   WHEN prev_refunded + verified_amount >= orig_sale THEN orig_comm
+   WHEN orig_sale > 0 THEN least(orig_comm, round(orig_comm * (prev_refunded + verified_amount) / orig_sale, 2))
+   ELSE 0
+ END;
+ comm_refund:=greatest(0, least(orig_comm - prev_comm_reversed, target_cum_comm - prev_comm_reversed));
  INSERT INTO public.store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
- SELECT s.id,a.order_id,a.fulfillment_id,r.id,v.kind,v.amount,r.currency,now(),v.source,jsonb_build_object('commission_rate',s.commission_rate)
- FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
- JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=r.order_id AND f.store_id=a.store_id
- JOIN public.stores s ON s.id=f.store_id
- CROSS JOIN LATERAL(VALUES('refund',round(-r.amount,2),'refund:'||r.id::text),('commission_refund',round(r.amount*s.commission_rate,2),'commission-refund:'||r.id::text)) v(kind,amount,source)
- WHERE r.id=target;
+ SELECT verified_store,verified_order,verified_fulfillment,target,v.kind,v.amount,verified_currency,now(),v.source,
+   jsonb_build_object('commission_rate',orig_rate,'basis','original_sale_entry','original_sale_amount',orig_sale,'original_commission_amount',orig_comm)
+ FROM (VALUES('refund',round(-verified_amount,2),'refund:'||target::text),('commission_refund',round(comm_refund,2),'commission-refund:'||target::text)) v(kind,amount,source);
  GET DIAGNOSTICS added=ROW_COUNT;
  IF added<>2 THEN RAISE EXCEPTION 'Refund ledger evidence mismatch'; END IF;
  RETURN added;
@@ -164,10 +183,28 @@ RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
   SELECT EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key = 'sale:' || target::text);
 $fn$;
-REVOKE ALL ON FUNCTION ido_alipay_runtime.fulfillment_has_sale_entry(uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_alipay_runtime.fulfillment_has_sale_entry(uuid) TO :"payment_role";
+-- Verify exact note/evidence equality on a single Alipay prepare_refund event without granting payment_role SELECT on note/evidence.
+CREATE OR REPLACE FUNCTION ido_alipay_runtime.verify_alipay_action_event(target_request uuid, target_actor uuid, target_key uuid, expected_note text, expected_evidence jsonb)
+RETURNS timestamptz
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
+  SELECT e.created_at
+  FROM public.after_sale_events e
+  JOIN public.after_sale_requests r ON r.id = e.request_id
+  JOIN public.payments p ON p.order_id = r.order_id AND p.provider = 'alipay'
+  WHERE e.request_id = target_request AND e.actor_id = target_actor AND e.actor_role = 'platform'
+    AND e.action = 'prepare_refund'
+    AND e.source_event_key = 'after-sale:action:' || target_actor::text || ':' || target_key::text
+    AND e.note IS NOT DISTINCT FROM expected_note
+    AND e.evidence IS NOT DISTINCT FROM expected_evidence
+  LIMIT 1;
+$fn$;
+REVOKE ALL ON FUNCTION ido_alipay_runtime.fulfillment_has_sale_entry(uuid),ido_alipay_runtime.verify_alipay_action_event(uuid,uuid,uuid,text,jsonb) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_alipay_runtime.fulfillment_has_sale_entry(uuid),ido_alipay_runtime.verify_alipay_action_event(uuid,uuid,uuid,text,jsonb) TO :"payment_role";
 
-GRANT SELECT(request_id,actor_id,actor_role,action,to_status,source_event_key,created_at,note,evidence) ON public.after_sale_events TO :"payment_role";
+-- Revoke excess SELECT on sensitive after_sale_events.note/evidence from prior revisions; keep only minimal non-content fact columns.
+REVOKE SELECT(note,evidence) ON public.after_sale_events FROM :"payment_role";
+DELETE FROM ido_alipay_runtime.installed_grants WHERE relation_name='after_sale_events' AND column_name IN ('note','evidence') AND privilege_name='SELECT';
+GRANT SELECT(request_id,actor_id,actor_role,action,to_status,source_event_key,created_at) ON public.after_sale_events TO :"payment_role";
 GRANT INSERT(created_by) ON public.inventory_movements TO :"payment_role";
 GRANT UPDATE(admin_note) ON public.orders TO :"payment_role";
 GRANT SELECT(id,source_event_key) ON public.platform_operational_alert_events TO :"payment_role";
@@ -200,7 +237,7 @@ GRANT INSERT(refund_id,scope_ordinal,order_item_id,fulfillment_id,store_id,produ
 GRANT INSERT(refund_id,after_sale_id,fulfillment_id,order_item_id,request_type,inventory_action,decision_reason,expected_item_count,target_item_count,restored_item_count,restored_quantity,movement_count,provider_event_id,inventory_scope_fingerprint) ON public.payment_refund_inventory_effects TO :"payment_role";
 -- Existing policies remain in force for the Web role. These per-command policies are confined to the trusted accounting login.
 DO $policies$
-DECLARE item record; action text; clause text; policy_name name; principal name:=current_setting('ido.payment_login');
+DECLARE item record; action text; clause text; target_policy name; principal name:=current_setting('ido.payment_login');
 BEGIN
  FOR item IN SELECT c.oid,c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relrowsecurity
  AND c.relname IN ('orders','order_fulfillments','order_items','after_sale_requests','payments','payment_refunds','payment_query_jobs','payment_refund_commands',
@@ -209,19 +246,23 @@ BEGIN
  LOOP
   FOREACH action IN ARRAY ARRAY['SELECT','INSERT','UPDATE'] LOOP
    IF NOT has_any_column_privilege(principal,item.oid,action) THEN CONTINUE; END IF;
-   policy_name:='ido_alipay_accounting_'||lower(action);
-   IF EXISTS(SELECT 1 FROM pg_policy p WHERE p.polrelid=item.oid AND p.polname=policy_name AND (p.polroles<>ARRAY[principal::regrole::oid]
+   target_policy:='ido_alipay_accounting_'||lower(action);
+   IF EXISTS(SELECT 1 FROM pg_policy p WHERE p.polrelid=item.oid AND p.polname=target_policy AND (p.polroles<>ARRAY[principal::regrole::oid]
         OR NOT EXISTS(SELECT 1 FROM ido_alipay_runtime.installed_policies ledger WHERE ledger.relation_oid=p.polrelid AND ledger.policy_name=p.polname
           AND ledger.rule=jsonb_build_array(p.polcmd,p.polpermissive,p.polroles,pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid)))))
    THEN RAISE EXCEPTION 'Unrecognized or changed accounting policy'; END IF;
-   EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I',policy_name,item.relname);
+   EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I',target_policy,item.relname);
    clause:='true';
    IF action<>'SELECT' AND item.relname IN ('payments','payment_refunds','payment_provider_events','payment_refund_events') THEN clause:='provider=''alipay'''; END IF;
-   EXECUTE format('CREATE POLICY %I ON public.%I FOR %s TO %I %s',policy_name,item.relname,action,principal,
+   IF action='SELECT' AND item.relname='after_sale_events' THEN
+     clause:='EXISTS(SELECT 1 FROM public.after_sale_requests r JOIN public.payments p ON p.order_id=r.order_id WHERE r.id=request_id AND p.provider=''alipay'')';
+   END IF;
+   EXECUTE format('CREATE POLICY %I ON public.%I FOR %s TO %I %s',target_policy,item.relname,action,principal,
      CASE action WHEN 'INSERT' THEN 'WITH CHECK ('||clause||')' WHEN 'SELECT' THEN 'USING ('||clause||')' ELSE 'USING ('||clause||') WITH CHECK ('||clause||')' END);
    INSERT INTO ido_alipay_runtime.installed_policies(relation_name,relation_oid,policy_name,rule)
      SELECT item.relname,item.oid,p.polname,jsonb_build_array(p.polcmd,p.polpermissive,p.polroles,pg_get_expr(p.polqual,p.polrelid),pg_get_expr(p.polwithcheck,p.polrelid))
-       FROM pg_policy p WHERE p.polrelid=item.oid AND p.polname=policy_name ON CONFLICT DO NOTHING;
+       FROM pg_policy p WHERE p.polrelid=item.oid AND p.polname=target_policy
+     ON CONFLICT (relation_name,policy_name) DO UPDATE SET relation_oid=EXCLUDED.relation_oid,rule=EXCLUDED.rule;
   END LOOP;
  END LOOP;
 END

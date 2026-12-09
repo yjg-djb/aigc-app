@@ -16,16 +16,41 @@ END
 $assert$;
 GRANT USAGE,CREATE ON SCHEMA ido_consumer_identity TO ido_consumer_sync_owner;
 GRANT SELECT(bio,profile_version,updated_at) ON public.profiles TO ido_consumer_sync_owner;
+GRANT SELECT(id,store_id,cover_url,gallery) ON public.products TO ido_consumer_sync_owner;
+GRANT SELECT(product_id,image_url) ON public.product_variants TO ido_consumer_sync_owner;
+GRANT SELECT(store_id,manufacturing_rules) ON public.product_templates TO ido_consumer_sync_owner;
+GRANT SELECT(id,logo_url) ON public.stores TO ido_consumer_sync_owner;
+DO $photo_policy$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.product_templates'::regclass AND polname='ido_photo_in_use_template_read') THEN
+    CREATE POLICY ido_photo_in_use_template_read ON public.product_templates FOR SELECT TO ido_consumer_sync_owner USING (true);
+  END IF;
+END $photo_policy$;
 CREATE OR REPLACE FUNCTION ido_consumer_identity.own_profile()
 RETURNS TABLE(display_name text,bio text,avatar_url text,profile_version bigint,account_status text,updated_at timestamptz)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $query$
   SELECT p.display_name::text,p.bio::text,p.avatar_url::text,p.profile_version::bigint,p.account_status::text,p.updated_at
     FROM public.profiles p WHERE p.id=nullif(current_setting('app.account_id',true),'')::uuid AND p.account_domain='consumer'
 $query$;
+-- Narrow boolean oracle for public >24h store photo readability; web_role never gets direct read on product_templates/stores.logo_url/products.gallery.
+CREATE OR REPLACE FUNCTION ido_consumer_identity.is_product_photo_in_use(target_store uuid, photo_path text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $query$
+  SELECT target_store IS NOT NULL AND photo_path IS NOT NULL AND length(photo_path) BETWEEN 1 AND 2048 AND (
+    EXISTS(SELECT 1 FROM public.products p WHERE p.store_id=target_store AND (
+      right(coalesce(p.cover_url,''),length(photo_path))=photo_path
+      OR EXISTS(SELECT 1 FROM jsonb_array_elements_text(CASE WHEN jsonb_typeof(p.gallery)='array' THEN p.gallery ELSE '[]'::jsonb END) url WHERE right(url,length(photo_path))=photo_path)))
+    OR EXISTS(SELECT 1 FROM public.product_variants v JOIN public.products vp ON vp.id=v.product_id WHERE vp.store_id=target_store AND right(coalesce(v.image_url,''),length(photo_path))=photo_path)
+    OR EXISTS(SELECT 1 FROM public.product_templates t,jsonb_array_elements(CASE WHEN jsonb_typeof(t.manufacturing_rules->'design_zones')='array' THEN t.manufacturing_rules->'design_zones' ELSE '[]'::jsonb END) zone
+      WHERE t.store_id=target_store AND right(coalesce(zone#>>'{photo,url}',''),length(photo_path))=photo_path)
+    OR EXISTS(SELECT 1 FROM public.stores s WHERE s.id=target_store AND right(coalesce(s.logo_url,''),length(photo_path))=photo_path)
+  )
+$query$;
 ALTER FUNCTION ido_consumer_identity.own_profile() OWNER TO ido_consumer_sync_owner;
+ALTER FUNCTION ido_consumer_identity.is_product_photo_in_use(uuid,text) OWNER TO ido_consumer_sync_owner;
 REVOKE CREATE ON SCHEMA ido_consumer_identity FROM ido_consumer_sync_owner;
-REVOKE ALL ON FUNCTION ido_consumer_identity.own_profile() FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_consumer_identity.own_profile() TO :"web_role";
+REVOKE ALL ON FUNCTION ido_consumer_identity.own_profile(),ido_consumer_identity.is_product_photo_in_use(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_consumer_identity.own_profile(),ido_consumer_identity.is_product_photo_in_use(uuid,text) TO :"web_role";
 GRANT SELECT(id,checksum) ON public.app_schema_migrations TO :"web_role";
 GRANT SELECT(user_id,auto_save_creations,publish_public_by_default,personalized_recommendations,
   analytics_consent,discoverable_profile,version,updated_at) ON public.account_preferences TO :"web_role";
@@ -36,7 +61,7 @@ GRANT SELECT(user_id,version),INSERT(user_id),UPDATE(user_id) ON public.commerce
 GRANT SELECT(id,store_id,name,cover_url,base_price,currency,price_version,shipping_fee,after_sales_summary,customizable,status)
   ON public.products TO :"web_role";
 GRANT SELECT(id,name,status,qualification_expires_at) ON public.stores TO :"web_role";
-GRANT SELECT(id,product_id,image_url,price,price_version,name,stock) ON public.product_variants TO :"web_role";
+GRANT SELECT(id,product_id,image_url,price,price_version,name,stock,manufacturing_spec) ON public.product_variants TO :"web_role";
 GRANT SELECT(id,user_id,recipient,phone,province,city,district,detail,is_default,created_at,updated_at) ON public.addresses TO :"web_role";
 GRANT SELECT(user_id,product_id,created_at) ON public.product_favorites TO :"web_role";
 DO $policy$

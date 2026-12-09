@@ -1,44 +1,36 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { IdentityPrincipal } from "../../context/account.ts";
-import type {
-  MerchantOrderReviewItem,
-  MerchantOrderReviewsPage,
-  OrderReviewModerationQueuePage,
-  OrderReviewMutationResult,
-  OrderReviewsPage,
-} from "../../context/order-reviews.ts";
 
-interface Service {
+interface Service<Principal = unknown> {
   listReviews(
-    principal: IdentityPrincipal,
+    principal: Principal,
     query: { readonly tab?: unknown; readonly orderId?: unknown; readonly cursor?: unknown; readonly limit?: unknown },
-  ): Promise<OrderReviewsPage>;
+  ): Promise<unknown>;
   createReview(
-    principal: IdentityPrincipal,
+    principal: Principal,
     orderId: string,
     body: unknown,
     headerKey: unknown,
-  ): Promise<OrderReviewMutationResult>;
+  ): Promise<{ readonly status: number; readonly item: unknown; readonly replayed: boolean }>;
   listModerationQueue?(
-    principal: IdentityPrincipal,
+    principal: Principal,
     query: { readonly status?: unknown; readonly cursor?: unknown; readonly limit?: unknown },
-  ): Promise<OrderReviewModerationQueuePage>;
+  ): Promise<unknown>;
   moderateReview?(
-    principal: IdentityPrincipal,
+    principal: Principal,
     reviewId: string,
     body: unknown,
     headerKey: unknown,
-  ): Promise<OrderReviewMutationResult>;
+  ): Promise<{ readonly status: number; readonly item: unknown; readonly replayed: boolean }>;
   listMerchantReviews?(
-    principal: IdentityPrincipal,
+    principal: Principal,
     query: { readonly filter?: unknown; readonly limit?: unknown },
-  ): Promise<MerchantOrderReviewsPage>;
+  ): Promise<unknown>;
   replyMerchantReview?(
-    principal: IdentityPrincipal,
+    principal: Principal,
     reviewId: string,
     body: unknown,
     headerKey: unknown,
-  ): Promise<{ readonly item: MerchantOrderReviewItem; readonly replayed: boolean }>;
+  ): Promise<{ readonly item: unknown; readonly replayed: boolean }>;
 }
 
 interface Context {
@@ -47,14 +39,14 @@ interface Context {
   readonly url: URL;
 }
 
-interface Dependencies {
-  readonly service: Service;
-  authenticate(req: IncomingMessage): Promise<IdentityPrincipal>;
+interface Dependencies<Principal = unknown> {
+  readonly service: Service<Principal>;
+  authenticate(req: IncomingMessage): Promise<Principal>;
   readJsonBody(req: IncomingMessage): Promise<unknown>;
   send(res: ServerResponse, status: number, payload: unknown): void;
 }
 
-export function createOrderReviewsRoutes({ service, authenticate, readJsonBody, send }: Dependencies) {
+export function createOrderReviewsRoutes<Principal = unknown>({ service, authenticate, readJsonBody, send }: Dependencies<Principal>) {
   return async ({ req, res, url }: Context): Promise<boolean> => {
     if (url.pathname === "/api/orders/reviews" && req.method === "GET") {
       const principal = await authenticate(req);

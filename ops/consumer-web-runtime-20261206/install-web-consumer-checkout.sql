@@ -33,9 +33,17 @@ COMMENT ON SCHEMA ido_consumer_checkout IS 'ido-consumer-checkout-v1';
 REVOKE ALL ON SCHEMA ido_consumer_checkout FROM PUBLIC;
 GRANT USAGE,CREATE ON SCHEMA ido_consumer_checkout TO ido_consumer_checkout_owner;
 GRANT USAGE ON SCHEMA public TO ido_consumer_checkout_owner;
+DO $exp_policy_usage$
+BEGIN
+  -- Allow the existing SECURITY INVOKER experience_purchase trigger on public.orders to resolve ai_experience_policy.releases%ROWTYPE
+  -- before its unpaid-order early return (same narrow schema-only USAGE grant as accounting-order-expiry.sql; zero table/data privileges).
+  IF to_regnamespace('ai_experience_policy') IS NOT NULL THEN
+    GRANT USAGE ON SCHEMA ai_experience_policy TO ido_consumer_checkout_owner;
+  END IF;
+END $exp_policy_usage$;
 GRANT SELECT(id,status,store_id,name,cover_url,sku,base_price,price_version,shipping_fee),UPDATE(id) ON public.products TO ido_consumer_checkout_owner;
 GRANT SELECT(id,name,status,qualification_expires_at,owner_id),UPDATE(id) ON public.stores TO ido_consumer_checkout_owner;
-GRANT SELECT(id,product_id,stock,price_version,image_url,sku,price),UPDATE(stock,updated_at) ON public.product_variants TO ido_consumer_checkout_owner;
+GRANT SELECT(id,product_id,stock,price_version,image_url,sku,price,manufacturing_spec),UPDATE(stock,updated_at) ON public.product_variants TO ido_consumer_checkout_owner;
 GRANT SELECT(user_id,product_id,variant_id,quantity,customization),DELETE ON public.cart_items TO ido_consumer_checkout_owner;
 GRANT SELECT(user_id,version),INSERT(user_id),UPDATE(version,updated_at) ON public.commerce_cart_states TO ido_consumer_checkout_owner;
 GRANT SELECT(id,user_id,recipient,phone,province,city,district,detail),UPDATE(id) ON public.addresses TO ido_consumer_checkout_owner;
@@ -44,13 +52,15 @@ GRANT SELECT(id,address_id,user_id,order_no,address_snapshot,subtotal,shipping_f
   idempotency_key,checkout_request_fingerprint,version,tracking_no,tracking_carrier,created_at,updated_at,paid_at,processing_at,shipped_at,
   completed_at,cancelled_at,refunded_at,payment_due_at,expired_at,payment_anomaly,admin_note),
   INSERT(order_no,user_id,address_id,address_snapshot,subtotal,shipping_fee,total,note,idempotency_key,checkout_request_fingerprint,checkout_cart_version,payment_due_at),
-  UPDATE(status,version,updated_at,cancelled_at,expired_at,admin_note) ON public.orders TO ido_consumer_checkout_owner;
+  UPDATE(status,version,status_updated_by,updated_at,cancelled_at,expired_at,admin_note) ON public.orders TO ido_consumer_checkout_owner;
 GRANT USAGE ON SEQUENCE public.order_number_sequence TO ido_consumer_checkout_owner;
 GRANT SELECT(id,order_id,fulfillment_id,product_id,variant_id,store_id,product_name,product_image,sku,unit_price,quantity,customization,line_total,price_version,created_at,inventory_restored_at),
   INSERT(order_id,fulfillment_id,product_id,variant_id,store_id,product_name,product_image,sku,unit_price,quantity,customization,line_total,price_version),
   UPDATE(inventory_restored_at,inventory_restore_reason) ON public.order_items TO ido_consumer_checkout_owner;
 GRANT SELECT(id,order_id,store_id,store_name,status,subtotal,tracking_carrier,tracking_no,created_at,updated_at,processing_at,shipped_at,completed_at,cancelled_at,refunded_at,version),
-  INSERT(order_id,store_id,store_name,subtotal),UPDATE(status,version,updated_at,cancelled_at) ON public.order_fulfillments TO ido_consumer_checkout_owner;
+  INSERT(order_id,store_id,store_name,subtotal),UPDATE(status,version,status_updated_by,updated_at,cancelled_at) ON public.order_fulfillments TO ido_consumer_checkout_owner;
+GRANT SELECT(actor_id,scope,target_id,idempotency_key,request_fingerprint,response_payload),
+  INSERT(actor_id,scope,target_id,idempotency_key,request_fingerprint,response_payload) ON public.commerce_action_idempotency TO ido_consumer_checkout_owner;
 GRANT SELECT(id,order_id,status),UPDATE(updated_at) ON public.payments TO ido_consumer_checkout_owner;
 GRANT INSERT(store_id,product_id,variant_id,event_type,previous_stock,new_stock,delta,source,reason,reference_type,reference_id,created_by,metadata)
   ON public.inventory_movements TO ido_consumer_checkout_owner;
@@ -61,12 +71,32 @@ GRANT SELECT(deployment_scope,bucket_started_on,event_name,trusted,quantity),
   INSERT(deployment_scope,bucket_started_on,event_name,trusted,quantity),UPDATE(quantity) ON public.conversion_funnel_daily_rollups TO ido_consumer_checkout_owner;
 GRANT SELECT(order_id) ON public.designer_order_deliveries TO ido_consumer_checkout_owner;
 DO $movements$
+DECLARE rec record;
 BEGIN
-  IF NOT EXISTS(SELECT 1 FROM pg_policy WHERE polrelid='public.inventory_movements'::regclass AND polname='ido_buyer_checkout_movement') THEN
-    CREATE POLICY ido_buyer_checkout_movement ON public.inventory_movements FOR INSERT TO ido_consumer_checkout_owner
-    WITH CHECK(reference_type='order' AND (source='checkout' AND event_type='decrease' AND delta<0 OR source='order_expiry' AND event_type='increase' AND delta>0)
-      AND EXISTS(SELECT 1 FROM public.orders o WHERE o.id::text=reference_id AND o.user_id=nullif(current_setting('app.account_id',true),'')::uuid));
+  -- Ensure order_lifecycle_events allows buyer_cancelled on existing databases even before app migration runs.
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conrelid='public.order_lifecycle_events'::regclass AND contype='c'
+      AND pg_get_constraintdef(oid) LIKE '%buyer_cancelled%'
+  ) THEN
+    FOR rec IN
+      SELECT conname FROM pg_constraint
+      WHERE conrelid='public.order_lifecycle_events'::regclass AND contype='c'
+        AND pg_get_constraintdef(oid) LIKE '%event_type%'
+    LOOP
+      EXECUTE format('ALTER TABLE public.order_lifecycle_events DROP CONSTRAINT %I', rec.conname);
+    END LOOP;
+    ALTER TABLE public.order_lifecycle_events
+      ADD CONSTRAINT order_lifecycle_events_event_type_check
+      CHECK (event_type IN ('pending_payment_expired','buyer_cancelled'));
   END IF;
+  DROP POLICY IF EXISTS ido_buyer_checkout_movement ON public.inventory_movements;
+  CREATE POLICY ido_buyer_checkout_movement ON public.inventory_movements FOR INSERT TO ido_consumer_checkout_owner
+  WITH CHECK(reference_type='order' AND (
+      (source='checkout' AND event_type='decrease' AND delta<0)
+      OR (source IN ('order_expiry','order_restore') AND event_type='increase' AND delta>0)
+    )
+    AND EXISTS(SELECT 1 FROM public.orders o WHERE o.id::text=reference_id AND o.user_id=nullif(current_setting('app.account_id',true),'')::uuid));
   IF NOT EXISTS(SELECT 1 FROM pg_policy WHERE polrelid='public.designer_order_deliveries'::regclass AND polname='ido_buyer_checkout_designer_guard') THEN
     CREATE POLICY ido_buyer_checkout_designer_guard ON public.designer_order_deliveries FOR SELECT TO ido_consumer_checkout_owner
       USING(EXISTS(SELECT 1 FROM public.orders o WHERE o.id=order_id AND o.user_id=nullif(current_setting('app.account_id',true),'')::uuid));
@@ -180,8 +210,8 @@ BEGIN
     IF (line->>'variant_id') IS NULL THEN
       IF EXISTS(SELECT 1 FROM public.product_variants v WHERE v.product_id=product.id) THEN RAISE EXCEPTION 'Variant required' USING ERRCODE='P4205'; END IF;
     ELSE
-      SELECT v.id,v.stock,v.price,v.price_version,v.image_url,v.sku INTO variant FROM public.product_variants v WHERE v.id=(line->>'variant_id')::uuid AND v.product_id=product.id FOR UPDATE;
-      IF NOT FOUND THEN RAISE EXCEPTION 'Variant unavailable' USING ERRCODE='P4206'; END IF;
+      SELECT v.id,v.stock,v.price,v.price_version,v.image_url,v.sku,v.manufacturing_spec INTO variant FROM public.product_variants v WHERE v.id=(line->>'variant_id')::uuid AND v.product_id=product.id FOR UPDATE;
+      IF NOT FOUND OR coalesce(variant.manufacturing_spec->>'sale_paused','false')='true' THEN RAISE EXCEPTION 'Variant unavailable' USING ERRCODE='P4206'; END IF;
       IF variant.stock<quantity THEN RAISE EXCEPTION 'Insufficient stock' USING ERRCODE='P4207'; END IF;
       cost:=variant.price; effective_price:=variant.price_version; image:=coalesce(variant.image_url,product.cover_url); sku_code:=coalesce(variant.sku,product.sku);
     END IF;
@@ -201,7 +231,7 @@ BEGIN
           (line->>'unit_price')::numeric,(line->>'quantity')::integer,line->'customization',(line->>'line_total')::numeric,(line->>'expected_price_version')::uuid);
       IF (line->>'variant_id') IS NOT NULL THEN
         UPDATE public.product_variants v SET stock=v.stock-(line->>'quantity')::integer,updated_at=now()
-          WHERE v.id=(line->>'variant_id')::uuid AND v.stock>=(line->>'quantity')::integer RETURNING v.stock INTO changed_stock;
+          WHERE v.id=(line->>'variant_id')::uuid AND coalesce(v.manufacturing_spec->>'sale_paused','false')<>'true' AND v.stock>=(line->>'quantity')::integer RETURNING v.stock INTO changed_stock;
         IF NOT FOUND THEN RAISE EXCEPTION 'Insufficient stock' USING ERRCODE='P4207'; END IF;
         INSERT INTO public.inventory_movements(store_id,product_id,variant_id,event_type,previous_stock,new_stock,delta,source,reason,reference_type,reference_id,created_by,metadata)
           VALUES(store.id,(line->>'product_id')::uuid,(line->>'variant_id')::uuid,'decrease',changed_stock+(line->>'quantity')::integer,changed_stock,
@@ -261,21 +291,21 @@ CREATE OR REPLACE FUNCTION ido_consumer_checkout.cancel_pending(target uuid,idem
 RETURNS TABLE(order_id uuid,replayed boolean)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $body$
 DECLARE actor uuid:=nullif(current_setting('app.account_id',true),'')::uuid;
-  prior public.commerce_action_idempotency%ROWTYPE; current public.orders%ROWTYPE; line record;
+  prior record; current record; line record;
   now_at timestamptz:=clock_timestamp(); stock_now integer; reason_text text:=coalesce(nullif(btrim(note),''),'buyer_cancelled');
 BEGIN
   IF actor IS NULL OR target IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR length(coalesce(note,''))>200 THEN
     RAISE EXCEPTION 'Invalid cancel request' USING ERRCODE='22023';
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('commerce:'||actor::text||':consumer_order_cancel:'||idem::text,0));
-  SELECT * INTO prior FROM public.commerce_action_idempotency r WHERE r.actor_id=actor AND r.scope='consumer_order_cancel' AND r.idempotency_key=idem;
+  SELECT r.target_id,r.request_fingerprint INTO prior FROM public.commerce_action_idempotency r WHERE r.actor_id=actor AND r.scope='consumer_order_cancel' AND r.idempotency_key=idem;
   IF FOUND THEN
     IF prior.target_id IS DISTINCT FROM target OR prior.request_fingerprint IS DISTINCT FROM fp THEN
       RAISE EXCEPTION 'Order cancel idempotency conflict' USING ERRCODE='P4216';
     END IF;
     order_id:=target; replayed:=true; RETURN NEXT; RETURN;
   END IF;
-  SELECT o.* INTO current FROM public.orders o WHERE o.id=target AND o.user_id=actor FOR UPDATE;
+  SELECT o.id,o.order_no,o.status,o.payment_status,o.payment_anomaly INTO current FROM public.orders o WHERE o.id=target AND o.user_id=actor FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'Order not found' USING ERRCODE='P4213'; END IF;
   IF current.status<>'pending_payment' OR current.payment_status<>'unpaid' OR current.payment_anomaly IS NOT NULL THEN
     RAISE EXCEPTION 'Order cannot be cancelled' USING ERRCODE='P4214';
@@ -291,14 +321,14 @@ BEGIN
       INSERT INTO public.inventory_movements(store_id,product_id,variant_id,event_type,previous_stock,new_stock,delta,source,reason,reference_type,reference_id,created_by,metadata)
         VALUES(line.store_id,line.product_id,line.variant_id,'increase',stock_now-line.quantity,stock_now,line.quantity,'order_restore','买家取消待支付订单释放库存',
           'order',target::text,actor,jsonb_build_object('order_no',current.order_no,'reason',reason_text));
-      UPDATE public.order_items SET inventory_restored_at=now_at,inventory_restore_reason='buyer_cancelled' WHERE id=line.id AND inventory_restored_at IS NULL;
+      UPDATE public.order_items oi SET inventory_restored_at=now_at,inventory_restore_reason='buyer_cancelled' WHERE oi.id=line.id AND oi.inventory_restored_at IS NULL;
     END IF;
   END LOOP;
-  UPDATE public.orders SET status='cancelled',version=version+1,status_updated_by=actor,updated_at=now_at,cancelled_at=coalesce(cancelled_at,now_at)
-    WHERE id=target AND user_id=actor AND status='pending_payment' AND payment_status='unpaid';
+  UPDATE public.orders o SET status='cancelled',version=o.version+1,status_updated_by=actor,updated_at=now_at,cancelled_at=coalesce(o.cancelled_at,now_at)
+    WHERE o.id=target AND o.user_id=actor AND o.status='pending_payment' AND o.payment_status='unpaid';
   IF NOT FOUND THEN RAISE EXCEPTION 'Order changed during cancel' USING ERRCODE='P4214'; END IF;
-  UPDATE public.order_fulfillments SET status='cancelled',version=version+1,status_updated_by=actor,updated_at=now_at,cancelled_at=coalesce(cancelled_at,now_at)
-    WHERE order_id=target AND status='pending_payment';
+  UPDATE public.order_fulfillments f SET status='cancelled',version=f.version+1,status_updated_by=actor,updated_at=now_at,cancelled_at=coalesce(f.cancelled_at,now_at)
+    WHERE f.order_id=target AND f.status='pending_payment';
   INSERT INTO public.order_lifecycle_events(order_id,user_id,event_type,from_status,to_status,source_event_key,metadata)
     VALUES(target,actor,'buyer_cancelled','pending_payment','cancelled','order.buyer_cancelled:'||target::text,jsonb_build_object('order_no',current.order_no,'reason',reason_text))
     ON CONFLICT(source_event_key) DO NOTHING;

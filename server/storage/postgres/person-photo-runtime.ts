@@ -1,16 +1,11 @@
-import {AsyncLocalStorage} from "node:async_hooks";
 import type {Database} from "../../core/database.ts";
-import {capturePersonPhotoSource,personPhotoError,personPhotoReviewInput,personPhotoSnapshot,type PersonPhotoSource} from "../../context/try-on-person-media.ts";
+import {capturePersonPhotoSource,getPersonPhotoReviewLease,personPhotoError,personPhotoReviewInput,personPhotoSnapshot,withPersonPhotoReviewLease,type PersonPhotoRuntimeRepository,type PersonPhotoSource} from "../../context/try-on-person-media.ts";
 import type {SafetyDecision,SafetyReviewInput,SafetyReviewJournal} from "../../context/agent-safety-review.ts";
 
-type Authority={source:PersonPhotoSource;lease:string};
-const reviewContext=new AsyncLocalStorage<Authority>();
-export function withPersonPhotoReviewLease<T>(source:PersonPhotoSource,lease:string,work:()=>Promise<T>){
-  return reviewContext.run({source:capturePersonPhotoSource(source),lease},work);
-}
+export {withPersonPhotoReviewLease};
 
 function reviewAuthority(input:SafetyReviewInput){
-  const authority=reviewContext.getStore();
+  const authority=getPersonPhotoReviewLease();
   if(!authority)throw personPhotoError("AI_PERSON_PHOTO_LEASE_UNAVAILABLE",409);
   const expected=personPhotoReviewInput(authority.source);
   if(input.purpose!==expected.purpose || input.dataId!==expected.dataId || input.inputSha256!==expected.inputSha256 ||
@@ -40,7 +35,7 @@ export async function finishPersonPhotoReview(db:Database,input:SafetyReviewInpu
   if(reply.rows[0]?.ok!==true)throw personPhotoError("AI_PERSON_PHOTO_REVIEW_INVALID",409);
 }
 
-export function createPostgresPersonPhotoRuntime(db:Database){
+export function createPostgresPersonPhotoRuntime(db:Database):PersonPhotoRuntimeRepository{
   async function advance(source:PersonPhotoSource,lease:string,action:string){
     return (await db.query<{outcome:string|null}>("select ido_personal_photo.advance($1,$2,$3) outcome",[source.id,lease,action])).rows[0]?.outcome??null;
   }

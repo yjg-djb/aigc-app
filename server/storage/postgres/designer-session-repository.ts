@@ -13,7 +13,7 @@ import { runDesignerContinuation } from "./designer-worker-admission.ts";
 import { generateForConsumer } from "./designer-consumer-generation.ts";
 import {composeDesignerDialogue,enqueueConsumerDialogue} from "./designer-consumer-dialogue.ts";
 import { prepareDesignerDecision } from "./designer-continuation-input.ts";
-import { matchProductVariantByAttributes, type ProductVariantSpecRow } from "../../context/product-variant-matching.ts";
+import { resolveProductVariantSelection, type ProductVariantSpecRow } from "../../context/product-variant-matching.ts";
 import { designerGenerationProductType } from "../../context/designer-product-type.ts";
 
 import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
@@ -342,15 +342,16 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         const current=await view(tx,row);
         if(current.status!=="idle"||!current.design||current.design.status!=="ready_to_generate"||current.design.mode!=="live")throw designerError("DESIGN_NOT_READY");
         // Revalidate availability now; historical source remains immutable even if a shop later closes.
-        let referenceCatalog:{productId:string;storeId:string;address:string|null;variantId?:string|null}|null=null;
+        let referenceCatalog:{productId:string;storeId:string;address:string|null;variantId?:string|null;variantSwitched?:boolean}|null=null;
         let selectedVariant:ProductVariantSpecRow|null=null;
+        let selectedVariantAddress:string|null=null;
         let generationProductType=current.template.productType;
         if(row.template.productId){
           const template=await resolveTemplate(tx,{...row.template,productId:row.template.productId});
           if(template.storeId!==row.template.storeId||template.productType!==row.template.productType)throw designerError("PRODUCT_CHANGED");
           const source=(await tx.query<{cover_url:string|null;catalog_attributes:unknown;metadata:unknown}>("select cover_url,catalog_attributes,metadata from products where id=$1::uuid and store_id=$2::uuid for share",[template.productId,template.storeId])).rows[0];
-          const variantRows=(await tx.query<{id:string;name:string;image_url:string|null;attributes:unknown;stock:number}>(
-            "select id,name,image_url,attributes,stock from product_variants where product_id=$1::uuid order by created_at,id for share",
+          const variantRows=(await tx.query<{id:string;name:string;image_url:string|null;attributes:unknown;stock:number;sale_paused:boolean}>(
+            "select id,name,image_url,attributes,stock,coalesce(manufacturing_spec->>'sale_paused','false')='true' as sale_paused from product_variants where product_id=$1::uuid order by created_at,id for share",
             [template.productId],
           )).rows.map((item): ProductVariantSpecRow => ({
             id:String(item.id),name:String(item.name),image_url:item.image_url?String(item.image_url):null,
@@ -358,21 +359,29 @@ export function createPostgresDesignerRepository(database: Database, operationsE
               ? Object.fromEntries(Object.entries(item.attributes as Record<string,unknown>).map(([k,v])=>[k,String(v)]))
               : {},
             stock:Number(item.stock??0),
+            sale_paused:item.sale_paused===true,
           }));
-          selectedVariant=matchProductVariantByAttributes(variantRows,current.attributes);
-          const variantAddress=selectedVariant?.image_url?.trim()||null;
+          const resolution=resolveProductVariantSelection(variantRows,current.attributes);
+          if(resolution.status==="unavailable"){
+            throw Object.assign(designerError("VARIANT_UNAVAILABLE",409),{message:"所选规格已停售、缺货或不存在，请在属性设置中重新选择在售规格"});
+          }
+          selectedVariant=resolution.variant;
+          selectedVariantAddress=selectedVariant?.image_url?.trim()||null;
           generationProductType=designerGenerationProductType(template.productType,source?.catalog_attributes,source?.metadata);
           referenceCatalog={
             productId:template.productId!,storeId:template.storeId!,
-            address:variantAddress??source?.cover_url??null,
-            ...(variantAddress&&selectedVariant?{variantId:selectedVariant.id}:{}),
+            address:selectedVariantAddress??source?.cover_url??null,
+            ...(selectedVariant?{variantId:selectedVariant.id}:{}),
           };
         }
         let previous:{taskId:string;brief:Readonly<Record<string,unknown>>;instruction:string}|undefined;
         if(current.latestGeneration&&current.latestGeneration.sessionVersion<current.version){
-          const source=(await tx.query<{task_id:string;brief_json:string;product_type:string|null}>(`select s.task_id,s.brief_json,
-            j.input->'creative_agent'->'creative'->>'product_type' as product_type from ai_confirmed_design_sources s
+          const source=(await tx.query<{task_id:string;brief_json:string;product_type:string|null;prev_variant_id:string|null}>(`select s.task_id,s.brief_json,
+            j.input->'creative_agent'->'creative'->>'product_type' as product_type,
+            g.snapshot#>>'{referenceCatalog,variantId}' as prev_variant_id
+            from ai_confirmed_design_sources s
             join ai_generation_jobs j on j.id=s.generation_id and j.status='completed'
+            join ai_designer_generations g on g.id=s.generation_id and g.user_id=s.user_id
             where s.generation_id=$1::uuid and s.user_id=$2::uuid and s.project_id=$3::uuid for share of s,j`,[current.latestGeneration.id,user,id])).rows[0];
           if(source){
             // A revision belongs to the completed design, not today's catalog metadata.
@@ -384,6 +393,9 @@ export function createPostgresDesignerRepository(database: Database, operationsE
             const instruction=`本次累计设计要求（属性修改已合并，以此为准）：${selected?.generationPrompt??current.design.generationPrompt}`;
             if(instruction.length>2000)throw designerError("REVISION_TOO_LARGE",400);
             if(instruction)previous={taskId:source.task_id,brief:JSON.parse(source.brief_json) as Record<string,unknown>,instruction};
+            if(referenceCatalog && selectedVariant && selectedVariant.id !== (source.prev_variant_id ?? null) && selectedVariantAddress){
+              referenceCatalog={...referenceCatalog,variantSwitched:true};
+            }
           }
         }
         // Public dialogue identity and historical templates stay unchanged. Only

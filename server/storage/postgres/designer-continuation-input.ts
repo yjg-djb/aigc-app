@@ -8,14 +8,14 @@ import {compileDesignerGeneration} from "../../context/designer-generation.ts";
 import {captureCreativeAgentCommand} from "../../context/creative-agent-task.ts";
 import {materialIds,materialError} from "../../context/creative-material.ts";
 import {designerGenerationProductType} from "../../context/designer-product-type.ts";
-import {matchProductVariantByAttributes,type ProductVariantSpecRow} from "../../context/product-variant-matching.ts";
+import {resolveProductVariantSelection,type ProductVariantSpecRow} from "../../context/product-variant-matching.ts";
 import {manufacturingConstraintsFromRow,type ManufacturingSourceRow} from "./manufacturing-constraints-repository.ts";
 
 type Current=Pick<DesignerSession,"id"|"version"|"template"|"attributes"|"design">;
 type GenerateInput=ReturnType<typeof captureDesignerGenerate>;
 type LastTurn=Partial<Record<"referenceMaterialIds"|"manufacturing"|"attributes",unknown>>;
 type Previous={taskId:string;brief:Readonly<Record<string,unknown>>;instruction:string};
-type ReferenceCatalog={productId:string;storeId:string;address:string|null;variantId?:string|null};
+type ReferenceCatalog={productId:string;storeId:string;address:string|null;variantId?:string|null;variantSwitched?:boolean};
 export type DesignerContinuationIntent={id:string;userId:string;sessionId:string;version:number;priceVersion:string;scopeHash:string};
 
 function guidanceDesign(original:AiGuideResult|null,currentVersion:number,input:GenerateInput,fingerprint:string,guidance:GenerationGuidance){
@@ -66,7 +66,7 @@ export function prepareDesignerDecision(user:string,current:Current,originalDesi
 export interface DesignerInputSource {
   id:string;owner:string;version:number;template:DesignerTemplate;attributes:Record<string,string>;design:AiGuideResult|null;
   turn:LastTurn;catalog:(ReferenceCatalog & {productType:string;attributes:unknown;metadata:unknown;variants?:readonly ProductVariantSpecRow[]})|null;
-  previous:{taskId:string;brief:Record<string,unknown>;productType:string|null}|null;
+  previous:{taskId:string;brief:Record<string,unknown>;productType:string|null;variantId?:string|null}|null;
   manufacturing:ManufacturingSourceRow|null;materials:readonly {id:string;contentType:string}[];
 }
 export async function prepareDesignerContinuation(tx:QueryExecutor,intent:DesignerContinuationIntent){
@@ -87,9 +87,21 @@ export function compileDesignerInput(source:DesignerInputSource,user:string,inpu
     if(!catalog)throw designerError("PRODUCT_UNAVAILABLE",404);
     if(catalog.storeId!==current.template.storeId||catalog.productId!==current.template.productId||catalog.productType!==type)throw designerError("PRODUCT_CHANGED");
     type=designerGenerationProductType(type,catalog.attributes,catalog.metadata);
-    selectedVariant=matchProductVariantByAttributes(catalog.variants,current.attributes);
+    const resolution=resolveProductVariantSelection(catalog.variants,current.attributes);
+    if(resolution.status==="unavailable"){
+      throw Object.assign(designerError("VARIANT_UNAVAILABLE",409),{message:"所选规格已停售、缺货或不存在，请在属性设置中重新选择在售规格"});
+    }
+    selectedVariant=resolution.variant;
     const variantAddress=selectedVariant?.image_url?.trim()||null;
-    reference={productId:catalog.productId,storeId:catalog.storeId,address:variantAddress??catalog.address,...(variantAddress&&selectedVariant?{variantId:selectedVariant.id}:{})};
+    const prevVariantId=source.previous?.variantId ?? null;
+    const variantSwitched=Boolean(source.previous && selectedVariant && selectedVariant.id !== prevVariantId && (variantAddress || catalog.address));
+    reference={
+      productId:catalog.productId,
+      storeId:catalog.storeId,
+      address:variantAddress??catalog.address,
+      ...(selectedVariant?{variantId:selectedVariant.id}:{}),
+      ...(variantSwitched?{variantSwitched:true}:{}),
+    };
   }
   let previous:Previous|undefined;
   if(source.previous){

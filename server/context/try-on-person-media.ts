@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 import { isUint8Array } from "node:util/types";
 import { privateResultId, privateResultTypes, type PrivateResultReader } from "./ai-private-result.ts";
@@ -152,4 +153,28 @@ export function personPhotoStatus(row: PersonPhotoRecord, now = Date.now()): Per
     contentType: row.source.contentType, byteLength: row.source.byteLength, expiresAt: row.source.expiresAt,
     uploadExpiresAt: row.source.uploadExpiresAt, consentVersion: row.source.consentVersion,
     purpose: PERSON_PHOTO_PURPOSE, deletionPending: row.state === "revoked" && row.lastAbsenceAt === null });
+}
+
+export interface PersonPhotoReviewLeaseAuthority {
+  readonly source: PersonPhotoSource;
+  readonly lease: string;
+}
+
+const personPhotoReviewLeaseContext = new AsyncLocalStorage<PersonPhotoReviewLeaseAuthority>();
+
+export function withPersonPhotoReviewLease<T>(source: PersonPhotoSource, lease: string, work: () => Promise<T>): Promise<T> {
+  return personPhotoReviewLeaseContext.run({ source: capturePersonPhotoSource(source), lease }, work);
+}
+
+export function getPersonPhotoReviewLease(): PersonPhotoReviewLeaseAuthority | undefined {
+  return personPhotoReviewLeaseContext.getStore();
+}
+
+export interface PersonPhotoRuntimeRepository {
+  claim(): Promise<{ readonly source: PersonPhotoSource; readonly lease: string; readonly phase: "review" | "publishing" } | null>;
+  decision(source: PersonPhotoSource, lease: string): Promise<"allow" | "review" | "block" | null>;
+  startWrite(source: PersonPhotoSource, lease: string): Promise<boolean>;
+  published(source: PersonPhotoSource, lease: string): Promise<void>;
+  unknown(source: PersonPhotoSource, lease: string): Promise<void>;
+  retry(source: PersonPhotoSource, lease: string): Promise<void>;
 }

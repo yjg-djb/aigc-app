@@ -13,7 +13,8 @@ interface ConsumerPurchaseCatalog {
   delivery_min_days: number;
   delivery_max_days: number;
   shipping_method: string;
-  variants: Array<{ id: string; name: string; stock: number; price: string; price_version: string }>;
+  selectedVariantId?: string | null;
+  variants: Array<{ id: string; name: string; stock: number; price: string; price_version: string; sale_paused?: boolean }>;
 }
 
 /** Called inside the verified consumer transaction. The database resolves the

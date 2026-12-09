@@ -6,7 +6,11 @@ BEGIN
  IF EXISTS (SELECT FROM pg_namespace WHERE nspname='ido_after_sale' AND
      (nspowner<>current_user::regrole OR obj_description(oid,'pg_namespace') IS DISTINCT FROM 'IDO restricted after-sale review v1'))
  OR (SELECT count(*) FROM pg_roles WHERE rolname IN ('ido_consumer_web','ido_management_operations')
-     AND rolcanlogin AND NOT (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole OR rolreplication))<>2 THEN
+     AND rolcanlogin AND NOT (rolsuper OR rolbypassrls OR rolcreatedb OR rolcreaterole OR rolreplication))<>2
+ OR EXISTS(SELECT 1 FROM pg_namespace n CROSS JOIN LATERAL aclexplode(coalesce(n.nspacl,acldefault('n',n.nspowner))) a
+     WHERE n.nspname='public' AND a.privilege_type='CREATE' AND a.grantee<>n.nspowner
+       AND a.grantee<>(SELECT datdba FROM pg_database WHERE datname=current_database())
+       AND NOT EXISTS(SELECT 1 FROM pg_roles r WHERE r.oid=a.grantee AND r.rolsuper)) THEN
    RAISE EXCEPTION 'Unexpected after-sale schema or service roles';
  END IF;
 END $guard$;
@@ -17,7 +21,8 @@ GRANT USAGE ON SCHEMA ido_after_sale TO ido_consumer_web,ido_management_operatio
 CREATE OR REPLACE VIEW ido_after_sale.buyer_cases WITH (security_barrier=true) AS
  SELECT a.id,a.request_no,a.order_id,a.fulfillment_id,a.store_id,a.user_id,a.request_type,a.status,a.reason_code,a.reason,
    a.requested_amount,a.approved_amount,a.version,a.created_at,a.updated_at,a.response_due_at,a.return_due_at,
-   a.refund_due_at,a.refund_confirmed_at,a.resolved_at,f.store_name,f.status fulfillment_status
+   a.refund_due_at,a.refund_confirmed_at,a.resolved_at,f.store_name,f.status fulfillment_status,
+   a.return_tracking_carrier,a.return_tracking_no,a.return_received_at,a.inspected_at,a.merchant_response,a.platform_decision,a.return_address
  FROM public.after_sale_requests a JOIN public.orders o ON o.id=a.order_id AND o.user_id=a.user_id
  JOIN public.order_fulfillments f ON (f.id,f.order_id,f.store_id)=(a.fulfillment_id,a.order_id,a.store_id)
  WHERE a.user_id=(SELECT ido_designer_web.actor());
@@ -58,11 +63,14 @@ $balance$;
 REVOKE ALL ON FUNCTION ido_after_sale.buyer_balance(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_after_sale.buyer_balance(uuid) TO ido_consumer_web;
 
-CREATE OR REPLACE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text,req_type text DEFAULT 'refund_only')
+-- Remove any prior 6-arg / default-7-arg overloads before defining a non-default 7-arg implementation plus a 6-arg wrapper (zero 42725 ambiguity).
+DROP FUNCTION IF EXISTS ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text);
+DROP FUNCTION IF EXISTS ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text);
+CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text,req_type text)
 RETURNS TABLE(case_id uuid,outcome text) LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sale_idempotency%ROWTYPE;
- owned public.order_fulfillments%ROWTYPE; sale_id uuid;
+ owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_amount numeric; auto_approved boolean;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
     OR note IS NULL OR length(trim(note)) NOT BETWEEN 4 AND 1000 OR jsonb_typeof(proof) IS DISTINCT FROM 'object'
@@ -92,24 +100,36 @@ BEGIN
      WHEN bill.source_count>1 THEN 'REFUND_PAYMENT_AMBIGUOUS' WHEN NOT bill.consistent THEN 'REFUND_FULFILLMENT_BINDING_CONFLICT'
      ELSE 'AFTER_SALE_NO_REFUNDABLE_AMOUNT' END; RETURN;
  END IF;
+ req_amount:=CASE WHEN req_type IN ('refund_only','cancel_refund','return_refund') THEN bill.available_amount::numeric ELSE bill.subtotal END;
+ auto_approved:=(req_type='cancel_refund' AND owned.status='paid');
  INSERT INTO public.after_sale_requests(request_no,order_id,fulfillment_id,user_id,store_id,request_type,reason_code,reason,
-   requested_amount,consumer_evidence,response_due_at,status)
+   requested_amount,approved_amount,consumer_evidence,response_due_at,refund_due_at,status)
  VALUES ('AS'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('public.after_sale_number_sequence')::text,10,'0'),
    owned.order_id,target,buyer,owned.store_id,req_type,category,note,
-   CASE WHEN req_type IN ('refund_only','cancel_refund','return_refund') THEN bill.available_amount::numeric ELSE bill.subtotal END,
-   proof,now()+interval '48 hours','pending_merchant')
+   req_amount,CASE WHEN auto_approved THEN req_amount ELSE NULL END,
+   proof,now()+interval '48 hours',CASE WHEN auto_approved THEN now()+interval '48 hours' ELSE NULL END,
+   CASE WHEN auto_approved THEN 'approved_pending_refund' ELSE 'pending_merchant' END)
  RETURNING id INTO sale_id;
  INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,to_status,note,evidence,source_event_key)
  VALUES (sale_id,buyer,'consumer','create','pending_merchant',note,proof,'after-sale:create:'||buyer||':'||idem);
+ IF auto_approved THEN
+   INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+   VALUES (sale_id,NULL,'system','auto_approve','pending_merchant','approved_pending_refund','履约单尚未开始生产，取消申请自动通过','{}'::jsonb,'after-sale:auto-approve:'||sale_id);
+ END IF;
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
  VALUES (buyer,'create',idem,fp,sale_id);
  INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
  SELECT 'after-sale-created:'||sale_id,'after_sale.created','after_sale',sale_id,s.owner_id,
-   jsonb_build_object('after_sale_id',sale_id,'status','pending_merchant') FROM public.stores s WHERE s.id=owned.store_id;
+   jsonb_build_object('after_sale_id',sale_id,'status',CASE WHEN auto_approved THEN 'approved_pending_refund' ELSE 'pending_merchant' END) FROM public.stores s WHERE s.id=owned.store_id;
  RETURN QUERY SELECT sale_id,'created'::text;
 END $fn$;
-REVOKE ALL ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) TO ido_consumer_web;
+CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text)
+RETURNS TABLE(case_id uuid,outcome text) LANGUAGE sql VOLATILE SECURITY DEFINER
+SET search_path=pg_catalog,pg_temp AS $wrap$
+ SELECT * FROM ido_after_sale.request_refund(target,category,note,proof,idem,fp,'refund_only');
+$wrap$;
+REVOKE ALL ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text),ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text),ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) TO ido_consumer_web;
 
 -- No direct grants on cases, payments, journals, or orders. Supports Rule 1 direct refund (<= auto_refund_max & unsettled) and full 5-type merchant/platform transitions.
 DROP FUNCTION IF EXISTS ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean);
@@ -201,8 +221,10 @@ BEGIN
        IF approved IS NULL OR approved<=0 OR approved>a.requested_amount OR round(approved,2)<>approved THEN
          RETURN QUERY SELECT 'amount'::text,NULL::jsonb; RETURN;
        END IF;
-       next_status:=CASE WHEN a.request_type='return_refund' THEN 'awaiting_consumer_return'
-         WHEN a.request_type IN ('cancel_refund','refund_only') THEN 'approved_pending_refund' ELSE 'replacement_pending' END;
+       next_status:=CASE
+         WHEN a.request_type='return_refund' AND a.return_received_at IS NULL THEN 'awaiting_consumer_return'
+         WHEN a.request_type IN ('cancel_refund','refund_only','return_refund') THEN 'approved_pending_refund'
+         ELSE 'replacement_pending' END;
      ELSIF action_name='reject' THEN next_status:='rejected';
      ELSE RETURN QUERY SELECT 'state'::text,NULL::jsonb; RETURN;
      END IF;
@@ -245,38 +267,48 @@ BEGIN
    'created_at',a.created_at,'updated_at',a.updated_at,'response_due_at',a.response_due_at,'return_due_at',a.return_due_at,'refund_due_at',a.refund_due_at,
    'refund_confirmed_at',a.refund_confirmed_at,'resolved_at',a.resolved_at,'store_name',shop_name,'fulfillment_status',fulfillment_state,
    'buyer_name',buyer_name_text,'return_tracking_carrier',a.return_tracking_carrier,'return_tracking_no',a.return_tracking_no,
+   'return_received_at',a.return_received_at,'inspected_at',a.inspected_at,
    'merchant_response',a.merchant_response,'platform_decision',a.platform_decision,'return_address',a.return_address,'is_settled',is_settled);
 END $fn$;
 REVOKE ALL ON FUNCTION ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean,jsonb,numeric) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean,jsonb,numeric) TO ido_management_operations;
 
 -- Scoped after-sale messages & evidence helpers for merchant & platform operations consoles.
-CREATE OR REPLACE FUNCTION ido_after_sale.list_messages(target uuid, lim integer DEFAULT 20)
-RETURNS TABLE(id uuid, request_id uuid, sender_role text, audience text, body text, attachments jsonb, created_at timestamptz)
+DROP FUNCTION IF EXISTS ido_after_sale.list_messages(uuid,integer);
+CREATE OR REPLACE FUNCTION ido_after_sale.list_messages(target uuid, lim integer DEFAULT 20, before_at timestamptz DEFAULT NULL, before_id uuid DEFAULT NULL)
+RETURNS TABLE(id uuid, request_id uuid, sender_role text, audience text, body text, attachments jsonb, created_at timestamptz, cursor_created_at text)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
 BEGIN
  IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
  ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
- IF actor IS NULL THEN RETURN; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN RETURN; END IF;
- RETURN QUERY SELECT m.id,m.request_id,m.sender_role::text,m.audience::text,m.body,'[]'::jsonb,m.created_at
+ IF actor IS NULL THEN RAISE EXCEPTION 'AFTER_SALE_FORBIDDEN' USING ERRCODE='P4303'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN
+   RAISE EXCEPTION 'AFTER_SALE_NOT_FOUND' USING ERRCODE='P4304';
+ END IF;
+ RETURN QUERY SELECT m.id,m.request_id,m.sender_role::text,m.audience::text,m.body,
+   coalesce(CASE WHEN jsonb_typeof(m.attachments)='array' THEN m.attachments ELSE '[]'::jsonb END,'[]'::jsonb),
+   m.created_at,to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
  FROM public.after_sale_messages m
  WHERE m.request_id=target AND (domain_name='platform' OR m.audience IN ('participants','merchant_platform'))
- ORDER BY m.created_at DESC, m.id DESC LIMIT greatest(1, least(coalesce(lim,20), 50));
+   AND (before_at IS NULL OR (m.created_at,m.id)<(before_at,before_id))
+ ORDER BY m.created_at DESC, m.id DESC LIMIT greatest(1, least(coalesce(lim,20), 51));
 END $fn$;
 
-CREATE OR REPLACE FUNCTION ido_after_sale.post_message(target uuid, aud text, msg_body text, idem uuid, fp text)
+DROP FUNCTION IF EXISTS ido_after_sale.post_message(uuid,text,text,uuid,text);
+CREATE OR REPLACE FUNCTION ido_after_sale.post_message(target uuid, aud text, msg_body text, idem uuid, fp text, msg_attachments jsonb DEFAULT '[]'::jsonb)
 RETURNS TABLE(outcome text, item jsonb)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
  a public.after_sale_requests%ROWTYPE; prior public.after_sale_idempotency%ROWTYPE; row_rec public.after_sale_messages%ROWTYPE; recent_cnt integer;
+ safe_attachments jsonb:=coalesce(msg_attachments,'[]'::jsonb);
 BEGIN
  IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
  ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
  IF actor IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR length(trim(coalesce(msg_body,''))) NOT BETWEEN 1 AND 1000
+    OR jsonb_typeof(safe_attachments) IS DISTINCT FROM 'array'
     OR aud NOT IN ('participants','merchant_platform','platform_internal') OR (domain_name='merchant' AND aud='platform_internal') THEN
    RETURN QUERY SELECT 'forbidden'::text,NULL::jsonb; RETURN;
  END IF;
@@ -288,12 +320,12 @@ BEGIN
    IF prior.scope<>'message:'||target OR prior.request_fingerprint<>fp THEN RETURN QUERY SELECT 'conflict'::text,NULL::jsonb; RETURN; END IF;
    SELECT * INTO row_rec FROM public.after_sale_messages WHERE id=prior.response_id AND request_id=target;
    IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
-   RETURN QUERY SELECT 'replayed'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments','[]'::jsonb,'created_at',row_rec.created_at); RETURN;
+   RETURN QUERY SELECT 'replayed'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments',coalesce(row_rec.attachments,'[]'::jsonb),'created_at',row_rec.created_at); RETURN;
  END IF;
  SELECT count(*)::integer INTO recent_cnt FROM public.after_sale_messages WHERE sender_id=actor AND created_at>now()-interval '1 minute';
  IF recent_cnt>=8 THEN RETURN QUERY SELECT 'rate_limited'::text,NULL::jsonb; RETURN; END IF;
  INSERT INTO public.after_sale_messages(request_id,sender_id,sender_role,audience,body,attachments,source_event_key)
- VALUES(target,actor,domain_name,aud,trim(msg_body),'[]'::jsonb,'after-sale-message:'||actor||':'||idem) RETURNING * INTO row_rec;
+ VALUES(target,actor,domain_name,aud,trim(msg_body),safe_attachments,'after-sale-message:'||actor||':'||idem) RETURNING * INTO row_rec;
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
  VALUES(actor,'message:'||target,idem,fp,row_rec.id);
  IF aud='participants' THEN
@@ -301,7 +333,7 @@ BEGIN
    VALUES('after-sale-msg:'||row_rec.id,'after_sale.message','after_sale',target,a.user_id,jsonb_build_object('after_sale_id',target,'message_id',row_rec.id))
    ON CONFLICT(event_key) DO NOTHING;
  END IF;
- RETURN QUERY SELECT 'created'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments','[]'::jsonb,'created_at',row_rec.created_at);
+ RETURN QUERY SELECT 'created'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments',coalesce(row_rec.attachments,'[]'::jsonb),'created_at',row_rec.created_at);
 END $fn$;
 
 CREATE OR REPLACE FUNCTION ido_after_sale.list_evidence(target uuid)
@@ -312,8 +344,11 @@ BEGIN
  IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
  ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
- IF actor IS NULL OR to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN RETURN; END IF;
+ IF actor IS NULL THEN RAISE EXCEPTION 'AFTER_SALE_FORBIDDEN' USING ERRCODE='P4303'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN
+   RAISE EXCEPTION 'AFTER_SALE_NOT_FOUND' USING ERRCODE='P4304';
+ END IF;
+ IF to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
  RETURN QUERY SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length::integer,e.sha256,e.created_at
  FROM public.after_sale_evidence e WHERE e.request_id=target ORDER BY e.created_at ASC, e.id ASC;
 END $fn$;
@@ -331,6 +366,253 @@ BEGIN
  RETURN QUERY SELECT e.content_type,e.byte_length::integer,e.bytes FROM public.after_sale_evidence e WHERE e.request_id=target AND e.id=eid;
 END $fn$;
 
-REVOKE ALL ON FUNCTION ido_after_sale.list_messages(uuid,integer),ido_after_sale.post_message(uuid,text,text,uuid,text),ido_after_sale.list_evidence(uuid),ido_after_sale.read_evidence(uuid,uuid) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_after_sale.list_messages(uuid,integer),ido_after_sale.post_message(uuid,text,text,uuid,text),ido_after_sale.list_evidence(uuid),ido_after_sale.read_evidence(uuid,uuid) TO ido_management_operations;
+-- Narrow owner-bound buyer after-sale transition, message, read-state & evidence functions (no raw table grants to web role).
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_action(target uuid, action_name text, note text, proof jsonb, logistics jsonb, idem uuid, fp text)
+RETURNS TABLE(outcome text, case_id uuid)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor(); a public.after_sale_requests%ROWTYPE; prior public.after_sale_idempotency%ROWTYPE;
+ next_status text; carrier_text text; tracking_text text; store_owner uuid;
+BEGIN
+ IF buyer IS NULL OR target IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$'
+    OR action_name NOT IN ('withdraw','supplement','escalate','submit_return','confirm_resolution')
+    OR note IS NULL OR length(note)>1000 OR jsonb_typeof(coalesce(proof,'{}'::jsonb)) IS DISTINCT FROM 'object'
+    OR jsonb_typeof(coalesce(logistics,'{}'::jsonb)) IS DISTINCT FROM 'object' THEN
+   RETURN QUERY SELECT 'input'::text,NULL::uuid; RETURN;
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
+ SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=buyer AND idempotency_key=idem;
+ IF FOUND THEN
+   IF prior.scope='action:'||target AND prior.response_id=target AND prior.request_fingerprint=fp
+      AND EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN
+     RETURN QUERY SELECT 'replayed'::text,target; RETURN;
+   END IF;
+   RETURN QUERY SELECT 'conflict'::text,NULL::uuid; RETURN;
+ END IF;
+ SELECT r.* INTO a FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer FOR UPDATE;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::uuid; RETURN; END IF;
+ IF action_name='escalate' AND length(trim(note))<4 THEN RETURN QUERY SELECT 'note'::text,NULL::uuid; RETURN; END IF;
+ carrier_text:=trim(coalesce(logistics->>'carrier',logistics->>'tracking_carrier',''));
+ tracking_text:=trim(coalesce(logistics->>'trackingNo',logistics->>'tracking_no',''));
+ IF action_name='submit_return' AND (carrier_text='' OR length(tracking_text)<5) THEN RETURN QUERY SELECT 'logistics'::text,NULL::uuid; RETURN; END IF;
+ IF action_name='withdraw' AND a.status IN ('pending_merchant','awaiting_consumer','merchant_rejected','pending_platform') THEN next_status:='withdrawn';
+ ELSIF action_name='supplement' AND a.status='awaiting_consumer' THEN next_status:='pending_merchant';
+ ELSIF action_name='escalate' AND a.status='merchant_rejected' THEN next_status:='pending_platform';
+ ELSIF action_name='submit_return' AND a.status='awaiting_consumer_return' THEN next_status:='return_in_transit';
+ ELSIF action_name='confirm_resolution' AND a.status='replacement_shipped' THEN next_status:='resolved';
+ ELSE RETURN QUERY SELECT 'state'::text,NULL::uuid; RETURN;
+ END IF;
+ UPDATE public.after_sale_requests SET
+   status=next_status, version=version+1, updated_at=now(),
+   return_tracking_carrier=CASE WHEN action_name='submit_return' THEN carrier_text ELSE return_tracking_carrier END,
+   return_tracking_no=CASE WHEN action_name='submit_return' THEN tracking_text ELSE return_tracking_no END,
+   return_shipped_at=CASE WHEN action_name='submit_return' THEN now() ELSE return_shipped_at END,
+   resolved_at=CASE WHEN next_status IN ('resolved','withdrawn') THEN now() ELSE resolved_at END
+ WHERE id=target AND user_id=buyer;
+ INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+ VALUES(target,buyer,'consumer',action_name,a.status,next_status,note,coalesce(proof,'{}'::jsonb),'after-sale:action:'||buyer||':'||idem);
+ INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
+ VALUES(buyer,'action:'||target,idem,fp,target);
+ SELECT s.owner_id INTO store_owner FROM public.stores s WHERE s.id=a.store_id;
+ IF store_owner IS NOT NULL THEN
+   INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+   VALUES('after-sale-updated:'||buyer||':'||idem,'after_sale.updated','after_sale',target,store_owner,
+     jsonb_build_object('after_sale_id',target,'status',next_status)) ON CONFLICT(event_key) DO NOTHING;
+ END IF;
+ RETURN QUERY SELECT 'updated'::text,target;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_list_messages(target uuid, lim integer DEFAULT 20, before_at timestamptz DEFAULT NULL, before_id uuid DEFAULT NULL)
+RETURNS TABLE(id uuid, request_id uuid, sender_role text, audience text, body text, attachments jsonb, created_at timestamptz, cursor_created_at text)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor();
+BEGIN
+ IF buyer IS NULL OR NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN
+   RAISE EXCEPTION 'AFTER_SALE_NOT_FOUND' USING ERRCODE='P4304';
+ END IF;
+ RETURN QUERY SELECT m.id,m.request_id,m.sender_role::text,m.audience::text,m.body,
+   coalesce(CASE WHEN jsonb_typeof(m.attachments)='array' THEN m.attachments ELSE '[]'::jsonb END,'[]'::jsonb),
+   m.created_at,to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+ FROM public.after_sale_messages m
+ WHERE m.request_id=target AND m.audience='participants'
+   AND (before_at IS NULL OR (m.created_at,m.id)<(before_at,before_id))
+ ORDER BY m.created_at DESC, m.id DESC LIMIT greatest(1, least(coalesce(lim,20), 51));
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_post_message(target uuid, msg_body text, idem uuid, fp text, msg_attachments jsonb DEFAULT '[]'::jsonb)
+RETURNS TABLE(outcome text, item jsonb)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor(); a public.after_sale_requests%ROWTYPE; prior public.after_sale_idempotency%ROWTYPE;
+ row_rec public.after_sale_messages%ROWTYPE; recent_cnt integer; store_owner uuid;
+ safe_attachments jsonb:=coalesce(msg_attachments,'[]'::jsonb);
+BEGIN
+ IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$'
+    OR length(trim(coalesce(msg_body,''))) NOT BETWEEN 1 AND 1000 OR jsonb_typeof(safe_attachments) IS DISTINCT FROM 'array' THEN
+   RETURN QUERY SELECT 'input'::text,NULL::jsonb; RETURN;
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
+ SELECT * INTO a FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
+ SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=buyer AND idempotency_key=idem;
+ IF FOUND THEN
+   IF prior.scope<>'message:'||target OR prior.request_fingerprint<>fp THEN RETURN QUERY SELECT 'conflict'::text,NULL::jsonb; RETURN; END IF;
+   SELECT * INTO row_rec FROM public.after_sale_messages WHERE id=prior.response_id AND request_id=target AND audience='participants';
+   IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
+   RETURN QUERY SELECT 'replayed'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments',coalesce(row_rec.attachments,'[]'::jsonb),'created_at',row_rec.created_at); RETURN;
+ END IF;
+ SELECT count(*)::integer INTO recent_cnt FROM public.after_sale_messages WHERE sender_id=buyer AND created_at>now()-interval '1 minute';
+ IF recent_cnt>=8 THEN RETURN QUERY SELECT 'rate_limited'::text,NULL::jsonb; RETURN; END IF;
+ INSERT INTO public.after_sale_messages(request_id,sender_id,sender_role,audience,body,attachments,source_event_key)
+ VALUES(target,buyer,'consumer','participants',trim(msg_body),safe_attachments,'after-sale-message:'||buyer||':'||idem) RETURNING * INTO row_rec;
+ INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
+ VALUES(buyer,'message:'||target,idem,fp,row_rec.id);
+ SELECT s.owner_id INTO store_owner FROM public.stores s WHERE s.id=a.store_id;
+ IF store_owner IS NOT NULL THEN
+   INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+   VALUES('after-sale-msg:'||row_rec.id,'after_sale.message','after_sale',target,store_owner,
+     jsonb_build_object('after_sale_id',target,'message_id',row_rec.id)) ON CONFLICT(event_key) DO NOTHING;
+ END IF;
+ RETURN QUERY SELECT 'created'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments',coalesce(row_rec.attachments,'[]'::jsonb),'created_at',row_rec.created_at);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_list_evidence(target uuid)
+RETURNS TABLE(id uuid, request_id uuid, file_name text, content_type text, byte_length integer, sha256 text, created_at timestamptz)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor();
+BEGIN
+ IF buyer IS NULL OR NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN
+   RAISE EXCEPTION 'AFTER_SALE_NOT_FOUND' USING ERRCODE='P4304';
+ END IF;
+ IF to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
+ RETURN QUERY SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length::integer,e.sha256,e.created_at
+ FROM public.after_sale_evidence e WHERE e.request_id=target ORDER BY e.created_at ASC, e.id ASC;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_read_evidence(target uuid, eid uuid)
+RETURNS TABLE(id uuid, request_id uuid, file_name text, content_type text, byte_length integer, sha256 text, created_at timestamptz, bytes bytea)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor();
+BEGIN
+ IF buyer IS NULL OR to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN RETURN; END IF;
+ RETURN QUERY SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length::integer,e.sha256,e.created_at,e.bytes
+ FROM public.after_sale_evidence e WHERE e.request_id=target AND e.id=eid;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_upload_evidence(target uuid, fname text, ctype text, blen integer, digest text, raw_bytes bytea, idem uuid, fp text)
+RETURNS TABLE(outcome text, item jsonb)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor(); prior public.after_sale_idempotency%ROWTYPE; rec record;
+BEGIN
+ IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR to_regclass('public.after_sale_evidence') IS NULL THEN
+   RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN;
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN
+   RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN;
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
+ SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=buyer AND idempotency_key=idem;
+ IF FOUND THEN
+   IF prior.scope<>'evidence:'||target OR prior.request_fingerprint<>fp THEN RETURN QUERY SELECT 'conflict'::text,NULL::jsonb; RETURN; END IF;
+   SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length,e.sha256,e.created_at INTO rec
+   FROM public.after_sale_evidence e WHERE e.id=prior.response_id AND e.request_id=target;
+   IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
+   RETURN QUERY SELECT 'replayed'::text, to_jsonb(rec); RETURN;
+ END IF;
+ SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length,e.sha256,e.created_at INTO rec
+ FROM public.after_sale_evidence e WHERE e.request_id=target AND e.sha256=digest;
+ IF FOUND THEN
+   INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
+   VALUES(buyer,'evidence:'||target,idem,fp,rec.id);
+   RETURN QUERY SELECT 'replayed'::text, to_jsonb(rec); RETURN;
+ END IF;
+ INSERT INTO public.after_sale_evidence(request_id,owner_id,file_name,content_type,byte_length,sha256,bytes,source_event_key)
+ VALUES(target,buyer,fname,ctype,blen,digest,raw_bytes,'after-sale-evidence:'||buyer||':'||idem)
+ RETURNING id,request_id,file_name,content_type,byte_length,sha256,created_at INTO rec;
+ INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
+ VALUES(buyer,'evidence:'||target,idem,fp,rec.id);
+ RETURN QUERY SELECT 'created'::text, to_jsonb(rec);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_get_read_state(target uuid)
+RETURNS TABLE(last_read_message_id uuid, last_read_message_created_at text)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor();
+BEGIN
+ IF buyer IS NULL OR NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN
+   RAISE EXCEPTION 'AFTER_SALE_NOT_FOUND' USING ERRCODE='P4304';
+ END IF;
+ RETURN QUERY SELECT visible.id,to_char(visible.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+ FROM public.after_sale_message_read_authority r
+ JOIN LATERAL (SELECT m.id,m.created_at FROM public.after_sale_messages m
+   WHERE m.request_id=r.request_id AND m.audience='participants' AND (m.created_at,m.id)<=(r.last_read_message_created_at,r.last_read_message_id)
+   ORDER BY m.created_at DESC,m.id DESC LIMIT 1) visible ON true
+ WHERE r.request_id=target AND r.user_id=buyer AND r.reader_role='consumer';
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_mark_read(target uuid, msg_id uuid, idem uuid, fp text)
+RETURNS TABLE(outcome text, last_read_message_id uuid, last_read_message_created_at text)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor(); prior public.after_sale_idempotency%ROWTYPE;
+ msg_rec record; state_rec record;
+BEGIN
+ IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' THEN
+   RETURN QUERY SELECT 'missing'::text,NULL::uuid,NULL::text; RETURN;
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN
+   RETURN QUERY SELECT 'missing'::text,NULL::uuid,NULL::text; RETURN;
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
+ SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=buyer AND idempotency_key=idem;
+ IF FOUND THEN
+   IF prior.scope<>'message-read:'||target||':consumer' OR prior.request_fingerprint<>fp THEN
+     RETURN QUERY SELECT 'conflict'::text,NULL::uuid,NULL::text; RETURN;
+   END IF;
+   SELECT m.id,to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS created_text INTO msg_rec
+   FROM public.after_sale_messages m WHERE m.id=prior.response_id AND m.request_id=target AND m.audience='participants';
+   IF NOT FOUND THEN RETURN QUERY SELECT 'target_missing'::text,NULL::uuid,NULL::text; RETURN; END IF;
+   RETURN QUERY SELECT 'replayed'::text,msg_rec.id,msg_rec.created_text; RETURN;
+ END IF;
+ SELECT m.id,m.created_at INTO msg_rec FROM public.after_sale_messages m WHERE m.id=msg_id AND m.request_id=target AND m.audience='participants';
+ IF NOT FOUND THEN RETURN QUERY SELECT 'target_missing'::text,NULL::uuid,NULL::text; RETURN; END IF;
+ INSERT INTO public.after_sale_message_read_authority(request_id,user_id,reader_role,last_read_message_id,last_read_message_created_at,updated_at)
+ VALUES(target,buyer,'consumer',msg_rec.id,msg_rec.created_at,now())
+ ON CONFLICT(request_id,user_id,reader_role) DO UPDATE
+   SET last_read_message_id=excluded.last_read_message_id,last_read_message_created_at=excluded.last_read_message_created_at,updated_at=now()
+   WHERE (public.after_sale_message_read_authority.last_read_message_created_at,public.after_sale_message_read_authority.last_read_message_id)<(excluded.last_read_message_created_at,excluded.last_read_message_id);
+ SELECT * INTO state_rec FROM ido_after_sale.buyer_get_read_state(target) LIMIT 1;
+ IF state_rec.last_read_message_id IS NULL THEN RETURN QUERY SELECT 'target_missing'::text,NULL::uuid,NULL::text; RETURN; END IF;
+ INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
+ VALUES(buyer,'message-read:'||target||':consumer',idem,fp,state_rec.last_read_message_id);
+ RETURN QUERY SELECT 'updated'::text,state_rec.last_read_message_id,state_rec.last_read_message_created_at;
+END $fn$;
+
+REVOKE ALL ON FUNCTION
+ ido_after_sale.list_messages(uuid,integer,timestamptz,uuid),
+ ido_after_sale.post_message(uuid,text,text,uuid,text,jsonb),
+ ido_after_sale.list_evidence(uuid),
+ ido_after_sale.read_evidence(uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION
+ ido_after_sale.list_messages(uuid,integer,timestamptz,uuid),
+ ido_after_sale.post_message(uuid,text,text,uuid,text,jsonb),
+ ido_after_sale.list_evidence(uuid),
+ ido_after_sale.read_evidence(uuid,uuid) TO ido_management_operations;
+
+REVOKE ALL ON FUNCTION
+ ido_after_sale.buyer_action(uuid,text,text,jsonb,jsonb,uuid,text),
+ ido_after_sale.buyer_list_messages(uuid,integer,timestamptz,uuid),
+ ido_after_sale.buyer_post_message(uuid,text,uuid,text,jsonb),
+ ido_after_sale.buyer_list_evidence(uuid),
+ ido_after_sale.buyer_read_evidence(uuid,uuid),
+ ido_after_sale.buyer_upload_evidence(uuid,text,text,integer,text,bytea,uuid,text),
+ ido_after_sale.buyer_get_read_state(uuid),
+ ido_after_sale.buyer_mark_read(uuid,uuid,uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION
+ ido_after_sale.buyer_action(uuid,text,text,jsonb,jsonb,uuid,text),
+ ido_after_sale.buyer_list_messages(uuid,integer,timestamptz,uuid),
+ ido_after_sale.buyer_post_message(uuid,text,uuid,text,jsonb),
+ ido_after_sale.buyer_list_evidence(uuid),
+ ido_after_sale.buyer_read_evidence(uuid,uuid),
+ ido_after_sale.buyer_upload_evidence(uuid,text,text,integer,text,bytea,uuid,text),
+ ido_after_sale.buyer_get_read_state(uuid),
+ ido_after_sale.buyer_mark_read(uuid,uuid,uuid,text) TO ido_consumer_web;
 COMMIT;

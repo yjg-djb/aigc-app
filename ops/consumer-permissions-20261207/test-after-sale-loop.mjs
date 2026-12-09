@@ -110,15 +110,18 @@ try {
     const raw=await res.text(); assert.equal(res.status,200,path+" "+raw.slice(0,300));
     return JSON.parse(raw);
   }
-  for(const domain of ["store","platform"]) {
-    stage=domain+" list, detail, decision and receipt";
-    const key=id(), action=domain==="store"?"accept":"approve", body={action,note,idempotency_key:key,...(domain==="platform"?{approved_amount:0.10}:{})};
-    assert.ok((await call(domain,"?orderId="+order)).items.some(r=>r.id===sale));
-    assert.equal((await call(domain,"/"+sale)).id,sale);
-    const result=await call(domain,"/"+sale+"/actions",body,key);
-    assert.equal(result.status,domain==="store"?"pending_platform":"approved_pending_refund");
-    assert.equal((await call(domain,"/"+sale+"/action-receipts/"+key)).idempotency_key,key);
-    assert.equal((await call(domain,"/"+sale+"/actions",body,key)).version,result.version);
+  stage="store direct refund decision (Rule 1: unsettled & <= limit goes straight to approved_pending_refund)";
+  {
+    const key=id(), body={action:"accept",note,idempotency_key:key};
+    assert.ok((await call("store","?orderId="+order)).items.some(r=>r.id===sale));
+    assert.equal((await call("store","/"+sale)).id,sale);
+    const result=await call("store","/"+sale+"/actions",body,key);
+    assert.equal(result.status,"approved_pending_refund");
+    assert.equal(Number(result.approved_amount),0.10);
+    assert.equal((await call("store","/"+sale+"/action-receipts/"+key)).idempotency_key,key);
+    assert.equal((await call("store","/"+sale+"/actions",body,key)).version,result.version);
+    assert.ok((await call("platform","?orderId="+order)).items.some(r=>r.id===sale));
+    assert.equal((await call("platform","/"+sale)).id,sale);
   }
   stage="restricted accounting preparation and signed refund";
   const calls=[];

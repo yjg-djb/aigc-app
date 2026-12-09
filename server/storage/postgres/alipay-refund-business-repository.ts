@@ -41,7 +41,7 @@ export async function readIsolatedAlipayAction(database:Database,actorId:string,
     if(!rows.length)return null;
     if(rows.length!==1 || !rows[0]?.idempotency_key)throw fail("REFUND_COMMAND_RECEIPT_INCOMPLETE");
     if(!await lockRefundActor(tx,actorId,true))throw afterSaleError("退款操作权限已撤销",403,"PLATFORM_PERMISSION_DENIED");
-    const proof=await readAlipayAfterSaleActionReceipt(tx,actorId,afterSaleId,rows[0].idempotency_key);
+    const proof=await readAlipayAfterSaleActionReceipt(tx,actorId,afterSaleId,rows[0].idempotency_key,true);
     if(!proof)throw fail("REFUND_COMMAND_RECEIPT_INCOMPLETE");
     return key ? proof.receipt : actionItem(tx,afterSaleId);
   });
@@ -65,7 +65,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
           const receipt = receipts[0]!;
           if (receipts.length !== 1 || receipt.scope !== scope || receipt.request_fingerprint !== fingerprint) throw fail("AFTER_SALE_IDEMPOTENCY_CONFLICT");
           if (action) {
-            const proof = await readAlipayAfterSaleActionReceipt(tx, actorId, afterSaleId, idempotencyKey);
+            const proof = await readAlipayAfterSaleActionReceipt(tx, actorId, afterSaleId, idempotencyKey, isolated);
             if (!proof || proof.receipt.request_fingerprint !== fingerprint) throw fail("REFUND_COMMAND_RECEIPT_INCOMPLETE");
             if (proof.policyFingerprint !== afterSaleFingerprint(policy)) throw fail("ALIPAY_REFUND_COMMAND_CONFLICT");
             return completed(proof.refundId,true);
@@ -133,56 +133,96 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
       if (input.action !== "prepare_refund") throw fail("ALIPAY_REFUND_RETRY_REQUIRES_RECHECK");
       return authorize(actorId, afterSaleId, input.idempotencyKey, policy, input);
     },
-    authorizeNextDirectMerchantRefund(policyInput, maxYuan) {
+    async authorizeNextDirectMerchantRefund(policyInput, maxYuan) {
       const policy = structuredClone(policyInput), limit = Math.max(1, Math.min(50_000, Math.round(maxYuan * 100) / 100));
-      return database.run(async tx => {
-        const settledCheck = isolated
-          ? "not ido_alipay_runtime.fulfillment_has_sale_entry(a.fulfillment_id)"
-          : "not exists(select 1 from store_settlement_entries se where se.source_event_key='sale:'||a.fulfillment_id::text)";
-        const candidate = (await tx.query<Row>(`
-          select a.*, e.actor_id as approved_actor_id, p.id as payment_id
-          from after_sale_requests a
-          join payments p on p.order_id = a.order_id and p.provider = 'alipay' and p.status in ('succeeded', 'partially_refunded')
-          join lateral (
-            select actor_id from after_sale_events ev
-            where ev.request_id = a.id
-              and ((ev.actor_role = 'merchant' and ev.action in ('accept', 'approve_inspection'))
-                or (ev.actor_role = 'system' and ev.action = 'auto_approve'))
-            order by ev.created_at desc limit 1
-          ) e on true
-          where a.status = 'approved_pending_refund'
-            and a.request_type in ('cancel_refund', 'refund_only', 'return_refund')
-            and a.approved_amount is not null
-            and a.approved_amount > 0
-            and a.approved_amount <= $1::numeric
-            and not exists(select 1 from payment_refunds r where r.after_sale_id = a.id)
-            and ${settledCheck}
-          order by a.updated_at asc, a.id asc
-          limit 1
-          for update of a skip locked
-        `, [limit])).rows[0];
-        if (!candidate) return null;
-        const afterSaleId = String(candidate.id), amount = Number(candidate.approved_amount);
-        const payments = (await tx.query<Row>("select * from payments where order_id=$1::uuid and status in('succeeded','partially_refunded') order by created_at,id limit 2 for update", [candidate.order_id])).rows;
-        if (payments.length !== 1 || payments[0]!.provider !== "alipay") return null;
-        const payment = payments[0]!;
-        if ((await tx.query("select id from payment_refunds where after_sale_id=$1::uuid for update", [afterSaleId])).rows.length) return null;
-        const inventory = await bindRefundInventoryAuthority(tx, candidate, amount);
-        await tx.query("update after_sale_requests set status='refund_processing',refund_requested_at=now(),refund_due_at=now()+interval '24 hours',version=version+1,updated_at=now() where id=$1::uuid and status='approved_pending_refund'", [afterSaleId]);
-        const refund = (await tx.query<Row>(`insert into payment_refunds(refund_no,after_sale_id,order_id,payment_id,provider,amount,currency,status,requested_by,
-          inventory_action,inventory_scope_kind,inventory_scope_order_item_id,inventory_scope_amount,inventory_expected_item_count,inventory_decision_reason,fulfillment_refund_complete,inventory_scope_fingerprint)
-          values('RF'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('refund_number_sequence')::text,10,'0'),$1::uuid,$2::uuid,$3::uuid,'alipay',$4,'CNY','processing',$5::uuid,$6,$7,$8::uuid,$9,$10,$11,$12,$13) returning *`,
-        [afterSaleId, candidate.order_id, payment.id, candidate.approved_amount, candidate.approved_actor_id ?? null, inventory.action, inventory.scopeKind, inventory.orderItemId, inventory.scopeAmount, inventory.expectedItemCount, inventory.reason, inventory.fulfillmentRefundComplete, inventory.fingerprint])).rows[0]!;
-        const refundId = String(refund.id);
-        await insertRefundInventoryAuthorityItems(tx, refundId, inventory);
-        await prepareAlipayRefundCommandTx(tx, refundId, policy, isolated);
-        await tx.query(`insert into after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
-          values($1::uuid,$2::uuid,'system','auto_prepare_refund','approved_pending_refund','refund_processing',$3,$4::jsonb,$5) on conflict(source_event_key) do nothing`,
-        [afterSaleId, candidate.approved_actor_id ?? null, "符合商家直退规则（未结算且单笔不超限额），系统已自动发起支付宝原路退款",
-          JSON.stringify({ rule: "merchant_direct_le_limit_unsettled", max_yuan: limit }), `alipay-direct-refund-authorized:${refundId}`]);
-        await notify(tx, candidate, `alipay-direct-refund-authorized:${refundId}`, "refund_processing");
-        return { refundId, afterSaleId, replayed: false };
-      });
+      let selectedAfterSaleId: string | null = null;
+      let previousFailureCount = 0;
+      try {
+        return await database.run(async tx => {
+          const settledCheck = isolated
+            ? "not ido_alipay_runtime.fulfillment_has_sale_entry(a.fulfillment_id)"
+            : "not exists(select 1 from store_settlement_entries se where se.source_event_key='sale:'||a.fulfillment_id::text)";
+          const candidate = (await tx.query<Row>(`
+            select a.*, e.actor_id as approved_actor_id, p.id as payment_id,
+              (select count(*)::integer from after_sale_events fe
+                where fe.request_id = a.id and fe.actor_role = 'system' and fe.action = 'auto_prepare_refund_failed') as failed_attempts
+            from after_sale_requests a
+            join payments p on p.order_id = a.order_id and p.provider = 'alipay' and p.status in ('succeeded', 'partially_refunded')
+            join lateral (
+              select actor_id from after_sale_events ev
+              where ev.request_id = a.id
+                and ((ev.actor_role = 'merchant' and ev.action in ('accept', 'approve_inspection'))
+                  or (ev.actor_role = 'system' and ev.action = 'auto_approve'))
+              order by ev.created_at desc limit 1
+            ) e on true
+            where a.status = 'approved_pending_refund'
+              and a.request_type in ('cancel_refund', 'refund_only', 'return_refund')
+              and a.approved_amount is not null
+              and a.approved_amount > 0
+              and a.approved_amount <= $1::numeric
+              and not exists(select 1 from payment_refunds r where r.after_sale_id = a.id)
+              and not exists(
+                select 1 from after_sale_events fe
+                where fe.request_id = a.id and fe.actor_role = 'system' and fe.action = 'auto_prepare_refund_failed'
+                  and fe.created_at > now() - interval '15 minutes'
+              )
+              and (
+                select count(*) from after_sale_events fe
+                where fe.request_id = a.id and fe.actor_role = 'system' and fe.action = 'auto_prepare_refund_failed'
+              ) < 3
+              and ${settledCheck}
+            order by a.updated_at asc, a.id asc
+            limit 1
+            for update of a skip locked
+          `, [limit])).rows[0];
+          if (!candidate) return null;
+          const afterSaleId = String(candidate.id), amount = Number(candidate.approved_amount);
+          selectedAfterSaleId = afterSaleId;
+          previousFailureCount = Number(candidate.failed_attempts ?? 0);
+          const payments = (await tx.query<Row>("select * from payments where order_id=$1::uuid and status in('succeeded','partially_refunded') order by created_at,id limit 2 for update", [candidate.order_id])).rows;
+          if (payments.length !== 1 || payments[0]!.provider !== "alipay") {
+            throw fail("ALIPAY_REFUND_PAYMENT_SOURCE_UNAVAILABLE");
+          }
+          const payment = payments[0]!;
+          if ((await tx.query("select id from payment_refunds where after_sale_id=$1::uuid for update", [afterSaleId])).rows.length) return null;
+          const inventory = await bindRefundInventoryAuthority(tx, candidate, amount);
+          await tx.query("update after_sale_requests set status='refund_processing',refund_requested_at=now(),refund_due_at=now()+interval '24 hours',version=version+1,updated_at=now() where id=$1::uuid and status='approved_pending_refund'", [afterSaleId]);
+          const refund = (await tx.query<Row>(`insert into payment_refunds(refund_no,after_sale_id,order_id,payment_id,provider,amount,currency,status,requested_by,
+            inventory_action,inventory_scope_kind,inventory_scope_order_item_id,inventory_scope_amount,inventory_expected_item_count,inventory_decision_reason,fulfillment_refund_complete,inventory_scope_fingerprint)
+            values('RF'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('refund_number_sequence')::text,10,'0'),$1::uuid,$2::uuid,$3::uuid,'alipay',$4,'CNY','processing',$5::uuid,$6,$7,$8::uuid,$9,$10,$11,$12,$13) returning *`,
+          [afterSaleId, candidate.order_id, payment.id, candidate.approved_amount, candidate.approved_actor_id ?? null, inventory.action, inventory.scopeKind, inventory.orderItemId, inventory.scopeAmount, inventory.expectedItemCount, inventory.reason, inventory.fulfillmentRefundComplete, inventory.fingerprint])).rows[0]!;
+          const refundId = String(refund.id);
+          await insertRefundInventoryAuthorityItems(tx, refundId, inventory);
+          await prepareAlipayRefundCommandTx(tx, refundId, policy, isolated);
+          await tx.query(`insert into after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+            values($1::uuid,$2::uuid,'system','auto_prepare_refund','approved_pending_refund','refund_processing',$3,$4::jsonb,$5) on conflict(source_event_key) do nothing`,
+          [afterSaleId, candidate.approved_actor_id ?? null, "符合商家直退规则（未结算且单笔不超限额），系统已自动发起支付宝原路退款",
+            JSON.stringify({ rule: "merchant_direct_le_limit_unsettled", max_yuan: limit }), `alipay-direct-refund-authorized:${refundId}`]);
+          await notify(tx, candidate, `alipay-direct-refund-authorized:${refundId}`, "refund_processing");
+          return { refundId, afterSaleId, replayed: false };
+        });
+      } catch (error) {
+        if (selectedAfterSaleId) {
+          const attempt = previousFailureCount + 1;
+          const errorCode = error && typeof error === "object" && "code" in error ? String(error.code) : "ALIPAY_DIRECT_REFUND_PREP_FAILED";
+          const needsManualReview = attempt >= 3;
+          await database.run(async tx => {
+            await tx.query(`insert into after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+              values($1::uuid,null,'system','auto_prepare_refund_failed','approved_pending_refund','approved_pending_refund',$2,$3::jsonb,$4)
+              on conflict(source_event_key) do nothing`,
+            [
+              selectedAfterSaleId,
+              needsManualReview
+                ? `直通退款自动准备连续失败 ${attempt} 次（${errorCode}），已暂停自动重试并等待人工核对`
+                : `直通退款自动准备失败（${errorCode}），15 分钟后重试（第 ${attempt}/3 次）`,
+              JSON.stringify({ error_code: errorCode, attempt, max_attempts: 3, retry_after_minutes: needsManualReview ? null : 15, needs_manual_review: needsManualReview }),
+              `alipay-direct-prep-fail:${selectedAfterSaleId}:${attempt}`,
+            ]);
+          }).catch(() => {});
+          return null;
+        }
+        throw error;
+      }
     },
     applyLatest(refundId) {
       return database.run(async tx => {
@@ -222,15 +262,43 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
         const ledger = isolated
           ? await tx.query<{ added: number }>("select ido_alipay_runtime.append_confirmed_refund_entries($1::uuid) added", [refundId])
           : await (async () => {
-              const settled = Boolean((await tx.query<{ settled: boolean }>(
-                "select exists(select 1 from store_settlement_entries where source_event_key='sale:'||$1::text) settled",
+              const orig = (await tx.query<{ sale_amount: string; comm_amount: string; rate: string }>(
+                `select s.amount::text as sale_amount, abs(c.amount)::text as comm_amount,
+                  coalesce(s.metadata->>'commission_rate', case when s.amount>0 then round(abs(c.amount)/s.amount,6)::text else '0' end) as rate
+                 from store_settlement_entries s
+                 join store_settlement_entries c on c.source_event_key='commission:'||$1::text
+                 where s.source_event_key='sale:'||$1::text`,
                 [sale.fulfillment_id],
-              )).rows[0]?.settled);
-              if (!settled) return { rows: [], settled: false } as const;
-              const inserted = await tx.query(`insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
-                select s.id,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,'CNY',now(),v.source,jsonb_build_object('commission_rate',s.commission_rate)
-                from stores s cross join lateral(values('refund',round(-$5::numeric,2),'refund:'||$4::text),('commission_refund',round($5::numeric*s.commission_rate,2),'commission-refund:'||$4::text)) v(kind,amount,source)
-                where s.id=$1::uuid returning id`, [sale.store_id, sale.order_id, sale.fulfillment_id, refundId, refund.amount]);
+              )).rows[0];
+              if (!orig) return { rows: [], settled: false } as const;
+              const inserted = await tx.query(`
+                with prior as (
+                  select
+                    coalesce(sum(abs(amount)) filter(where entry_type='refund'), 0) as prev_refunded,
+                    coalesce(sum(amount) filter(where entry_type='commission_refund'), 0) as prev_comm_reversed
+                  from store_settlement_entries
+                  where fulfillment_id=$3::uuid and payment_refund_id is distinct from $4::uuid
+                ),
+                calc as (
+                  select
+                    $6::numeric as orig_sale,
+                    $7::numeric as orig_comm,
+                    $8::numeric as orig_rate,
+                    greatest(0, least(
+                      $7::numeric - p.prev_comm_reversed,
+                      (case when p.prev_refunded + $5::numeric >= $6::numeric then $7::numeric
+                            when $6::numeric > 0 then least($7::numeric, round($7::numeric * (p.prev_refunded + $5::numeric) / $6::numeric, 2))
+                            else 0 end) - p.prev_comm_reversed
+                    )) as comm_refund
+                  from prior p
+                )
+                insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+                select $1::uuid,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,'CNY',now(),v.source,
+                  jsonb_build_object('commission_rate',c.orig_rate,'basis','original_sale_entry','original_sale_amount',c.orig_sale,'original_commission_amount',c.orig_comm)
+                from calc c
+                cross join lateral(values('refund',round(-$5::numeric,2),'refund:'||$4::text),('commission_refund',round(c.comm_refund,2),'commission-refund:'||$4::text)) v(kind,amount,source)
+                returning id`,
+                [sale.store_id, sale.order_id, sale.fulfillment_id, refundId, refund.amount, orig.sale_amount, orig.comm_amount, orig.rate]);
               return { rows: inserted.rows, settled: true } as const;
             })();
         if (isolated) {

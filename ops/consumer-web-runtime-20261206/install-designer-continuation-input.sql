@@ -29,7 +29,7 @@ BEGIN
    SELECT jsonb_build_object('productId',product.id,'storeId',product.store_id,'productType',coalesce(nullif(product.category,''),'product'),
      'address',product.cover_url,'attributes',jsonb_build_object('try_on_slot',product.catalog_attributes->'try_on_slot','product_type',product.catalog_attributes->'product_type'),
      'metadata',jsonb_build_object('try_on_slot',product.metadata->'try_on_slot'),
-     'variants',coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'name',v.name,'image_url',v.image_url,'attributes',v.attributes,'stock',v.stock) ORDER BY v.created_at,v.id) FROM public.product_variants v WHERE v.product_id=product.id),'[]'::jsonb)) INTO catalog
+     'variants',coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'name',v.name,'image_url',v.image_url,'attributes',v.attributes,'stock',v.stock,'sale_paused',(coalesce(v.manufacturing_spec->>'sale_paused','false')='true')) ORDER BY v.created_at,v.id) FROM public.product_variants v WHERE v.product_id=product.id),'[]'::jsonb)) INTO catalog
    FROM public.products product JOIN public.stores store ON store.id=product.store_id
    WHERE product.id=bound_product AND product.status='active' AND product.customizable AND product.brand_rights_current AND product.ip_rights_current
      AND store.status='active' AND store.qualification_expires_at>clock_timestamp()
@@ -65,7 +65,7 @@ BEGIN
  END IF;
  SELECT g.id INTO latest FROM public.ai_designer_generations g WHERE g.session_id=session_row.id AND g.user_id=session_row.user_id
  ORDER BY g.created_at DESC,g.id DESC LIMIT 1;
- SELECT jsonb_build_object('taskId',c.task_id,'brief',c.brief_json::jsonb,'productType',j.input->'creative_agent'->'creative'->>'product_type') INTO previous
+ SELECT jsonb_build_object('taskId',c.task_id,'brief',c.brief_json::jsonb,'productType',j.input->'creative_agent'->'creative'->>'product_type','variantId',g.snapshot#>>'{referenceCatalog,variantId}') INTO previous
  FROM public.ai_designer_generations g JOIN public.ai_confirmed_design_sources c ON c.generation_id=g.id AND c.user_id=g.user_id AND c.project_id=g.session_id
  JOIN public.ai_generation_jobs j ON j.id=c.generation_id AND j.status='completed' AND j.user_id=g.user_id
  WHERE g.id=latest AND g.session_id=session_row.id AND g.user_id=session_row.user_id AND g.session_version<session_row.version FOR SHARE OF c,j;
