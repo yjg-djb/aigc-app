@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { FlatList, Keyboard, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
@@ -20,6 +20,7 @@ import { OutlineIcon, type OutlineIconName } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { CommerceReadStateView } from "../commerce/CommerceReadStateView.tsx";
 import { useCommerceOrders } from "../commerce/useCommerceReads.ts";
+import { OrderAfterSalesSection } from "./OrderAfterSalesSection.tsx";
 import { OrderReviewsSection } from "./OrderReviewsSection.tsx";
 
 const copy = zhCN.entries.orders;
@@ -38,11 +39,11 @@ const statusEntries: readonly {
 ] as const;
 
 type OrderCenterScreenProps = {
-  readonly onAfterSales: () => void;
+  readonly onAfterSales: (orderId?: string, requestId?: string) => void;
   readonly onBack: () => void;
   readonly onOpenOrder: (orderId: string) => void;
 };
-type Filter = CommerceOrderFilter | "pending_review";
+type Filter = CommerceOrderFilter | "pending_review" | "after_sales";
 
 /** Search waits for a short pause in typing, then asks the server (an older server ignores it and the list filters loaded orders). */
 function useSettledQuery(value: string): string {
@@ -61,16 +62,15 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
   const [filter, setFilter] = useState<Filter>("all");
   const [draft, setDraft] = useState("");
   const query = useSettledQuery(draft);
-  const bucket: CommerceOrderBucket = filter === "pending_review" ? "all" : filter;
+  const bucket: CommerceOrderBucket = filter === "pending_review" || filter === "after_sales" ? "all" : filter;
   const orders = useCommerceOrders(bucket, query);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
   const horizontalPadding = width >= 430 ? spacing.lg : spacing.md;
   const page = orders.state.status === "content" ? orders.state.data : null;
   // Counts stay on screen while another bucket loads.
-  const lastCounts = useRef<CommerceOrderBucketCounts | null>(null);
-  if (page?.counts) lastCounts.current = page.counts;
-  if (orders.state.status === "empty" && !query && bucket === "all") lastCounts.current = null;
-  const counts = lastCounts.current;
+  const [cachedCounts, setCachedCounts] = useState<CommerceOrderBucketCounts | null>(null);
+  if (page?.counts && page.counts !== cachedCounts) setCachedCounts(page.counts);
+  const counts = orders.state.status === "empty" && !query && bucket === "all" ? null : page?.counts ?? cachedCounts;
   const items = page?.items ?? [];
   const visibleOrders = useMemo(() => items.filter((order) => {
     const haystack = `${order.number} ${order.firstItem?.productName ?? ""}`.toLocaleLowerCase("zh-CN");
@@ -98,14 +98,14 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
           const countable = entry.id !== "after_sales" && entry.id !== "pending_review";
           const count = !countable ? 0 : counts ? counts[entry.id as CommerceOrderBucket]
             : items.filter((order) => matchesCommerceOrderFilter(order.status, entry.id as CommerceOrderFilter)).length;
-          const selected = entry.id !== "after_sales" && filter === entry.id;
+          const selected = filter === entry.id;
           return (
             <Pressable
               key={entry.id}
               accessibilityLabel={countable ? `${entry.label}，${count}${copy.countSuffix}` : entry.label}
               accessibilityRole="button"
-              accessibilityState={entry.id === "after_sales" ? undefined : { selected }}
-              onPress={() => entry.id === "after_sales" ? onAfterSales() : setFilter(entry.id as Filter)}
+              accessibilityState={{ selected }}
+              onPress={() => setFilter(entry.id as Filter)}
               style={({ pressed }) => [styles.statusEntry, pressed && styles.pressed]}
             >
               <View style={styles.iconZone}>
@@ -119,6 +119,7 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
         })}
       </View>
       {filter === "pending_review" ? <OrderReviewsSection horizontalPadding={horizontalPadding} onAuthenticate={() => void authenticate()} onOpenOrder={onOpenOrder} />
+        : filter === "after_sales" ? <OrderAfterSalesSection horizontalPadding={horizontalPadding} query={query} onAuthenticate={() => void authenticate()} onOpenApply={orderId => onAfterSales(orderId)} onOpenRecord={(orderId, requestId) => onAfterSales(orderId, requestId)} />
         : blocked ? <OrderReadState state={orders.state} sessionStatus={session.status} onAuthenticate={() => void authenticate()} onRetry={orders.retry} onBack={onBack} />
         : <FlatList
           contentContainerStyle={[styles.listContent, { paddingHorizontal: horizontalPadding }, !visibleOrders.length && styles.emptyListContent]}

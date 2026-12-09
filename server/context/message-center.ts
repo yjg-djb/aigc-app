@@ -6,10 +6,23 @@ export type MessageTarget = { readonly kind: "content" | "product" | "order" | "
 export interface MessageContact { readonly id: string; readonly name: string; readonly role: "creator" | "customer" | "merchant" }
 export interface MessageContext { readonly target: MessageTarget; readonly title: string; readonly imageUrl: string | null; readonly contacts: readonly MessageContact[]; readonly orderId?: string; readonly comment?: { readonly id: string; readonly body: string; readonly authorName: string; readonly status: "active" | "reviewing" } }
 export interface MessageSummary { readonly total: number; readonly conversation: number; readonly interaction: number; readonly notification: number }
+export interface MessageTradeMeta {
+  readonly orderId?: string;
+  readonly orderNo?: string;
+  readonly afterSaleId?: string;
+  readonly requestNo?: string;
+  readonly status?: string;
+  readonly reason?: string;
+  readonly afterSaleMessageId?: string;
+  readonly amount?: number;
+}
 export interface MessageInboxItem {
   readonly id: string; readonly kind: "conversation" | "notification"; readonly category: Exclude<MessageFilter, "all">;
   readonly title: string; readonly preview: string; readonly role: string; readonly unread: number; readonly updatedAt: string;
   readonly peerId?: string | null;
+  readonly notificationType?: string;
+  readonly target?: MessageTarget | null;
+  readonly tradeMeta?: MessageTradeMeta;
 }
 export interface MessageInboxPage { readonly items: readonly MessageInboxItem[]; readonly nextCursor: string | null; readonly summary: MessageSummary }
 export interface ConversationMessage { readonly id: string; readonly conversationId: string; readonly sequence: number; readonly mine: boolean; readonly body: string; readonly createdAt: string }
@@ -74,6 +87,25 @@ export function notificationTarget(type: string, value: unknown): MessageTarget 
   if (valid("generation_id")) return { kind: "generation", id: String(data.generation_id) };
   if (valid("product_id")) return { kind: "product", id: String(data.product_id) };
   return null;
+}
+export function notificationTradeMeta(type: string, value: unknown): MessageTradeMeta | undefined {
+  if (!["order", "order_status", "store_fulfillment", "payment", "payment_succeeded", "payment_review", "refund", "after_sale"].includes(type)) return undefined;
+  const data = messageObject(value);
+  const uuid = (key: string) => typeof data[key] === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(String(data[key])) ? String(data[key]) : undefined;
+  const str = (key: string, max = 80) => typeof data[key] === "string" && data[key].trim() ? data[key].trim().slice(0, max) : undefined;
+  const rawAmount = data.approved_amount ?? data.refund_amount ?? data.amount;
+  const amount = typeof rawAmount === "number" && Number.isFinite(rawAmount) ? rawAmount : typeof rawAmount === "string" && rawAmount.trim() && Number.isFinite(Number(rawAmount)) ? Number(rawAmount) : undefined;
+  const meta: MessageTradeMeta = {
+    ...(uuid("order_id") ? { orderId: uuid("order_id") } : {}),
+    ...(str("order_no") ? { orderNo: str("order_no") } : {}),
+    ...(uuid("after_sale_id") ? { afterSaleId: uuid("after_sale_id") } : {}),
+    ...(str("request_no") ? { requestNo: str("request_no") } : {}),
+    ...(str("status") ? { status: str("status") } : {}),
+    ...(str("reason") ? { reason: str("reason") } : {}),
+    ...(uuid("after_sale_message_id") ? { afterSaleMessageId: uuid("after_sale_message_id") } : {}),
+    ...(amount !== undefined ? { amount } : {}),
+  };
+  return Object.keys(meta).length ? meta : undefined;
 }
 export function inboxQuery(params: URLSearchParams, actorId: string): InboxQuery {
   const filter = params.get("filter") || "all", limit = Number(params.get("limit") || 30);

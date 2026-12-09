@@ -27,9 +27,10 @@ export function ProductDetailHeaderActions({ onBack, onShare, onFavorite, saved 
   </View>;
 }
 
-export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false, inactive = false, cartIconRef, cartPulseKey = 0, cartPulseQuantity: _cartPulseQuantity = 1 }: {
+export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, onBuy, customizeDisabled = false, buyDisabled = false, cartDisabled = false, buyLabel, inactive = false, cartIconRef, cartPulseKey = 0, cartPulseQuantity: _cartPulseQuantity = 1 }: {
   onStore: () => void; onSupport: () => void; onCart: () => void;
   onCustomize: () => void; onBuy: () => void; customizeDisabled?: boolean; buyDisabled?: boolean; cartDisabled?: boolean;
+  buyLabel?: string;
   /** The product is still being read: the bar keeps its place but nothing can be pressed. */
   inactive?: boolean;
   /** Anchor ref for the footer cart icon used by the add-to-cart fly-in animation. */
@@ -105,7 +106,7 @@ export function ProductDetailActions({ onStore, onSupport, onCart, onCustomize, 
     </View>
     <View testID="product-primary-actions" style={[styles.primaryActions, stacked && styles.primaryActionsStacked, verticalActions && styles.primaryActionsVertical]}>
       <Pressable accessibilityRole="button" onPress={onCustomize} disabled={customizeDisabled} accessibilityState={{ disabled: customizeDisabled }} style={({ pressed }) => [styles.primaryAction, styles.customize, verticalActions && styles.primaryActionVertical, customizeDisabled ? styles.customizeDisabled : pressed && styles.pressed]}><Text style={[styles.customizeText, customizeDisabled && styles.customizeDisabledText]}>{copy.customize}</Text></Pressable>
-      <Pressable accessibilityRole="button" onPress={onBuy} disabled={buyDisabled} accessibilityState={{ disabled: buyDisabled }} style={({ pressed }) => [styles.primaryAction, styles.buy, verticalActions && styles.primaryActionVertical, (pressed || buyDisabled) && styles.pressed]}><Text style={styles.buyText}>{copy.buy}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={onBuy} disabled={buyDisabled} accessibilityState={{ disabled: buyDisabled }} style={({ pressed }) => [styles.primaryAction, styles.buy, verticalActions && styles.primaryActionVertical, (pressed || buyDisabled) && styles.pressed]}><Text style={styles.buyText}>{buyLabel ?? copy.buy}</Text></Pressable>
     </View>
   </View>;
 }

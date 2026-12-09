@@ -66,7 +66,13 @@ export function orderStatusHint(order: Pick<CommerceOrder, "status" | "paymentDu
   return `更新于 ${formatCommerceDate(order.updatedAt)}`;
 }
 
-/** After-sales starts once the order is paid; an unpaid, cancelled or closed order has nothing to refund. */
-export function afterSaleAvailable(order: Pick<CommerceOrder, "paymentStatus">): boolean {
+/** After-sales entry is available once paid (including viewing existing refund records). */
+export function afterSaleAvailable(order: Pick<CommerceOrder, "paymentStatus"> & { readonly status?: CommerceOrderStatus }): boolean {
   return order.paymentStatus !== "unpaid" && order.paymentStatus !== "failed";
+}
+
+/** New after-sale applications exclude unpaid, cancelled, and already fully refunded orders. */
+export function afterSaleApplyEligible(order: Pick<CommerceOrder, "paymentStatus"> & { readonly status?: CommerceOrderStatus }): boolean {
+  if (order.status === "cancelled" || order.status === "refunded") return false;
+  return order.paymentStatus === "paid";
 }

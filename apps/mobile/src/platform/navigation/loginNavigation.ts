@@ -6,7 +6,7 @@ const protectedRoutes: readonly ConsumerRoute[] = [
   "confirmed-product",
   "account-center", "address-center", "cart", "checkout", "order-center",
   "order-detail", "after-sales", "content-publishing",
-  "profile-wallet", "profile-features", "profile-messages",
+  "profile-wallet", "profile-features", "profile-messages", "message-trade",
   "message-conversation", "message-notice", "message-context", "message-generation",
 ];
 
@@ -21,6 +21,7 @@ export type LoginDestination = {
 
 function loginReturnEntry(entry: ConsumerRouteEntry): ConsumerRouteEntry {
   switch (entry.route) {
+    case "message-trade":
     case "message-conversation":
     case "message-notice":
     case "message-context":

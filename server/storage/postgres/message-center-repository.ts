@@ -1,6 +1,6 @@
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import {
-  inboxCursor, messageError, messageFingerprint, notificationCategory, notificationLabel, notificationTarget,
+  inboxCursor, messageError, messageFingerprint, notificationCategory, notificationLabel, notificationTarget, notificationTradeMeta,
   type ConversationDetail, type ConversationMessage, type ConversationPage, type InboxQuery, type MessageInboxItem,
   type MessageInboxPage, type MessageMutation, type MessageNotice, type MessageSummary, type MessageTarget,
 } from "../../context/message-center.ts";
@@ -12,6 +12,12 @@ type Row = Record<string, unknown>;
 const iso = (value: unknown) => value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString();
 const missing = () => messageError("消息不存在或当前账号无权查看", 404, "MESSAGE_NOT_FOUND");
 const interactions = "('content_follow','content_like','content_save','content_comment','content_reply')";
+const nonSilentTradeNotice = `not (
+  type in ('order','payment','payment_succeeded')
+  or (type='order_status' and (coalesce(data->>'reason','')='buyer_cancelled' or (coalesce(data->>'status','')='cancelled' and body like '%买家主动取消%')))
+  or (type='store_fulfillment' and (coalesce(data->>'status','')='processing' or coalesce(data->>'reason','')='buyer_confirmed'))
+  or (type='after_sale' and coalesce(data->>'after_sale_message_id','')='' and coalesce(data->>'status','') in ('pending_merchant','approved_pending_refund','refund_processing','return_in_transit','inspecting_return','replacement_pending','pending_platform','withdrawn'))
+)`;
 function message(row: Row, actor: string): ConversationMessage {
   return { id: String(row.id), conversationId: String(row.conversation_id), sequence: Number(row.sequence), mine: row.sender_id === actor, body: String(row.body), createdAt: iso(row.created_at) };
 }
@@ -40,7 +46,7 @@ async function summary(tx: QueryExecutor, actor: string): Promise<MessageSummary
     (select count(*)::int from ${messageReadTable("messages")} m join ${messageReadTable("participants")} p on p.conversation_id=m.conversation_id
       where p.user_id=$1::uuid and m.sequence>p.read_sequence and m.sender_id<>$1::uuid) conversation,
     (select count(*)::int from ${messageReadTable("notifications")} where user_id=$1::uuid and not is_read and type in ${interactions}) interaction,
-    (select count(*)::int from ${messageReadTable("notifications")} where user_id=$1::uuid and not is_read and type not in ${interactions}) notification`, [actor])).rows[0];
+    (select count(*)::int from ${messageReadTable("notifications")} where user_id=$1::uuid and not is_read and type not in ${interactions} and ${nonSilentTradeNotice}) notification`, [actor])).rows[0];
   if (!row) throw messageError("未读消息读取失败", 503, "MESSAGE_SUMMARY_UNAVAILABLE");
   return { ...row, total: row.conversation + row.interaction + row.notification };
 }
@@ -79,21 +85,33 @@ export function createMessageCenterRepository(database: Database) {
           case when peer.account_status<>'active' then '不可用' else case (case when c.a=$1::uuid then c.b_role else c.a_role end) when 'merchant' then '商家' when 'creator' then '创作者' else '客户' end end as role,
           (select count(*)::int from ${messageReadTable("messages")} m where m.conversation_id=c.id and m.sequence>p.read_sequence and m.sender_id<>$1::uuid) unread,
           c.updated_at as at,
-          peer.id::text as peer_id
+          peer.id::text as peer_id,
+          null::text as notice_type,
+          null::jsonb as notice_data
         from ${messageReadTable("conversations")} c join ${messageReadTable("participants")} p on p.conversation_id=c.id and p.user_id=$1::uuid
         join ${messageReadTable("profiles")} peer on peer.id=case when c.a=$1::uuid then c.b else c.a end
         left join ${messageReadTable("notification_preferences")} preferences on preferences.user_id=$1::uuid
         left join lateral(select body from ${messageReadTable("messages")} where conversation_id=c.id order by sequence desc limit 1) last on true
         union all
         select n.id,'n:'||n.id::text,'notification',case when n.type in ${interactions} then 'interaction' else 'notification' end,
-          n.title,n.body,n.type,case when n.is_read then 0 else 1 end,n.created_at,null::text as peer_id from ${messageReadTable("notifications")} n where n.user_id=$1::uuid
+          n.title,n.body,n.type,case when n.is_read then 0 else 1 end,n.created_at,null::text as peer_id,
+          n.type as notice_type,n.data as notice_data from ${messageReadTable("notifications")} n where n.user_id=$1::uuid
       ) select *,to_char(at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at from inbox
         where ($2='all' or category=$2) and ($3::timestamptz is null or (at,key)<($3::timestamptz,$4::text))
         order by at desc,key desc limit $5`, [actor, query.filter, query.cursor?.at ?? null, query.cursor?.key ?? null, query.limit + 1])).rows;
       const selected = rows.slice(0, query.limit), last = selected.at(-1);
-      const items: MessageInboxItem[] = selected.map(row => ({ id: String(row.id), kind: row.kind as MessageInboxItem["kind"], category: row.category as MessageInboxItem["category"],
-        title: String(row.title), preview: String(row.preview), role: row.kind === "notification" ? notificationLabel(String(row.role)) : String(row.role), unread: Number(row.unread), updatedAt: iso(row.at),
-        ...(row.peer_id ? { peerId: String(row.peer_id) } : {}) }));
+      const items: MessageInboxItem[] = selected.map(row => {
+        const noticeType = row.kind === "notification" && typeof row.notice_type === "string" ? row.notice_type : undefined;
+        const target = noticeType ? notificationTarget(noticeType, row.notice_data) : undefined;
+        const tradeMeta = noticeType ? notificationTradeMeta(noticeType, row.notice_data) : undefined;
+        return {
+          id: String(row.id), kind: row.kind as MessageInboxItem["kind"], category: row.category as MessageInboxItem["category"],
+          title: String(row.title), preview: String(row.preview), role: row.kind === "notification" ? notificationLabel(String(row.role)) : String(row.role), unread: Number(row.unread), updatedAt: iso(row.at),
+          ...(row.peer_id ? { peerId: String(row.peer_id) } : {}),
+          ...(noticeType ? { notificationType: noticeType, target: target ?? null } : {}),
+          ...(tradeMeta ? { tradeMeta } : {}),
+        };
+      });
       return { items, nextCursor: rows.length > query.limit && last ? inboxCursor(actor, query.filter, String(last.cursor_at), String(last.key)) : null, summary: await summary(tx, actor) };
     }),
     notice: (actor: string, id: string): Promise<MessageNotice> => run(actor, async tx => {
@@ -117,7 +135,7 @@ export function createMessageCenterRepository(database: Database) {
       return { read: true as const };
     })),
     open: (actor: string, target: MessageTarget, recipient: string, key: string, noticeId?: string) => run(actor, async tx => {
-      if(usesMemberMessages() && (target.kind==="content"||target.kind==="product")){
+      if(usesMemberMessages() && (target.kind==="content"||target.kind==="product"||target.kind==="order")){
         return mutateMemberMessage<{id:string}>(tx,key,{op:"open",id:target.id,kind:target.kind,recipient,notice:noticeId,comment:target.commentId});
       }
       if (!["content", "product", "order"].includes(target.kind)) throw messageError("请从对应业务页面继续沟通", 409, "MESSAGE_CONTEXT_NOT_CHAT");

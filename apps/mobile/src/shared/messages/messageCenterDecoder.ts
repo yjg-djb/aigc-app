@@ -1,5 +1,5 @@
 import { MobileApiError } from "../../platform/network/apiError.ts";
-import type { ConversationDetail, ConversationMessage, ConversationPage, MessageContact, MessageContext, MessageInboxItem, MessageInboxPage, MessageNotice, MessageSummary, MessageTarget } from "./messageCenterTypes.ts";
+import type { ConversationDetail, ConversationMessage, ConversationPage, MessageContact, MessageContext, MessageInboxItem, MessageInboxPage, MessageNotice, MessageSummary, MessageTarget, MessageTradeMeta } from "./messageCenterTypes.ts";
 const invalid = (): never => { throw new MobileApiError({ kind: "protocol", code: "MESSAGE_RESPONSE_INVALID", message: "消息返回格式不完整，请刷新后重试。" }); };
 export const record = (value: unknown): Record<string, unknown> => value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : invalid();
 const text = (v: unknown, max = 1000): string => typeof v === "string" && v.length <= max ? v : invalid();
@@ -25,11 +25,32 @@ export function decodeSummary(value: unknown): MessageSummary {
   const row = record(value), result = { total: count(row.total), conversation: count(row.conversation), interaction: count(row.interaction), notification: count(row.notification) };
   if (result.total !== result.conversation + result.interaction + result.notification) invalid(); return result;
 }
+function decodeTradeMeta(value: unknown): MessageTradeMeta {
+  const row = record(value);
+  const amount = row.amount === undefined ? undefined : typeof row.amount === "number" && Number.isFinite(row.amount) ? row.amount : invalid();
+  return {
+    ...(row.orderId === undefined ? {} : { orderId: identifier(row.orderId) }),
+    ...(row.orderNo === undefined ? {} : { orderNo: text(row.orderNo, 80) }),
+    ...(row.afterSaleId === undefined ? {} : { afterSaleId: identifier(row.afterSaleId) }),
+    ...(row.requestNo === undefined ? {} : { requestNo: text(row.requestNo, 80) }),
+    ...(row.status === undefined ? {} : { status: text(row.status, 80) }),
+    ...(row.reason === undefined ? {} : { reason: text(row.reason, 80) }),
+    ...(row.afterSaleMessageId === undefined ? {} : { afterSaleMessageId: identifier(row.afterSaleMessageId) }),
+    ...(amount === undefined ? {} : { amount }),
+  };
+}
 export function decodeInbox(value: unknown): MessageInboxPage {
   const row = record(value), items = list(row.items, value => {
     const item = record(value);
     if (!["conversation", "notification"].includes(String(item.kind)) || !["conversation", "interaction", "notification"].includes(String(item.category)) || (item.kind === "conversation") !== (item.category === "conversation")) invalid();
-    return { id: identifier(item.id), kind: item.kind as MessageInboxItem["kind"], category: item.category as MessageInboxItem["category"], title: text(item.title, 300), preview: text(item.preview, 2000), role: text(item.role, 80), unread: count(item.unread), updatedAt: date(item.updatedAt), ...(item.peerId == null ? {} : { peerId: identifier(item.peerId) }) };
+    return {
+      id: identifier(item.id), kind: item.kind as MessageInboxItem["kind"], category: item.category as MessageInboxItem["category"],
+      title: text(item.title, 300), preview: text(item.preview, 2000), role: text(item.role, 80), unread: count(item.unread), updatedAt: date(item.updatedAt),
+      ...(item.peerId == null ? {} : { peerId: identifier(item.peerId) }),
+      ...(item.notificationType === undefined ? {} : { notificationType: text(item.notificationType, 80) }),
+      ...(item.target === undefined ? {} : { target: item.target === null ? null : decodeTarget(item.target) }),
+      ...(item.tradeMeta === undefined ? {} : { tradeMeta: decodeTradeMeta(item.tradeMeta) }),
+    };
   }, 50);
   if (new Set(items.map(item => `${item.kind}:${item.id}`)).size !== items.length) invalid();
   return { items, nextCursor: row.nextCursor === null ? null : text(row.nextCursor, 1200), summary: decodeSummary(row.summary) };

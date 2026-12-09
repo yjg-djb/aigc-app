@@ -5,7 +5,7 @@ import { productVariantCopy as copy } from "../../shared/messages/productVariant
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage";
-import { attributeAvailable, matchingVariants } from "./productVariantOptions";
+import { attributeAvailable, isVariantBuyable, matchingVariants } from "./productVariantOptions";
 import type { useProductVariantPresentation } from "./useProductVariantPresentation";
 
 type Presentation = ReturnType<typeof useProductVariantPresentation>;
@@ -29,7 +29,7 @@ export function ProductVariantPicker({ product, presentation, selected, disabled
     })), compact ? 2 : 4);
   } else if (model.variants.length) append("variants", copy.style, model.variants.map(variant => ({
     key: variant.id, label: Object.values(variant.attributes).join(" · ") || variant.name, imageUrl: variant.imageUrl,
-    visual: true, selected: variant.id === selected?.id, available: variant.stock > 0, price: variant.price,
+    visual: true, selected: variant.id === selected?.id, available: isVariantBuyable(variant), price: variant.price,
     choose: () => presentation.chooseVariant(variant),
   })), compact ? 1 : 3);  // Whole SKUs carry a price line, so they keep the wider tiles.
   const imageUrl = presentation.hasPreview ? presentation.imageUrl : product.coverUrl;
@@ -44,7 +44,7 @@ export function ProductVariantPicker({ product, presentation, selected, disabled
       <View style={styles.summaryCopy}><Text style={styles.price}>{copy.amount(selected?.price ?? product.basePrice, product.currency)}</Text>
         <Text numberOfLines={2} style={styles.productName}>{product.name}</Text>
         <Text accessibilityLiveRegion="polite" style={styles.meta}>{status}</Text>
-        {selected && selected.stock > 0 && selected.stock <= 5 ? <Text style={styles.lowStock}>{copy.lowStock(selected.stock)}</Text> : null}
+        {selected && isVariantBuyable(selected) && selected.stock <= 5 ? <Text style={styles.lowStock}>{copy.lowStock(selected.stock)}</Text> : null}
       </View>
     </View>}
     renderItem={({ item }) => item.title ? <Text accessibilityRole="header" style={styles.axisTitle}>{item.title}</Text> : <View style={styles.row}>{item.options?.map(option =>

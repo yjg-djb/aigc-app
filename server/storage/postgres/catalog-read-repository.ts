@@ -298,10 +298,18 @@ export const productVisibilityFrom = `
     ${productPolicyAuthorityPredicate}
 `;
 
+const productHasSellableVariantPredicate = `
+    and (
+      not exists(select 1 from product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
+`;
+
 const productListSelect = (from: string) => `
   select ${productSelectColumns},
     (select count(*)::integer from product_variants variant where variant.product_id=product.id) as variant_count
   ${from}
+  ${productHasSellableVariantPredicate}
 `;
 
 const productDetailSelect = (from: string) => `
@@ -480,6 +488,7 @@ export function createPostgresCatalogReadRepository(base: Database): CatalogRead
           where $2 in ('all','product') and product.status='active' and product.brand_rights_current and product.ip_rights_current
             and store.status='active' and store.qualification_expires_at > now()
             ${restricted ? "" : productPolicyAuthorityPredicate}
+            ${productHasSellableVariantPredicate}
             and lower(concat_ws(' ',product.name,product.description,product.category,store.name)) like '%'||lower($1)||'%'
           union all
           select 'store',store.id::text,store.name,coalesce(store.description,'已认证 IDO 店铺'),store.logo_url,

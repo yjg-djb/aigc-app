@@ -16,7 +16,7 @@ export const afterSalesLifecycle = {
   carrier: "物流公司", tracking: "退货运单号", submitReturn: "提交退货物流",
   returnReminder: "请先在沟通记录中与商家确认退货地址，再填写已寄出的物流信息。",
   working: "处理中…", actionSuccess: "处理状态已更新", actionFailure: "处理失败，请重试。",
-  refundConfirmed: "渠道已确认退款", completed: "完成时间", responseDue: "响应期限", returnDue: "寄回期限", refundDue: "退款处理期限",
+  refundConfirmed: "退款已原路退回", completed: "完成时间", responseDue: "响应期限", returnDue: "寄回期限", refundDue: "退款处理期限",
   requestedAmount: "申请金额", approvedAmount: "核准金额", requestedReason: "申请说明",
   authorityAmount: "可申请金额以提交时核验结果为准。", noRefundNeeded: "换货、补发由商家核实处理。",
   evidenceUnavailable: "支持 JPG、PNG、WebP，单张不超过 8 MB。",

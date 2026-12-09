@@ -57,6 +57,7 @@ CREATE OR REPLACE VIEW ido_consumer_messages.notification_preferences WITH(secur
 CREATE OR REPLACE FUNCTION ido_consumer_messages.context(kind text,target uuid,comment_id uuid,notice_id uuid)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $q$
 DECLARE self uuid:=ido_consumer_messages.actor(); title text; image text; peer uuid; peer_role text;
+ order_owner uuid; order_id_text text;
  contacts jsonb:='[]'; comment_data jsonb; notice record; source_id text;
  valid constant text:='^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$';
 BEGIN
@@ -77,6 +78,36 @@ BEGIN
     WHERE p.id=target AND p.status='active' AND s.status='active';
    IF NOT FOUND THEN RETURN NULL; END IF;
    peer_role:='merchant';
+ WHEN 'order' THEN
+   SELECT '订单 '||o.order_no,
+     (SELECT oi.product_image FROM public.order_items oi WHERE oi.order_id=o.id ORDER BY oi.created_at,oi.id LIMIT 1),
+     o.user_id
+    INTO title,image,order_owner
+    FROM public.orders o
+    WHERE o.id=target AND (o.user_id=self OR EXISTS(SELECT 1 FROM public.order_fulfillments f JOIN public.stores s ON s.id=f.store_id WHERE f.order_id=o.id AND s.owner_id=self));
+   IF NOT FOUND THEN RETURN NULL; END IF;
+   IF order_owner=self THEN
+     SELECT coalesce(jsonb_agg(jsonb_build_object('id',owner_row.id,'name',coalesce(nullif(owner_row.display_name,''),'用户'),'role','merchant') ORDER BY owner_row.id),'[]') INTO contacts
+     FROM (
+       SELECT DISTINCT p.id,p.display_name
+       FROM public.order_fulfillments f JOIN public.stores s ON s.id=f.store_id JOIN public.profiles p ON p.id=s.owner_id
+       WHERE f.order_id=target AND p.id<>self AND p.account_status='active'
+     ) owner_row;
+   ELSE
+     SELECT coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',coalesce(nullif(p.display_name,''),'用户'),'role','customer')),'[]') INTO contacts
+     FROM public.profiles p WHERE p.id=order_owner AND p.id<>self AND p.account_status='active';
+   END IF;
+ WHEN 'after-sale' THEN
+   SELECT '售后 '||r.request_no,r.order_id::text,
+     (SELECT oi.product_image FROM public.order_items oi WHERE oi.fulfillment_id=r.fulfillment_id ORDER BY oi.created_at,oi.id LIMIT 1)
+    INTO title,order_id_text,image
+    FROM public.after_sale_requests r
+    WHERE r.id=target AND (r.user_id=self OR EXISTS(SELECT 1 FROM public.stores s WHERE s.id=r.store_id AND s.owner_id=self));
+   IF NOT FOUND THEN RETURN NULL; END IF;
+ WHEN 'generation' THEN
+   PERFORM 1 FROM public.ai_generation_jobs j WHERE j.id=target AND j.user_id=self;
+   IF NOT FOUND THEN RETURN NULL; END IF;
+   title:='我的创作';
  ELSE RETURN NULL; END CASE;
  IF peer_role IS NOT NULL AND peer<>self THEN
    SELECT coalesce(jsonb_agg(jsonb_build_object('id',p.id,'name',coalesce(nullif(p.display_name,''),'用户'),'role',peer_role)),'[]') INTO contacts
@@ -93,6 +124,7 @@ BEGIN
    END IF;
  END IF;
  RETURN jsonb_build_object('title',title,'imageUrl',image,'contacts',contacts)||
+  CASE WHEN order_id_text IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('orderId',order_id_text) END||
   CASE WHEN comment_data IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('comment',comment_data) END;
 END $q$;
 CREATE OR REPLACE FUNCTION ido_consumer_messages.mutate(operation_name text, key_id uuid, fingerprint_value text,
@@ -106,7 +138,7 @@ BEGIN
  IF operation_name IS NULL OR operation_name NOT IN('open','send','conversation-read') OR
     key_id IS NULL OR fingerprint_value IS NULL OR fingerprint_value !~ '^[a-f0-9]{64}$' THEN RAISE EXCEPTION 'MESSAGE_INVALID_INPUT'; END IF;
  IF operation_name='open' THEN
-    IF kind IS NULL OR kind NOT IN('content','product') THEN RAISE EXCEPTION 'MESSAGE_CONTEXT_NOT_CHAT'; END IF;
+    IF kind IS NULL OR kind NOT IN('content','product','order') THEN RAISE EXCEPTION 'MESSAGE_CONTEXT_NOT_CHAT'; END IF;
     context_data:=ido_consumer_messages.context(kind,target,comment_id,notice_id);
     IF context_data IS NULL THEN RAISE EXCEPTION 'MESSAGE_TARGET_UNAVAILABLE'; END IF;
     SELECT c->>'role' INTO peer_role FROM jsonb_array_elements(context_data->'contacts') c WHERE c->>'id'=peer_id::text;

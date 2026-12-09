@@ -35,11 +35,12 @@ import { OrderCenterScreen } from "./src/features/orders/OrderCenterScreen";
 import { ProfileScreen } from "./src/features/profile/ProfileScreen";
 import { MessageCenterProvider } from "./src/features/messages/MessageCenterProvider.tsx";
 import { MessageCenterScreen } from "./src/features/messages/MessageCenterScreen.tsx";
+import { TradeNotificationsScreen } from "./src/features/messages/TradeNotificationsScreen.tsx";
 import { ConversationScreen } from "./src/features/messages/ConversationScreen.tsx";
 import { MessageNoticeScreen } from "./src/features/messages/MessageNoticeScreen.tsx";
 import { MessageContextScreen } from "./src/features/messages/MessageContextScreen.tsx";
 import { MessageGenerationScreen } from "./src/features/messages/MessageGenerationScreen.tsx";
-import type { MessageContext } from "./src/shared/messages/messageCenterTypes.ts";
+import type { MessageContext, MessageTarget } from "./src/shared/messages/messageCenterTypes.ts";
 import { ProfileDestinations } from "./src/features/profile/ProfileDestinations";
 import { StudioScreen } from "./src/features/studio/StudioScreen";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
@@ -262,8 +263,13 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const openOrder = (orderId: string) => {
     pushRouteEntry({ route: "order-detail", orderId });
   };
-  const openAfterSales = () => {
-    pushRouteEntry({ route: "after-sales", orderId: "" });
+  const openAfterSales = (orderId = "", requestId?: string, initialChat = false) => {
+    pushRouteEntry({
+      route: "after-sales",
+      orderId,
+      ...(requestId ? { requestId } : {}),
+      ...(initialChat ? { initialChat } : {}),
+    });
   };
 
   const resumeProtectedLink = useCallback((pending: PendingConsumerProtectedLink) => {
@@ -450,17 +456,25 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     else if (target.kind === "after-sale" && context.orderId) pushRouteEntry({ route: "after-sales", orderId: context.orderId, requestId: target.id });
     else if (target.kind === "generation") pushRouteEntry({ route: "message-generation", id: target.id });
   };
+  const openNoticeTarget = (target: MessageTarget, noticeId: string) => {
+    if (target.kind === "order") { openOrder(target.id); return; }
+    if (target.kind === "product") { openProduct(target.id); return; }
+    if (target.kind === "generation") { pushRouteEntry({ route: "message-generation", id: target.id }); return; }
+    pushRouteEntry({ route: "message-context", target, noticeId });
+  };
   const detailScreen = activeRoute
     ? activeRoute === "login"
       ? <SignInPanel onBack={popRoute} />
     : activeRoute === "viewing-history"
       ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={() => pushRoute("content-detail")} onOpenProduct={openProduct} />
       : activeRoute === "profile-messages"
-        ? <MessageCenterScreen onBack={popRoute} onOpen={item => pushRouteEntry({ route: item.kind === "conversation" ? "message-conversation" : "message-notice", id: item.id })} />
+        ? <MessageCenterScreen onBack={popRoute} onOpenTradeChannel={() => pushRoute("message-trade")} onOpen={item => pushRouteEntry({ route: item.kind === "conversation" ? "message-conversation" : "message-notice", id: item.id })} />
+      : activeRoute === "message-trade"
+        ? <TradeNotificationsScreen onBack={popRoute} onOpenOrder={openOrder} onOpenAfterSales={openAfterSales} onOpenNotice={id => pushRouteEntry({ route: "message-notice", id })} />
       : activeRouteEntry?.route === "message-conversation" && activeRouteEntry.id
         ? <ConversationScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={target => pushRouteEntry({ route: "message-context", target })} />
       : activeRouteEntry?.route === "message-notice" && activeRouteEntry.id
-        ? <MessageNoticeScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={(target, noticeId) => pushRouteEntry({ route: "message-context", target, noticeId })} />
+        ? <MessageNoticeScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={openNoticeTarget} />
       : activeRouteEntry?.route === "message-context" && activeRouteEntry.target
         ? <MessageContextScreen key={JSON.stringify(activeRouteEntry)} target={activeRouteEntry.target} noticeId={activeRouteEntry.noticeId} onBack={popRoute} onOpen={openMessageContext} onConversation={id => pushRouteEntry({ route: "message-conversation", id })} />
       : activeRouteEntry?.route === "message-generation" && activeRouteEntry.id && session.sessionBinding
@@ -503,7 +517,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           : activeRoute === "content-publishing"
             ? <ContentPublishingScreen onBack={popRoute} onPublished={() => setContentFeedRevision(value => value + 1)} />
             : activeRoute === "after-sales"
-              ? <AfterSalesScreen orderId={selectedOrderId} requestId={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.requestId : undefined} onBack={popRoute} />
+              ? <AfterSalesScreen orderId={selectedOrderId} requestId={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.requestId : undefined} initialChat={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.initialChat : undefined} onBack={popRoute} />
               : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout([])} onOpenContent={openContent} onOpenProduct={(id) => { if (id) openProduct(id); }} onOpenStore={() => undefined} onPush={pushRoute} onNavigate={navigateEntry} />
     : null;
 

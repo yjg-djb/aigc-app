@@ -18,9 +18,15 @@ export function DirectCheckoutScreen({ purchase, onBack, onOpenAddresses, onOpen
   const addresses = useCommerceAddresses();
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
   const state = addresses.state;
-  const [changed, setChanged] = useState(false);
-  const refreshSelection = useCallback(() => setChanged(true), []);
-  if (changed) return <View style={styles.screen}><DetailHeader backLabel={copy.backProduct} title={copy.title} onBack={onBack} /><CommerceReadStateView title={copy.selectionChanged} body="" actionLabel={copy.reselect} onAction={onBack} /></View>;
+  const [changedReason, setChangedReason] = useState<string | null>(null);
+  const refreshSelection = useCallback((reasonCode?: string) => setChangedReason(reasonCode ?? "CHANGED"), []);
+  if (changedReason !== null) {
+    const isVariantUnavailable = changedReason === "CHECKOUT_VARIANT_UNAVAILABLE";
+    const isProductUnavailable = changedReason === "CHECKOUT_PRODUCT_UNAVAILABLE";
+    const title = isVariantUnavailable ? copy.variantUnavailableTitle : isProductUnavailable ? copy.productUnavailable : copy.selectionChanged;
+    const body = isVariantUnavailable ? copy.variantUnavailableBody : isProductUnavailable ? "该商品已下架或暂不可售，请返回浏览其他商品。" : "";
+    return <View style={styles.screen}><DetailHeader backLabel={copy.backProduct} title={copy.title} onBack={onBack} /><CommerceReadStateView title={title} body={body} actionLabel={copy.reselect} onAction={onBack} /></View>;
+  }
   if (state.status === "content" || state.status === "empty") return <CheckoutSessionContent
     key={`${session.sessionBinding}:${purchase.productId}:${purchase.variantId}:${state.status === "content" ? JSON.stringify(state.data.map(item => [item.id, item.updatedAt])) : "empty"}`}
     addresses={state.status === "content" ? state.data : []} authenticate={authenticate} cart={null} purchase={purchase} onBack={onBack}

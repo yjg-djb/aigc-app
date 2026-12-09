@@ -61,7 +61,7 @@ function checkoutWriteFailure(error: unknown, receiptVerified: boolean): Commerc
 
 export function useCheckoutController(
   sessionBinding: string | null,
-  onRefreshAuthority: () => void,
+  onRefreshAuthority: (reasonCode?: string) => void,
   recoveryScope = "cart",
 ) {
   const [state, setState] = useState<CheckoutControllerState>(sessionBinding ? { status: "recovering" } : { status: "idle" });
@@ -138,7 +138,7 @@ export function useCheckoutController(
     } catch (error) {
       if (!isCurrent()) return;
       const failure = classifyCheckoutPreflightFailure(error, snapshot.input.source === "direct");
-      if (failure.retryPolicy === "refresh") onRefreshAuthority();
+      if (failure.retryPolicy === "refresh") onRefreshAuthority(failure.code);
       publish({ status: "failure", failure: { ...failure, phase: "preflight" } });
     } finally {
       if (preflightInFlight.current === attempt) preflightInFlight.current = null;
@@ -197,7 +197,7 @@ export function useCheckoutController(
       if (!isCurrent() || pendingRecovery.current?.sessionBindingId !== pending.sessionBindingId) return;
       const failure = checkoutWriteFailure(error, receiptVerified);
       if (failure.retryPolicy !== "same-key") rememberRecovery(null);
-      if (failure.retryPolicy === "refresh") onRefreshAuthority();
+      if (failure.retryPolicy === "refresh") onRefreshAuthority(failure.code);
       publish({ status: "failure", failure: { ...failure, phase: "create", requestId: failure.traceId } });
     }
     finally { if (actionInFlight.current === ticket) actionInFlight.current = null; }
@@ -250,7 +250,7 @@ export function useCheckoutController(
       if (!isCurrent() || pendingCreate.current?.idempotencyKey !== pending.idempotencyKey) return;
       const failure = checkoutWriteFailure(error, receiptVerified);
       if (failure.retryPolicy !== "same-key") rememberPending(null);
-      if (failure.retryPolicy === "refresh") onRefreshAuthority();
+      if (failure.retryPolicy === "refresh") onRefreshAuthority(failure.code);
       publish({
         status: "failure",
         failure: {

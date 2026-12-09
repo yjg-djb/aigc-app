@@ -267,9 +267,48 @@ BEGIN
    VALUES(target,actor,domain_name,action_name,old_status,next_status,note,evt_proof,'after-sale:action:'||actor||':'||idem);
    INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
    VALUES(actor,'action:'||target,idem,fp,target);
+   SELECT o.order_no INTO order_no_text FROM public.orders o WHERE o.id=a.order_id;
    INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
    VALUES('after-sale-updated:'||actor||':'||idem,'after_sale.updated','after_sale',target,a.user_id,
-     jsonb_build_object('after_sale_id',target,'status',next_status));
+     jsonb_build_object(
+       'type','after_sale',
+       'title',CASE next_status
+         WHEN 'awaiting_consumer' THEN '售后需补充信息'
+         WHEN 'awaiting_consumer_return' THEN '商家已同意退货'
+         WHEN 'merchant_rejected' THEN '售后申请未通过'
+         WHEN 'replacement_shipped' THEN '换货/补发商品已寄出'
+         WHEN 'approved_pending_refund' THEN '商家已同意退款'
+         WHEN 'refund_processing' THEN '退款处理中'
+         WHEN 'refund_confirmed' THEN '退款已到账'
+         WHEN 'refund_failed' THEN '退款处理失败'
+         WHEN 'resolved' THEN '售后已完成'
+         WHEN 'rejected' THEN '售后申请未通过'
+         WHEN 'pending_platform' THEN '售后已转平台核实'
+         ELSE '售后进度已更新'
+       END,
+       'body',CASE next_status
+         WHEN 'awaiting_consumer' THEN '商家需要您补充照片或说明，请及时处理'
+         WHEN 'awaiting_consumer_return' THEN '请按退货地址寄回商品并填写物流单号'
+         WHEN 'merchant_rejected' THEN '商家未同意本次售后，可查看原因或申请平台介入'
+         WHEN 'replacement_shipped' THEN '商家已为您寄出商品，请注意查收确认'
+         WHEN 'approved_pending_refund' THEN '商家已同意您的退款申请，正在为您安排退款'
+         WHEN 'refund_processing' THEN '正在为您办理原路退款，预计 1–3 个工作日到账'
+         WHEN 'refund_confirmed' THEN '退款已原路退回您的支付账户，请注意查收'
+         WHEN 'refund_failed' THEN '退款未能原路退回，我们正在人工核实处理'
+         WHEN 'resolved' THEN '您的售后申请已处理完成'
+         WHEN 'rejected' THEN '平台已审结本次售后，可打开详情查看说明'
+         WHEN 'pending_platform' THEN '平台正在核实处理您的售后申请，请耐心等待'
+         ELSE '请打开售后详情查看最新进度'
+       END,
+       'data',jsonb_build_object(
+         'after_sale_id',target,
+         'order_id',a.order_id,
+         'order_no',order_no_text,
+         'request_no',a.request_no,
+         'status',next_status,
+         'approved_amount',coalesce(a.approved_amount,a.requested_amount)
+       )
+     ));
  END IF;
  SELECT f.store_name,f.status,o.order_no,bp.display_name INTO shop_name,fulfillment_state,order_no_text,buyer_name_text
  FROM public.order_fulfillments f JOIN public.orders o ON o.id=f.order_id LEFT JOIN public.profiles bp ON bp.id=a.user_id WHERE f.id=a.fulfillment_id;
@@ -343,7 +382,9 @@ BEGIN
  VALUES(actor,'message:'||target,idem,fp,row_rec.id);
  IF aud='participants' THEN
    INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
-   VALUES('after-sale-msg:'||row_rec.id,'after_sale.message','after_sale',target,a.user_id,jsonb_build_object('after_sale_id',target,'message_id',row_rec.id))
+   VALUES('after-sale-msg:'||row_rec.id,'after_sale.message','after_sale',target,a.user_id,
+     jsonb_build_object('type','after_sale','title','售后沟通有新回复','body','请打开售后详情查看并回复',
+       'data',jsonb_build_object('after_sale_id',target,'order_id',a.order_id,'request_no',a.request_no,'after_sale_message_id',row_rec.id)))
    ON CONFLICT(event_key) DO NOTHING;
  END IF;
  RETURN QUERY SELECT 'created'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments',coalesce(row_rec.attachments,'[]'::jsonb),'created_at',row_rec.created_at);
@@ -514,12 +555,13 @@ END $fn$;
 CREATE OR REPLACE FUNCTION ido_after_sale.buyer_upload_evidence(target uuid, fname text, ctype text, blen integer, digest text, raw_bytes bytea, idem uuid, fp text)
 RETURNS TABLE(outcome text, item jsonb)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
-DECLARE buyer uuid:=ido_designer_web.actor(); prior public.after_sale_idempotency%ROWTYPE; rec record;
+DECLARE buyer uuid:=ido_designer_web.actor(); prior public.after_sale_idempotency%ROWTYPE; rec record; case_status text;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR to_regclass('public.after_sale_evidence') IS NULL THEN
    RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN;
  END IF;
- IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN
+ SELECT r.status INTO case_status FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer;
+ IF NOT FOUND THEN
    RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN;
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
@@ -530,6 +572,9 @@ BEGIN
    FROM public.after_sale_evidence e WHERE e.id=prior.response_id AND e.request_id=target;
    IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
    RETURN QUERY SELECT 'replayed'::text, to_jsonb(rec); RETURN;
+ END IF;
+ IF case_status IN ('refund_processing','refund_confirmed','resolved','rejected','withdrawn') THEN
+   RETURN QUERY SELECT 'closed'::text,NULL::jsonb; RETURN;
  END IF;
  SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length,e.sha256,e.created_at INTO rec
  FROM public.after_sale_evidence e WHERE e.request_id=target AND e.sha256=digest;

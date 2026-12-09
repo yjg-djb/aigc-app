@@ -207,7 +207,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
             <Text style={styles.actionText}>{cancelCopy.action}</Text>
           </Pressable>
         ) : null}
-        {afterSaleAvailable(order) ? <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>申请售后</Text></Pressable> : null}
+        {afterSaleAvailable(order) ? <Pressable accessibilityRole="button" onPress={onAfterSales} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{order.status === "refunded" || order.paymentStatus === "refunded" ? "查看售后" : "申请售后"}</Text></Pressable> : null}
         {pendingReviews.length > 0 ? (
           <Pressable
             accessibilityRole="button"

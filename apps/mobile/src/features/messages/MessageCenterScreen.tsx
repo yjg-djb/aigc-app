@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
@@ -8,12 +8,25 @@ import type { MessageFilter, MessageInboxItem } from "../../shared/messages/mess
 import { useMessageAccess } from "./MessageCenterProvider.tsx";
 import { messageFailure, useMessageQuery } from "./useMessageQuery.ts";
 import { MessageAvatar, MessageButton, MessageFeedback, messageStyles, messageTime } from "./MessageComponents.tsx";
+import { partitionMessageInbox, type TradeChannelSummary } from "./tradeNotificationModel.ts";
 
-export function MessageCenterScreen({ onBack, onOpen }: { readonly onBack: () => void; readonly onOpen: (item: MessageInboxItem) => void }) {
+type InboxRow =
+  | { readonly rowKind: "trade-channel"; readonly key: string; readonly summary: TradeChannelSummary; readonly fallbackItem: MessageInboxItem }
+  | { readonly rowKind: "item"; readonly key: string; readonly item: MessageInboxItem };
+
+export function MessageCenterScreen({
+  onBack,
+  onOpen,
+  onOpenTradeChannel,
+}: {
+  readonly onBack: () => void;
+  readonly onOpen: (item: MessageInboxItem) => void;
+  readonly onOpenTradeChannel?: () => void;
+}) {
   const { center, repository, active, revision } = useMessageAccess();
   const [filter, setFilter] = useState<MessageFilter>(center.inboxMemory.filter);
   const loadedPages = useRef(center.inboxMemory.pages);
-  const list = useRef<FlatList<MessageInboxItem>>(null), restored = useRef(false);
+  const list = useRef<FlatList<InboxRow>>(null), restored = useRef(false);
   const read = useCallback(async () => {
     let result = await repository.inbox(filter);
     for (let index = 1; index < loadedPages.current && result.nextCursor; index++) {
@@ -55,6 +68,19 @@ export function MessageCenterScreen({ onBack, onOpen }: { readonly onBack: () =>
     finally { flight.current = false; if (query.isCurrent()) setBusy(false); }
   };
   const summary = center.summary ?? query.value?.summary;
+  const rows = useMemo<readonly InboxRow[]>(() => {
+    const rawItems = query.value?.items ?? [];
+    if (filter === "conversation" || filter === "interaction") {
+      return rawItems.map(item => ({ rowKind: "item", key: `${item.kind}:${item.id}`, item }));
+    }
+    const { tradeChannel, tradeGroups, nonTradeItems } = partitionMessageInbox(rawItems);
+    return [
+      ...(tradeChannel && tradeGroups[0]
+        ? [{ rowKind: "trade-channel" as const, key: "channel:trade", summary: tradeChannel, fallbackItem: tradeGroups[0].latest.item }]
+        : []),
+      ...nonTradeItems.map(item => ({ rowKind: "item" as const, key: `${item.kind}:${item.id}`, item })),
+    ];
+  }, [filter, query.value?.items]);
   return <View style={messageStyles.screen}>
     <DetailHeader backLabel={copy.back} title={copy.title} onBack={onBack} right={<MessageButton label={busy ? copy.allReadBusy : copy.allRead} disabled={!active || busy || !summary?.total && !hasReadIntent} onPress={() => { void clearUnread(); }} />} />
     <View style={styles.filters} accessibilityRole="tablist">{(Object.keys(copy.filters) as MessageFilter[]).map(value => {
@@ -76,16 +102,26 @@ export function MessageCenterScreen({ onBack, onOpen }: { readonly onBack: () =>
     })}</View>
     <MessageFeedback loading={active && query.loading} error={center.disabledReason ?? query.error} onRetry={active ? () => { void query.refresh(); void center.refresh(); } : undefined} />
     <MessageFeedback error={error} onRetry={() => { if (readKey.current) void clearUnread(); else void loadMore(); }} />
-    <FlatList ref={list} data={query.value?.items ?? []} keyExtractor={item => `${item.kind}:${item.id}`} refreshing={false} onRefresh={() => { void query.refresh(); void center.refresh(); }}
+    <FlatList ref={list} data={rows} keyExtractor={row => row.key} refreshing={false} onRefresh={() => { void query.refresh(); void center.refresh(); }}
       onScroll={event => { if (restored.current) center.rememberInboxOffset(event.nativeEvent.contentOffset.y); }} scrollEventThrottle={100}
       onContentSizeChange={() => { if (query.value && !restored.current) { list.current?.scrollToOffset({ offset: center.readInboxOffset(), animated: false }); restored.current = true; } }}
       ListEmptyComponent={active && !query.loading && !query.error ? <View style={styles.empty}><Text style={messageStyles.label}>{copy.empty}</Text><Text style={messageStyles.muted}>{copy.emptyBody}</Text></View> : null}
       ListFooterComponent={query.value?.nextCursor ? <MessageButton label={copy.more} disabled={busy} onPress={() => { void loadMore(); }} /> : null}
-      renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}，${item.unread ? copy.unread(item.unread) : "已读"}`} onPress={() => onOpen(item)} style={({ pressed }) => [styles.row, pressed && messageStyles.pressed]}>
-        <MessageAvatar name={item.title} icon={item.kind === "conversation" ? undefined : item.category === "interaction" ? "messageSquare" : item.role === "订单" ? "package" : item.role === "创作" ? "wand" : "shield"} />
-        <View style={messageStyles.grow}><View style={styles.rowHeading}><Text style={styles.rowTitle}>{item.title}</Text>{item.role ? <Text style={styles.role}>{item.role}</Text> : null}</View><Text style={messageStyles.muted} numberOfLines={1}>{item.preview}</Text></View>
-        <View style={styles.aside}><Text style={styles.time}>{messageTime(item.updatedAt).split(" ")[1]}</Text>{item.unread ? <View style={styles.badge}><Text style={styles.badgeText}>{item.unread > 99 ? "99+" : item.unread}</Text></View> : null}</View>
-      </Pressable>} />
+      renderItem={({ item: row }) => {
+        if (row.rowKind === "trade-channel") {
+          return <Pressable testID="message-trade-channel-row" accessibilityRole="button" accessibilityLabel={`${row.summary.title}，${row.summary.unread ? copy.unread(row.summary.unread) : "已读"}`} onPress={() => { if (onOpenTradeChannel) onOpenTradeChannel(); else onOpen(row.fallbackItem); }} style={({ pressed }) => [styles.row, pressed && messageStyles.pressed]}>
+            <MessageAvatar name={row.summary.title} icon="package" />
+            <View style={messageStyles.grow}><View style={styles.rowHeading}><Text style={styles.rowTitle}>{row.summary.title}</Text><Text style={styles.role}>订单</Text></View><Text style={messageStyles.muted} numberOfLines={1}>{row.summary.preview}</Text></View>
+            <View style={styles.aside}><Text style={styles.time}>{messageTime(row.summary.updatedAt).split(" ")[1]}</Text>{row.summary.unread ? <View style={styles.badge}><Text style={styles.badgeText}>{row.summary.unread > 99 ? "99+" : row.summary.unread}</Text></View> : null}</View>
+          </Pressable>;
+        }
+        const item = row.item;
+        return <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}，${item.unread ? copy.unread(item.unread) : "已读"}`} onPress={() => onOpen(item)} style={({ pressed }) => [styles.row, pressed && messageStyles.pressed]}>
+          <MessageAvatar name={item.title} icon={item.kind === "conversation" ? undefined : item.category === "interaction" ? "messageSquare" : item.role === "订单" ? "package" : item.role === "创作" ? "wand" : "shield"} />
+          <View style={messageStyles.grow}><View style={styles.rowHeading}><Text style={styles.rowTitle}>{item.title}</Text>{item.role ? <Text style={styles.role}>{item.role}</Text> : null}</View><Text style={messageStyles.muted} numberOfLines={1}>{item.preview}</Text></View>
+          <View style={styles.aside}><Text style={styles.time}>{messageTime(item.updatedAt).split(" ")[1]}</Text>{item.unread ? <View style={styles.badge}><Text style={styles.badgeText}>{item.unread > 99 ? "99+" : item.unread}</Text></View> : null}</View>
+        </Pressable>;
+      }} />
   </View>;
 }
 const styles = StyleSheet.create({

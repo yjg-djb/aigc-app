@@ -6,6 +6,7 @@ export type ConsumerRoute =
   | "profile-wallet"
   | "profile-features"
   | "profile-messages"
+  | "message-trade"
   | "message-conversation"
   | "message-notice"
   | "message-context"

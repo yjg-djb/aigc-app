@@ -18,8 +18,8 @@ export function usePublicProductCart(product: PublicProduct) {
   const mutation = useCommerceMutationController(session.sessionBinding, cart.authorityReceiver);
   const [selection, setSelection] = useState<{ readonly productId: string; readonly variantId: string | null }>({ productId: product.id, variantId: null });
   const selectedVariantId = selection.productId === product.id ? selection.variantId : null;
-  const selectedVariant = product.variants.find((variant) => variant.id === selectedVariantId) ?? null;
-  const selectionReady = product.variants.length === 0 || Boolean(selectedVariant && selectedVariant.stock > 0);
+  const selectedVariant = product.variants.find((variant) => variant.id === selectedVariantId && variant.salePaused !== true) ?? null;
+  const selectionReady = product.variants.length === 0 || Boolean(selectedVariant && selectedVariant.salePaused !== true && selectedVariant.stock > 0);
   const targetVariantId = selectedVariant?.id ?? null;
   const matchingItems = selectionReady && cart.state.status === "content"
     ? cart.state.data.items.filter((item) => sameLine(item, product.id, targetVariantId)) : [];
@@ -31,7 +31,7 @@ export function usePublicProductCart(product: PublicProduct) {
   const selectVariant = useCallback((variant: PublicProductVariant | null) => {
     if (mutation.busy || mutation.canRetrySameKey) return;
     const current = variant ? product.variants.find(item => item.id === variant.id && item.productId === product.id) : null;
-    if (variant && (variant.productId !== product.id || !current || current.stock < 1)) return;
+    if (variant && (variant.productId !== product.id || !current || current.salePaused === true || current.stock < 1)) return;
     setSelection({ productId: product.id, variantId: current?.id ?? null });
     mutation.reset();
   }, [mutation, product.id, product.variants]);

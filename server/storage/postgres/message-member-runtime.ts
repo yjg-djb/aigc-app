@@ -30,7 +30,7 @@ export function messageDatabaseError(error:unknown):never {
   throw error;
 }
 
-type Command = {op:"open"; id:string; kind:"content"|"product"; recipient:string; notice?:string; comment?:string}
+type Command = {op:"open"; id:string; kind:"content"|"product"|"order"; recipient:string; notice?:string; comment?:string}
   | {op:"send";id:string;body:string} | {op:"conversation-read";id:string;through:number};
 
 export async function mutateMemberMessage<T>(tx:QueryExecutor,key:string,command:Command):Promise<MessageMutation<T>> {

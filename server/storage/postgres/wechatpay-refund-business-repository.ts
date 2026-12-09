@@ -6,6 +6,7 @@ import type { Database, QueryExecutor } from "../../core/database.ts";
 import { bindRefundInventoryAuthority, insertRefundInventoryAuthorityItems, loadRefundInventoryAuthority, applyRefundInventoryEffect } from "./refund-inventory-effects.ts";
 import { prepareWechatpayRefundCommandTx } from "./wechatpay-refund-command-repository.ts";
 import { lockRefundOrderProjection, projectSuccessfulRefundOrder } from "./refund-order-projection.ts";
+import { afterSaleStatusNotificationPayload } from "./after-sale-notifications.ts";
 
 type Row = Record<string, unknown>;
 const fail = (code = "WECHATPAY_REFUND_BUSINESS_CONFLICT") => afterSaleError("微信退款授权或业务证据不可用，请核对权威状态", 409, code);
@@ -15,9 +16,18 @@ async function activeAdmin(tx: QueryExecutor, actorId: string) {
   if (rows.length !== 1) throw fail("WECHATPAY_REFUND_APPROVAL_UNAVAILABLE");
 }
 async function notify(tx: QueryExecutor, sale: Row, key: string, status: string) {
+  const rawAmount = sale.approved_amount ?? sale.requested_amount;
+  const approvedAmount = rawAmount == null ? null : Number(rawAmount);
+  const payload = afterSaleStatusNotificationPayload({
+    afterSaleId: String(sale.id),
+    orderId: sale.order_id ? String(sale.order_id) : null,
+    requestNo: sale.request_no ? String(sale.request_no) : null,
+    status,
+    approvedAmount: approvedAmount != null && Number.isFinite(approvedAmount) ? approvedAmount : null,
+  });
   await tx.query(`insert into commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
     values($1,'after_sale.updated','after_sale',$2::uuid,$3::uuid,$4::jsonb)`,
-  [key, sale.id, sale.user_id, JSON.stringify({ after_sale_id: sale.id, status })]);
+  [key, sale.id, sale.user_id, JSON.stringify(payload)]);
 }
 
 export function createPostgresWechatpayRefundBusinessRepository(database: Database): WechatpayRefundBusinessRepository {

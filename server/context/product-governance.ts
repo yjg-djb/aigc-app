@@ -42,6 +42,7 @@ export interface MerchantProduct {
   readonly price_version: string;readonly price_updated_at: string;readonly customizable: boolean;readonly customization_schema: Readonly<Record<string,unknown>>;
   readonly status: ProductStatus;readonly metadata: Readonly<Record<string,unknown>>;readonly submitted_at: string|null;readonly reviewed_at: string|null;
   readonly reviewed_by: string|null;readonly review_reason: string|null;readonly current_review_version_id: string|null;readonly approved_review_version_id: string|null;
+  readonly latest_review_status?: "approved"|"rejected"|null;
   readonly created_at: string;readonly updated_at: string;readonly product_variants?: readonly ProductVariant[];readonly stores?: Readonly<Record<string,unknown>>|null;
   readonly review_version?: ProductReviewVersion|null;
   /** List rows only: the product's variants and their summed stock. */

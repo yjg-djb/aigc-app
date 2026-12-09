@@ -169,7 +169,15 @@ export function productStateMeta(product: MarketApiProduct) {
 
 /** Why the last change to a live product was not accepted (the approved version kept selling). */
 export function rejectedChangeReason(product: MarketApiProduct): string | null {
-  return product.status === "active" && !hasPendingChange(product) && product.review_reason ? product.review_reason : null;
+  if (product.status !== "active" || hasPendingChange(product) || !product.review_reason) return null;
+  // Never mislabel an initial approval note as a rejected change.
+  if (product.latest_review_status === "approved") return null;
+  return product.review_reason;
+}
+
+export function approvedReviewNote(product: MarketApiProduct): string | null {
+  if (product.status !== "active" || hasPendingChange(product) || !product.review_reason) return null;
+  return product.latest_review_status === "approved" ? product.review_reason : null;
 }
 
 export function statusMeta(status?: MarketApiProduct["status"]) {
@@ -489,7 +497,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
             ) : (
               <div className="space-y-3">
                 {products.map(product => {
-                  const state = productStateMeta(product), pendingChange = hasPendingChange(product), changeRejected = rejectedChangeReason(product);
+                  const state = productStateMeta(product), pendingChange = hasPendingChange(product), changeRejected = rejectedChangeReason(product), approvalNote = approvedReviewNote(product);
                   const readinessIssues = productPublishIssues(product);
                   return (
                     <article key={product.id} className="rounded-[20px] bg-white p-3 shadow-sm ring-1 ring-slate-100">
@@ -508,6 +516,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
                           {product.status === "rejected" && product.review_reason && <p className="mt-1 line-clamp-2 text-[9px] font-bold leading-4 text-rose-600">驳回原因：{product.review_reason}</p>}
                           {pendingChange && <p className="mt-1 line-clamp-2 text-[9px] font-bold leading-4 text-indigo-600">修改审核中，原版本继续在售</p>}
                           {changeRejected && <p className="mt-1 line-clamp-2 text-[9px] font-bold leading-4 text-rose-600">修改未通过：{changeRejected}</p>}
+                          {approvalNote && <p className="mt-1 line-clamp-2 text-[9px] font-medium leading-4 text-slate-500">审核备注：{approvalNote}</p>}
                         </div>
                       </div>
                       <div className="mt-3 grid grid-cols-4 gap-2">

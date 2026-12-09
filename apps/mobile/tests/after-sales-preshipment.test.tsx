@@ -57,6 +57,7 @@ vi.mock("../src/shared/afterSales/afterSalesRepository.ts", () => ({
   listAccountAfterSales: vi.fn(),
 }));
 vi.mock("../src/shared/ui/FigmaIcon.tsx", () => ({ FigmaIcon: () => null }));
+vi.mock("../src/shared/ui/ConsumerSheet.tsx", () => ({ ConsumerSheet: ({ visible, children }: { visible: boolean; children: unknown }) => visible ? <div role="dialog">{children as never}</div> : null }));
 vi.mock("../src/platform/media/materials/albumPicker.ts", () => ({ pickAlbumFile: vi.fn(), readAlbumImageBytes: vi.fn() }));
 
 beforeEach(() => {
@@ -108,7 +109,8 @@ describe("AfterSalesScreen pre-shipment cancel_refund default", () => {
     expect(screen.queryByRole("button", { name: "补发" })).toBeNull();
 
     await waitFor(() => expect(fixture.readEligibility).toHaveBeenCalledOnce());
-    fireEvent.click(screen.getByRole("button", { name: "不想要了" }));
+    fireEvent.click(screen.getByRole("button", { name: "选择申请原因" }));
+    fireEvent.click(await screen.findByRole("button", { name: "不想要了" }));
     fireEvent.click(screen.getByRole("button", { name: "提交售后申请" }));
     await waitFor(() => expect(fixture.submit).toHaveBeenCalledOnce());
     expect(fixture.submit).toHaveBeenCalledWith({

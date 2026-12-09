@@ -117,6 +117,7 @@ export type MarketApiProduct = {
   reviewed_at?: string | null;
   reviewed_by?: string | null;
   review_reason?: string | null;
+  latest_review_status?: "approved" | "rejected" | null;
   current_review_version_id?: string | null;
   approved_review_version_id?: string | null;
   review_version?: {

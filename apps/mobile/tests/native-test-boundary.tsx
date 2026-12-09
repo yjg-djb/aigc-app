@@ -50,6 +50,7 @@ export const LayoutAnimation = { configureNext() {}, Types: { keyboard: "keyboar
 export const ScrollView = View;
 export function ActivityIndicator({ testID }: { testID?: string }) { return createElement("span", { "data-testid": testID, role: "progressbar" }); }
 export function RefreshControl() { return null; }
+export function Modal({ visible = true, children }: { visible?: boolean; children?: ReactNode }) { return visible ? createElement("div", { role: "dialog" }, children) : null; }
 export const Alert = { alert: (_title: string, _body?: string, buttons?: readonly { text?: string; style?: string; onPress?: () => void }[]) => { alertCalls.push(buttons ?? []); } };
 export const alertCalls: (readonly { text?: string; style?: string; onPress?: () => void }[])[] = [];
 export function FlatList<T>({ data, renderItem, keyExtractor, numColumns, ListEmptyComponent, ListFooterComponent }: {

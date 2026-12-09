@@ -97,6 +97,7 @@ vi.mock("../src/features/market/StoreDetailScreen", () => ({ StoreDetailScreen: 
 vi.mock("../src/features/orders/OrderCenterScreen", () => ({ OrderCenterScreen: stub("orders") }));
 vi.mock("../src/features/profile/ProfileScreen", () => ({ ProfileScreen: stub("profile") }));
 vi.mock("../src/features/messages/MessageCenterScreen.tsx", () => ({ MessageCenterScreen: stub("messages") }));
+vi.mock("../src/features/messages/TradeNotificationsScreen.tsx", () => ({ TradeNotificationsScreen: stub("messageTrade") }));
 vi.mock("../src/features/messages/ConversationScreen.tsx", () => ({ ConversationScreen: stub("conversation") }));
 vi.mock("../src/features/messages/MessageNoticeScreen.tsx", () => ({ MessageNoticeScreen: stub("messageNotice") }));
 vi.mock("../src/features/messages/MessageContextScreen.tsx", () => ({ MessageContextScreen: stub("messageContext") }));

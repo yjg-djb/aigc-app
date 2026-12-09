@@ -8,7 +8,7 @@ import type { CommerceRuleForm } from "../features/catalog/merchantCommerceRules
 import type { useMerchantPolicyOptions } from "../features/catalog/useMerchantPolicyOptions";
 import type { MerchantStore } from "../features/merchant/types";
 import { MerchantCommerceRulesFields } from "../features/catalog/MerchantCommerceRulesFields";
-import { PRODUCT_FILTERS, hasPendingChange, productPublishIssues, productStateMeta, rejectedChangeReason, type LiveProductEditTier, type ProductForm, type ProductMode } from "./StoreProductManagerPage";
+import { PRODUCT_FILTERS, approvedReviewNote, hasPendingChange, productPublishIssues, productStateMeta, rejectedChangeReason, type LiveProductEditTier, type ProductForm, type ProductMode } from "./StoreProductManagerPage";
 
 const MerchantProductPolicySection = lazy(() => import("../features/catalog/MerchantProductPolicySection").then(module => ({ default: module.MerchantProductPolicySection })));
 const MerchantProductCategoryField = lazy(() => import("../features/catalog/MerchantProductCategoryField").then(module => ({ default: module.MerchantProductCategoryField })));
@@ -84,9 +84,9 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
             <th scope="col" className="px-5 py-3">商品</th><th scope="col" className="px-4 py-3">分类</th><th scope="col" className="px-4 py-3 text-right">价格</th>
             <th scope="col" className="px-4 py-3 text-right">库存</th><th scope="col" className="px-4 py-3">状态</th><th scope="col" className="px-5 py-3 text-right">操作</th></tr></thead>
           <tbody className="divide-y divide-slate-100">{ctx.products.map(product => {
-            const state = productStateMeta(product), issues = productPublishIssues(product), pendingChange = hasPendingChange(product), changeRejected = rejectedChangeReason(product);
+            const state = productStateMeta(product), issues = productPublishIssues(product), pendingChange = hasPendingChange(product), changeRejected = rejectedChangeReason(product), approvalNote = approvedReviewNote(product);
             // Only a note that says something is shown, under the product name.
-            const note = product.status === "rejected" && product.review_reason ? <span className="text-rose-700">驳回：{product.review_reason}</span> : pendingChange ? <span className="text-indigo-700">修改审核中，原版本继续在售</span> : changeRejected ? <span className="text-rose-700">修改未通过：{changeRejected}</span> : product.status !== "active" && issues.length ? <span className="text-amber-700">待完善：{issues.join("、")}</span> : null;
+            const note = product.status === "rejected" && product.review_reason ? <span className="text-rose-700">驳回：{product.review_reason}</span> : pendingChange ? <span className="text-indigo-700">修改审核中，原版本继续在售</span> : changeRejected ? <span className="text-rose-700">修改未通过：{changeRejected}</span> : approvalNote ? <span className="text-slate-500">审核备注：{approvalNote}</span> : product.status !== "active" && issues.length ? <span className="text-amber-700">待完善：{issues.join("、")}</span> : null;
             const variants = product.variant_count, stock = product.stock_total;
             return <tr key={product.id} className="align-middle hover:bg-slate-50/60">
               <td className="px-5 py-3"><div className="flex items-center gap-3">

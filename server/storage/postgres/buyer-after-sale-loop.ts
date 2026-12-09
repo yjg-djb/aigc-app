@@ -152,6 +152,7 @@ export function buyerAfterSaleLoop(db: Database, normalize: (row: Row) => AfterS
       )).rows[0];
       if (!row?.item) {
         if (row?.outcome === "conflict") throw afterSaleError("同一幂等键不能用于不同凭证", 409, "AFTER_SALE_IDEMPOTENCY_CONFLICT");
+        if (row?.outcome === "closed") throw afterSaleError("当前售后已进入退款处理或已结束，无法继续补充凭证", 409, "AFTER_SALE_EVIDENCE_CLOSED");
         throw afterSaleError("售后申请不存在或无权访问", 404, "AFTER_SALE_NOT_FOUND");
       }
       return { item: mapEvidence(row.item), replayed: row.outcome === "replayed" };

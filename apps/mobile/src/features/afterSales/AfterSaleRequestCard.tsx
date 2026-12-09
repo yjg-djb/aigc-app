@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import type { AfterSaleActionInput, AfterSaleMessage, AfterSaleRequest, AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
+
+import type { AfterSaleActionInput, AfterSaleEvidence, AfterSaleMessage, AfterSaleRequest, AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
 import type { createMobileAfterSaleApplication } from "../../shared/afterSales/afterSalesRepository.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 import { afterSalesLifecycle as copy } from "../../shared/messages/afterSales.ts";
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
-import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
-import { formatMoney } from "../../shared/commerce/money.ts";
 
 type Controller = ReturnType<typeof createMobileAfterSaleApplication>;
 type Props = {
@@ -18,10 +18,12 @@ type Props = {
   readonly onUpdated: (item: AfterSaleRequest) => void;
   readonly onRefresh: () => Promise<void>;
   readonly onOpenDetail?: (item: AfterSaleRequest) => void;
+  readonly onOpenChat?: (item: AfterSaleRequest) => void;
 };
 
 const withdrawalStatuses: readonly AfterSaleRequest["status"][] = ["pending_merchant", "awaiting_consumer", "merchant_rejected", "pending_platform"];
 const terminalStatuses: readonly AfterSaleRequest["status"][] = ["refund_confirmed", "resolved", "rejected", "withdrawn"];
+const chatClosedStatuses: readonly AfterSaleRequest["status"][] = ["refund_processing", "refund_confirmed", "resolved", "rejected", "withdrawn"];
 
 const typeLabels: Readonly<Record<AfterSaleType, string>> = {
   cancel_refund: "取消退款",
@@ -59,78 +61,76 @@ function progressMeta(item: AfterSaleRequest): { readonly steps: readonly [strin
   return { steps, current: 2, tone: "dark" };
 }
 
-export function AfterSaleRequestCard({ item, currency, controller, onUpdated, onRefresh, onOpenDetail, initiallyExpanded = false, standalone = false }: Props) {
+export function AfterSaleRequestCard({
+  item,
+  currency,
+  controller,
+  onUpdated,
+  onRefresh,
+  onOpenDetail,
+  onOpenChat,
+  initiallyExpanded = false,
+  standalone = false,
+}: Props) {
   const [expanded, setExpanded] = useState(initiallyExpanded || standalone);
-  const [note, setNote] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [actionNote, setActionNote] = useState("");
   const [carrier, setCarrier] = useState("");
   const [trackingNo, setTrackingNo] = useState("");
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [evidenceBusy, setEvidenceBusy] = useState(false);
-  const [evidenceNames, setEvidenceNames] = useState<readonly string[]>([]);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [messages, setMessages] = useState<readonly AfterSaleMessage[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
+  const [evidence, setEvidence] = useState<readonly AfterSaleEvidence[]>([]);
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
   const alive = useRef(true);
   const flight = useRef(false);
-  const readFlight = useRef(false);
   const readVersion = useRef(0);
 
   useEffect(() => {
     alive.current = true;
-    return () => { alive.current = false; readVersion.current++; readFlight.current = false; };
+    return () => { alive.current = false; readVersion.current++; };
   }, []);
 
-  async function load(older = false) {
-    if (readFlight.current) return;
-    readFlight.current = true;
+  async function loadSummary() {
     const version = ++readVersion.current;
     setReading(true);
     setReadError(null);
     try {
-      const page = await controller.messages(item.id, older ? cursor : null);
+      const [page, proofList] = await Promise.all([
+        controller.messages(item.id, null),
+        typeof controller.evidence === "function"
+          ? controller.evidence(item.id).catch(() => [] as readonly AfterSaleEvidence[])
+          : Promise.resolve([] as readonly AfterSaleEvidence[]),
+      ]);
       if (!alive.current || version !== readVersion.current) return;
-      if (older && page.next_cursor && page.next_cursor === cursor) throw new Error(copy.messageFailure);
-      setMessages(current => older ? [...current, ...page.items.filter(value => !current.some(existing => existing.id === value.id))] : page.items);
-      setCursor(page.next_cursor);
+      setMessages(page.items);
+      setEvidence(proofList);
     } catch (error) {
       if (alive.current && version === readVersion.current) setReadError(error instanceof Error ? error.message : copy.messageFailure);
     } finally {
-      readFlight.current = false;
       if (alive.current && version === readVersion.current) setReading(false);
     }
   }
 
   useEffect(() => {
-    if (initiallyExpanded || standalone) void load();
-  }, [controller, item.id, initiallyExpanded, standalone]);
+    if (initiallyExpanded || standalone) void loadSummary();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load when entering detail view.
+  }, [controller, item.id, item.updated_at, initiallyExpanded, standalone]);
 
-  async function run(input?: AfterSaleActionInput) {
+  async function runAction(input: AfterSaleActionInput) {
     if (flight.current) return;
     flight.current = true;
     setBusy(true);
     setFeedback(null);
     try {
-      if (input) {
-        const value = await controller.act(item.id, input);
-        if (!alive.current) return;
-        onUpdated(value);
-        setFeedback(copy.actionSuccess);
-        setConfirmWithdraw(false);
-        setActionNote("");
-      } else {
-        const value = await controller.sendMessage(item.id, note);
-        if (!alive.current) return;
-        // An older history read must not erase the just-confirmed message.
-        readVersion.current++;
-        setReading(false);
-        setMessages(current => [value, ...current.filter(message => message.id !== value.id)]);
-        setFeedback(copy.sent);
-        setNote("");
-      }
+      const value = await controller.act(item.id, input);
+      if (!alive.current) return;
+      onUpdated(value);
+      setFeedback(copy.actionSuccess);
+      setConfirmWithdraw(false);
+      setActionNote("");
     } catch (error) {
       if (!alive.current) return;
       setFeedback(error instanceof Error ? error.message : copy.actionFailure);
@@ -141,30 +141,15 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
     }
   }
 
-  async function uploadEvidence() {
-    if (evidenceBusy || busy) return;
-    setEvidenceBusy(true);
-    setFeedback(null);
-    try {
-      const file = await pickAlbumFile(true);
-      if (!file) return;
-      const bytes = await readAlbumImageBytes(file);
-      await controller.uploadEvidence(item.id, bytes, file.contentType as "image/jpeg" | "image/png" | "image/webp", file.name);
-      bytes.fill(0);
-      if (alive.current) setEvidenceNames(current => [...current, file.name]);
-    } catch (error) {
-      if (alive.current) setFeedback(error instanceof Error ? error.message : copy.evidenceUploadFailed);
-    } finally {
-      if (alive.current) setEvidenceBusy(false);
-    }
-  }
-
   const due = deadline(item);
   const money = (value: number) => formatMoney(value, currency ?? "CNY");
   const progress = progressMeta(item);
   const isTerminal = terminalStatuses.includes(item.status);
+  const isChatClosed = chatClosedStatuses.includes(item.status);
   const canWithdraw = withdrawalStatuses.includes(item.status);
   const typeLabel = typeLabels[item.request_type] ?? consumerPages.afterSales.title;
+  const primaryAmount = item.approved_amount ?? item.requested_amount;
+  const previewMessages = messages.slice(0, 2);
 
   if (!expanded && !standalone) {
     return (
@@ -182,11 +167,11 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
           accessibilityRole="button"
           onPress={() => {
             if (onOpenDetail) onOpenDetail(item);
-            else { setExpanded(true); void load(); }
+            else { setExpanded(true); void loadSummary(); }
           }}
           style={({ pressed }) => [styles.summaryButton, pressed && styles.pressed]}
         >
-          <Text style={styles.summaryButtonText}>{copy.history}</Text>
+          <Text style={styles.summaryButtonText}>{isTerminal ? "查看详情" : copy.history}</Text>
         </Pressable>
       </View>
     );
@@ -202,8 +187,7 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
         {due ? <Text style={styles.heroSub}>{due}</Text> : null}
         <View style={styles.stepper}>
           {progress.steps.map((label, index) => {
-            const stepNo = index + 1;
-            const active = stepNo <= progress.current;
+            const active = index + 1 <= progress.current;
             return (
               <View key={label} style={styles.step}>
                 <View style={[styles.stepDot, active && styles.stepDotActive]} />
@@ -214,13 +198,41 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
         </View>
       </View>
 
+      <View style={styles.sectionCard}>
+        <View style={styles.amountHeader}>
+          <View style={styles.amountPrimary}>
+            <Text style={styles.caption}>{item.approved_amount !== null ? "退款金额" : copy.requestedAmount}</Text>
+            <Text style={styles.heroAmount}>{money(primaryAmount)}</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: detailsOpen }}
+            onPress={() => setDetailsOpen(current => !current)}
+            style={({ pressed }) => [styles.detailToggle, pressed && styles.pressed]}
+          >
+            <Text style={styles.detailToggleText}>{detailsOpen ? "收起明细 ▴" : "售后明细 ▾"}</Text>
+          </Pressable>
+        </View>
+
+        {detailsOpen ? (
+          <View style={styles.metaGroup}>
+            <View style={styles.metaRow}><Text style={styles.metaKey}>售后单号</Text><Text selectable style={styles.metaValue}>{item.request_no}</Text></View>
+            <View style={styles.metaRow}><Text style={styles.metaKey}>{copy.requestedAmount}</Text><Text style={styles.metaValue}>{money(item.requested_amount)}</Text></View>
+            {item.approved_amount !== null ? <View style={styles.metaRow}><Text style={styles.metaKey}>{copy.approvedAmount}</Text><Text style={[styles.metaValue, styles.statusSuccess]}>{money(item.approved_amount)}</Text></View> : null}
+            <View style={[styles.metaRow, !item.merchant_response && !item.platform_decision && styles.metaRowLast]}><Text style={styles.metaKey}>{copy.requestedReason}</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.reason}</Text></View>
+            {item.merchant_response ? <View style={[styles.metaRow, !item.platform_decision && styles.metaRowLast]}><Text style={styles.metaKey}>商家回复</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.merchant_response}</Text></View> : null}
+            {item.platform_decision ? <View style={[styles.metaRow, styles.metaRowLast]}><Text style={styles.metaKey}>平台说明</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.platform_decision}</Text></View> : null}
+          </View>
+        ) : null}
+      </View>
+
       {item.status === "awaiting_consumer_return" ? (
         <View style={styles.actionCard}>
           <Text style={styles.sectionTitle}>填写退货物流信息</Text>
           <Text style={styles.caption}>{copy.returnReminder}</Text>
           <TextInput accessibilityLabel={copy.carrier} placeholder={copy.carrier} placeholderTextColor={colors.muted} value={carrier} onChangeText={setCarrier} editable={!busy} maxLength={80} style={styles.field} />
           <TextInput accessibilityLabel={copy.tracking} placeholder={copy.tracking} placeholderTextColor={colors.muted} value={trackingNo} onChangeText={setTrackingNo} editable={!busy} maxLength={100} style={styles.field} />
-          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !carrier.trim() || trackingNo.trim().length < 5 }} disabled={busy || !carrier.trim() || trackingNo.trim().length < 5} onPress={() => void run({ action: "submit_return", note: copy.submitReturn, logistics: { carrier, trackingNo } })} style={[styles.primaryButton, (busy || !carrier.trim() || trackingNo.trim().length < 5) && styles.disabled]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !carrier.trim() || trackingNo.trim().length < 5 }} disabled={busy || !carrier.trim() || trackingNo.trim().length < 5} onPress={() => void runAction({ action: "submit_return", note: copy.submitReturn, logistics: { carrier, trackingNo } })} style={[styles.primaryButton, (busy || !carrier.trim() || trackingNo.trim().length < 5) && styles.disabled]}>
             <Text style={styles.primaryButtonText}>{copy.submitReturn}</Text>
           </Pressable>
         </View>
@@ -230,7 +242,7 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
         <View style={styles.actionCard}>
           <Text style={styles.sectionTitle}>{copy.escalate}</Text>
           <TextInput accessibilityLabel={copy.escalate} placeholder={copy.notePlaceholder} placeholderTextColor={colors.muted} value={actionNote} onChangeText={setActionNote} editable={!busy} multiline maxLength={1000} style={styles.multilineField} />
-          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || actionNote.trim().length < 4 }} disabled={busy || actionNote.trim().length < 4} onPress={() => void run({ action: "escalate", note: actionNote })} style={[styles.primaryButton, (busy || actionNote.trim().length < 4) && styles.disabled]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || actionNote.trim().length < 4 }} disabled={busy || actionNote.trim().length < 4} onPress={() => void runAction({ action: "escalate", note: actionNote })} style={[styles.primaryButton, (busy || actionNote.trim().length < 4) && styles.disabled]}>
             <Text style={styles.primaryButtonText}>{copy.escalate}</Text>
           </Pressable>
         </View>
@@ -240,7 +252,7 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
         <View style={styles.actionCard}>
           <Text style={styles.sectionTitle}>{copy.supplement}</Text>
           <TextInput accessibilityLabel={copy.supplement} placeholder={copy.notePlaceholder} placeholderTextColor={colors.muted} value={actionNote} onChangeText={setActionNote} editable={!busy} multiline maxLength={1000} style={styles.multilineField} />
-          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || actionNote.trim().length < 4 }} disabled={busy || actionNote.trim().length < 4} onPress={() => void run({ action: "supplement", note: actionNote })} style={[styles.primaryButton, (busy || actionNote.trim().length < 4) && styles.disabled]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || actionNote.trim().length < 4 }} disabled={busy || actionNote.trim().length < 4} onPress={() => void runAction({ action: "supplement", note: actionNote })} style={[styles.primaryButton, (busy || actionNote.trim().length < 4) && styles.disabled]}>
             <Text style={styles.primaryButtonText}>{copy.supplement}</Text>
           </Pressable>
         </View>
@@ -249,43 +261,31 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
       {item.status === "replacement_shipped" ? (
         <View style={styles.actionCard}>
           <Text style={styles.sectionTitle}>{copy.confirmResolution}</Text>
-          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void run({ action: "confirm_resolution", note: copy.confirmResolution })} style={[styles.primaryButton, busy && styles.disabled]}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void runAction({ action: "confirm_resolution", note: copy.confirmResolution })} style={[styles.primaryButton, busy && styles.disabled]}>
             <Text style={styles.primaryButtonText}>{copy.confirmResolution}</Text>
           </Pressable>
         </View>
       ) : null}
 
       <View style={styles.sectionCard}>
-        <View style={styles.metaRow}><Text style={styles.metaKey}>售后单号</Text><Text selectable style={styles.metaValue}>{item.request_no}</Text></View>
-        <View style={styles.metaRow}><Text style={styles.metaKey}>{copy.requestedAmount}</Text><Text style={styles.metaValue}>{money(item.requested_amount)}</Text></View>
-        {item.approved_amount !== null ? <View style={styles.metaRow}><Text style={styles.metaKey}>{copy.approvedAmount}</Text><Text style={[styles.metaValue, styles.statusSuccess]}>{money(item.approved_amount)}</Text></View> : null}
-        <View style={[styles.metaRow, styles.metaRowLast]}><Text style={styles.metaKey}>{copy.requestedReason}</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.reason}</Text></View>
-      </View>
-
-      <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{copy.history}</Text>
-          <View style={styles.headerLinks}>
-            <Pressable accessibilityRole="button" disabled={evidenceBusy || busy} onPress={() => void uploadEvidence()} hitSlop={touchTargets.compactHeaderHitSlop} style={({ pressed }) => pressed && styles.pressed}>
-              <Text style={styles.linkAction}>{evidenceBusy ? copy.uploadingEvidence : `+ ${copy.chooseEvidence}`}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" disabled={reading} onPress={() => { void load(); void onRefresh(); }} hitSlop={touchTargets.compactHeaderHitSlop} style={({ pressed }) => pressed && styles.pressed}>
-              <Text style={styles.linkMuted}>{copy.refresh}</Text>
-            </Pressable>
-          </View>
+          <Text style={styles.sectionTitle}>售后沟通记录</Text>
+          {isTerminal ? <Text style={styles.closedBadge}>已办结</Text> : <Text style={styles.activeBadge}>{messages.length ? `${messages.length} 条记录` : "协商中"}</Text>}
         </View>
 
-        {evidenceNames.length ? (
+        {evidence.length > 0 ? (
           <View style={styles.evidenceList}>
-            {evidenceNames.map(name => <View key={name} style={styles.evidenceTag}><Text numberOfLines={1} style={styles.evidenceTagText}>{name}</Text></View>)}
+            {evidence.map(entry => <View key={entry.id} style={styles.evidenceTag}><Text numberOfLines={1} style={styles.evidenceTagText}>{entry.file_name}</Text></View>)}
           </View>
         ) : null}
 
         {reading ? <Text style={styles.caption}>{copy.working}</Text> : null}
         {readError ? <Text accessibilityRole="alert" style={styles.errorText}>{readError}</Text> : null}
-        {!reading && !readError && !messages.length ? <Text style={styles.caption}>{copy.messageEmpty}</Text> : null}
+        {!reading && !readError && !previewMessages.length ? (
+          <Text style={styles.caption}>{isTerminal ? "该售后已办结，无协商记录" : "暂无沟通记录，点击下方“沟通与处理”与商家联系"}</Text>
+        ) : null}
 
-        {messages.map(message => (
+        {previewMessages.map(message => (
           <View key={message.id} style={[styles.bubble, message.sender_role === "consumer" && styles.bubbleMine]}>
             <View style={styles.bubbleHead}>
               <Text style={styles.bubbleRole}>{copy.roles[message.sender_role]}</Text>
@@ -295,26 +295,17 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
           </View>
         ))}
 
-        {cursor ? (
-          <Pressable accessibilityRole="button" disabled={reading} onPress={() => void load(true)} style={styles.secondaryButton}>
-            <Text style={styles.secondaryButtonText}>{copy.more}</Text>
+        {messages.length > 2 && onOpenChat ? (
+          <Pressable accessibilityRole="button" onPress={() => onOpenChat(item)} style={styles.moreLinkRow}>
+            <Text style={styles.moreLinkText}>查看全部 {messages.length} 条沟通记录 ›</Text>
           </Pressable>
-        ) : null}
-
-        {!isTerminal ? (
-          <View style={styles.replyRow}>
-            <TextInput accessibilityLabel={copy.note} value={note} onChangeText={setNote} editable={!busy} maxLength={1000} placeholder={copy.notePlaceholder} placeholderTextColor={colors.muted} style={styles.replyInput} />
-            <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || note.trim().length < 4 }} disabled={busy || note.trim().length < 4} onPress={() => void run()} style={[styles.replySend, (busy || note.trim().length < 4) && styles.disabled]}>
-              <Text style={styles.replySendText}>{copy.send}</Text>
-            </Pressable>
-          </View>
         ) : null}
       </View>
 
       {busy ? <Text style={styles.caption}>{copy.working}</Text> : null}
       {feedback ? <View accessibilityRole="alert" style={styles.feedback}><Text style={styles.body}>{feedback}</Text></View> : null}
 
-      {canWithdraw || !standalone ? (
+      {(canWithdraw || (!isChatClosed && Boolean(onOpenChat)) || !standalone) ? (
         <View style={styles.bottomActions}>
           {canWithdraw ? (
             confirmWithdraw ? (
@@ -322,7 +313,7 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
                 <Pressable accessibilityRole="button" disabled={busy} onPress={() => setConfirmWithdraw(false)} style={styles.secondaryButton}>
                   <Text style={styles.secondaryButtonText}>{copy.cancel}</Text>
                 </Pressable>
-                <Pressable accessibilityRole="button" disabled={busy} onPress={() => void run({ action: "withdraw", note: copy.confirmWithdrawal })} style={[styles.primaryButton, styles.flexButton, busy && styles.disabled]}>
+                <Pressable accessibilityRole="button" disabled={busy} onPress={() => void runAction({ action: "withdraw", note: copy.confirmWithdrawal })} style={[styles.primaryButton, styles.flexButton, busy && styles.disabled]}>
                   <Text style={styles.primaryButtonText}>{copy.confirmWithdrawal}</Text>
                 </Pressable>
               </>
@@ -331,6 +322,11 @@ export function AfterSaleRequestCard({ item, currency, controller, onUpdated, on
                 <Text style={styles.secondaryButtonText}>{copy.withdraw}</Text>
               </Pressable>
             )
+          ) : null}
+          {!isChatClosed && onOpenChat ? (
+            <Pressable accessibilityRole="button" onPress={() => onOpenChat(item)} style={({ pressed }) => [styles.primaryButton, styles.flexButton, pressed && styles.pressed]}>
+              <Text style={styles.primaryButtonText}>{copy.history}</Text>
+            </Pressable>
           ) : null}
           {!standalone ? (
             <Pressable accessibilityRole="button" onPress={() => setExpanded(false)} style={[styles.secondaryButton, styles.flexButton]}>
@@ -369,13 +365,19 @@ const styles = StyleSheet.create({
   stepLabel: { ...typography.caption, color: colors.inverseQuiet },
   stepLabelActive: { color: colors.inverse, fontWeight: "700" },
 
+  amountHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  amountPrimary: { gap: 2 },
+  heroAmount: { fontSize: 22, lineHeight: 28, fontWeight: "900", color: colors.ink },
+  detailToggle: { minHeight: 34, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.sm, alignItems: "center", justifyContent: "center" },
+  detailToggleText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
+  metaGroup: { marginTop: spacing.xs, paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+
   actionCard: { borderRadius: radii.md, backgroundColor: colors.surface, padding: spacing.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, gap: spacing.sm },
   sectionCard: { borderRadius: radii.md, backgroundColor: colors.surface, padding: spacing.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, gap: spacing.xs },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginBottom: spacing.xxs },
   sectionTitle: { ...typography.body, color: colors.ink, fontWeight: "800" },
-  headerLinks: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  linkAction: { ...typography.caption, color: colors.info, fontWeight: "700" },
-  linkMuted: { ...typography.caption, color: colors.muted, fontWeight: "600" },
+  closedBadge: { ...typography.caption, color: colors.muted, fontWeight: "600" },
+  activeBadge: { ...typography.caption, color: colors.teal, fontWeight: "700" },
 
   metaRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: spacing.md, paddingVertical: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   metaRowLast: { borderBottomWidth: 0, paddingBottom: 0 },
@@ -394,11 +396,8 @@ const styles = StyleSheet.create({
   bubbleHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   bubbleRole: { ...typography.caption, color: colors.ink, fontWeight: "700" },
   bubbleTime: { ...typography.caption, color: colors.muted },
-
-  replyRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
-  replyInput: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.xs, backgroundColor: colors.softFill, paddingHorizontal: spacing.sm, ...typography.small, color: colors.ink },
-  replySend: { minHeight: touchTargets.minimum, borderRadius: radii.xs, backgroundColor: colors.ink, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
-  replySendText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
+  moreLinkRow: { alignItems: "center", paddingTop: spacing.xs },
+  moreLinkText: { ...typography.caption, color: colors.info, fontWeight: "700" },
 
   field: { minHeight: touchTargets.minimum, borderRadius: radii.xs, backgroundColor: colors.softFill, paddingHorizontal: spacing.sm, ...typography.body, color: colors.ink },
   multilineField: { minHeight: 72, borderRadius: radii.xs, backgroundColor: colors.softFill, padding: spacing.sm, ...typography.body, color: colors.ink, textAlignVertical: "top" },

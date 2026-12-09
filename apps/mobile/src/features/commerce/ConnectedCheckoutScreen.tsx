@@ -101,7 +101,7 @@ export function CheckoutSessionContent({ addresses, authenticate, cart, purchase
   readonly onBack: () => void;
   readonly onOpenOrder: (orderId: string) => void;
   readonly onOpenAddresses: () => void;
-  readonly onRefreshAuthority: () => void;
+  readonly onRefreshAuthority: (reasonCode?: string) => void;
   readonly sessionBinding: string | null;
 }) {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(() => addresses.find(item => item.isDefault)?.id ?? addresses[0]?.id ?? null);
@@ -159,19 +159,22 @@ export function CheckoutSessionContent({ addresses, authenticate, cart, purchase
         {receipt ? (
           <CheckoutPreflightSection preflight={receipt} />
         ) : null}
-        {checkout.state.status === "failure" ? (
-          <CheckoutFailureSection
-            title={failureView!.title}
-            busy={checkout.busy}
-            code={checkout.state.failure.code}
-            message={failureView!.message}
-            requestId={checkout.state.failure.requestId ?? checkout.state.failure.traceId}
-            retryLabel={checkout.state.failure.retryPolicy === "sign-in" ? "安全登录" : checkout.state.failure.retryPolicy === "refresh" ? checkoutCopy.refresh : checkout.state.failure.retryPolicy === "none" ? backLabel : checkout.state.failure.phase === "create" ? checkoutCopy.retrySubmission : checkoutCopy.retryQuote}
-            onRetry={checkout.state.failure.retryPolicy === "sign-in" ? () => void authenticate() : checkout.state.failure.retryPolicy === "refresh" ? onRefreshAuthority : checkout.state.failure.retryPolicy === "none" ? onBack : () => void checkout.retry()}
-          />
-        ) : null}
+        {checkout.state.status === "failure" ? (() => {
+          const failure = checkout.state.failure;
+          return (
+            <CheckoutFailureSection
+              title={failureView!.title}
+              busy={checkout.busy}
+              code={failure.code}
+              message={failureView!.message}
+              requestId={failure.requestId ?? failure.traceId}
+              retryLabel={failure.retryPolicy === "sign-in" ? "安全登录" : failure.retryPolicy === "refresh" ? checkoutCopy.refresh : failure.retryPolicy === "none" ? backLabel : failure.phase === "create" ? checkoutCopy.retrySubmission : checkoutCopy.retryQuote}
+              onRetry={failure.retryPolicy === "sign-in" ? () => void authenticate() : failure.retryPolicy === "refresh" ? () => onRefreshAuthority(failure.code) : failure.retryPolicy === "none" ? onBack : () => void checkout.retry()}
+            />
+          );
+        })() : null}
         {!snapshot && addresses.length > 0 ? <Text accessibilityRole="alert" style={styles.recoveryBody}>{checkoutCopy.unavailable}</Text> : null}
-        {(!snapshot && addresses.length > 0) || (receipt && !receipt.ready) ? <Pressable accessibilityRole="button" disabled={controlsLocked} onPress={onRefreshAuthority} style={styles.refreshButton}><Text style={styles.refreshText}>{checkoutCopy.refresh}</Text></Pressable> : null}
+        {(!snapshot && addresses.length > 0) || (receipt && !receipt.ready) ? <Pressable accessibilityRole="button" disabled={controlsLocked} onPress={() => onRefreshAuthority()} style={styles.refreshButton}><Text style={styles.refreshText}>{checkoutCopy.refresh}</Text></Pressable> : null}
       </ScrollView>
       <View style={styles.footer}>
         <View style={styles.total}><Text style={styles.recoveryBody}>{checkoutCopy.total}</Text><Text style={styles.totalValue}>{total}</Text></View>

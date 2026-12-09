@@ -7,7 +7,7 @@ type Row = Record<string, unknown>;
 const unavailable = () => messageError("关联内容不存在、已移除或当前账号无权查看", 404, "MESSAGE_TARGET_UNAVAILABLE");
 const contact = (row: Row, role: MessageContact["role"]): MessageContact => ({ id: String(row.id), name: String(row.display_name || "用户"), role });
 export async function resolveMessageContext(tx: QueryExecutor, actor: string, target: MessageTarget, noticeId?: string): Promise<MessageContext> {
-  if(usesMemberMessages() && (target.kind==="content" || target.kind==="product")){
+  if(usesMemberMessages()){
     const row=(await tx.query<{value:Omit<MessageContext,"target">|null}>(
       "select ido_consumer_messages.context($1,$2,$3,$4) value",[target.kind,target.id,target.commentId??null,noticeId??null])).rows[0];
     if(!row?.value) throw unavailable();

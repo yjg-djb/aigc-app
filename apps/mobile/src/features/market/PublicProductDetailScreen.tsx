@@ -157,6 +157,9 @@ function ProductDetailContent({
   const [storeVisible, setStoreVisible] = useState(false);
   const [notice, setNotice] = useState("");
   const product: PublicProduct = { ...detail.product,variants:detail.variants.items };
+  const hasMoreVariants = Boolean(detail.variants.nextCursor) || detail.variants.capped;
+  // Only declare all-paused once variant pagination is completely loaded (never while more pages remain).
+  const allVariantsPaused = !hasMoreVariants && detail.variants.total > 0 && product.variants.length > 0 && product.variants.every(v => v.salePaused === true);
   const productCart = usePublicProductCart(product);
   const favorite = useProductFavorite(product.id, onOpenAccount);
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
@@ -169,7 +172,7 @@ function ProductDetailContent({
   const variants = useProductVariantPresentation(product.variants, selected, productCart.selectVariant, variantLocked);
   const { setScreenNode, setCartNode, cartPulseKey, cartPulseQuantity, trigger: triggerCartFly, overlayState: cartOverlayState } = useAddToCartFeedback();
   const closeThenAuthenticate = async () => { setSpecificationsOpen(false); onOpenAccount(); };
-  const openSpecifications = (purchase: boolean) => { setPurchaseMode(purchase); setSpecificationsOpen(true); };
+  const openSpecifications = (purchase: boolean) => { if (allVariantsPaused) return; setPurchaseMode(purchase); setSpecificationsOpen(true); };
   const handleAddedToCart = (addedQuantity: number) => {
     setSpecificationsOpen(false);
     triggerCartFly(variants.hasPreview ? variants.imageUrl : product.coverUrl, addedQuantity);
@@ -182,9 +185,16 @@ function ProductDetailContent({
       data={detail.reviews.items}
       keyExtractor={review => review.id}
       ListHeaderComponent={<>
-        <ProductDetailOverview detail={detail} preview={variants.hasPreview ? { imageUrl: variants.imageUrl, label: variants.label } : undefined} selectedPrice={selected?.price}>
-          <ProductVariantRail items={variants.previews} selectedKey={variants.previewKey} disabled={variantLocked} hasMore={Boolean(detail.variants.nextCursor) || detail.variants.capped}
-            onPreview={variants.preview} onAll={() => openSpecifications(false)} />
+        <ProductDetailOverview detail={detail} preview={!allVariantsPaused && variants.hasPreview ? { imageUrl: variants.imageUrl, label: variants.label } : undefined} selectedPrice={selected?.price}>
+          {allVariantsPaused ? (
+            <View testID="product-all-paused-banner" accessibilityLiveRegion="polite" style={styles.offShelfBanner}>
+              <Text style={styles.offShelfTitle}>该商品已下架</Text>
+              <Text style={styles.offShelfBody}>该商品当前已下架，暂不支持购买或加入购物车</Text>
+            </View>
+          ) : (
+            <ProductVariantRail items={variants.previews} selectedKey={variants.previewKey} disabled={variantLocked} hasMore={hasMoreVariants}
+              onPreview={variants.preview} onAll={() => openSpecifications(false)} />
+          )}
         </ProductDetailOverview>
         <ProductDetailInformation detail={detail} />
         {product.store ? <ProductStoreStrip name={product.store.name} onOpen={() => setStoreVisible(true)} /> : null}
@@ -197,8 +207,8 @@ function ProductDetailContent({
     {favorite.error ? <Pressable accessibilityRole="button" accessibilityLabel="重试收藏" onPress={favorite.toggle} disabled={favorite.busy} style={styles.favoriteFeedback}><Text accessibilityLiveRegion="polite" style={styles.noticeBody}>{favorite.error}</Text></Pressable> : null}
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => onContact ? onContact(product.id) : setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
-      customizeDisabled={verifying || product.customizable !== true} onCustomize={() => product.customizable ? onCustomize(product) : setNotice(copy.customizeUnavailable)} onBuy={() => openSpecifications(true)}
-      buyDisabled={verifying} cartDisabled={verifying} cartIconRef={setCartNode} cartPulseKey={cartPulseKey} cartPulseQuantity={cartPulseQuantity} />
+      customizeDisabled={verifying || allVariantsPaused || product.customizable !== true} onCustomize={() => !allVariantsPaused && product.customizable ? onCustomize(product) : setNotice(allVariantsPaused ? "该商品已下架，暂不支持定制" : copy.customizeUnavailable)} onBuy={() => openSpecifications(true)}
+      buyDisabled={verifying || allVariantsPaused} cartDisabled={verifying || allVariantsPaused} buyLabel={allVariantsPaused ? "已下架" : undefined} cartIconRef={setCartNode} cartPulseKey={cartPulseKey} cartPulseQuantity={cartPulseQuantity} />
     <AddToCartFeedbackOverlay state={cartOverlayState} />
     <ConsumerSheet title="选择规格" expanded fit visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}
@@ -451,6 +461,9 @@ const styles = StyleSheet.create({
   heroPlaceholderText: { ...typography.display, color: colors.quiet },
   heroPlaceholderMeta: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
   summaryCard: { padding: spacing.md, marginHorizontal: -spacing.md, backgroundColor: colors.surface, gap: spacing.xs },
+  offShelfBanner: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.softFill, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, gap: 2 },
+  offShelfTitle: { ...typography.label, color: colors.ink, fontWeight: "700" },
+  offShelfBody: { ...typography.small, color: colors.muted },
   loadingLines: { gap: spacing.xs, marginTop: spacing.xxs },
   loadingInfo: { marginTop: spacing.sm, marginHorizontal: -spacing.md, padding: spacing.md, backgroundColor: colors.surface, gap: spacing.sm },
   productName: { ...typography.heading, color: colors.ink },

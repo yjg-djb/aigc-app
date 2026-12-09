@@ -280,7 +280,7 @@ BEGIN
       VALUES(o.id,actor,'pending_payment_expired','pending_payment','cancelled','order.expired:'||o.id::text,jsonb_build_object('order_no',o.order_no))
       ON CONFLICT(source_event_key) DO NOTHING;
     INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload) VALUES('order.expired:'||o.id::text,'notification.order.expired','order',o.id,actor,
-      jsonb_build_object('type','order_status','title','待支付订单已关闭','body','订单超过支付保留时间，库存已释放','data',jsonb_build_object('order_id',o.id,'status','cancelled','reason','pending_payment_expired')))
+      jsonb_build_object('type','order_status','title','订单超时已关闭','body','订单超过支付时限已自动关闭，如需购买可重新下单','data',jsonb_build_object('order_id',o.id,'order_no',o.order_no,'status','cancelled','reason','pending_payment_expired')))
       ON CONFLICT(event_key) DO NOTHING;
     completed:=completed+1;
   END LOOP;
@@ -334,7 +334,7 @@ BEGIN
     ON CONFLICT(source_event_key) DO NOTHING;
   INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
     VALUES('order.buyer_cancelled:'||target::text,'notification.order.status','order',target,actor,
-      jsonb_build_object('type','order_status','title','订单已取消','body','订单 '||current.order_no||' 已取消，占用库存已释放','data',jsonb_build_object('order_id',target,'status','cancelled','reason','buyer_cancelled')))
+      jsonb_build_object('type','order_status','title','订单已取消','body','您的订单已取消，如需购买可重新下单','data',jsonb_build_object('order_id',target,'order_no',current.order_no,'status','cancelled','reason','buyer_cancelled')))
     ON CONFLICT(event_key) DO NOTHING;
   INSERT INTO public.commerce_action_idempotency(actor_id,scope,target_id,idempotency_key,request_fingerprint,response_payload)
     VALUES(actor,'consumer_order_cancel',target,idem,fp,jsonb_build_object('order_id',target,'status','cancelled'));

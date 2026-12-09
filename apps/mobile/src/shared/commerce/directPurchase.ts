@@ -8,7 +8,7 @@ export type DirectPurchaseSelection = CheckoutDisplayItem & { readonly expectedP
 
 export function selectDirectPurchase(product: PublicProduct, variant: PublicProductVariant | null, quantity = 1): DirectPurchaseSelection | null {
   const safeQuantity = Math.max(1, Math.min(99, Math.trunc(Number.isFinite(quantity) ? quantity : 1)));
-  if (product.variants.length && (!variant || variant.productId !== product.id || variant.stock < safeQuantity)) return null;
+  if (product.variants.length && (!variant || variant.productId !== product.id || variant.salePaused === true || variant.stock < safeQuantity)) return null;
   const expectedPriceVersion = variant?.priceVersion ?? product.priceVersion;
   if (!expectedPriceVersion) return null;
   return { productId: product.id, variantId: variant?.id ?? null, quantity: safeQuantity, expectedPriceVersion,

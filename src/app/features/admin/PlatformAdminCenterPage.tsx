@@ -84,6 +84,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
   const [roles, setRoles] = useState<RoleAssignment[]>([]);
   const [takeovers, setTakeovers] = useState<TakeoverPlan[]>([]);
+  const [takeoverUnavailable, setTakeoverUnavailable] = useState(false);
   const [policies, setPolicies] = useState<PolicyResource[]>([]);
   const [summary, setSummary] = useState<PolicySummary | null>(null);
   const [audit, setAudit] = useState<AuditEvent[]>([]);
@@ -129,10 +130,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
       setAccess(current);
       const tasks: Promise<void>[] = [getPlatformOverview().then(setOverview)];
       if (current.permissions.includes("*") || current.permissions.includes("platform.roles.manage")) {
-        tasks.push(
-          listPlatformRoles().then(page => setRoles(page.items)),
-          listTakeoverPlans().then(page => setTakeovers(page.items)),
-        );
+        tasks.push(listPlatformRoles().then(page => setRoles(page.items)));
       }
       if (current.permissions.includes("*") || current.permissions.includes("platform.policy.read")) {
         tasks.push(
@@ -148,7 +146,11 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
           }),
         );
       }
-      await Promise.all(tasks);
+      const results = await Promise.allSettled(tasks);
+      const firstError = results.find((result): result is PromiseRejectedResult => result.status === "rejected")?.reason;
+      if (firstError) {
+        setNotice(firstError instanceof Error ? firstError.message : "部分平台治理数据读取失败");
+      }
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "平台治理数据读取失败");
     } finally {
@@ -160,6 +162,28 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+
+  // Emergency takeover is intentionally disabled on restricted production stacks (single-audit boundary);
+  // load it lazily only when the user opens the takeover tab so overview/policies/roles never fail.
+  useEffect(() => {
+    if (section !== "takeover" || !access) return;
+    if (!(access.permissions.includes("*") || access.permissions.includes("platform.roles.manage"))) return;
+    let active = true;
+    setTakeoverUnavailable(false);
+    void listTakeoverPlans()
+      .then(page => {
+        if (!active) return;
+        setTakeovers(page.items);
+      })
+      .catch(() => {
+        if (!active) return;
+        setTakeovers([]);
+        setTakeoverUnavailable(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [access, section]);
 
   const queues = useMemo(() => Object.entries(overview?.queues ?? {}), [overview]);
   const mutate = async (operation: () => Promise<unknown>) => {
@@ -340,6 +364,12 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
 
           {section === "takeover" && (
             <section className="space-y-4">
+              {takeoverUnavailable ? (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-800">
+                  当前部署环境已按安全基线关闭应急接管接口，仅保留平台角色、政策规则与审计日志查看。
+                </div>
+              ) : (
+              <>
               <div className="rounded-xl border border-rose-200 bg-white p-4">
                 <p className="text-xs leading-5 text-slate-600">应急接管计划需先在「角色」页或下方填入目标平台管理账号 UUID，生成的一次性凭证仅展示一次且 24 小时后自动失效。</p>
                 <div className="mt-3 flex flex-wrap gap-2.5">
@@ -364,6 +394,8 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
                   ))
                 )}
               </div>
+              </>
+              )}
             </section>
           )}
 

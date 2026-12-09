@@ -8,14 +8,24 @@ const labels: Record<string, string> = { color: copy.color, colour: copy.color, 
 const visual = ["color", "colour", "颜色", "配色", "model", "型号", "style", "款式"];
 const rank = (key: string) => { const index = visual.indexOf(key.toLowerCase()); return index < 0 ? 100 : index; };
 
+export function isVariantBuyable(variant: PublicProductVariant): boolean {
+  return variant.salePaused !== true && variant.stock > 0;
+}
+
+/** Hide paused SKUs from consumers completely; active out-of-stock SKUs stay visible as sold-out. */
+export function visibleBuyerVariants(variants: readonly PublicProductVariant[]): readonly PublicProductVariant[] {
+  return variants.filter(variant => variant.salePaused !== true);
+}
+
 /** Group only explicit, consistent attributes. Ambiguous or heterogeneous SKUs stay individually selectable. */
 export function buildVariantOptions(variants: readonly PublicProductVariant[]): VariantOptions {
-  const keys = Object.keys(variants[0]?.attributes ?? {}).sort((a, b) => rank(a) - rank(b));
-  const combinations = variants.map(v => JSON.stringify(keys.map(key => v.attributes[key])));
-  const uniform = keys.length > 0 && variants.every(v => Object.keys(v.attributes).length === keys.length && keys.every(key => typeof v.attributes[key] === "string" && v.attributes[key].trim()))
-    && new Set(combinations).size === variants.length;
-  const axes = uniform ? keys.map(key => ({ key, label: Object.hasOwn(labels, key.toLowerCase()) ? labels[key.toLowerCase()]! : key, values: orderedValues([...new Set(variants.map(v => v.attributes[key]!))]) })) : [];
-  return { axes, primaryKey: axes.find(axis => rank(axis.key) < 100)?.key ?? null, variants };
+  const visible = visibleBuyerVariants(variants);
+  const keys = Object.keys(visible[0]?.attributes ?? {}).sort((a, b) => rank(a) - rank(b));
+  const combinations = visible.map(v => JSON.stringify(keys.map(key => v.attributes[key])));
+  const uniform = keys.length > 0 && visible.every(v => Object.keys(v.attributes).length === keys.length && keys.every(key => typeof v.attributes[key] === "string" && v.attributes[key].trim()))
+    && new Set(combinations).size === visible.length;
+  const axes = uniform ? keys.map(key => ({ key, label: Object.hasOwn(labels, key.toLowerCase()) ? labels[key.toLowerCase()]! : key, values: orderedValues([...new Set(visible.map(v => v.attributes[key]!))]) })) : [];
+  return { axes, primaryKey: axes.find(axis => rank(axis.key) < 100)?.key ?? null, variants: visible };
 }
 const SIZE_ORDER = ["XXXS", "XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "5XL"];
 /** Sizes read small to large (S, M, L, XL) and plain numbers ascending; any other set keeps the seller's order. */
@@ -37,7 +47,7 @@ export function matchingVariants(model: VariantOptions, choices: VariantChoices)
 export function exactVariant(model: VariantOptions, choices: VariantChoices) {
   if (!model.axes.length || model.axes.some(axis => !Object.hasOwn(choices, axis.key))) return null;
   const matches = matchingVariants(model, choices);
-  return matches.length === 1 && matches[0]!.stock > 0 ? matches[0]! : null;
+  return matches.length === 1 && isVariantBuyable(matches[0]!) ? matches[0]! : null;
 }
 export function chooseAttribute(model: VariantOptions, current: VariantChoices, key: string, value: string): VariantChoices {
   if (!model.axes.some(axis => axis.key === key && axis.values.includes(value))) return current;
@@ -45,7 +55,7 @@ export function chooseAttribute(model: VariantOptions, current: VariantChoices, 
   // Preserve explicit compatible choices; never choose a size on the user's behalf.
   for (const axis of model.axes) if (axis.key !== key && current[axis.key] !== undefined) {
     const candidate = { ...next, [axis.key]: current[axis.key]! };
-    if (matchingVariants(model, candidate).some(v => v.stock > 0)) next[axis.key] = current[axis.key]!;
+    if (matchingVariants(model, candidate).some(isVariantBuyable)) next[axis.key] = current[axis.key]!;
   }
   return next;
 }
@@ -56,14 +66,14 @@ export function attributeAvailable(model: VariantOptions, choices: VariantChoice
   if (position < 0) return false;
   const earlier = new Set(model.axes.slice(0, position).map(axis => axis.key));
   const rest = Object.fromEntries(Object.entries(choices).filter(([name]) => earlier.has(name)));
-  return matchingVariants(model, { ...rest, [key]: value }).some(v => v.stock > 0);
+  return matchingVariants(model, { ...rest, [key]: value }).some(isVariantBuyable);
 }
 export type VariantPreview = { id: string; label: string; imageUrl: string | null; available: boolean; variant?: PublicProductVariant };
 export function variantPreviews(model: VariantOptions): readonly VariantPreview[] {
   const axis = model.axes.find(a => a.key === model.primaryKey);
-  if (!axis) return model.variants.map(variant => ({ id: variant.id, label: variant.name, imageUrl: variant.imageUrl, available: variant.stock > 0, variant }));
+  if (!axis) return model.variants.map(variant => ({ id: variant.id, label: variant.name, imageUrl: variant.imageUrl, available: isVariantBuyable(variant), variant }));
   return axis.values.map(value => {
     const rows = matchingVariants(model, { [axis.key]: value });
-    return { id: value, label: value, imageUrl: rows.find(v => v.imageUrl)?.imageUrl ?? null, available: rows.some(v => v.stock > 0) };
+    return { id: value, label: value, imageUrl: rows.find(v => v.imageUrl)?.imageUrl ?? null, available: rows.some(isVariantBuyable) };
   });
 }

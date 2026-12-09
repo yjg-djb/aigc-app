@@ -1741,7 +1741,8 @@ CREATE OR REPLACE VIEW ido_store_catalog.products WITH (security_barrier=true) A
  SELECT p.id,p.store_id,p.sku,p.name,p.category,p.category_id,p.brand_id,p.ip_license_id,p.catalog_attributes,p.resource_type,
   p.description,p.cover_url,p.gallery,p.base_price,p.currency,p.delivery_min_days,p.delivery_max_days,p.after_sales_summary,
   p.shipping_method,p.shipping_fee,p.price_version,p.price_updated_at,p.customizable,p.customization_schema,p.status,p.metadata,
-  p.submitted_at,p.reviewed_at,p.reviewed_by,p.review_reason,p.current_review_version_id,p.approved_review_version_id,p.created_at,p.updated_at
+  p.submitted_at,p.reviewed_at,p.reviewed_by,p.review_reason,p.current_review_version_id,p.approved_review_version_id,p.created_at,p.updated_at,
+  (SELECT v.status FROM public.product_review_versions v WHERE v.product_id=p.id AND v.status IN ('approved','rejected') ORDER BY v.reviewed_at DESC NULLS LAST,v.version DESC,v.id DESC LIMIT 1) AS latest_review_status
  FROM public.products p WHERE p.store_id=(SELECT ido_store_catalog.shop());
 CREATE OR REPLACE VIEW ido_store_catalog.product_variants WITH (security_barrier=true) AS
  SELECT v.id,v.product_id,v.name,v.sku,v.barcode,v.image_url,v.attributes,v.price,v.price_version,v.price_updated_at,
@@ -2266,8 +2267,8 @@ BEGIN
   WHERE id=target AND store_id=acting.store_id RETURNING * INTO STRICT child;
   INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
   VALUES('fulfillment.tracking:'||target||':'||txn_key,'notification.fulfillment.status','fulfillment',target,parent.user_id,
-  jsonb_build_object('type','store_fulfillment','title','物流运单号已更新','body',coalesce(nullif(note,''),'订单 '||parent.order_no||' 的物流单号已更新为 '||carrier||' '||tracking),
-  'data',jsonb_build_object('order_id',parent_id,'fulfillment_id',target,'store_id',acting.store_id,'status','shipped'))) ON CONFLICT(event_key) DO NOTHING;
+  jsonb_build_object('type','store_fulfillment','title','物流信息已更新','body',coalesce(nullif(note,''),'物流单号已更新为 '||carrier||' '||tracking),
+  'data',jsonb_build_object('order_id',parent_id,'order_no',parent.order_no,'fulfillment_id',target,'store_id',acting.store_id,'status','shipped'))) ON CONFLICT(event_key) DO NOTHING;
   payload:=to_jsonb(child);
   INSERT INTO public.commerce_action_idempotency(actor_id,scope,target_id,idempotency_key,request_fingerprint,response_payload)
   VALUES(acting.actor_id,'merchant_fulfillment',target,txn_key,fp,payload);
@@ -2287,8 +2288,10 @@ BEGIN
  shipped_at=CASE WHEN rolled='shipped' THEN coalesce(shipped_at,stamp) ELSE shipped_at END WHERE id=parent_id;
  INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
  VALUES('fulfillment.status:'||target||':'||next_state,'notification.fulfillment.status','fulfillment',target,parent.user_id,
- jsonb_build_object('type','store_fulfillment','title','店铺履约状态已更新','body',coalesce(nullif(note,''),'订单 '||parent.order_no||' 的店铺履约状态已更新'),
- 'data',jsonb_build_object('order_id',parent_id,'fulfillment_id',target,'store_id',acting.store_id,'status',next_state))) ON CONFLICT(event_key) DO NOTHING;
+ jsonb_build_object('type','store_fulfillment',
+  'title',CASE next_state WHEN 'shipped' THEN '商品已发货' WHEN 'processing' THEN '商家正在备货' ELSE '订单进度已更新' END,
+  'body',coalesce(nullif(note,''),CASE next_state WHEN 'shipped' THEN '商家已为您发出商品，请注意查收物流' WHEN 'processing' THEN '商家已接单，正在为您准备商品' ELSE '请打开订单详情查看最新进度' END),
+  'data',jsonb_build_object('order_id',parent_id,'order_no',parent.order_no,'fulfillment_id',target,'store_id',acting.store_id,'status',next_state))) ON CONFLICT(event_key) DO NOTHING;
  payload:=to_jsonb(child);
  INSERT INTO public.commerce_action_idempotency(actor_id,scope,target_id,idempotency_key,request_fingerprint,response_payload)
  VALUES(acting.actor_id,'merchant_fulfillment',target,txn_key,fp,payload);
@@ -2360,8 +2363,10 @@ BEGIN
  cancelled_at=CASE WHEN next_state='cancelled' THEN stamp ELSE cancelled_at END,tracking_carrier=coalesce(carrier,tracking_carrier),tracking_no=coalesce(tracking,tracking_no)
  WHERE order_id=target AND status=old_state;
  INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
- VALUES('order.status:'||target||':'||next_state,'notification.order.status','order',target,o.user_id,jsonb_build_object('type','order_status','title','订单状态已更新',
- 'body',coalesce(nullif(note_text,''),'订单 '||o.order_no||' 已更新为 '||next_state),'data',jsonb_build_object('order_id',target,'status',next_state))) ON CONFLICT(event_key) DO NOTHING;
+ VALUES('order.status:'||target||':'||next_state,'notification.order.status','order',target,o.user_id,jsonb_build_object('type','order_status',
+  'title',CASE next_state WHEN 'shipped' THEN '商品已发货' WHEN 'cancelled' THEN '订单已取消' WHEN 'processing' THEN '商家正在备货' ELSE '订单进度已更新' END,
+  'body',coalesce(nullif(note_text,''),CASE next_state WHEN 'shipped' THEN '您的商品已发出，请注意查收物流' WHEN 'cancelled' THEN '您的订单已取消，如需购买可重新下单' WHEN 'processing' THEN '商家已接单，正在为您准备商品' ELSE '订单状态已更新，请查看订单详情' END),
+  'data',jsonb_build_object('order_id',target,'order_no',o.order_no,'status',next_state))) ON CONFLICT(event_key) DO NOTHING;
  payload:=ido_management_ops.order_json(to_jsonb(o))||jsonb_build_object('addresses',o.address_snapshot,
  'order_items',(SELECT coalesce(jsonb_agg(ido_management_ops.order_json(to_jsonb(i))||jsonb_build_object('variant_name',v.name) ORDER BY i.created_at,i.id),'[]')
   FROM public.order_items i LEFT JOIN public.product_variants v ON v.id=i.variant_id WHERE i.order_id=target),

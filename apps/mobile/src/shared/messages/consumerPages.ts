@@ -3,7 +3,7 @@ export const consumerPages = {
     receipt: { action: "确认收货", busy: "正在确认…", hint: "收到商品后确认收货；发货 7 天后系统将自动确认。", dialogTitle: "确认收货",
       dialogBody: "确认已收到该店铺的全部商品？确认后订单将完成。", dialogCancel: "取消", failed: "确认收货未完成", retry: "重新确认" },
     cancel: { action: "取消订单", busy: "正在取消…", dialogTitle: "取消订单",
-      dialogBody: "确认取消这笔待支付订单？取消后商品库存将立即释放，且无法恢复。", confirm: "确认取消订单", dismiss: "先不取消", failed: "取消订单未完成", retry: "重新取消" } },
+      dialogBody: "确认取消这笔待支付订单？取消后无法恢复，如需购买可重新下单。", confirm: "确认取消订单", dismiss: "先不取消", failed: "取消订单未完成", retry: "重新取消" } },
   "profileDestinations": {
     "back": "返回",
     "wallet": "我的钱包",

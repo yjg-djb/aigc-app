@@ -72,6 +72,30 @@ BEGIN
    EXECUTE format('GRANT SELECT(version,checksum) ON ai_experience_runtime.schema_version TO %I',target);
    EXECUTE format('GRANT SELECT(version,policy,cancelled_at,effective_at) ON ai_experience_policy.releases TO %I',target);
  END IF;
+ -- Keep ido_public_catalog.product_reviews aligned on existing databases when SQL rollout runs without re-running public-catalog-runtime-schema.mjs.
+ IF to_regnamespace('ido_public_catalog') IS NOT NULL AND to_regclass('ido_public_catalog.products') IS NOT NULL THEN
+   IF to_regclass('public.order_item_reviews') IS NOT NULL THEN
+     EXECUTE $view$
+       CREATE OR REPLACE VIEW ido_public_catalog.product_reviews WITH (security_barrier=true) AS
+       SELECT r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.status,r.published_at,
+         CASE WHEN oir.moderation_status='active' THEN nullif(btrim(oir.merchant_reply),'') ELSE NULL END AS merchant_reply,
+         CASE WHEN oir.moderation_status='active' AND nullif(btrim(oir.merchant_reply),'') IS NOT NULL THEN oir.merchant_replied_at ELSE NULL END AS merchant_replied_at
+       FROM public.product_reviews r JOIN ido_public_catalog.products p ON p.id=r.product_id
+       LEFT JOIN public.order_item_reviews oir ON oir.review_id=r.id
+       WHERE r.status='active'
+     $view$;
+   ELSE
+     EXECUTE $view$
+       CREATE OR REPLACE VIEW ido_public_catalog.product_reviews WITH (security_barrier=true) AS
+       SELECT r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.status,r.published_at,
+         NULL::text AS merchant_reply,NULL::timestamptz AS merchant_replied_at
+       FROM public.product_reviews r JOIN ido_public_catalog.products p ON p.id=r.product_id
+       WHERE r.status='active'
+     $view$;
+   END IF;
+   EXECUTE 'REVOKE ALL ON ido_public_catalog.product_reviews FROM PUBLIC';
+   EXECUTE format('GRANT SELECT ON ido_public_catalog.product_reviews TO %I',target);
+ END IF;
 END
 $policy$;
 COMMIT;

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 import type { PublicProductVariant } from "../../shared/catalog/publicCatalogTypes";
-import { buildVariantOptions, chooseAttribute, exactVariant, matchingVariants, singleValueChoices, variantPreviews, type VariantChoices, type VariantPreview } from "./productVariantOptions";
+import { buildVariantOptions, chooseAttribute, exactVariant, isVariantBuyable, matchingVariants, singleValueChoices, variantPreviews, type VariantChoices, type VariantPreview } from "./productVariantOptions";
 
 export function useProductVariantPresentation(variants: readonly PublicProductVariant[], selected: PublicProductVariant | null,
   onSelect: (variant: PublicProductVariant | null) => void, locked: boolean) {
@@ -23,7 +23,7 @@ export function useProductVariantPresentation(variants: readonly PublicProductVa
   };
   const chooseVariant = (variant: PublicProductVariant) => {
     if (locked) return;
-    setChoices(variant.attributes); setPreviewId(variant.id); onSelect(variant.stock > 0 ? variant : null);
+    setChoices(variant.attributes); setPreviewId(variant.id); onSelect(isVariantBuyable(variant) ? variant : null);
   };
   const preview = (item: VariantPreview) => { if (item.variant) chooseVariant(item.variant); else if (model.primaryKey) choose(model.primaryKey, item.id); };
   const explicit = previews.find(item => item.id === previewId);
