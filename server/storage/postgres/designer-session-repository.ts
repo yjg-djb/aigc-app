@@ -345,6 +345,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         let referenceCatalog:{productId:string;storeId:string;address:string|null;variantId?:string|null;variantSwitched?:boolean}|null=null;
         let selectedVariant:ProductVariantSpecRow|null=null;
         let selectedVariantAddress:string|null=null;
+        let resolvedVariantRows:readonly ProductVariantSpecRow[]=[];
         let generationProductType=current.template.productType;
         if(row.template.productId){
           const template=await resolveTemplate(tx,{...row.template,productId:row.template.productId});
@@ -361,6 +362,7 @@ export function createPostgresDesignerRepository(database: Database, operationsE
             stock:Number(item.stock??0),
             sale_paused:item.sale_paused===true,
           }));
+          resolvedVariantRows=variantRows;
           const resolution=resolveProductVariantSelection(variantRows,current.attributes);
           if(resolution.status==="unavailable"){
             throw Object.assign(designerError("VARIANT_UNAVAILABLE",409),{message:"所选规格已停售、缺货或不存在，请在属性设置中重新选择在售规格"});
@@ -393,6 +395,9 @@ export function createPostgresDesignerRepository(database: Database, operationsE
             const instruction=`本次累计设计要求（属性修改已合并，以此为准）：${selected?.generationPrompt??current.design.generationPrompt}`;
             if(instruction.length>2000)throw designerError("REVISION_TOO_LARGE",400);
             if(instruction)previous={taskId:source.task_id,brief:JSON.parse(source.brief_json) as Record<string,unknown>,instruction};
+            if(source.prev_variant_id && !selectedVariant && (!resolvedVariantRows.length || !resolvedVariantRows.some(item=>item.id===source.prev_variant_id && item.sale_paused!==true && item.stock>0))){
+              throw Object.assign(designerError("VARIANT_UNAVAILABLE",409),{message:"原锁定规格已停售或无货，请在属性设置中重新选择在售规格"});
+            }
             if(referenceCatalog && selectedVariant && selectedVariant.id !== (source.prev_variant_id ?? null) && selectedVariantAddress){
               referenceCatalog={...referenceCatalog,variantSwitched:true};
             }

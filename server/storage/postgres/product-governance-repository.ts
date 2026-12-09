@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import { buildProductReviewCommerce } from "../../context/product-review-commerce.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
@@ -42,10 +43,13 @@ const PRODUCT_REVIEW_QUEUE_PROJECTION=`p.id,p.store_id,s.name store_name,case wh
 r.snapshot #>> '{product,id}' commerce_snapshot_product_id,r.snapshot #>> '{product,store_id}' commerce_snapshot_store_id,
 jsonb_typeof(r.snapshot #> '{product,customization_schema}') commerce_schema_type,
 coalesce((r.snapshot #> '{product,customization_schema}') ? 'commerce_rules',false) commerce_rules_present,
-r.snapshot #> '{product,customization_schema,commerce_rules}' commerce_rules,to_char(p.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at`;
+r.snapshot #> '{product,customization_schema,commerce_rules}' commerce_rules,
+coalesce(r.snapshot -> 'variants','[]'::jsonb) proposed_variants,
+coalesce((select jsonb_agg(jsonb_build_object('id',lv.id,'name',lv.name,'sku',lv.sku,'price',lv.price) order by lv.created_at,lv.id) from product_variants lv where lv.product_id=p.id),'[]'::jsonb) live_variants,
+to_char(p.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at`;
 const PRODUCT_VARIANT_PAGE_PROJECTION=`v.id,v.product_id,v.name,v.sku,v.barcode,v.image_url,v.attributes,v.price,v.price_version,v.price_updated_at,v.stock,v.low_stock_threshold,v.weight_grams,v.manufacturing_spec,v.created_at,v.updated_at,to_char(v.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at`;
 
-function variant(row:Row): ProductVariant { return { id:String(row.id),product_id:String(row.product_id),name:String(row.name),sku:row.sku?String(row.sku):null,barcode:row.barcode?String(row.barcode):null,image_url:row.image_url?String(row.image_url):null,attributes:Object.fromEntries(Object.entries(object(row.attributes)).map(([key,value])=>[key,String(value)])),price:number(row.price),price_version:String(row.price_version),price_updated_at:iso(row.price_updated_at),stock:number(row.stock),low_stock_threshold:number(row.low_stock_threshold),weight_grams:row.weight_grams===null?null:number(row.weight_grams),manufacturing_spec:object(row.manufacturing_spec),created_at:iso(row.created_at),updated_at:row.version_updated_at||row.cursor_updated_at?String(row.version_updated_at??row.cursor_updated_at):iso(row.updated_at) }; }
+function variant(row:Row): ProductVariant { return { id:String(row.id),product_id:String(row.product_id),name:String(row.name),sku:row.sku?String(row.sku):null,barcode:row.barcode?String(row.barcode):null,image_url:row.image_url?String(row.image_url):null,attributes:Object.fromEntries(Object.entries(object(row.attributes)).map(([key,value])=>[key,String(value)])),price:number(row.price),price_version:String(row.price_version),price_updated_at:iso(row.price_updated_at),stock:number(row.stock),low_stock_threshold:number(row.low_stock_threshold),weight_grams:row.weight_grams===null?null:number(row.weight_grams),manufacturing_spec:object(row.manufacturing_spec),created_at:iso(row.created_at),updated_at:row.version_updated_at||row.cursor_updated_at?String(row.version_updated_at??row.cursor_updated_at):iso(row.updated_at),...(row.review_status==="pending_review"?{review_status:"pending_review" as const}:{}),...(row.review_version_id?{review_version_id:String(row.review_version_id)}:{}) }; }
 function reviewVersion(row:Row): ProductReviewVersion { return { id:String(row.id),product_id:String(row.product_id),store_id:String(row.store_id),version:number(row.version),base_version_id:row.base_version_id?String(row.base_version_id):null,status:row.status as ProductReviewVersion["status"],snapshot:object(row.snapshot),submitted_by:row.submitted_by?String(row.submitted_by):null,submitted_at:iso(row.submitted_at),reviewed_by:row.reviewed_by?String(row.reviewed_by):null,reviewed_at:optionalIso(row.reviewed_at),review_reason:row.review_reason?String(row.review_reason):null }; }
 export function product(row:Row): MerchantProduct {
   const variants=Array.isArray(row.product_variants) ? row.product_variants.map(item=>variant(item as Row)) : undefined;
@@ -126,6 +130,7 @@ function reviewQueueItem(row:Row):ProductReviewQueueItem{
       customization_schema:object(row.live_customization_schema),
       catalog_attributes:object(row.live_catalog_attributes),
       metadata:object(row.live_metadata),
+      ...(Array.isArray(row.live_variants) ? { variants: row.live_variants as { id?: string; name?: string; sku?: string | null; price?: number }[] } : {}),
     },
     {
       ...proposed,
@@ -138,6 +143,7 @@ function reviewQueueItem(row:Row):ProductReviewQueueItem{
       customization_schema:object(row.customization_schema),
       catalog_attributes:object(row.catalog_attributes),
       metadata:object(row.metadata),
+      ...(Array.isArray(row.proposed_variants) ? { variants: row.proposed_variants as { id?: string; name?: string; sku?: string | null; price?: number }[] } : {}),
     },
   ) : undefined;
   return {
@@ -266,11 +272,129 @@ export function createPostgresProductGovernanceRepository(database:Database, ind
 function nowIso():string{return new Date().toISOString();}
 async function variantReplay(tx:QueryExecutor,input:{actorId:string;storeId:string;productId:string;action:string;key:string;fingerprint:string;legacyFingerprint:string}):Promise<ProductVariant|null>{const row=first(await tx.query<Row>("select * from product_mutation_idempotency where actor_id=$1::uuid and action=$2 and idempotency_key=$3::uuid",[input.actorId,input.action,input.key]));if(!row)return null;if(String(row.store_id)!==input.storeId||String(row.product_id)!==input.productId||![input.fingerprint,input.legacyFingerprint].includes(String(row.request_fingerprint)))throw mutationConflict();return variant(object(row.response_payload));}
 async function rememberVariant(tx:QueryExecutor,input:{actorId:string;storeId:string;action:string;key:string;fingerprint:string;productId:string;response:unknown}){await tx.query("insert into product_mutation_idempotency(actor_id,store_id,action,idempotency_key,request_fingerprint,product_id,response_payload) values($1::uuid,$2::uuid,$3,$4::uuid,$5,$6::uuid,$7::jsonb)",[input.actorId,input.storeId,input.action,input.key,input.fingerprint,input.productId,JSON.stringify(input.response)]);}
+async function stageActiveProductVariants(
+  tx: QueryExecutor,
+  storeId: string,
+  actorId: string,
+  managed: MerchantProduct,
+  candidates: readonly ProductVariantInput[],
+  mode: "create" | "generate",
+): Promise<{ readonly items: readonly ProductVariant[]; readonly skipped: number; readonly reviewVersionId: string | null }> {
+  const liveVariants = await loadVariants(tx, managed.id);
+  const liveTemplate = await loadTemplate(tx, storeId, managed.id);
+  const pendingChange = Boolean(managed.current_review_version_id && managed.current_review_version_id !== managed.approved_review_version_id);
+  let baseProduct: MerchantProduct = managed;
+  let baseVariants: ProductVariant[] = liveVariants;
+  if (pendingChange && managed.current_review_version_id) {
+    const priorPending = first(await tx.query<Row>(
+      "select snapshot from product_review_versions where id=$1::uuid and product_id=$2::uuid and status='pending'",
+      [managed.current_review_version_id, managed.id],
+    ));
+    if (priorPending) {
+      const snap = object(priorPending.snapshot);
+      if (snap.product && typeof snap.product === "object") {
+        baseProduct = { ...managed, ...(snap.product as Record<string, unknown>) } as MerchantProduct;
+      }
+      if (Array.isArray(snap.variants)) {
+        baseVariants = snap.variants.map(item => variant(object(item)));
+      }
+    }
+  }
+  const existingSkus = new Set(baseVariants.map(item => item.sku?.trim().toLowerCase()).filter(Boolean));
+  const existingBarcodes = new Set(baseVariants.map(item => item.barcode?.trim().toLowerCase()).filter(Boolean));
+  const existingSignatures = new Set(baseVariants.map(item => variantAttributeSignature(item.attributes)).filter(Boolean));
+  const stampedAt = nowIso();
+  const stagedNew: ProductVariant[] = [];
+  let skipped = 0;
+  for (const candidate of candidates) {
+    const signature = variantAttributeSignature(candidate.attributes);
+    if (mode === "generate" && signature && existingSignatures.has(signature)) {
+      skipped += 1;
+      continue;
+    }
+    if (signature && existingSignatures.has(signature)) {
+      throw productGovernanceError("SKU、条码或规格属性组合已存在", 409, "PRODUCT_UNIQUE_CONFLICT");
+    }
+    const skuKey = candidate.sku?.trim().toLowerCase() || "";
+    const barcodeKey = candidate.barcode?.trim().toLowerCase() || "";
+    if ((skuKey && existingSkus.has(skuKey)) || (barcodeKey && existingBarcodes.has(barcodeKey))) {
+      throw productGovernanceError("SKU、条码或规格属性组合已存在", 409, "PRODUCT_UNIQUE_CONFLICT");
+    }
+    if (baseVariants.length + stagedNew.length >= 500) {
+      throw productGovernanceError("单个商品最多保留 500 个规格，请先删除不再使用的规格", 409, "PRODUCT_VARIANT_LIMIT_EXCEEDED");
+    }
+    const proposed: ProductVariant = {
+      id: randomUUID(),
+      product_id: managed.id,
+      name: candidate.name,
+      sku: candidate.sku,
+      barcode: candidate.barcode,
+      image_url: candidate.image_url,
+      attributes: { ...candidate.attributes },
+      price: candidate.price,
+      price_version: randomUUID(),
+      price_updated_at: stampedAt,
+      stock: candidate.stock,
+      low_stock_threshold: candidate.low_stock_threshold,
+      weight_grams: candidate.weight_grams,
+      manufacturing_spec: { ...candidate.manufacturing_spec },
+      created_at: stampedAt,
+      updated_at: stampedAt,
+      review_status: "pending_review",
+    };
+    stagedNew.push(proposed);
+    if (signature) existingSignatures.add(signature);
+    if (skuKey) existingSkus.add(skuKey);
+    if (barcodeKey) existingBarcodes.add(barcodeKey);
+  }
+  if (!stagedNew.length) {
+    return { items: [], skipped, reviewVersionId: null };
+  }
+  if (pendingChange && managed.current_review_version_id) {
+    await tx.query("update product_review_versions set status='withdrawn' where id=$1::uuid and product_id=$2::uuid and status='pending'", [managed.current_review_version_id, managed.id]);
+  }
+  let baseId = managed.approved_review_version_id;
+  if (!baseId) {
+    const baselineSnapshot = buildProductReviewSnapshot(managed, liveVariants, liveTemplate);
+    const baseline = first(await tx.query<Row>(
+      `insert into product_review_versions(product_id,store_id,version,status,snapshot,submitted_by,submitted_at,reviewed_by,reviewed_at)
+       values($1::uuid,$2::uuid,coalesce((select max(version) from product_review_versions where product_id=$1::uuid),0)+1,'approved',$3::jsonb,$4::uuid,$5::timestamptz,$6::uuid,$7::timestamptz) returning *`,
+      [managed.id, storeId, JSON.stringify(baselineSnapshot), actorId, managed.created_at, managed.reviewed_by, managed.reviewed_at],
+    ));
+    baseId = baseline ? String(baseline.id) : null;
+  }
+  const latest = first(await tx.query<{ version: number }>("select version from product_review_versions where product_id=$1::uuid order by version desc limit 1", [managed.id]));
+  const combinedVariants = [...baseVariants, ...stagedNew.map(({ review_status: _rs, review_version_id: _rv, ...clean }) => { void _rs; void _rv; return clean; })];
+  const proposalProduct = { ...baseProduct, status: "pending_review", submitted_at: stampedAt } as MerchantProduct;
+  const snapshot = buildProductReviewSnapshot(proposalProduct, combinedVariants, liveTemplate);
+  const createdVersion = first(await tx.query<Row>(
+    `insert into product_review_versions(product_id,store_id,version,base_version_id,status,snapshot,submitted_by,submitted_at)
+     values($1::uuid,$2::uuid,$3,$4::uuid,'pending',$5::jsonb,$6::uuid,$7::timestamptz) returning *`,
+    [managed.id, storeId, number(latest?.version) + 1, baseId, JSON.stringify(snapshot), actorId, stampedAt],
+  ));
+  if (!createdVersion) throw productGovernanceError("审核版本创建失败", 500, "PRODUCT_REVIEW_VERSION_FAILED");
+  const reviewVersionId = String(createdVersion.id);
+  await tx.query(
+    "update products set current_review_version_id=$2::uuid,approved_review_version_id=$3::uuid,review_reason=null,updated_at=now() where id=$1::uuid and store_id=$4::uuid",
+    [managed.id, reviewVersionId, baseId, storeId],
+  );
+  return {
+    items: stagedNew.map(item => ({ ...item, review_status: "pending_review" as const, review_version_id: reviewVersionId })),
+    skipped,
+    reviewVersionId,
+  };
+}
 async function generateVariantMutation(tx:QueryExecutor,storeId:string,actorId:string,productId:string,input:ProductVariantGenerationInput):Promise<ProductVariantMutationResult<ProductVariantGenerationResult>>{
   const action="variant.generate",fingerprint=productMutationFingerprint(action,storeId,productId,input.candidates);
   const receipt=first(await tx.query<Row>("select * from product_mutation_idempotency where actor_id=$1::uuid and action=$2 and idempotency_key=$3::uuid",[actorId,action,input.idempotencyKey]));
-  if(receipt){if(String(receipt.store_id)!==storeId||String(receipt.product_id)!==productId||String(receipt.request_fingerprint)!==fingerprint)throw mutationConflict();const payload=object(receipt.response_payload);return{item:{items:Array.isArray(payload.items)?payload.items.map(item=>variant(item as Row)):[],skipped:number(payload.skipped)},replayed:true};}
+  if(receipt){if(String(receipt.store_id)!==storeId||String(receipt.product_id)!==productId||String(receipt.request_fingerprint)!==fingerprint)throw mutationConflict();const payload=object(receipt.response_payload);return{item:{items:Array.isArray(payload.items)?payload.items.map(item=>variant(item as Row)):[],skipped:number(payload.skipped),...(payload.review_status==="pending_review"?{review_status:"pending_review" as const}:{}),...(payload.review_version_id?{review_version_id:String(payload.review_version_id)}:{})},replayed:true};}
   const managed=await assertProduct(tx,storeId,productId,true);if(["pending_review","suspended"].includes(managed.status))throw productGovernanceError("审核或治理中的商品不能生成规格",409,"PRODUCT_VARIANT_LOCKED");
+  if(managed.status==="active"){
+    const staged=await stageActiveProductVariants(tx,storeId,actorId,managed,input.candidates,"generate");
+    const response:ProductVariantGenerationResult={items:staged.items,skipped:staged.skipped,...(staged.reviewVersionId?{review_status:"pending_review" as const,review_version_id:staged.reviewVersionId}:{})};
+    await rememberVariant(tx,{actorId,storeId,action,key:input.idempotencyKey,fingerprint,productId,response});
+    return{item:response,replayed:false};
+  }
   const existing=await loadVariants(tx,productId),signatures=new Set(existing.map(item=>variantAttributeSignature(item.attributes)).filter(Boolean));const items:ProductVariant[]=[];let skipped=0;
   for(const candidate of input.candidates){const signature=variantAttributeSignature(candidate.attributes);if(signature&&signatures.has(signature)){skipped+=1;continue;}let row:Row|null;try{row=first(await tx.query<Row>(`insert into product_variants(id,product_id,name,sku,barcode,image_url,attributes,price,stock,low_stock_threshold,weight_grams,manufacturing_spec) values(gen_random_uuid(),$1::uuid,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11::jsonb) returning *,to_char(updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') version_updated_at`,[productId,candidate.name,candidate.sku,candidate.barcode,candidate.image_url,JSON.stringify(candidate.attributes),candidate.price,candidate.stock,candidate.low_stock_threshold,candidate.weight_grams,JSON.stringify(candidate.manufacturing_spec)]));}catch(error){constraintError(error);}if(!row)throw productGovernanceError("商品规格生成失败",500);const saved=variant(row);items.push(saved);if(signature)signatures.add(signature);await appendMovement(tx,{storeId,product:managed,variant:saved,previous:null,next:saved.stock,source:"variant_generation",reason:"批量生成商品规格",actorId});}
   if(items.length)await tx.query("update product_templates set status='draft',version=version+1,updated_at=now() where product_id=$1::uuid and status='active'",[productId]);const response={items,skipped};await rememberVariant(tx,{actorId,storeId,action,key:input.idempotencyKey,fingerprint,productId,response});return{item:response,replayed:false};
@@ -281,6 +405,13 @@ async function variantMutation(tx:QueryExecutor,action:string,storeId:string,act
   const managed=await assertProduct(tx,storeId,productId,true);
   if(managed.status==="suspended")throw productGovernanceError("审核或治理中的商品不能修改规格",409,"PRODUCT_VARIANT_LOCKED");
   if(!variantId&&managed.status==="pending_review")throw productGovernanceError("审核或治理中的商品不能修改规格",409,"PRODUCT_VARIANT_LOCKED");
+  if(!variantId&&managed.status==="active"){
+    const staged=await stageActiveProductVariants(tx,storeId,actorId,managed,[input],"create");
+    const created=staged.items[0];
+    if(!created)throw productGovernanceError("商品规格提交审核失败",500);
+    await rememberVariant(tx,{actorId,storeId,action,key,fingerprint,productId,response:created});
+    return{item:created,replayed:false};
+  }
   let row:Row|null;let previous:number|null=null;let shouldDeactivateTemplate=!variantId;
   try{
     if(variantId){
@@ -351,6 +482,40 @@ async function reviewChangeRequest(tx:QueryExecutor,actorId:string,row:Row,curre
     try{updated=first(await tx.query<Row>(`update products set sku=$3,name=$4,category=$5,category_id=$6::uuid,brand_id=$7::uuid,ip_license_id=$8::uuid,catalog_attributes=$9::jsonb,resource_type=$10,description=$11,cover_url=$12,gallery=$13::jsonb,base_price=$14,currency=$15,delivery_min_days=$16,delivery_max_days=$17,after_sales_summary=$18,shipping_method=$19,shipping_fee=$20,customizable=$21,customization_schema=$22::jsonb,status=$23,metadata=$24::jsonb,
       reviewed_by=$25::uuid,reviewed_at=now(),review_reason=null,approved_review_version_id=$26::uuid,price_version=case when base_price<>$14 then gen_random_uuid() else price_version end,price_updated_at=case when base_price<>$14 then now() else price_updated_at end,updated_at=now()
       where id=$1::uuid and store_id=$2::uuid returning *`,[current.id,current.store_id,...mutationSqlValues({...proposal,status:"active"}),actorId,reviewVersionId]));}catch(error){constraintError(error);}
+    const rawProposedVariants = Array.isArray(object(version.snapshot).variants) ? (object(version.snapshot).variants as unknown[]) : [];
+    let activatedNewVariants = 0;
+    for (const rawEntry of rawProposedVariants) {
+      const entry = object(rawEntry);
+      const entryId = typeof entry.id === "string" && entry.id.trim() ? entry.id.trim() : null;
+      if (!entryId) continue;
+      const existsRow = first(await tx.query<{ id: string }>("select id from product_variants where id=$1::uuid and product_id=$2::uuid", [entryId, current.id]));
+      if (existsRow) continue;
+      let inserted: Row | null = null;
+      try {
+        inserted = first(await tx.query<Row>(
+          `insert into product_variants(id,product_id,name,sku,barcode,image_url,attributes,price,stock,low_stock_threshold,weight_grams,manufacturing_spec)
+           values($1::uuid,$2::uuid,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12::jsonb)
+           returning *,to_char(updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') version_updated_at`,
+          [
+            entryId, current.id, String(entry.name ?? ""), entry.sku ? String(entry.sku) : null, entry.barcode ? String(entry.barcode) : null,
+            entry.image_url ? String(entry.image_url) : null, JSON.stringify(object(entry.attributes)), number(entry.price),
+            number(entry.stock), number(entry.low_stock_threshold ?? 5), entry.weight_grams == null ? null : number(entry.weight_grams),
+            JSON.stringify(object(entry.manufacturing_spec)),
+          ],
+        ));
+      } catch (error) { constraintError(error); }
+      if (inserted) {
+        activatedNewVariants += 1;
+        const savedVariant = variant(inserted);
+        await appendMovement(tx, {
+          storeId: current.store_id, product: current, variant: savedVariant,
+          previous: null, next: savedVariant.stock, source: "review_approval", reason: "商品规格变更审核通过生效", actorId,
+        });
+      }
+    }
+    if (activatedNewVariants > 0) {
+      await tx.query("update product_templates set status='draft',version=version+1,updated_at=now() where product_id=$1::uuid and status='active'", [current.id]);
+    }
     // Same gate as a first approval, evaluated on the content that is about to be sold; failure rolls the whole review back.
     const blockers=await marketVisibilityBlockers(tx,current.id);
     if(blockers.length)throw productGovernanceError(`审核通过后商品仍不会在 APP 展示：${blockers.join("；")}`,409,"PRODUCT_NOT_MARKET_VISIBLE");

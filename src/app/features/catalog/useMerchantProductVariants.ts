@@ -58,7 +58,7 @@ export function useMerchantProductVariants(productId:string,onChanged:()=>Promis
 
   const create=useCallback((input:ProductVariantInput)=>{
     const signature=JSON.stringify({operation:"create",productId,input});
-    return execute(signature,key=>createMerchantProductVariant(productId,input,key),()=>"新规格已添加，权威列表已更新");
+    return execute(signature,key=>createMerchantProductVariant(productId,input,key),result=>result.review_status==="pending_review"?"新规格已提交平台审核，审核通过后自动生效上架，期间原在售商品与规格不受影响":"新规格已添加，权威列表已更新");
   },[execute,productId]);
   const update=useCallback((variant:ProductVariant,input:ProductVariantInput)=>{
     if(!variant.updated_at){setNotice({kind:"alert",text:"规格版本缺失，请刷新列表后重试"});return Promise.resolve(false);}
@@ -72,7 +72,7 @@ export function useMerchantProductVariants(productId:string,onChanged:()=>Promis
   },[execute,productId]);
   const generate=useCallback((input:ProductVariantGenerationInput)=>{
     const signature=JSON.stringify({operation:"generate",productId,input});
-    return execute<ProductVariantGenerationResult>(signature,key=>generateMerchantProductVariants(productId,input,key),result=>`已生成 ${result.items.length} 个规格组合${result.skipped?`，跳过 ${result.skipped} 个已有组合`:""}；权威列表已更新`);
+    return execute<ProductVariantGenerationResult>(signature,key=>generateMerchantProductVariants(productId,input,key),result=>result.review_status==="pending_review"?`已提交 ${result.items.length} 个新规格组合进入平台审核${result.skipped?`，跳过 ${result.skipped} 个已有组合`:""}；审核通过后自动生效上架`:`已生成 ${result.items.length} 个规格组合${result.skipped?`，跳过 ${result.skipped} 个已有组合`:""}；权威列表已更新`);
   },[execute,productId]);
 
   return{

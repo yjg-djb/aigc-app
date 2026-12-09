@@ -51,11 +51,29 @@ export function normalizeConsumerAction(input: AfterSaleActionInput) {
   if (input.action === "submit_return" && (!carrier || carrier.length > 80 || trackingNo.length < 5 || trackingNo.length > 100)) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "请填写有效的物流公司和运单号。");
   return { action: input.action, note, evidence: {}, logistics: input.action === "submit_return" ? { carrier, trackingNo } : undefined };
 }
-export interface AfterSaleMessage { readonly id: string; readonly request_id: string; readonly sender_role: "consumer" | "merchant" | "platform"; readonly body: string; readonly created_at: string; }
+export interface AfterSaleMessageAttachment { readonly url?: string; readonly file_name?: string; readonly label?: string; }
+export interface AfterSaleMessage { readonly id: string; readonly request_id: string; readonly sender_role: "consumer" | "merchant" | "platform"; readonly body: string; readonly attachments?: readonly AfterSaleMessageAttachment[]; readonly created_at: string; }
+function decodeMessageAttachment(value: unknown): AfterSaleMessageAttachment {
+  if (typeof value === "string" && value.trim()) return { url: value.trim() };
+  const entry = record(value);
+  const url = typeof entry.url === "string" && entry.url.trim() ? entry.url.trim() : typeof entry.image_url === "string" && entry.image_url.trim() ? entry.image_url.trim() : undefined;
+  const file_name = typeof entry.file_name === "string" && entry.file_name.trim() ? entry.file_name.trim() : typeof entry.name === "string" && entry.name.trim() ? entry.name.trim() : undefined;
+  const label = typeof entry.label === "string" && entry.label.trim() ? entry.label.trim() : undefined;
+  if (!url && !file_name && !label) throw invalid();
+  return { ...(url ? { url } : {}), ...(file_name ? { file_name } : {}), ...(label ? { label } : {}) };
+}
 export function decodeAfterSaleMessage(value: unknown, requestId: string): AfterSaleMessage {
   const r = record(value);
-  if (r.request_id !== afterSaleId(requestId) || r.audience !== "participants" || !["consumer", "merchant", "platform"].includes(String(r.sender_role)) || !Array.isArray(r.attachments) || r.attachments.length !== 0) throw invalid();
-  return { id: afterSaleId(r.id), request_id: afterSaleId(r.request_id), sender_role: r.sender_role as AfterSaleMessage["sender_role"], body: text(r.body), created_at: date(r.created_at) };
+  if (r.request_id !== afterSaleId(requestId) || r.audience !== "participants" || !["consumer", "merchant", "platform"].includes(String(r.sender_role)) || !Array.isArray(r.attachments)) throw invalid();
+  const attachments = r.attachments.map(decodeMessageAttachment);
+  return {
+    id: afterSaleId(r.id),
+    request_id: afterSaleId(r.request_id),
+    sender_role: r.sender_role as AfterSaleMessage["sender_role"],
+    body: text(r.body),
+    ...(attachments.length > 0 ? { attachments } : {}),
+    created_at: date(r.created_at),
+  };
 }
 export class AfterSaleClientError extends Error {
   constructor(readonly code: string, message: string, readonly pending = false, options?: ErrorOptions) { super(message, options); this.name = "AfterSaleClientError"; }

@@ -51,9 +51,11 @@ export type ProductVariant = {
   manufacturing_spec?: Record<string, unknown>;
   created_at?: string;
   updated_at?: string;
+  review_status?: "pending_review";
+  review_version_id?: string;
 };
 
-export type ProductVariantInput = Omit<ProductVariant, "id" | "product_id" | "created_at" | "updated_at" | "price_version" | "price_updated_at">;
+export type ProductVariantInput = Omit<ProductVariant, "id" | "product_id" | "created_at" | "updated_at" | "price_version" | "price_updated_at" | "review_status" | "review_version_id">;
 export type ProductVariantPage = { items:ProductVariant[];next_cursor:string|null;has_more:boolean };
 export type ProductVariantGenerationInput = {
   axes:Array<{ key:string;label:string;values:string[] }>;
@@ -65,7 +67,7 @@ export type ProductVariantGenerationInput = {
   weight_grams?:number;
   manufacturing_spec?:Record<string,unknown>;
 };
-export type ProductVariantGenerationResult = { items:ProductVariant[];skipped:number };
+export type ProductVariantGenerationResult = { items:ProductVariant[];skipped:number;review_status?:"pending_review";review_version_id?:string };
 export type ProductReviewBatchResult = {
   batch:{ id:string;status:"pending"|"completed"|"partial"|"failed";total_count:number;succeeded_count:number;failed_count:number };
   items:Array<{ product_id:string;status:"succeeded"|"failed";error_message?:string|null }>;

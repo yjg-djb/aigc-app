@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 
 /**
@@ -10,6 +11,9 @@ DO $lifecycle_constraint$
 DECLARE
   rec record;
 BEGIN
+  IF to_regclass('public.order_lifecycle_events') IS NULL THEN
+    RETURN;
+  END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_constraint
     WHERE conrelid = 'public.order_lifecycle_events'::regclass
@@ -30,6 +34,25 @@ BEGIN
   END IF;
 END $lifecycle_constraint$;
 `;
+
+export const orderCancelLifecycleOverlayChecksum = createHash("sha256").update(orderCancelLifecycleOverlaySql).digest("hex");
+
+export async function verifyOrderCancelLifecycleOverlay(database: Database | QueryExecutor): Promise<void> {
+  const row = (await database.query<{ ready: boolean }>(`
+    SELECT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = to_regclass('public.order_lifecycle_events')
+        AND contype = 'c'
+        AND pg_get_constraintdef(oid) LIKE '%buyer_cancelled%'
+    ) AS ready
+  `)).rows[0];
+  if (row?.ready !== true) {
+    throw Object.assign(
+      new Error("订单取消生命周期约束尚未升级，请先运行 order-cancel-lifecycle-schema 安装"),
+      { statusCode: 503, code: "ORDER_CANCEL_LIFECYCLE_SCHEMA_REQUIRED", expose: true },
+    );
+  }
+}
 
 export async function installOrderCancelLifecycleOverlay(database: Database | QueryExecutor): Promise<void> {
   await database.query(orderCancelLifecycleOverlaySql);

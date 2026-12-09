@@ -106,6 +106,14 @@ CREATE OR REPLACE VIEW ido_designer_web.phone_drafts WITH(security_barrier=true)
  FROM designer_workspace.drafts WHERE user_id=(SELECT ido_designer_web.actor());
 CREATE OR REPLACE VIEW ido_designer_web.phone_draft_confirmations WITH(security_barrier=true) AS
  SELECT generation_id,user_id FROM public.ai_design_confirmations WHERE user_id=(SELECT ido_designer_web.actor());
+CREATE OR REPLACE VIEW ido_designer_web.mobile_templates WITH(security_barrier=true) AS
+ SELECT p.id,p.name,p.category,s.name AS store_name,p.cover_url,p.created_at,
+  EXISTS(SELECT 1 FROM public.product_favorites f WHERE f.user_id=(SELECT ido_designer_web.actor()) AND f.product_id=p.id) AS own_saved,
+  EXISTS(SELECT 1 FROM public.content_follows f WHERE f.follower_id=(SELECT ido_designer_web.actor()) AND f.creator_id=s.owner_id) AS own_followed
+ FROM ido_public_catalog.products p
+ JOIN public.stores s ON s.id=p.store_id
+ WHERE p.customizable AND p.resource_type<>'element' AND p.cover_url IS NOT NULL
+  AND s.status='active' AND s.qualification_expires_at>clock_timestamp();
 CREATE OR REPLACE FUNCTION ido_designer_web.phone_draft_guard(expected text,target uuid)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $f$
 DECLARE me uuid:=ido_designer_web.actor();
@@ -145,9 +153,9 @@ BEGIN
  IF NOT FOUND THEN RETURN 'DRAFT_CONFLICT'; END IF;
  RETURN 'ok';
 END $f$;
-REVOKE ALL ON ido_designer_web.phone_drafts,ido_designer_web.phone_draft_confirmations FROM PUBLIC;
+REVOKE ALL ON ido_designer_web.phone_drafts,ido_designer_web.phone_draft_confirmations,ido_designer_web.mobile_templates FROM PUBLIC;
 REVOKE ALL ON FUNCTION ido_designer_web.phone_draft_guard(text,uuid),ido_designer_web.phone_save_draft(uuid,uuid,bigint,text,jsonb,uuid,text,text) FROM PUBLIC;
-GRANT SELECT ON ido_designer_web.phone_drafts,ido_designer_web.phone_draft_confirmations TO :"web_role";
+GRANT SELECT ON ido_designer_web.phone_drafts,ido_designer_web.phone_draft_confirmations,ido_designer_web.mobile_templates TO :"web_role";
 GRANT EXECUTE ON FUNCTION ido_designer_web.phone_draft_guard(text,uuid),ido_designer_web.phone_save_draft(uuid,uuid,bigint,text,jsonb,uuid,text,text) TO :"web_role";
 -- designer-task-references.sql
 SET LOCAL lock_timeout='4s';
@@ -1752,6 +1760,9 @@ CREATE OR REPLACE VIEW ido_catalog_review.products WITH (security_barrier=true) 
  FROM public.products p WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
 CREATE OR REPLACE VIEW ido_catalog_review.stores WITH (security_barrier=true) AS
  SELECT s.id,s.name FROM public.stores s WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
+CREATE OR REPLACE VIEW ido_catalog_review.product_variants WITH (security_barrier=true) AS
+ SELECT v.id,v.product_id,v.name,v.sku,v.price,v.created_at
+ FROM public.product_variants v WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
 CREATE OR REPLACE VIEW ido_catalog_review.product_review_versions WITH (security_barrier=true) AS
  SELECT v.id,v.product_id,v.store_id,v.status,jsonb_build_object('product',jsonb_build_object(
   'id',p.value->'id','store_id',p.value->'store_id','sku',p.value->'sku','name',p.value->'name','category',p.value->'category',
@@ -1759,11 +1770,12 @@ CREATE OR REPLACE VIEW ido_catalog_review.product_review_versions WITH (security
   'resource_type',p.value->'resource_type','currency',p.value->'currency','gallery',p.value->'gallery',
   'catalog_attributes',p.value->'catalog_attributes','metadata',p.value->'metadata',
   'description',p.value->'description','cover_url',p.value->'cover_url','base_price',p.value->'base_price','customizable',p.value->'customizable',
-  'customization_schema',coalesce(p.value->'customization_schema','{}'::jsonb))) AS snapshot
+  'customization_schema',coalesce(p.value->'customization_schema','{}'::jsonb)),
+  'variants',coalesce(v.snapshot->'variants','[]'::jsonb)) AS snapshot
  FROM public.product_review_versions v JOIN public.products item ON item.current_review_version_id=v.id AND item.store_id=v.store_id AND item.id=v.product_id
  CROSS JOIN LATERAL (SELECT v.snapshot->'product' AS value) p
  WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
-GRANT SELECT ON ido_catalog_review.products,ido_catalog_review.stores,ido_catalog_review.product_review_versions TO :"operations_role";
+GRANT SELECT ON ido_catalog_review.products,ido_catalog_review.stores,ido_catalog_review.product_variants,ido_catalog_review.product_review_versions TO :"operations_role";
 -- management-variants.sql
 SET LOCAL lock_timeout='5s';
 SELECT set_config('ido.setup.db',:'expected_db',true),set_config('ido.setup.ops',:'operations_role',true) \gset
@@ -1785,6 +1797,9 @@ LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,public,pg_
 DECLARE actor record; product public.products%ROWTYPE; old public.product_variants%ROWTYPE; saved public.product_variants%ROWTYPE;
  prior public.product_mutation_idempotency%ROWTYPE; entry jsonb; result jsonb; items jsonb:='[]'; skipped integer:=0;
  old_stock integer; event_name text; note text; stamp timestamptz; source text; baseline_variant_price numeric; next_variant_price numeric;
+ live_product jsonb; base_product jsonb; live_variants jsonb; base_variants jsonb; live_template jsonb; prior_snap jsonb;
+ staged_new jsonb:='[]'; staged_entry jsonb; pending_change boolean; approved_version uuid; current_version uuid; next_version integer;
+ new_vid uuid; new_pver uuid; stamped_ms text; stamped_us text; cand_sku text; cand_barcode text;
 BEGIN
  IF command IS NULL OR command NOT IN ('variant.create','variant.update','variant.generate','variant.delete') OR idem IS NULL OR product_id IS NULL
  OR fingerprint IS NULL OR fingerprint!~'^[a-f0-9]{64}$' OR historical IS NULL OR historical!~'^[a-f0-9]{64}$'
@@ -1804,6 +1819,104 @@ BEGIN
  SELECT p.* INTO product FROM public.products p WHERE p.id=product_id AND p.store_id=actor.store_id FOR UPDATE;
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing',NULL::jsonb,false;RETURN; END IF;
  IF product.status='suspended' OR (product.status='pending_review' AND command<>'variant.update') THEN RETURN QUERY SELECT 'locked',NULL::jsonb,false;RETURN; END IF;
+ IF product.status='active' AND command IN ('variant.create','variant.generate') THEN
+   -- Active products stage new/generated SKUs into a pending product_review_versions snapshot; they never write live product_variants until platform approval.
+   SELECT coalesce(jsonb_object_agg(k,CASE WHEN k=ANY(ARRAY['created_at','updated_at','submitted_at','reviewed_at','price_updated_at']) AND v<>'null'::jsonb
+     THEN to_jsonb(to_char((v#>>'{}')::timestamptz AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) ELSE v END),'{}'::jsonb) INTO live_product
+   FROM jsonb_each(to_jsonb(product)) AS e(k,v)
+   WHERE k=ANY(ARRAY['id','store_id','sku','name','category','category_id','brand_id','ip_license_id','catalog_attributes','resource_type','description',
+     'cover_url','gallery','base_price','currency','delivery_min_days','delivery_max_days','after_sales_summary','shipping_method','shipping_fee','price_version',
+     'customizable','customization_schema','status','metadata','reviewed_by','review_reason','current_review_version_id','approved_review_version_id',
+     'created_at','updated_at','submitted_at','reviewed_at','price_updated_at']);
+   SELECT coalesce(jsonb_agg(jsonb_build_object(
+     'id',v.id,'product_id',v.product_id,'name',v.name,'sku',v.sku,'barcode',v.barcode,'image_url',v.image_url,'attributes',v.attributes,
+     'price',v.price,'price_version',v.price_version,'stock',v.stock,'low_stock_threshold',v.low_stock_threshold,'weight_grams',v.weight_grams,
+     'manufacturing_spec',v.manufacturing_spec,
+     'price_updated_at',to_char(v.price_updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+     'created_at',to_char(v.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+     'updated_at',to_char(v.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')) ORDER BY v.created_at,v.id),'[]'::jsonb)
+   INTO live_variants FROM public.product_variants v WHERE v.product_id=product.id;
+   SELECT (SELECT jsonb_object_agg(f.key,CASE WHEN col.typname IN ('timestamptz','timestamp') AND f.value<>'null' THEN '{}'::jsonb ELSE f.value END)
+     FROM public.product_templates t CROSS JOIN LATERAL jsonb_each(to_jsonb(t)) f
+     JOIN pg_attribute att ON att.attrelid='public.product_templates'::regclass AND att.attname=f.key
+     JOIN pg_type col ON col.oid=att.atttypid WHERE t.store_id=product.store_id AND t.product_id=product.id) INTO live_template;
+   approved_version:=product.approved_review_version_id;
+   pending_change:=product.current_review_version_id IS NOT NULL AND product.current_review_version_id IS DISTINCT FROM approved_version;
+   base_product:=live_product;
+   base_variants:=live_variants;
+   IF pending_change THEN
+     SELECT rv.snapshot INTO prior_snap FROM public.product_review_versions rv
+     WHERE rv.id=product.current_review_version_id AND rv.product_id=product.id AND rv.status='pending';
+     IF prior_snap IS NOT NULL THEN
+       IF jsonb_typeof(prior_snap->'product')='object' THEN base_product:=prior_snap->'product'; END IF;
+       IF jsonb_typeof(prior_snap->'variants')='array' THEN base_variants:=prior_snap->'variants'; END IF;
+     END IF;
+   END IF;
+   stamp:=clock_timestamp();
+   stamped_ms:=to_char(stamp AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
+   stamped_us:=to_char(stamp AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
+   FOR entry IN SELECT value FROM jsonb_array_elements(candidates) LOOP
+     IF jsonb_typeof(entry->'name') IS DISTINCT FROM 'string' OR char_length(btrim(entry->>'name')) NOT BETWEEN 1 AND 100 OR
+      char_length(entry->>'sku')>80 OR char_length(entry->>'barcode')>80 OR
+      (entry->>'image_url' IS NOT NULL AND (char_length(entry->>'image_url')>2048 OR (entry->>'image_url'!~*'^https://[^[:space:]]+$' AND entry->>'image_url'!~'^/[A-Za-z0-9._~!$&''()*+,;=:@%/-]+([?][A-Za-z0-9._~!$&''()*+,;=:@%/?-]+)?$'))) OR
+      jsonb_typeof(entry->'price') IS DISTINCT FROM 'number' OR (entry->>'price')::numeric NOT BETWEEN 0 AND 99999999 OR
+      jsonb_typeof(entry->'stock') IS DISTINCT FROM 'number' OR (entry->>'stock')::integer NOT BETWEEN 0 AND 1000000 OR
+      jsonb_typeof(entry->'low_stock_threshold') IS DISTINCT FROM 'number' OR (entry->>'low_stock_threshold')::integer NOT BETWEEN 0 AND 1000000 OR
+      (entry->>'weight_grams')::integer NOT BETWEEN 0 AND 10000000 OR jsonb_typeof(entry->'attributes') IS DISTINCT FROM 'object'
+      OR jsonb_typeof(entry->'manufacturing_spec') IS DISTINCT FROM 'object' THEN RAISE invalid_parameter_value; END IF;
+     cand_sku:=nullif(lower(btrim(coalesce(entry->>'sku',''))),'');
+     cand_barcode:=nullif(lower(btrim(coalesce(entry->>'barcode',''))),'');
+     IF entry->'attributes'<>'{}'::jsonb AND EXISTS(
+       SELECT 1 FROM jsonb_array_elements(base_variants||staged_new) existing_v WHERE existing_v->'attributes'=entry->'attributes'
+     ) THEN
+       IF command='variant.generate' THEN skipped:=skipped+1; CONTINUE;
+       ELSE RETURN QUERY SELECT 'duplicate',NULL::jsonb,false; RETURN; END IF;
+     END IF;
+     IF (cand_sku IS NOT NULL AND EXISTS(SELECT 1 FROM jsonb_array_elements(base_variants||staged_new) existing_v WHERE lower(btrim(coalesce(existing_v->>'sku','')))=cand_sku))
+       OR (cand_barcode IS NOT NULL AND EXISTS(SELECT 1 FROM jsonb_array_elements(base_variants||staged_new) existing_v WHERE lower(btrim(coalesce(existing_v->>'barcode','')))=cand_barcode))
+     THEN RETURN QUERY SELECT 'duplicate',NULL::jsonb,false; RETURN; END IF;
+     IF jsonb_array_length(base_variants)+jsonb_array_length(staged_new)>=500 THEN
+       RETURN QUERY SELECT 'limit',NULL::jsonb,false; RETURN;
+     END IF;
+     new_vid:=gen_random_uuid();
+     new_pver:=gen_random_uuid();
+     staged_entry:=jsonb_build_object(
+       'id',new_vid,'product_id',product.id,'name',entry->>'name','sku',entry->>'sku','barcode',entry->>'barcode','image_url',entry->>'image_url',
+       'attributes',entry->'attributes','price',(entry->>'price')::numeric,'stock',(entry->>'stock')::integer,
+       'low_stock_threshold',(entry->>'low_stock_threshold')::integer,'weight_grams',(entry->>'weight_grams')::integer,
+       'manufacturing_spec',entry->'manufacturing_spec','price_version',new_pver,
+       'price_updated_at',stamped_ms,'created_at',stamped_ms,'updated_at',stamped_us);
+     staged_new:=staged_new||jsonb_build_array(staged_entry);
+   END LOOP;
+   IF jsonb_array_length(staged_new)=0 THEN
+     item:=jsonb_build_object('items','[]'::jsonb,'skipped',skipped);
+     INSERT INTO public.product_mutation_idempotency(actor_id,store_id,action,idempotency_key,request_fingerprint,product_id,response_payload)
+     VALUES(actor.actor_id,actor.store_id,command,idem,fingerprint,product.id,item);
+     outcome:='ok';replayed:=false;RETURN NEXT;RETURN;
+   END IF;
+   SELECT coalesce(max(v.version),0)+1 INTO next_version FROM public.product_review_versions v WHERE v.product_id=product.id;
+   IF pending_change THEN
+     UPDATE public.product_review_versions v SET status='withdrawn' WHERE v.id=product.current_review_version_id AND v.product_id=product.id AND v.status='pending';
+   END IF;
+   IF approved_version IS NULL THEN
+     INSERT INTO public.product_review_versions(product_id,store_id,version,status,snapshot,submitted_by,submitted_at,reviewed_by,reviewed_at)
+     VALUES(product.id,actor.store_id,next_version,'approved',jsonb_build_object('product',live_product,'variants',live_variants,'template',live_template),actor.actor_id,product.created_at,product.reviewed_by,product.reviewed_at)
+     RETURNING id INTO approved_version;
+     next_version:=next_version+1;
+   END IF;
+   INSERT INTO public.product_review_versions(product_id,store_id,version,base_version_id,status,snapshot,submitted_by,submitted_at)
+   VALUES(product.id,actor.store_id,next_version,approved_version,'pending',
+     jsonb_build_object('product',base_product||jsonb_build_object('status','pending_review','submitted_at',stamped_ms),'variants',base_variants||staged_new,'template',live_template),
+     actor.actor_id,stamp)
+   RETURNING id INTO current_version;
+   UPDATE public.products p SET current_review_version_id=current_version,approved_review_version_id=approved_version,review_reason=NULL,updated_at=now() WHERE p.id=product.id;
+   SELECT coalesce(jsonb_agg(elem||jsonb_build_object('review_status','pending_review','review_version_id',current_version)),'[]'::jsonb) INTO items
+   FROM jsonb_array_elements(staged_new) elem;
+   item:=CASE WHEN command='variant.generate' THEN jsonb_build_object('items',items,'skipped',skipped,'review_status','pending_review','review_version_id',current_version) ELSE items->0 END;
+   INSERT INTO public.product_mutation_idempotency(actor_id,store_id,action,idempotency_key,request_fingerprint,product_id,response_payload)
+   VALUES(actor.actor_id,actor.store_id,command,idem,fingerprint,product.id,item);
+   outcome:='ok';replayed:=false;RETURN NEXT;RETURN;
+ END IF;
  IF command IN ('variant.update','variant.delete') THEN
    SELECT v.* INTO old FROM public.product_variants v WHERE v.id=variant_id AND v.product_id=product.id FOR UPDATE;
    IF NOT FOUND THEN RETURN QUERY SELECT 'variant',NULL::jsonb,false;RETURN; END IF;
@@ -1841,12 +1954,11 @@ BEGIN
         LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(rv.snapshot->'variants')='array' THEN rv.snapshot->'variants' ELSE '[]'::jsonb END) elem
       WHERE rv.id=product.approved_review_version_id AND rv.product_id=product.id AND elem->>'id'=old.id::text LIMIT 1;
     END IF;
-    baseline_variant_price:=coalesce(nullif(baseline_variant_price,0), old.price);
     IF old.name IS DISTINCT FROM (entry->>'name') OR old.sku IS DISTINCT FROM (entry->>'sku') OR old.barcode IS DISTINCT FROM (entry->>'barcode')
      OR old.image_url IS DISTINCT FROM (entry->>'image_url') OR old.attributes IS DISTINCT FROM (entry->'attributes')
      OR old.weight_grams IS DISTINCT FROM (entry->>'weight_grams')::integer
      OR (coalesce(old.manufacturing_spec,'{}'::jsonb) - 'sale_paused' - 'pre_pause_stock') IS DISTINCT FROM (coalesce(entry->'manufacturing_spec','{}'::jsonb) - 'sale_paused' - 'pre_pause_stock')
-     OR (next_variant_price IS DISTINCT FROM old.price AND (baseline_variant_price<=0 OR next_variant_price<=0 OR abs(next_variant_price-baseline_variant_price) > baseline_variant_price * 0.200000001))
+     OR (next_variant_price IS DISTINCT FROM old.price AND (baseline_variant_price IS NULL OR baseline_variant_price<=0 OR next_variant_price<=0 OR abs(next_variant_price-baseline_variant_price) > baseline_variant_price * 0.200000001))
     THEN RETURN QUERY SELECT 'review_required',NULL::jsonb,false;RETURN; END IF;
    END IF;
    IF command='variant.generate' AND entry->'attributes'<>'{}'::jsonb AND EXISTS(SELECT FROM public.product_variants v
@@ -2576,8 +2688,7 @@ BEGIN
    SELECT nullif(rv.snapshot#>>'{product,base_price}','')::numeric INTO baseline_price
    FROM public.product_review_versions rv WHERE rv.id=current.approved_review_version_id AND rv.product_id=target;
  END IF;
- baseline_price:=coalesce(nullif(baseline_price,0), current.base_price);
- price_review_needed:=next_price IS DISTINCT FROM current.base_price AND (baseline_price<=0 OR next_price<=0 OR abs(next_price-baseline_price) > baseline_price * 0.200000001);
+ price_review_needed:=next_price IS DISTINCT FROM current.base_price AND (baseline_price IS NULL OR baseline_price<=0 OR next_price<=0 OR abs(next_price-baseline_price) > baseline_price * 0.200000001);
  current_version:=current.current_review_version_id; approved_version:=current.approved_review_version_id;
  pending_change:=current.status='active' AND current_version IS NOT NULL AND current_version IS DISTINCT FROM approved_version;
  exempt_live_update:=current.status='active' AND next_status='active' AND NOT pending_change AND NOT compliance_changed AND NOT price_review_needed;
@@ -2641,6 +2752,7 @@ $$;
 CREATE OR REPLACE FUNCTION ido_management_ops.apply_review(actor uuid,target uuid,version_id uuid,decision text,reason text) RETURNS jsonb
 LANGUAGE plpgsql SET search_path=pg_catalog,public,pg_temp AS $$
 DECLARE p public.products%ROWTYPE; version public.product_review_versions%ROWTYPE; shop public.stores%ROWTYPE; staged boolean; proposal jsonb;
+ v_entry jsonb; v_id uuid; v_saved public.product_variants%ROWTYPE; activated_variants integer:=0;
 BEGIN
  SELECT * INTO p FROM public.products WHERE id=target FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'PRODUCT_NOT_FOUND';END IF;
@@ -2653,6 +2765,24 @@ BEGIN
    proposal:=version.snapshot->'product';
    IF (proposal->>'id',proposal->>'store_id') IS DISTINCT FROM (p.id::text,p.store_id::text) THEN RAISE EXCEPTION 'PRODUCT_REVIEW_VERSION_CONFLICT';END IF;
    p:=ido_management_ops.write_catalog_fields(target,p.store_id,proposal,'active');
+   FOR v_entry IN SELECT value FROM jsonb_array_elements(CASE WHEN jsonb_typeof(version.snapshot->'variants')='array' THEN version.snapshot->'variants' ELSE '[]'::jsonb END) LOOP
+     v_id:=nullif(v_entry->>'id','')::uuid;
+     IF v_id IS NULL OR EXISTS(SELECT 1 FROM public.product_variants pv WHERE pv.id=v_id AND pv.product_id=p.id) THEN CONTINUE; END IF;
+     INSERT INTO public.product_variants(id,product_id,name,sku,barcode,image_url,attributes,price,stock,low_stock_threshold,weight_grams,manufacturing_spec)
+     VALUES(v_id,p.id,v_entry->>'name',nullif(v_entry->>'sku',''),nullif(v_entry->>'barcode',''),nullif(v_entry->>'image_url',''),
+       coalesce(v_entry->'attributes','{}'::jsonb),(v_entry->>'price')::numeric,coalesce((v_entry->>'stock')::integer,0),
+       coalesce((v_entry->>'low_stock_threshold')::integer,5),nullif(v_entry->>'weight_grams','')::integer,
+       coalesce(v_entry->'manufacturing_spec','{}'::jsonb))
+     RETURNING * INTO v_saved;
+     activated_variants:=activated_variants+1;
+     INSERT INTO public.inventory_movements(store_id,product_id,variant_id,event_type,previous_stock,new_stock,delta,source,reason,created_by,metadata)
+     VALUES(p.store_id,p.id,v_saved.id,'initial',NULL,v_saved.stock,v_saved.stock,'review_approval','商品规格变更审核通过生效',actor,
+       jsonb_build_object('sku',v_saved.sku,'variant_name',v_saved.name,'product_name',p.name));
+   END LOOP;
+   IF activated_variants>0 THEN
+     UPDATE public.product_templates t SET status='draft',version=t.version+1,updated_at=now()
+     WHERE t.store_id=p.store_id AND t.product_id=p.id AND t.status='active';
+   END IF;
  END IF;
  IF decision='approve' AND (shop.qualification_expires_at IS NULL OR shop.qualification_expires_at<=now()
  OR NOT coalesce(p.brand_rights_current AND p.ip_rights_current,false) OR NOT EXISTS(SELECT FROM public.product_categories c

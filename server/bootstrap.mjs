@@ -22,6 +22,7 @@ import { createRequestIdentityResolver } from "./api/request-identity.ts";
 import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
 import { createRouter } from "./api/router.mjs";
 import { initializePostgresSchemaGate, readPostgresSchemaGate } from "./storage/postgres/runtime-schema-gate.ts";
+import { installOrderCancelLifecycleOverlay } from "./storage/postgres/order-cancel-lifecycle-schema.ts";
 import { createAiGenerationRoutes } from "./api/routes/ai-generation-routes.ts";
 import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createPaymentRoutes } from "./api/routes/payment-routes.ts";
@@ -912,6 +913,9 @@ export async function startServer(options = {}) {
       ? companionConfiguration ? { applied: [], current: selectedMigrations.map(item => item.id) }
         : await initializePostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)
       : { applied:[],current:[] };
+    if (postgresRuntime && !companionConfiguration) {
+      await installOrderCancelLifecycleOverlay(postgresRuntime.database);
+    }
     const databaseSchemaVersion = migrationResult.current.at(-1) || null;
     if (orderProfile) {
       designerOrders = await createDesignerOrderRuntimeFromEnvironment({ environment: PRIVATE_OPERATIONS_BOOTSTRAP_ENVIRONMENT, transports: options.designerOrderTransports });

@@ -15,6 +15,7 @@ import { installContentRecommendationSchema } from "../server/storage/postgres/c
 import { installViewingHistorySchema } from "../server/storage/postgres/viewing-history-schema.ts";
 import { installContentViewerBlocksSchema } from "../server/storage/postgres/content-viewer-blocks-schema.ts";
 import { installOrderReviewsSchema } from "../server/storage/postgres/order-reviews-schema.ts";
+import { installOrderCancelLifecycleOverlay } from "../server/storage/postgres/order-cancel-lifecycle-schema.ts";
 import { installDeletionRuntime } from "../server/storage/postgres/account-deletion-runtime-schema.ts";
 import { startNativeIdentityService } from "../server/candidates/native-identity-service.ts";
 import { createExternalMobileAuth, identityChannel, socketCall } from "../server/candidates/native-identity-channel.ts";
@@ -57,6 +58,7 @@ async function prepareDatabase() {
   for(const file of ["mobile-phone-auth.sql","mobile-native-login-quota.sql"])await owner.query(await readFile("ops/mobile-candidate/"+file,"utf8"));
   await installContentMutationReceiptSchema(owner); await installContentRecommendationSchema(owner,{grantRole:webRole});
   await installViewingHistorySchema(owner); await installOrderReviewsSchema(owner,{grantRole:webRole});
+  await installOrderCancelLifecycleOverlay(owner);
   await installContentViewerBlocksSchema(owner,{grantRole:webRole});
   await installDeletionRuntime(owner,dbName,webRole,workerRole,identityRole);
 }

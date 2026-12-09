@@ -42,16 +42,85 @@ SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
 $sql$;
 CREATE OR REPLACE FUNCTION ido_management_book.sales_current() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
- SELECT NOT EXISTS(SELECT 1 FROM public.order_fulfillments f WHERE f.status='completed'
-   AND (f.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a) OR EXISTS(SELECT FROM ido_management_book.capability('platform.finance.read')))
-   AND (NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='sale:'||f.id)
-   OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission:'||f.id)
-   OR EXISTS(SELECT FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
+ SELECT NOT EXISTS(
+   SELECT 1
+   FROM public.order_fulfillments f
+   LEFT JOIN public.store_settlement_entries se ON se.source_event_key='sale:'||f.id
+   LEFT JOIN public.store_settlement_entries ce ON ce.source_event_key='commission:'||f.id
+   LEFT JOIN LATERAL (
+     SELECT coalesce(sum(r.amount),0) AS total_refunded
+     FROM public.payment_refunds r
+     JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
      WHERE a.fulfillment_id=f.id AND r.status='succeeded' AND a.status='refund_confirmed'
-       AND (NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='refund:'||r.id AND e.amount=round(-r.amount,2))
-         OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission-refund:'||r.id AND e.amount>=0)))
-   OR coalesce((SELECT sum(e.amount) FROM public.store_settlement_entries e WHERE e.fulfillment_id=f.id AND e.entry_type='commission_refund'),0)
-      > coalesce((SELECT abs(e.amount) FROM public.store_settlement_entries e WHERE e.source_event_key='commission:'||f.id),0)))
+   ) rf ON true
+   LEFT JOIN LATERAL (
+     SELECT coalesce(sum(e.amount),0) AS actual_comm_refund
+     FROM public.store_settlement_entries e
+     WHERE e.fulfillment_id=f.id AND e.entry_type='commission_refund'
+   ) cr ON true
+   WHERE f.status='completed'
+     AND (f.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a)
+       OR EXISTS(SELECT FROM ido_management_book.capability('platform.finance.read')))
+     AND (
+       se.id IS NULL
+       OR ce.id IS NULL
+       OR EXISTS(
+         SELECT FROM public.payment_refunds r
+         JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
+         WHERE a.fulfillment_id=f.id AND r.status='succeeded' AND a.status='refund_confirmed'
+           AND (
+             NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='refund:'||r.id AND e.amount=round(-r.amount,2))
+             OR NOT EXISTS(SELECT FROM public.store_settlement_entries e WHERE e.source_event_key='commission-refund:'||r.id AND e.amount>=0)
+           )
+       )
+       OR round(cr.actual_comm_refund, 2) <> CASE
+         WHEN rf.total_refunded <= 0 THEN 0::numeric
+         WHEN rf.total_refunded >= se.amount THEN round(abs(ce.amount), 2)
+         WHEN se.amount > 0 THEN least(round(abs(ce.amount), 2), round(abs(ce.amount) * rf.total_refunded / se.amount, 2))
+         ELSE 0::numeric
+       END
+     )
+ )
+$sql$;
+CREATE OR REPLACE FUNCTION ido_management_book.commission_refund_discrepancies()
+RETURNS TABLE(
+  fulfillment_id uuid, store_id uuid, order_id uuid,
+  original_sale_amount numeric, original_commission_amount numeric,
+  total_refunded_amount numeric, expected_commission_refund numeric,
+  actual_commission_refund numeric, difference_amount numeric
+) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
+ SELECT
+   f.id, f.store_id, f.order_id,
+   se.amount, abs(ce.amount), rf.total_refunded,
+   exp.expected_comm_refund, round(cr.actual_comm_refund, 2),
+   round(exp.expected_comm_refund - cr.actual_comm_refund, 2)
+ FROM public.order_fulfillments f
+ JOIN public.store_settlement_entries se ON se.source_event_key='sale:'||f.id
+ JOIN public.store_settlement_entries ce ON ce.source_event_key='commission:'||f.id
+ CROSS JOIN LATERAL (
+   SELECT coalesce(sum(r.amount),0) AS total_refunded
+   FROM public.payment_refunds r
+   JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
+   WHERE a.fulfillment_id=f.id AND r.status='succeeded' AND a.status='refund_confirmed'
+ ) rf
+ CROSS JOIN LATERAL (
+   SELECT coalesce(sum(e.amount),0) AS actual_comm_refund
+   FROM public.store_settlement_entries e
+   WHERE e.fulfillment_id=f.id AND e.entry_type='commission_refund'
+ ) cr
+ CROSS JOIN LATERAL (
+   SELECT CASE
+     WHEN rf.total_refunded <= 0 THEN 0::numeric
+     WHEN rf.total_refunded >= se.amount THEN round(abs(ce.amount), 2)
+     WHEN se.amount > 0 THEN least(round(abs(ce.amount), 2), round(abs(ce.amount) * rf.total_refunded / se.amount, 2))
+     ELSE 0::numeric
+   END AS expected_comm_refund
+ ) exp
+ WHERE f.status='completed'
+   AND (f.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a)
+     OR EXISTS(SELECT FROM ido_management_book.capability('platform.finance.read')))
+   AND round(cr.actual_comm_refund, 2) <> exp.expected_comm_refund
+ ORDER BY f.updated_at DESC, f.id DESC
 $sql$;
 CREATE OR REPLACE FUNCTION ido_store_book.management_store_can_access(actor uuid,target uuid)
 RETURNS boolean LANGUAGE sql STABLE SET search_path=pg_catalog,pg_temp AS $sql$
@@ -139,7 +208,7 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA ido_management_book,ido_store_book FROM PU
 GRANT USAGE ON SCHEMA ido_management_book,ido_store_book,ido_platform_book TO :"management_role";
 REVOKE ALL ON ido_platform_book.after_sale_cases FROM PUBLIC;
 GRANT SELECT ON ido_platform_book.after_sale_cases TO :"management_role";
-GRANT EXECUTE ON FUNCTION ido_management_book.capability(text),ido_management_book.sales_current(),ido_store_book.management_store_can_access(uuid,uuid) TO :"management_role";
+GRANT EXECUTE ON FUNCTION ido_management_book.capability(text),ido_management_book.sales_current(),ido_management_book.commission_refund_discrepancies(),ido_store_book.management_store_can_access(uuid,uuid) TO :"management_role";
 SELECT set_config('ido.book.web_role', :'web_role', true) \gset
 DO $revoke_review_mod$
 DECLARE fn text; w name:=current_setting('ido.book.web_role'); m name:=current_setting('ido.book.role');

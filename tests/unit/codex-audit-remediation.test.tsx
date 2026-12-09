@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { decodeAfterSaleMessage } from "../../clients/after-sales/contract.ts";
+import { createPostgresAlipayRefundBusinessRepository } from "../../server/storage/postgres/alipay-refund-business-repository.ts";
 import { assertAfterSaleAction, encodeAfterSaleMessageListCursor } from "../../server/context/after-sales.ts";
 import {
   buildProductReviewChangeDiff,
@@ -522,5 +524,240 @@ describe("Codex audit remediation regression suite", () => {
     expect(refCatalog.variantId).toBe(ID_3);
     expect(refCatalog.variantSwitched).toBe(true);
     expect(refCatalog.address).toBe("https://cdn.example.test/cover.png");
+  });
+
+  it("Round-2 P1-13: rejects physical attributes when product SKU list is empty, while allowing no-attribute 0-SKU products", () => {
+    expect(resolveProductVariantSelection([], { color: "极夜黑", size: "M" }))
+      .toEqual({ status: "unavailable", variant: null, reason: "no_matching_sku" });
+    expect(resolveProductVariantSelection([], {}))
+      .toEqual({ status: "none", variant: null });
+    expect(resolveProductVariantSelection([], { "刻字": "IDO" }))
+      .toEqual({ status: "none", variant: null });
+
+    const emptySkuSource: DesignerInputSource = {
+      id: ID_1,
+      owner: ID_2,
+      version: 2,
+      template: { id: "tpl-empty", title: "旧款外套", productType: "外套", productId: ID_1, storeId: ID_2, storeName: "测试店" },
+      attributes: { color: "极夜黑", size: "M" },
+      design: {
+        mode: "live",
+        status: "ready_to_generate",
+        reply: "ok",
+        nextQuestion: "",
+        missingFields: [],
+        brief: { theme: "星轨", style: "极简", colors: [], personalization: [], useCase: "通勤", constraints: [], designElements: ["星轨"] },
+        concepts: [{ id: "c1", title: "方案1", summary: "s", keywords: [], palette: [], designMoves: [], generationPrompt: "印星轨" }],
+        generationPrompt: "印星轨",
+      },
+      turn: {},
+      catalog: {
+        productId: ID_1,
+        storeId: ID_2,
+        address: "https://cdn.example.test/cover.png",
+        productType: "外套",
+        attributes: {},
+        metadata: {},
+        variants: [],
+      },
+      previous: null,
+      manufacturing: null,
+      materials: [],
+    };
+    expect(() => compileDesignerInput(emptySkuSource, ID_2, {
+      idempotencyKey: ID_3,
+      expectedVersion: 2,
+      expectedPriceVersion: "v1",
+    })).toThrowError(expect.objectContaining({ code: "AI_DESIGNER_VARIANT_UNAVAILABLE", statusCode: 409 }));
+  });
+
+  it("Round-2 P2-03 & P1-12: requires review on price change when approved baseline is missing and diffs staged variants", () => {
+    // Missing approved baseline (null) blocks even a +10% price edit so sequential 100->110->121 cannot bypass ±20%
+    const missingBaselineProduct = classifyProductEditReviewTier(
+      { ...BASE_PRODUCT, base_price: 100 },
+      { ...BASE_PRODUCT, base_price: 110 },
+      null,
+    );
+    expect(missingBaselineProduct.tier).toBe("review_required");
+    expect(missingBaselineProduct.reviewRequiredFields).toContain("base_price");
+
+    // Operational shipping/delivery edit on legacy product WITHOUT price change stays exempt
+    const legacyOpsEdit = classifyProductEditReviewTier(
+      { ...BASE_PRODUCT, base_price: 100 },
+      { ...BASE_PRODUCT, base_price: 100, shipping_fee: 8, delivery_max_days: 9 },
+      null,
+    );
+    expect(legacyOpsEdit.tier).toBe("exempt");
+
+    // Missing approved baseline on SKU blocks price change while still allowing stock/sale_paused updates
+    const skuBase = {
+      name: "黑M", sku: "SKU-1", barcode: null, image_url: null, attributes: { color: "黑" },
+      price: 100, stock: 5, low_stock_threshold: 2, weight_grams: 300, manufacturing_spec: {},
+    };
+    expect(classifyVariantEditReviewTier(skuBase, { ...skuBase, price: 110 }, null).tier).toBe("review_required");
+    expect(classifyVariantEditReviewTier(skuBase, { ...skuBase, stock: 12, manufacturing_spec: { sale_paused: true } }, null).tier).toBe("exempt");
+
+    // Staged variant additions appear in buildProductReviewChangeDiff
+    const variantDiff = buildProductReviewChangeDiff(
+      { ...BASE_PRODUCT, variants: [{ id: ID_1, name: "极夜黑 / M", sku: "V1", price: 100 }] },
+      { ...BASE_PRODUCT, variants: [{ id: ID_1, name: "极夜黑 / M", sku: "V1", price: 100 }, { id: ID_2, name: "冰川蓝 / L", sku: "V2", price: 110 }] },
+    );
+    const skuDiff = variantDiff.find(item => item.field === "variants");
+    expect(skuDiff).toBeTruthy();
+    expect(skuDiff?.after).toContain("新增 1 个");
+    expect(skuDiff?.after).toContain("冰川蓝 / L");
+  });
+
+  it("Round-2 P1-10: consumer message decoder accepts both empty and historical non-empty attachments safely", () => {
+    const plain = decodeAfterSaleMessage({
+      id: ID_1,
+      request_id: ID_2,
+      sender_role: "merchant",
+      audience: "participants",
+      body: "已收到您的说明",
+      attachments: [],
+      created_at: "2026-12-09T01:00:00.000Z",
+    }, ID_2);
+    expect(plain).toEqual({
+      id: ID_1,
+      request_id: ID_2,
+      sender_role: "merchant",
+      body: "已收到您的说明",
+      created_at: "2026-12-09T01:00:00.000Z",
+    });
+
+    const withAttachment = decodeAfterSaleMessage({
+      id: ID_1,
+      request_id: ID_2,
+      sender_role: "consumer",
+      audience: "participants",
+      body: "历史带附图留言",
+      attachments: [{ url: "https://cdn.example.test/proof.png", file_name: "proof.png" }],
+      created_at: "2026-12-09T01:00:00.000Z",
+    }, ID_2);
+    expect(withAttachment.attachments).toEqual([{ url: "https://cdn.example.test/proof.png", file_name: "proof.png" }]);
+  });
+
+  it("Round-2 P1-04: direct-refund prepare activates fallback cooldown and skips poisoned candidate even when DB failure-log write fails", async () => {
+    const poisonedId = ID_1;
+    const seenExclusions: string[][] = [];
+    let callIdx = 0;
+    const fakeDb: Database = {
+      query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
+      run: vi.fn(async work => {
+        callIdx += 1;
+        if (callIdx === 1) {
+          // 1st attempt: selects poisoned candidate A, then fails on payment lookup
+          return work({
+            query: vi.fn(async (sql: string, params?: readonly unknown[]) => {
+              if (sql.includes("from after_sale_requests a")) {
+                seenExclusions.push([...((params?.[1] as string[]) ?? [])]);
+                return { rows: [{ id: poisonedId, order_id: ID_2, approved_amount: 10, failed_attempts: 0 }], rowCount: 1 };
+              }
+              if (sql.includes("from payments")) {
+                return { rows: [], rowCount: 0 }; // triggers ALIPAY_REFUND_PAYMENT_SOURCE_UNAVAILABLE
+              }
+              return { rows: [], rowCount: 0 };
+            }),
+          } as never);
+        }
+        if (callIdx === 2) {
+          // Persisting auto_prepare_refund_failed FAILS!
+          throw new Error("DB_WRITE_FAILED");
+        }
+        // 2nd poll: must pass poisonedId in $2::uuid[] exclusion list so next healthy candidate is not starved
+        return work({
+          query: vi.fn(async (sql: string, params?: readonly unknown[]) => {
+            if (sql.includes("from after_sale_requests a")) {
+              seenExclusions.push([...((params?.[1] as string[]) ?? [])]);
+              return { rows: [], rowCount: 0 };
+            }
+            return { rows: [], rowCount: 0 };
+          }),
+        } as never);
+      }),
+      health: vi.fn(async () => ({ configured: true as const, reachable: true, database: "mock", latencyMs: 1 })),
+      close: vi.fn(async () => {}),
+    };
+
+    const repo = createPostgresAlipayRefundBusinessRepository(fakeDb, false);
+    const policy = {
+      appId: "2021000000000001",
+      sellerId: "2088000000000001",
+      gatewayUrl: "https://openapi.alipay.test/gateway.do",
+      reason: "test",
+      signType: "RSA2" as const,
+      charset: "utf-8" as const,
+      version: "1.0" as const,
+      keyMode: "public_key" as const,
+      signatureKeySha256: "a".repeat(64),
+      signingKeySha256: "b".repeat(64),
+    };
+    // Persistence error is surfaced (never silently swallowed)
+    await expect(repo.authorizeNextDirectMerchantRefund!(policy, 2000)).rejects.toMatchObject({
+      code: "ALIPAY_DIRECT_REFUND_BACKOFF_PERSIST_FAILED",
+    });
+    // Next tick skips poisonedId via in-memory fallback cooldown!
+    expect(await repo.authorizeNextDirectMerchantRefund!(policy, 2000)).toBeNull();
+    expect(seenExclusions[0]).toEqual([]);
+    expect(seenExclusions[1]).toEqual([poisonedId]);
+  });
+
+  it("P2-02: lockRefundApprovalAuthority allows verified Rule-1 direct merchant refund while rejecting over-limit or unverified revoked admin", async () => {
+    const { lockRefundApprovalAuthority } = await import("../../server/storage/postgres/alipay-refund-actor.ts");
+    const merchantId = "22222222-2222-4222-8222-222222222222";
+    const refundId = "33333333-3333-4333-8333-333333333333";
+    const saleId = "44444444-4444-4444-8444-444444444444";
+    const fulfId = "55555555-5555-4555-8555-555555555555";
+
+    const txAllowed = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes("lock_active_finance_actor")) return { rows: [{ allowed: false }], rowCount: 1 };
+        if (sql.includes("auto_prepare_refund")) return { rows: [{ allowed: true }], rowCount: 1 };
+        return { rows: [], rowCount: 0 };
+      }),
+    } as never;
+
+    expect(await lockRefundApprovalAuthority(txAllowed, {
+      refundId,
+      afterSaleId: saleId,
+      fulfillmentId: fulfId,
+      requestType: "refund_only",
+      refundMinor: 10,
+      requestedBy: merchantId,
+    }, true)).toBe(true);
+
+    // Over-limit (> ¥2,000 = 200,000 fen) must reject even if SQL would not be called
+    const txOverLimit = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes("lock_active_finance_actor")) return { rows: [{ allowed: false }], rowCount: 1 };
+        throw new Error("should not query direct refund events when over limit");
+      }),
+    } as never;
+    expect(await lockRefundApprovalAuthority(txOverLimit, {
+      refundId,
+      afterSaleId: saleId,
+      fulfillmentId: fulfId,
+      requestType: "refund_only",
+      refundMinor: 250_000,
+      requestedBy: merchantId,
+    }, true)).toBe(false);
+
+    // Revoked platform admin without auto_prepare_refund event must reject
+    const txRevoked = {
+      query: vi.fn(async (sql: string) => {
+        if (sql.includes("lock_active_finance_actor")) return { rows: [{ allowed: false }], rowCount: 1 };
+        if (sql.includes("auto_prepare_refund")) return { rows: [{ allowed: false }], rowCount: 1 };
+        return { rows: [], rowCount: 0 };
+      }),
+    } as never;
+    expect(await lockRefundApprovalAuthority(txRevoked, {
+      refundId,
+      afterSaleId: saleId,
+      fulfillmentId: fulfId,
+      requestType: "refund_only",
+      refundMinor: 10,
+      requestedBy: merchantId,
+    }, true)).toBe(false);
   });
 });

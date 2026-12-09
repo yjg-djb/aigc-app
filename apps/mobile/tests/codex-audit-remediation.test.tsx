@@ -159,4 +159,44 @@ describe("Mobile Codex audit remediation contracts", () => {
     const result = await client.product(confirmed);
     expect(result.context.selectedVariantId).toBe(ID_3);
   });
+
+  it("Round-2 P1-14: designerPurchaseClient decodes unavailableSelectedVariantId when locked SKU is paused", async () => {
+    const transport = {
+      requestWithMetadata: vi.fn(async () => ({
+        status: 200,
+        data: {
+          product: {
+            context: {
+              designVersionId: ID_1,
+              confirmationId: ID_1,
+              productId: ID_2,
+              storeId: ID_3,
+              variantRequired: true,
+              unavailableSelectedVariantId: ID_2,
+              unavailableSelectedVariantName: "极夜黑 / M",
+              validity: "quote_required",
+              variants: [{ id: ID_3, name: "冰川蓝 / L" }],
+            },
+            product: {
+              name: "防风滑雪服",
+              description: "防水防风",
+              storeName: "北境雪线",
+            },
+          },
+        },
+        metadata: { requestId: "req-2", traceId: null },
+      })),
+    };
+    const client = createDesignerPurchaseClient(transport, () => {});
+    const confirmed: ConfirmedDesign = {
+      confirmationId: ID_1,
+      replayed: false,
+      source: { version: 1, accountId: ID_1, projectId: ID_2, agent: "creative", id: ID_3 },
+      design: { taskId: ID_1, taskVersion: 1, identitySha256: "a".repeat(64) },
+    };
+    const result = await client.product(confirmed);
+    expect(result.context.selectedVariantId).toBeUndefined();
+    expect(result.context.unavailableSelectedVariantId).toBe(ID_2);
+    expect(result.context.unavailableSelectedVariantName).toBe("极夜黑 / M");
+  });
 });

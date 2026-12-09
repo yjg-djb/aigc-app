@@ -289,6 +289,34 @@ function AfterSaleCollabDrawer({
                           <span>{new Date(msg.created_at).toLocaleString("zh-CN")}</span>
                         </div>
                         <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{msg.body}</p>
+                        {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {msg.attachments.map((att, attIdx) => {
+                              const rawUrl = typeof att === "string" ? att : (att?.url ?? "");
+                              const safeUrl = /^(?:https:\/\/|\/api\/)/i.test(rawUrl) ? rawUrl : "";
+                              const label = typeof att === "string" ? `附件 ${attIdx + 1}` : (att?.file_name || att?.label || `附件 ${attIdx + 1}`);
+                              return safeUrl ? (
+                                <a
+                                  key={`${msg.id}-att-${attIdx}`}
+                                  href={safeUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 overflow-hidden rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+                                >
+                                  <img src={safeUrl} alt={label} className="h-8 w-8 rounded object-cover" />
+                                  <span className="max-w-[120px] truncate">{label}</span>
+                                </a>
+                              ) : (
+                                <span
+                                  key={`${msg.id}-att-${attIdx}`}
+                                  className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600"
+                                >
+                                  {label}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     ))
                   )}

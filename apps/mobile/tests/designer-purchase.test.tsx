@@ -62,6 +62,33 @@ it("automatically obtains a server price and requotes immediately on quantity ch
   expect(gate.requestWithMetadata.mock.calls.every(([path]) => /purchase-(product|quote)$/.test(path))).toBe(true);
 });
 
+it("does not silently quote another SKU on cold start when the confirmed locked SKU is paused", async () => {
+  const pausedProduct = {
+    context: {
+      ...context,
+      unavailableSelectedVariantId: id(11),
+      unavailableSelectedVariantName: "极夜黑 / M",
+    },
+    product: product.product,
+  };
+  gate.requestWithMetadata.mockImplementation(async (path, options) => {
+    if (path.endsWith("purchase-product")) return { status: 200, data: { product: pausedProduct } };
+    if (path.endsWith("purchase-quote")) {
+      return { status: 200, data: { quote: { ...quote, variantId: options.body.variantId } } };
+    }
+    throw Error("Unexpected mutation or request");
+  });
+  const view = render(<DesignerPurchaseScreen binding="cold-start-binding" confirmed={confirmed} onBack={() => {}} />);
+  await waitFor(() => expect(view.getByText(/原确认规格（极夜黑 \/ M）已停售或无货/)).toBeTruthy());
+  expect(view.getByText("请选择可用规格")).toBeTruthy();
+  // Must NOT have auto-requested a quote for the fallback variant id(9)!
+  expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-quote"))).toHaveLength(0);
+  // Only after the buyer explicitly chooses another available SKU should a quote run
+  fireEvent.click(view.getByRole("button", { name: "M 蓝色" }));
+  await waitFor(() => expect(view.getByText("¥13.25")).toBeTruthy());
+  expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-quote"))).toHaveLength(1);
+});
+
 it("discards a late quote after focus loss and requotes on return", async () => {
   let release!: (value: unknown) => void;
   gate.requestWithMetadata.mockResolvedValueOnce({ status: 200, data: { product } }).mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));

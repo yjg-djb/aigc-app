@@ -110,6 +110,13 @@ export function buyerAfterSaleLoop(db: Database, normalize: (row: Row) => AfterS
           : null,
       };
     }),
+    getMessage: (buyer: string, requestId: string, messageId: string) => scoped(buyer, async tx => {
+      const row = (await tx.query<Row>(
+        "select * from ido_after_sale.buyer_get_message($1::uuid,$2::uuid)",
+        [requestId, messageId],
+      )).rows[0];
+      return row ? mapMessage(row) : null;
+    }),
     createMessage: (buyer: string, requestId: string, input: AfterSaleMessageInput, fp: string) => scoped(buyer, async tx => {
       const row = (await tx.query<{ outcome: string; item: Row | null }>(
         "select * from ido_after_sale.buyer_post_message($1::uuid,$2,$3::uuid,$4,$5::jsonb)",

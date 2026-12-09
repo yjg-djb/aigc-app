@@ -12,6 +12,7 @@ import {installCreativeMaterialSchema} from "../server/storage/postgres/creative
 import {installOutputReviewSchema} from "../server/storage/postgres/agent-output-review-schema.ts";
 import {installViewingHistorySchema} from "../server/storage/postgres/viewing-history-schema.ts";
 import {installMessageCenterSchema} from "../server/storage/postgres/message-center-schema.ts";
+import {installOrderCancelLifecycleOverlay} from "../server/storage/postgres/order-cancel-lifecycle-schema.ts";
 import {installCrowdfundingSchema} from "../server/storage/postgres/crowdfunding-schema.ts";
 import {installAiOperationsSchema} from "../server/storage/postgres/ai-operations-schema.ts";
 import {installExperiencePolicySchema} from "../server/storage/postgres/ai-experience-policy-schema.ts";
@@ -101,6 +102,7 @@ try {
   await applyPostgresMigrations(admin,designerOrderIntentsMigrations);
   await installDesignerGenerationSchema(admin);await installCreativeMaterialSchema(admin);await installOutputReviewSchema(admin);
   await applyPostgresMigrations(admin,aiExperienceReleaseMigrations);
+  await installOrderCancelLifecycleOverlay(admin);
   for(const file of ["mobile-phone-auth.sql","mobile-native-login-quota.sql"])
     await admin.query(await readFile("ops/mobile-candidate/"+file,"utf8"));
   await installViewingHistorySchema(admin);await installCrowdfundingSchema(admin);

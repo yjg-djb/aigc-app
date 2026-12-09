@@ -53,7 +53,11 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
       shipping: { method: product.quote?.delivery?.shippingMethod ?? "", fee: (product.quote?.shippingFeeMinor ?? 0) / 100 },
       afterSalesSummary: original.product?.afterSalesSummary ?? "" } });
   const resetSelection = () => { setLocked(false); setCheckout(false); product.retry(); };
-  const price = product.quote ? money(product.quote.unitPriceMinor) : product.quoteError ? copy.priceUnavailable : copy.priceLoading;
+  const price = product.quote
+    ? money(product.quote.unitPriceMinor)
+    : product.lockedVariantUnavailable
+      ? "请选择可用规格"
+      : product.quoteError ? copy.priceUnavailable : copy.priceLoading;
   return <View ref={setScreenNode} collapsable={false} style={styles.screen}>
     {checkout ? <DetailHeader title={copy.checkout} backLabel={copy.back} onBack={!locked ? () => setCheckout(false) : onBack} /> : null}
     <ScrollView contentContainerStyle={styles.content} scrollEventThrottle={16} onScroll={event => setHeaderSolid(event.nativeEvent.contentOffset.y > spacing.md)}>
@@ -83,6 +87,11 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
         <Text accessibilityLiveRegion="polite" style={product.quote ? styles.price : styles.meta}>{price}</Text>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
+        {product.lockedVariantUnavailable ? (
+          <Text accessibilityRole="alert" style={styles.body}>
+            原确认规格{product.unavailableVariantName ? `（${product.unavailableVariantName}）` : ""}已停售或无货，请先在上方重新选择其他可用规格后再获取报价与购买。
+          </Text>
+        ) : null}
         {product.error ? <><Text accessibilityRole="alert" style={styles.body}>{copy.failure}</Text><Action label={copy.retry} onPress={product.retry} /></> : null}
         {product.quoteError ? <><Text accessibilityRole="alert" style={styles.meta}>{copy.quoteFailed}</Text><Action label={copy.refresh} onPress={product.refreshPrice} disabled={disabled} /></> : null}
       </View>

@@ -33,7 +33,7 @@ export function createProductGovernanceService(repository:ProductGovernanceRepos
     const input=await bindAuthoritativeCategory(normalized);
     const nextStatus=String(input.payload.status);
     const withdrawingChange=nextStatus==="active"&&existing.status==="active"&&Boolean(existing.current_review_version_id)&&existing.current_review_version_id!==existing.approved_review_version_id;
-    const exemptLiveUpdate=nextStatus==="active"&&existing.status==="active"&&!withdrawingChange&&classifyProductEditReviewTier(existing,input.payload).tier==="exempt";
+    const exemptLiveUpdate=nextStatus==="active"&&existing.status==="active"&&!withdrawingChange&&classifyProductEditReviewTier(existing,input.payload,existing.approved_review_version_id?undefined:null).tier==="exempt";
     if(!withdrawingChange&&!exemptLiveUpdate&&!["draft","pending_review","archived"].includes(nextStatus)){
       if(existing.status==="active"&&nextStatus==="active")throw productGovernanceError("已上架商品修改标题、主图、分类、授权或调价超过 ±20% 必须重新提交审核",409,"PRODUCT_REVIEW_REQUIRED");
       throw productGovernanceError("商家不能直接设置该商品状态",403,"PRODUCT_STATUS_FORBIDDEN");

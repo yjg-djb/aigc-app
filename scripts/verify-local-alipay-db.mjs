@@ -9,6 +9,7 @@ import {aiExperienceReleaseMigrations} from "../server/candidates/ai-experience-
 import {installDesignerGenerationSchema} from "../server/storage/postgres/designer-generation-schema.ts";
 import {installCreativeMaterialSchema} from "../server/storage/postgres/creative-material-migration.ts";
 import {installOutputReviewSchema} from "../server/storage/postgres/agent-output-review-schema.ts";
+import {installOrderCancelLifecycleOverlay} from "../server/storage/postgres/order-cancel-lifecycle-schema.ts";
 import {createPostgresPhysicalCommercePaymentRepository} from "../server/storage/postgres/physical-commerce-candidate-payment-repository.ts";
 import {createPostgresAlipayOrderRepository} from "../server/storage/postgres/alipay-order-repository.ts";
 import {createAlipayPaymentCandidate} from "../server/orchestration/alipay-payment-candidate.ts";
@@ -39,7 +40,7 @@ try {
  admin=connect("postgres",adminPw);stage="0149 installation";
  for(const f of ["0002_creative_profiles.sql","0003_durable_creative_tasks.sql","0005_model_invocation_allowances.sql"])await admin.query((await readFile("ido-ai-engine/backend/migrations/"+f,"utf8")).replaceAll("\r\n","\n"));
  await applyPostgresMigrations(admin,designerOrderIntentsMigrations);
- await installDesignerGenerationSchema(admin);await installCreativeMaterialSchema(admin);await installOutputReviewSchema(admin);await applyPostgresMigrations(admin,aiExperienceReleaseMigrations);
+ await installDesignerGenerationSchema(admin);await installCreativeMaterialSchema(admin);await installOutputReviewSchema(admin);await applyPostgresMigrations(admin,aiExperienceReleaseMigrations);await installOrderCancelLifecycleOverlay(admin);
  await admin.query("create role "+paymentRole+" login nosuperuser nobypassrls nocreaterole password '"+workerPw+"'");
  await admin.query("create role "+webRole+" login nosuperuser nobypassrls nocreaterole");
  const install=async(file,role=paymentRole)=>docker(["exec","-i",name,"psql","-X","-q","-U","postgres","-d",db,"-v","expected_db="+db,"-v","payment_role="+role],{input:await readFile("ops/consumer-web-runtime-20261206/"+file)});

@@ -65,8 +65,11 @@ export function resolveProductVariantSelection(
 ): ProductVariantResolution {
   const selected = normalizePhysicalMap(attributes);
   const selectedEntries = Object.entries(selected);
-  if (!selectedEntries.length || !variants?.length) {
+  if (!selectedEntries.length || !variants) {
     return { status: "none", variant: null };
+  }
+  if (variants.length === 0) {
+    return { status: "unavailable", variant: null, reason: "no_matching_sku" };
   }
 
   let bestAvailable: { variant: ProductVariantSpecRow; exact: boolean } | null = null;

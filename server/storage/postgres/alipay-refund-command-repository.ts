@@ -1,4 +1,4 @@
-import { lockRefundActor } from "./alipay-refund-actor.ts";
+import { lockRefundApprovalAuthority } from "./alipay-refund-actor.ts";
 import { createHash } from "node:crypto";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import type { AlipayRefundCheckpoint, AlipayRefundCommandRepository, AlipayRefundPrepared, AlipayRefundPolicy } from "../../context/alipay-refund-command.ts";
@@ -35,7 +35,7 @@ async function locked(tx: QueryExecutor, refundId: string, policy: AlipayRefundP
     || refund.order_id !== sale.order_id || payment.order_id !== sale.order_id || refund.provider !== "alipay" || payment.provider !== "alipay"
     || refund.currency !== "CNY" || payment.currency !== "CNY" || refund.status !== "processing" || sale.status !== "refund_processing"
     || !["cancel_refund", "refund_only", "return_refund"].includes(String(sale.request_type))
-    || !["succeeded", "partially_refunded"].includes(String(payment.status)) || !refund.requested_by) throw fail();
+    || !["succeeded", "partially_refunded"].includes(String(payment.status))) throw fail();
   const owner = (await tx.query<Row>("select user_id,currency,payment_status from orders where id=$1::uuid", [sale.order_id])).rows[0];
   if (!owner || owner.user_id !== sale.user_id || owner.currency !== "CNY" || !["paid", "partially_refunded"].includes(String(owner.payment_status))) throw fail();
   const totalMinor = minor(payment.amount), refundMinor = minor(refund.amount);
@@ -88,7 +88,15 @@ export async function prepareAlipayRefundCommandTx(tx: QueryExecutor, refundId: 
         if (existing) { if (digest(existing) !== digest(prepared)) throw fail(); }
         else {
           if (state.refund.provider_refund_id) throw fail();
-          if (!await lockRefundActor(tx, String(state.refund.requested_by), isolated)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
+          const authorized = await lockRefundApprovalAuthority(tx, {
+            refundId: String(state.refund.id),
+            afterSaleId: String(state.sale.id),
+            fulfillmentId: String(state.sale.fulfillment_id),
+            requestType: String(state.sale.request_type),
+            refundMinor: state.request.refundMinor,
+            requestedBy: state.refund.requested_by ? String(state.refund.requested_by) : null,
+          }, isolated);
+          if (!authorized) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
           await insert(tx, state, "prepared", "alipay_candidate_prepared", prepared, prepared.fingerprint);
         }
         return checkpoint(tx, prepared);
@@ -107,7 +115,15 @@ export function createPostgresAlipayRefundCommandRepository(database: Database, 
       return database.run(async tx => {
         const state = await validate(tx, prepared), current = await checkpoint(tx, prepared);
         if (current.dispatched) return { claimed: false, checkpoint: current };
-        if (state.refund.provider_refund_id || !await lockRefundActor(tx, String(state.refund.requested_by), isolated)) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
+        const authorized = await lockRefundApprovalAuthority(tx, {
+          refundId: String(state.refund.id),
+          afterSaleId: String(state.sale.id),
+          fulfillmentId: String(state.sale.fulfillment_id),
+          requestType: String(state.sale.request_type),
+          refundMinor: state.request.refundMinor,
+          requestedBy: state.refund.requested_by ? String(state.refund.requested_by) : null,
+        }, isolated);
+        if (state.refund.provider_refund_id || !authorized) throw fail("ALIPAY_REFUND_APPROVAL_UNAVAILABLE");
         await insert(tx, state, "dispatched", "alipay_candidate_dispatched", { fingerprint: prepared.fingerprint }, prepared.fingerprint);
         return { claimed: true, checkpoint: { ...current, dispatched: true } };
       });

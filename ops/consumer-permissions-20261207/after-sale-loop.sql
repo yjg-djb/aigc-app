@@ -586,6 +586,18 @@ BEGIN
  RETURN QUERY SELECT 'updated'::text,state_rec.last_read_message_id,state_rec.last_read_message_created_at;
 END $fn$;
 
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_get_message(target uuid, msg_id uuid)
+RETURNS TABLE(id uuid, request_id uuid, sender_role text, audience text, body text, attachments jsonb, created_at timestamptz)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor();
+BEGIN
+ IF buyer IS NULL OR target IS NULL OR msg_id IS NULL THEN RETURN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer) THEN RETURN; END IF;
+ RETURN QUERY SELECT m.id,m.request_id,m.sender_role::text,m.audience::text,m.body,coalesce(m.attachments,'[]'::jsonb),m.created_at
+ FROM public.after_sale_messages m
+ WHERE m.id=msg_id AND m.request_id=target AND m.audience='participants';
+END $fn$;
+
 REVOKE ALL ON FUNCTION
  ido_after_sale.list_messages(uuid,integer,timestamptz,uuid),
  ido_after_sale.post_message(uuid,text,text,uuid,text,jsonb),
@@ -600,6 +612,7 @@ GRANT EXECUTE ON FUNCTION
 REVOKE ALL ON FUNCTION
  ido_after_sale.buyer_action(uuid,text,text,jsonb,jsonb,uuid,text),
  ido_after_sale.buyer_list_messages(uuid,integer,timestamptz,uuid),
+ ido_after_sale.buyer_get_message(uuid,uuid),
  ido_after_sale.buyer_post_message(uuid,text,uuid,text,jsonb),
  ido_after_sale.buyer_list_evidence(uuid),
  ido_after_sale.buyer_read_evidence(uuid,uuid),
@@ -609,6 +622,7 @@ REVOKE ALL ON FUNCTION
 GRANT EXECUTE ON FUNCTION
  ido_after_sale.buyer_action(uuid,text,text,jsonb,jsonb,uuid,text),
  ido_after_sale.buyer_list_messages(uuid,integer,timestamptz,uuid),
+ ido_after_sale.buyer_get_message(uuid,uuid),
  ido_after_sale.buyer_post_message(uuid,text,uuid,text,jsonb),
  ido_after_sale.buyer_list_evidence(uuid),
  ido_after_sale.buyer_read_evidence(uuid,uuid),

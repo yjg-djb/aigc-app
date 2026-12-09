@@ -4,7 +4,8 @@ import { array, boolean, choice, hash, integer, invalid, record, text, uuid } fr
 import { cachedAgentRead, rememberAgentRead } from "./agentReadCache.ts";
 
 export type PurchaseContext = { designVersionId: string; confirmationId: string; productId: string; storeId: string;
-  variants: readonly { id: string; name: string }[]; variantRequired: boolean; selectedVariantId?: string | null; validity: "quote_required" };
+  variants: readonly { id: string; name: string }[]; variantRequired: boolean; selectedVariantId?: string | null;
+  unavailableSelectedVariantId?: string | null; unavailableSelectedVariantName?: string | null; validity: "quote_required" };
 export type PurchaseSelection = { designVersionId: string; variantId: string | null; quantity: number };
 export type PurchaseQuote = PurchaseSelection & { quoteVersion: string; totalMinor: number; unitPriceMinor: number;
   customizationFeeMinor: number; shippingFeeMinor: number; scope: string;
@@ -12,15 +13,19 @@ export type PurchaseQuote = PurchaseSelection & { quoteVersion: string; totalMin
 export type PurchaseProduct = { context: PurchaseContext; product: { name: string; description: string; storeName: string } };
 
 function decodeContext(value: unknown, confirmed: ConfirmedDesign): PurchaseContext {
-  const raw = record(value, ["designVersionId", "confirmationId", "productId", "storeId", "variants", "variantRequired", "selectedVariantId", "validity"]);
+  const raw = record(value, ["designVersionId", "confirmationId", "productId", "storeId", "variants", "variantRequired", "selectedVariantId", "unavailableSelectedVariantId", "unavailableSelectedVariantName", "validity"]);
   const variants = array(raw.variants, 10000).map(value => { const row = record(value, ["id", "name"]); return { id: uuid(row.id), name: text(row.name, 500) }; });
   const variantRequired = boolean(raw.variantRequired);
   const selectedVariantId = raw.selectedVariantId === undefined || raw.selectedVariantId === null ? null : uuid(raw.selectedVariantId);
+  const unavailableSelectedVariantId = raw.unavailableSelectedVariantId === undefined || raw.unavailableSelectedVariantId === null ? null : uuid(raw.unavailableSelectedVariantId);
+  const unavailableSelectedVariantName = raw.unavailableSelectedVariantName === undefined || raw.unavailableSelectedVariantName === null ? null : text(raw.unavailableSelectedVariantName, 500);
   if (uuid(raw.confirmationId) !== confirmed.confirmationId || variantRequired !== (variants.length > 0) || new Set(variants.map(row => row.id)).size !== variants.length) return invalid();
   return {
     designVersionId: uuid(raw.designVersionId), confirmationId: confirmed.confirmationId,
     productId: uuid(raw.productId), storeId: uuid(raw.storeId), variants, variantRequired,
     ...(selectedVariantId ? { selectedVariantId } : {}),
+    ...(unavailableSelectedVariantId ? { unavailableSelectedVariantId } : {}),
+    ...(unavailableSelectedVariantName ? { unavailableSelectedVariantName } : {}),
     validity: choice(raw.validity, ["quote_required"]),
   };
 }

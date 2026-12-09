@@ -11,18 +11,15 @@ import { createAlipayOrderQuery } from "/app/server/integrations/alipay-order-qu
 import { alipayQueryBody, alipayQueryResponse } from "/app/tests/fixtures/alipay-query.ts";
 import { alipayPlatformKeys, alipayVerifierOptions } from "/app/tests/fixtures/alipay-app.ts";
 import { paymentFingerprint } from "/app/server/context/payment.ts";
-import { afterSaleFingerprint } from "/app/server/context/after-sales.ts";
 import { createPostgresAlipayRefundBusinessRepository } from "/app/server/storage/postgres/alipay-refund-business-repository.ts";
 import { createPostgresAlipayRefundCommandRepository } from "/app/server/storage/postgres/alipay-refund-command-repository.ts";
 import { createAlipayRefundCommandService } from "/app/server/orchestration/alipay-refund-command-service.ts";
 import { createAlipayRefundBusinessService } from "/app/server/orchestration/alipay-refund-business-service.ts";
-import { captureAlipayRefundPolicy } from "/app/server/orchestration/alipay-refund-policy.ts";
 import { createPostgresPlatformGovernanceRepository } from "/app/server/storage/postgres/platform-governance-repository.ts";
 import { createAfterSalesService } from "/app/server/orchestration/after-sales-service.ts";
 import { createAfterSalesRoutes } from "/app/server/api/routes/after-sales-routes.ts";
 import { createStripeRefundGateway } from "/app/server/engines/refund-gateway.ts";
 import { readJsonBody, send } from "/app/server/api/http.mjs";
-import { readIsolatedAlipayAction } from "/app/server/storage/postgres/alipay-refund-business-repository.ts";
 
 const cfg = JSON.parse(readFileSync(0,"utf8"));
 const connect = role => {
@@ -104,6 +101,16 @@ try {
   assert.equal(await cases.get(peer,"consumer",sale),null);
   assert.equal((await cases.list(buyer,"consumer",query)).items[0].id,sale);
   assert.equal((await cases.refundEligibility(buyer,fulfillment)).reason,"AFTER_SALE_ALREADY_ACTIVE");
+  stage="restricted buyer message send and authoritative single-message readback";
+  {
+    const msgKey=id();
+    const sent=await buyerCall("/"+sale+"/messages",{body:"买家补充说明：请确认原路退回",audience:"participants",attachments:[],idempotencyKey:msgKey});
+    assert.equal(sent.item.sender_role,"consumer");
+    const verified=await buyerCall("/"+sale+"/messages/"+sent.item.id);
+    assert.equal(verified.item.id,sent.item.id);
+    assert.equal(verified.item.body,"买家补充说明：请确认原路退回");
+    assert.equal(await cases.getMessage(peer,"consumer",sale,sent.item.id),null);
+  }
   async function call(domain,suffix,body,key) {
     const path="/api/"+(domain==="store"?"merchant":"admin")+"/after-sales"+suffix;
     const res=await fetch("http://127.0.0.1:"+http.address().port+path,{method:body?"POST":"GET",headers:{authorization:"Bearer fixture","content-type":"application/json","x-ido-identity-scope":domain,...(key?{"idempotency-key":key}:{})},body:body&&JSON.stringify(body)});
@@ -123,7 +130,7 @@ try {
     assert.ok((await call("platform","?orderId="+order)).items.some(r=>r.id===sale));
     assert.equal((await call("platform","/"+sale)).id,sale);
   }
-  stage="restricted accounting preparation and signed refund";
+  stage="restricted accounting automated direct-refund scheduler and signed refund (no platform prepare_refund)";
   const calls=[];
   const provider={...options,timeoutMs:5000,async fetcher(url,init){
     const fields=new URLSearchParams(init.body), method=fields.get("method"), biz=JSON.parse(fields.get("biz_content"));
@@ -139,19 +146,16 @@ try {
   const runner=createAlipayRefundCommandService(createPostgresAlipayRefundCommandRepository(accounting,true),provider,note);
   const platform=createPostgresPlatformGovernanceRepository(accounting,true);
   const service=createAlipayRefundBusinessService(business,runner,provider,note,platform);
-  const policy=captureAlipayRefundPolicy(provider,note);
-  const action={action:"prepare_refund",note,evidence:{},logistics:{},approvedAmount:null,idempotencyKey:id()};
-  assert.equal(await business.handlesAction(reviewer.accountId,sale,action),true);
-  const command=await business.authorizeAction(reviewer.accountId,sale,action,policy);
-  assert.equal((await readIsolatedAlipayAction(accounting,reviewer.accountId,sale,action.idempotencyKey)).kind,"refund_command");
-  assert.equal((await business.authorizeAction(reviewer.accountId,sale,action,policy)).refundId,command.refundId);
+  const directCommand=await service.prepareNextDirectRefund();
+  assert.ok(directCommand && directCommand.afterSaleId===sale,"Expected automated merchant-direct refund scheduler to pick up approved_pending_refund");
+  assert.equal(await service.prepareNextDirectRefund(),null,"Second scheduler poll must not prepare a duplicate refund");
   stage="verified provider receipt and order projection";
-  for(let i=0;i<3;i++){const receipt=await service.reconcile(command.refundId);if(receipt.status==="succeeded")break;}
+  for(let i=0;i<3;i++){const receipt=await service.reconcile(directCommand.refundId);if(receipt.status==="succeeded")break;}
   assert.equal((await cases.get(buyer,"consumer",sale)).status,"refund_confirmed");
   assert.equal((await admin.query("select payment_status from orders where id=$1",[order])).rows[0].payment_status,"refunded");
   assert.equal((await cases.refundEligibility(buyer,fulfillment)).refunded_amount,0.10);
   assert.equal(calls.filter(x=>x==="alipay.trade.refund").length,1);
-  console.log("PASS restricted buyer, merchant, platform and accounting, one ten-fen refund, signed final order projection");
+  console.log("PASS restricted buyer (including message readback), merchant direct-refund scheduler, and signed final order projection");
 } catch(error) {
   console.error(JSON.stringify({stage,code:error.code,message:error.message,where:error.where,frame:error.stack?.split("\n").filter(line=>line.includes("/app/server")).slice(0,4)}));
   process.exitCode=1;

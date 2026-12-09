@@ -52,6 +52,7 @@ export interface ProductVariant {
   readonly attributes: Readonly<Record<string,string>>;readonly price: number;readonly price_version: string;readonly price_updated_at: string;
   readonly stock: number;readonly low_stock_threshold: number;readonly weight_grams: number|null;readonly manufacturing_spec: Readonly<Record<string,unknown>>;
   readonly created_at: string;readonly updated_at: string;
+  readonly review_status?: "pending_review";readonly review_version_id?: string;
 }
 export interface ProductVariantListCursor { readonly at:string;readonly id:string }
 export interface ProductVariantListQuery { readonly cursor:ProductVariantListCursor|null;readonly limit:number }
@@ -97,6 +98,8 @@ export interface ProductVariantGenerationInput {
 export interface ProductVariantGenerationResult {
   readonly items: readonly ProductVariant[];
   readonly skipped: number;
+  readonly review_status?: "pending_review";
+  readonly review_version_id?: string;
 }
 export interface ProductGovernanceRepository {
   ensurePrincipal(principal: IdentityPrincipal): Promise<void>;
@@ -396,14 +399,17 @@ export function classifyProductEditReviewTier(
     }
   }
   const currentPrice = Number(current.base_price ?? 0);
-  const referencePrice = baselineApprovedPrice != null && Number.isFinite(baselineApprovedPrice) && baselineApprovedPrice > 0
-    ? baselineApprovedPrice
+  // Explicit null means the authoritative DB confirmed no approved baseline snapshot exists yet;
+  // require review on price edits so consecutive edits cannot cumulatively bypass ±20%.
+  const missingApprovedBaseline = baselineApprovedPrice === null;
+  const referencePrice = baselineApprovedPrice !== undefined
+    ? (baselineApprovedPrice !== null && Number.isFinite(baselineApprovedPrice) && baselineApprovedPrice > 0 ? baselineApprovedPrice : 0)
     : currentPrice;
   const nextPrice = Number(next.base_price ?? currentPrice);
   let priceDeltaRatio: number | null = null;
   if (nextPrice !== currentPrice) {
     changedFields.push("base_price");
-    if (referencePrice <= 0 || nextPrice <= 0) {
+    if (missingApprovedBaseline || referencePrice <= 0 || nextPrice <= 0) {
       reviewRequiredFields.push("base_price");
     } else {
       priceDeltaRatio = Math.abs(nextPrice - referencePrice) / referencePrice;
@@ -447,14 +453,15 @@ export function classifyVariantEditReviewTier(
     changedFields.push("sale_paused");
   }
   const currentPrice = Number(current.price ?? 0);
-  const referencePrice = baselineApprovedPrice != null && Number.isFinite(baselineApprovedPrice) && baselineApprovedPrice > 0
-    ? baselineApprovedPrice
+  const missingApprovedBaseline = baselineApprovedPrice === null;
+  const referencePrice = baselineApprovedPrice !== undefined
+    ? (baselineApprovedPrice !== null && Number.isFinite(baselineApprovedPrice) && baselineApprovedPrice > 0 ? baselineApprovedPrice : 0)
     : currentPrice;
   const nextPrice = Number(next.price ?? currentPrice);
   let priceDeltaRatio: number | null = null;
   if (nextPrice !== currentPrice) {
     changedFields.push("price");
-    if (referencePrice <= 0 || nextPrice <= 0) {
+    if (missingApprovedBaseline || referencePrice <= 0 || nextPrice <= 0) {
       reviewRequiredFields.push("price");
     } else {
       priceDeltaRatio = Math.abs(nextPrice - referencePrice) / referencePrice;
@@ -488,6 +495,7 @@ export interface ProductReviewDiffComparable {
   readonly customization_schema?: Readonly<Record<string, unknown>> | null;
   readonly catalog_attributes?: Readonly<Record<string, unknown>> | null;
   readonly metadata?: Readonly<Record<string, unknown>> | null;
+  readonly variants?: readonly { readonly id?: string; readonly name?: string; readonly sku?: string | null; readonly price?: number }[] | null;
 }
 
 export function buildProductReviewChangeDiff(
@@ -553,6 +561,23 @@ export function buildProductReviewChangeDiff(
     const prevMeta = live.metadata ?? {}, nextMeta = proposed.metadata ?? {};
     if (JSON.stringify(canonical(prevMeta)) !== JSON.stringify(canonical(nextMeta))) {
       diffs.push({ field: "metadata", label: "扩展元数据", before: `${Object.keys(prevMeta).length} 项`, after: `${Object.keys(nextMeta).length} 项` });
+    }
+  }
+  if (live.variants !== undefined && proposed.variants !== undefined) {
+    const prevVariants = live.variants ?? [];
+    const nextVariants = proposed.variants ?? [];
+    const liveIds = new Set(prevVariants.map(item => String(item.id ?? "")).filter(Boolean));
+    const added = nextVariants.filter(item => item.id && !liveIds.has(String(item.id)));
+    if (added.length > 0 || prevVariants.length !== nextVariants.length) {
+      const addedNames = added.slice(0, 3).map(item => item.name || item.sku || "新规格").join("、");
+      diffs.push({
+        field: "variants",
+        label: "商品规格",
+        before: `${prevVariants.length} 个在售规格`,
+        after: added.length > 0
+          ? `${nextVariants.length} 个规格（新增 ${added.length} 个${addedNames ? `：${addedNames}${added.length > 3 ? "等" : ""}` : ""}）`
+          : `${nextVariants.length} 个规格`,
+      });
     }
   }
   return diffs;

@@ -92,8 +92,11 @@ export function compileDesignerInput(source:DesignerInputSource,user:string,inpu
       throw Object.assign(designerError("VARIANT_UNAVAILABLE",409),{message:"所选规格已停售、缺货或不存在，请在属性设置中重新选择在售规格"});
     }
     selectedVariant=resolution.variant;
-    const variantAddress=selectedVariant?.image_url?.trim()||null;
     const prevVariantId=source.previous?.variantId ?? null;
+    if(prevVariantId && !selectedVariant && (!catalog.variants?.length || !catalog.variants.some(item=>item.id===prevVariantId && item.sale_paused!==true && item.stock>0))){
+      throw Object.assign(designerError("VARIANT_UNAVAILABLE",409),{message:"原锁定规格已停售或无货，请在属性设置中重新选择在售规格"});
+    }
+    const variantAddress=selectedVariant?.image_url?.trim()||null;
     const variantSwitched=Boolean(source.previous && selectedVariant && selectedVariant.id !== prevVariantId && (variantAddress || catalog.address));
     reference={
       productId:catalog.productId,

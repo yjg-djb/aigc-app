@@ -48,6 +48,17 @@ export async function readIsolatedAlipayAction(database:Database,actorId:string,
 }
 
 export function createPostgresAlipayRefundBusinessRepository(database: Database, isolated = false): AlipayRefundBusinessRepository {
+    // In-memory secondary cooldown so a poisoned direct-refund candidate can never starve
+    // healthy candidates behind it even if persisting auto_prepare_refund_failed fails.
+    const fallbackCooldowns = new Map<string, { untilMs: number; attempts: number }>();
+    function activeFallbackExclusions(nowMs: number): string[] {
+      const excluded: string[] = [];
+      for (const [id, entry] of fallbackCooldowns.entries()) {
+        if (entry.attempts >= 3 || entry.untilMs > nowMs) excluded.push(id);
+        else fallbackCooldowns.delete(id);
+      }
+      return excluded;
+    }
     function authorize(actorId: string, afterSaleId: string, idempotencyKey: string, policyInput: AlipayRefundPolicy, action?: AfterSaleActionInput) {
       const policy = structuredClone(policyInput), scope = action ? `action:${afterSaleId}` : `alipay-refund:${afterSaleId}`;
       const fingerprint = action ? afterSaleFingerprint({ id: afterSaleId, requested: "platform", ...action })
@@ -137,6 +148,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
       const policy = structuredClone(policyInput), limit = Math.max(1, Math.min(50_000, Math.round(maxYuan * 100) / 100));
       let selectedAfterSaleId: string | null = null;
       let previousFailureCount = 0;
+      const excludedIds = activeFallbackExclusions(Date.now());
       try {
         return await database.run(async tx => {
           const settledCheck = isolated
@@ -151,6 +163,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
             join lateral (
               select actor_id from after_sale_events ev
               where ev.request_id = a.id
+                and ev.to_status = 'approved_pending_refund'
                 and ((ev.actor_role = 'merchant' and ev.action in ('accept', 'approve_inspection'))
                   or (ev.actor_role = 'system' and ev.action = 'auto_approve'))
               order by ev.created_at desc limit 1
@@ -160,6 +173,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
               and a.approved_amount is not null
               and a.approved_amount > 0
               and a.approved_amount <= $1::numeric
+              and not (a.id = any($2::uuid[]))
               and not exists(select 1 from payment_refunds r where r.after_sale_id = a.id)
               and not exists(
                 select 1 from after_sale_events fe
@@ -174,7 +188,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
             order by a.updated_at asc, a.id asc
             limit 1
             for update of a skip locked
-          `, [limit])).rows[0];
+          `, [limit, excludedIds])).rows[0];
           if (!candidate) return null;
           const afterSaleId = String(candidate.id), amount = Number(candidate.approved_amount);
           selectedAfterSaleId = afterSaleId;
@@ -193,32 +207,44 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
           [afterSaleId, candidate.order_id, payment.id, candidate.approved_amount, candidate.approved_actor_id ?? null, inventory.action, inventory.scopeKind, inventory.orderItemId, inventory.scopeAmount, inventory.expectedItemCount, inventory.reason, inventory.fulfillmentRefundComplete, inventory.fingerprint])).rows[0]!;
           const refundId = String(refund.id);
           await insertRefundInventoryAuthorityItems(tx, refundId, inventory);
-          await prepareAlipayRefundCommandTx(tx, refundId, policy, isolated);
           await tx.query(`insert into after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
             values($1::uuid,$2::uuid,'system','auto_prepare_refund','approved_pending_refund','refund_processing',$3,$4::jsonb,$5) on conflict(source_event_key) do nothing`,
           [afterSaleId, candidate.approved_actor_id ?? null, "符合商家直退规则（未结算且单笔不超限额），系统已自动发起支付宝原路退款",
             JSON.stringify({ rule: "merchant_direct_le_limit_unsettled", max_yuan: limit }), `alipay-direct-refund-authorized:${refundId}`]);
+          await prepareAlipayRefundCommandTx(tx, refundId, policy, isolated);
           await notify(tx, candidate, `alipay-direct-refund-authorized:${refundId}`, "refund_processing");
           return { refundId, afterSaleId, replayed: false };
         });
       } catch (error) {
         if (selectedAfterSaleId) {
-          const attempt = previousFailureCount + 1;
+          const priorFallback = fallbackCooldowns.get(selectedAfterSaleId)?.attempts ?? 0;
+          const attempt = Math.max(previousFailureCount, priorFallback) + 1;
           const errorCode = error && typeof error === "object" && "code" in error ? String(error.code) : "ALIPAY_DIRECT_REFUND_PREP_FAILED";
           const needsManualReview = attempt >= 3;
-          await database.run(async tx => {
-            await tx.query(`insert into after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
-              values($1::uuid,null,'system','auto_prepare_refund_failed','approved_pending_refund','approved_pending_refund',$2,$3::jsonb,$4)
-              on conflict(source_event_key) do nothing`,
-            [
-              selectedAfterSaleId,
-              needsManualReview
-                ? `直通退款自动准备连续失败 ${attempt} 次（${errorCode}），已暂停自动重试并等待人工核对`
-                : `直通退款自动准备失败（${errorCode}），15 分钟后重试（第 ${attempt}/3 次）`,
-              JSON.stringify({ error_code: errorCode, attempt, max_attempts: 3, retry_after_minutes: needsManualReview ? null : 15, needs_manual_review: needsManualReview }),
-              `alipay-direct-prep-fail:${selectedAfterSaleId}:${attempt}`,
-            ]);
-          }).catch(() => {});
+          fallbackCooldowns.set(selectedAfterSaleId, {
+            untilMs: needsManualReview ? Number.POSITIVE_INFINITY : Date.now() + 15 * 60_000,
+            attempts: attempt,
+          });
+          try {
+            await database.run(async tx => {
+              await tx.query(`insert into after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+                values($1::uuid,null,'system','auto_prepare_refund_failed','approved_pending_refund','approved_pending_refund',$2,$3::jsonb,$4)
+                on conflict(source_event_key) do nothing`,
+              [
+                selectedAfterSaleId,
+                needsManualReview
+                  ? `直通退款自动准备连续失败 ${attempt} 次（${errorCode}），已暂停自动重试并等待人工核对`
+                  : `直通退款自动准备失败（${errorCode}），15 分钟后重试（第 ${attempt}/3 次）`,
+                JSON.stringify({ error_code: errorCode, attempt, max_attempts: 3, retry_after_minutes: needsManualReview ? null : 15, needs_manual_review: needsManualReview }),
+                `alipay-direct-prep-fail:${selectedAfterSaleId}:${attempt}`,
+              ]);
+            });
+          } catch (persistError) {
+            throw Object.assign(
+              new Error("直通退款自动准备失败且退避记录持久化失败，已启用内存退避避免队列饥饿"),
+              { code: "ALIPAY_DIRECT_REFUND_BACKOFF_PERSIST_FAILED", cause: persistError },
+            );
+          }
           return null;
         }
         throw error;

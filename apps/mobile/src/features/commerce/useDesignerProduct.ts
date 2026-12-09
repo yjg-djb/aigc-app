@@ -35,12 +35,16 @@ export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, 
       if (cartItem && (cartItem.designVersionId !== value.context.designVersionId || (cartItem.variantId === null ? value.context.variantRequired : !value.context.variants.some(item => item.id === cartItem.variantId)))) throw Error("CART_SELECTION_UNAVAILABLE");
       setProduct(value);
       const persisted = value.context.selectedVariantId ?? null;
+      const unavailableLockedId = value.context.unavailableSelectedVariantId ?? null;
       const remembered = readConfirmedDesignVariant(binding, confirmed.source.id);
+      const rememberedUnavailable = Boolean(remembered && !value.context.variants.some(item => item.id === remembered));
+      const needsExplicitReselect = Boolean(unavailableLockedId || (!persisted && rememberedUnavailable));
       setVariant(current =>
         value.context.variants.some(item => item.id === current) ? current
           : persisted && value.context.variants.some(item => item.id === persisted) ? persisted
-            : remembered && value.context.variants.some(item => item.id === remembered) ? remembered
-              : value.context.variants[0]?.id ?? null);
+            : needsExplicitReselect ? null
+              : remembered && value.context.variants.some(item => item.id === remembered) ? remembered
+                : value.context.variants[0]?.id ?? null);
     }).catch(() => { if (ticket === epoch.current && isActive()) setError(true); });
     const counter = epoch; return () => { counter.current++; };
   }, [scope, binding, confirmed, cartItem, focused, apiClient, isActive]);
@@ -63,8 +67,16 @@ export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, 
     if (result === "rejected" && owns()) { setQuote(null); setQuoteError(true); }
     return result;
   }
+  const rememberedVariantId = readConfirmedDesignVariant(binding, confirmed.source.id);
+  const lockedVariantUnavailable = Boolean(
+    product && !variant && (
+      product.context.unavailableSelectedVariantId
+      || (rememberedVariantId && !product.context.selectedVariantId && !product.context.variants.some(item => item.id === rememberedVariantId))
+    ),
+  );
+  const unavailableVariantName = product?.context.unavailableSelectedVariantName ?? null;
   return { product, quote: shownQuote, error, quoteError, variant, quantity, cartState: cartSnapshot.state,
-    cartUncertain: cartSnapshot.uncertain, active: focused,
+    cartUncertain: cartSnapshot.uncertain, active: focused, lockedVariantUnavailable, unavailableVariantName,
     choose: (id: string) => { if (owns() && cart.canEdit(lease)) { setVariant(id); setQuote(null); cart.reset(lease); } },
     changeQuantity: (next: number) => { if (owns() && cart.canEdit(lease) && Number.isInteger(next) && next >= 1 && next <= 99) { setQuantity(next); setQuote(null); cart.reset(lease); } },
     retry: () => { if (owns()) setAttempt(value => value + 1); },

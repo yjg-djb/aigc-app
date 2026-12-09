@@ -5,6 +5,7 @@ import {
   type MigrationResult,
   type PostgresMigration,
 } from "./storage/postgres/migrations.ts";
+import { installOrderCancelLifecycleOverlay } from "./storage/postgres/order-cancel-lifecycle-schema.ts";
 
 export interface PostgresRuntimeConfiguration {
   readonly databaseUrl: string;
@@ -60,7 +61,11 @@ export function createPostgresRuntime(
   });
   return {
     database,
-    initialize: () => applyPostgresMigrations(database, migrations),
+    initialize: async () => {
+      const result = await applyPostgresMigrations(database, migrations);
+      await installOrderCancelLifecycleOverlay(database);
+      return result;
+    },
     health: () => database.health(),
     close: () => database.close(),
   };
