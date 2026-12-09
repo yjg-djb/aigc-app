@@ -19,7 +19,7 @@ function decodeContext(value: unknown, confirmed: ConfirmedDesign): PurchaseCont
   const selectedVariantId = raw.selectedVariantId === undefined || raw.selectedVariantId === null ? null : uuid(raw.selectedVariantId);
   const unavailableSelectedVariantId = raw.unavailableSelectedVariantId === undefined || raw.unavailableSelectedVariantId === null ? null : uuid(raw.unavailableSelectedVariantId);
   const unavailableSelectedVariantName = raw.unavailableSelectedVariantName === undefined || raw.unavailableSelectedVariantName === null ? null : text(raw.unavailableSelectedVariantName, 500);
-  if (uuid(raw.confirmationId) !== confirmed.confirmationId || variantRequired !== (variants.length > 0) || new Set(variants.map(row => row.id)).size !== variants.length) return invalid();
+  if (uuid(raw.confirmationId) !== confirmed.confirmationId || (variants.length > 0 && !variantRequired) || new Set(variants.map(row => row.id)).size !== variants.length) return invalid();
   return {
     designVersionId: uuid(raw.designVersionId), confirmationId: confirmed.confirmationId,
     productId: uuid(raw.productId), storeId: uuid(raw.storeId), variants, variantRequired,

@@ -841,6 +841,78 @@ describe("Codex audit remediation regression suite", () => {
     }
   });
 
+  it("P1-04 (Round-4): recovering DB log write on attempt 3 records source_event_key :3 and SQL ceiling excludes attempt 4+", async () => {
+    const targetId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const orderId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+    let currentNow = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => currentNow);
+    const persistedKeys: string[] = [];
+    let persistAttempts = 0;
+    let sawMaxKeyCheckInSql = false;
+    try {
+      const fakeDb: Database = {
+        query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
+        run: vi.fn(async work => {
+          return work({
+            query: vi.fn(async (sql: string, params?: readonly unknown[]) => {
+              if (sql.includes("from after_sale_requests a")) {
+                if (sql.includes("split_part(fe.source_event_key, ':', 3)")) sawMaxKeyCheckInSql = true;
+                const excluded = (params?.[1] as string[]) ?? [];
+                const maxAttemptFromKeys = persistedKeys.reduce((acc, k) => Math.max(acc, Number(k.split(":")[2] ?? 0)), 0);
+                if (excluded.includes(targetId) || maxAttemptFromKeys >= 3) return { rows: [], rowCount: 0 };
+                return {
+                  rows: [{ id: targetId, order_id: orderId, approved_amount: "10.00", approved_actor_id: ID_1, failed_attempts: maxAttemptFromKeys }],
+                  rowCount: 1,
+                };
+              }
+              if (sql.includes("from payments where order_id=")) {
+                return { rows: [], rowCount: 0 };
+              }
+              if (sql.includes("auto_prepare_refund_failed")) {
+                persistAttempts += 1;
+                if (persistAttempts <= 2) throw new Error("DB_TEMP_OUTAGE");
+                persistedKeys.push(String(params?.[3] ?? ""));
+                return { rows: [], rowCount: 1 };
+              }
+              return { rows: [], rowCount: 0 };
+            }),
+          } as never);
+        }),
+        health: vi.fn(async () => ({ configured: true as const, reachable: true, database: "mock", latencyMs: 1 })),
+        close: vi.fn(async () => {}),
+      };
+
+      const repo = createPostgresAlipayRefundBusinessRepository(fakeDb, true);
+      const policy = {
+        appId: "2021000000000001",
+        sellerId: "2088000000000001",
+        gatewayUrl: "https://openapi.alipay.test/gateway.do",
+        reason: "test",
+        signType: "RSA2" as const,
+        charset: "utf-8" as const,
+        version: "1.0" as const,
+        keyMode: "public_key" as const,
+        signatureKeySha256: "a".repeat(64),
+        signingKeySha256: "b".repeat(64),
+      };
+
+      // Attempts 1 & 2: DB persist fails
+      await expect(repo.authorizeNextDirectMerchantRefund!(policy, 2000)).rejects.toMatchObject({ code: "ALIPAY_DIRECT_REFUND_BACKOFF_PERSIST_FAILED" });
+      currentNow += 16 * 60_000;
+      await expect(repo.authorizeNextDirectMerchantRefund!(policy, 2000)).rejects.toMatchObject({ code: "ALIPAY_DIRECT_REFUND_BACKOFF_PERSIST_FAILED" });
+      // Attempt 3: DB persist RECOVERS -> writes :3 (needs_manual_review=true) and returns null cleanly
+      currentNow += 16 * 60_000;
+      expect(await repo.authorizeNextDirectMerchantRefund!(policy, 2000)).toBeNull();
+      expect(persistedKeys).toEqual([`alipay-direct-prep-fail:${targetId}:3`]);
+      // Attempt 4+ after cooldown: SQL max(source_event_key attempt) >= 3 excludes permanently!
+      currentNow += 16 * 60_000;
+      expect(await repo.authorizeNextDirectMerchantRefund!(policy, 2000)).toBeNull();
+      expect(sawMaxKeyCheckInSql).toBe(true);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
   it("P1-10 (Round-3): admin AfterSalesQueueSection renders both {url,file_name} and legacy {image_url,name} message attachments", async () => {
     const { AfterSalesQueueSection } = await import("../../src/app/features/after-sales/AfterSalesQueueSection.tsx");
     const sale: AfterSaleRequest = {

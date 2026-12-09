@@ -163,7 +163,10 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
             : "not exists(select 1 from store_settlement_entries se where se.source_event_key='sale:'||a.fulfillment_id::text)";
           const candidate = (await tx.query<Row>(`
             select a.*, e.actor_id as approved_actor_id, p.id as payment_id,
-              (select count(*)::integer from after_sale_events fe
+              (select greatest(
+                  count(*)::integer,
+                  coalesce(max(case when split_part(fe.source_event_key, ':', 3) ~ '^[0-9]+$' then split_part(fe.source_event_key, ':', 3)::integer else 0 end), 0)
+                ) from after_sale_events fe
                 where fe.request_id = a.id and fe.actor_role = 'system' and fe.action = 'auto_prepare_refund_failed') as failed_attempts
             from after_sale_requests a
             join payments p on p.order_id = a.order_id and p.provider = 'alipay' and p.status in ('succeeded', 'partially_refunded')
@@ -188,7 +191,10 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
                   and fe.created_at > now() - interval '15 minutes'
               )
               and (
-                select count(*) from after_sale_events fe
+                select greatest(
+                  count(*)::integer,
+                  coalesce(max(case when split_part(fe.source_event_key, ':', 3) ~ '^[0-9]+$' then split_part(fe.source_event_key, ':', 3)::integer else 0 end), 0)
+                ) from after_sale_events fe
                 where fe.request_id = a.id and fe.actor_role = 'system' and fe.action = 'auto_prepare_refund_failed'
               ) < 3
               and ${settledCheck}

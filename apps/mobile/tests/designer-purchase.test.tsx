@@ -89,12 +89,12 @@ it("does not silently quote another SKU on cold start when the confirmed locked 
   expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-quote"))).toHaveLength(1);
 });
 
-it("emits zero variantId:null quotes on cold start when the locked SKU is paused and no alternative SKUs remain", async () => {
+it("decodes real server all-paused response (variants:[], variantRequired:true) with zero quotes and clear paused notice", async () => {
   const allPausedProduct = {
     context: {
       ...context,
       variants: [],
-      variantRequired: false,
+      variantRequired: true,
       unavailableSelectedVariantId: id(12),
       unavailableSelectedVariantName: "极夜黑 / L",
     },
@@ -107,6 +107,7 @@ it("emits zero variantId:null quotes on cold start when the locked SKU is paused
   const view = render(<DesignerPurchaseScreen binding="all-paused-binding" confirmed={confirmed} onBack={() => {}} />);
   await waitFor(() => expect(view.getByText(/原确认规格（极夜黑 \/ L）已停售或无货，且当前暂无其他可用规格/)).toBeTruthy());
   expect(view.getByText("当前规格已停售")).toBeTruthy();
+  expect(view.queryByText(copy.failure)).toBeNull();
   expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-quote"))).toHaveLength(0);
   expect(view.getByRole("button", { name: copy.buy }).hasAttribute("disabled")).toBe(true);
 });

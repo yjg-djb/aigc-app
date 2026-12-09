@@ -44,9 +44,11 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
   const title = product.product?.product.name ?? copy.title;
   const selected = product.product?.context.variants.find(item => item.id === product.variant)?.name ?? copy.standard;
   const hasAvailableVariants = Boolean(product.product?.context.variants.length);
+  const allVariantsUnavailable = Boolean(product.product && product.product.context.variantRequired && !hasAvailableVariants);
+  const variantSelectionUnavailable = product.lockedVariantUnavailable || allVariantsUnavailable;
   const railVariants = hasAvailableVariants
     ? product.product!.context.variants
-    : product.lockedVariantUnavailable ? [] : [{ id: "__default__", name: selected }];
+    : variantSelectionUnavailable ? [] : [{ id: "__default__", name: selected }];
   const reviews = original.reviews?.items ?? [];
   const reviewTotal = original.reviews?.total ?? reviews.length;
   const presentation = productDetailPresentation({ product: { description: product.product?.product.description ?? "" },
@@ -56,7 +58,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
   const resetSelection = () => { setLocked(false); setCheckout(false); product.retry(); };
   const price = product.quote
     ? money(product.quote.unitPriceMinor)
-    : product.lockedVariantUnavailable
+    : variantSelectionUnavailable
       ? (hasAvailableVariants ? "请选择可用规格" : "当前规格已停售")
       : product.quoteError ? copy.priceUnavailable : copy.priceLoading;
   return <View ref={setScreenNode} collapsable={false} style={styles.screen}>
@@ -88,11 +90,13 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
         <Text accessibilityLiveRegion="polite" style={product.quote ? styles.price : styles.meta}>{price}</Text>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
-        {product.lockedVariantUnavailable ? (
+        {variantSelectionUnavailable ? (
           <Text accessibilityRole="alert" style={styles.body}>
             {hasAvailableVariants
               ? `原确认规格${product.unavailableVariantName ? `（${product.unavailableVariantName}）` : ""}已停售或无货，请先在上方重新选择其他可用规格后再获取报价与购买。`
-              : `原确认规格${product.unavailableVariantName ? `（${product.unavailableVariantName}）` : ""}已停售或无货，且当前暂无其他可用规格，暂无法下单。`}
+              : product.lockedVariantUnavailable
+                ? `原确认规格${product.unavailableVariantName ? `（${product.unavailableVariantName}）` : ""}已停售或无货，且当前暂无其他可用规格，暂无法下单。`
+                : "该商品规格已全部停售或无货，暂无法下单。"}
           </Text>
         ) : null}
         {product.error ? <><Text accessibilityRole="alert" style={styles.body}>{copy.failure}</Text><Action label={copy.retry} onPress={product.retry} /></> : null}
