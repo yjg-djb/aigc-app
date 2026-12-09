@@ -2658,6 +2658,7 @@ RETURNS TABLE(outcome text,item jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINE
 DECLARE actor uuid; shop uuid; current public.products%ROWTYPE; saved public.products%ROWTYPE; prior public.product_mutation_idempotency%ROWTYPE;
  next_status text:=data->>'status'; changes jsonb; changed boolean; compliance_changed boolean; price_review_needed boolean; exempt_live_update boolean;
  pending_change boolean; current_version uuid; approved_version uuid; next_version integer; category_name text; next_price numeric; baseline_price numeric;
+ prior_staged_variants jsonb:='[]'::jsonb; next_snapshot jsonb;
 BEGIN
  SELECT a.actor_id,a.store_id INTO actor,shop FROM ido_management_ops.actor('store.products.edit') a;
  IF actor IS NULL THEN RETURN QUERY SELECT 'denied',NULL::jsonb; RETURN; END IF;
@@ -2710,7 +2711,19 @@ BEGIN
    INSERT INTO public.product_mutation_idempotency(actor_id,store_id,action,idempotency_key,request_fingerprint,product_id,response_payload) VALUES(actor,shop,'update',idem,fingerprint,target,item);
    outcome:='ok';RETURN NEXT;RETURN;
  END IF;
+ IF pending_change AND next_status='pending_review' AND NOT changed THEN
+   item:=ido_management_ops.product_dto(current);
+   INSERT INTO public.product_mutation_idempotency(actor_id,store_id,action,idempotency_key,request_fingerprint,product_id,response_payload) VALUES(actor,shop,'update',idem,fingerprint,target,item);
+   outcome:='ok';RETURN NEXT;RETURN;
+ END IF;
  SELECT coalesce(max(v.version),0)+1 INTO next_version FROM public.product_review_versions v WHERE v.product_id=target;
+ IF pending_change THEN
+   SELECT coalesce(jsonb_agg(elem),'[]'::jsonb) INTO prior_staged_variants
+   FROM public.product_review_versions rv,
+     LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(rv.snapshot->'variants')='array' THEN rv.snapshot->'variants' ELSE '[]'::jsonb END) elem
+   WHERE rv.id=current_version AND rv.product_id=target AND rv.status='pending'
+     AND NOT EXISTS(SELECT 1 FROM public.product_variants pv WHERE pv.product_id=target AND pv.id::text=elem->>'id');
+ END IF;
  IF pending_change OR (current.status='pending_review' AND next_status<>'pending_review') THEN
    UPDATE public.product_review_versions v SET status='withdrawn' WHERE v.id=current_version AND v.product_id=target AND v.status='pending';
    SELECT v.base_version_id INTO current_version FROM public.product_review_versions v WHERE v.id=current.current_review_version_id AND v.product_id=target;
@@ -2721,9 +2734,13 @@ BEGIN
    RETURNING id INTO approved_version;next_version:=next_version+1;
  END IF;
  IF current.status='active' AND next_status='pending_review' AND changed THEN
+   next_snapshot:=ido_management_ops.catalog_snapshot(current,changes||jsonb_build_object('status','pending_review',
+     'submitted_at',to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')));
+   IF jsonb_array_length(prior_staged_variants)>0 THEN
+     next_snapshot:=jsonb_set(next_snapshot,'{variants}',coalesce(next_snapshot->'variants','[]'::jsonb)||prior_staged_variants);
+   END IF;
    INSERT INTO public.product_review_versions(product_id,store_id,version,status,snapshot,submitted_by,submitted_at,base_version_id)
-   VALUES(target,shop,next_version,'pending',ido_management_ops.catalog_snapshot(current,changes||jsonb_build_object('status','pending_review',
-   'submitted_at',to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))),actor,now(),approved_version) RETURNING id INTO current_version;
+   VALUES(target,shop,next_version,'pending',next_snapshot,actor,now(),approved_version) RETURNING id INTO current_version;
    UPDATE public.products p SET current_review_version_id=current_version,approved_review_version_id=approved_version,review_reason=NULL,updated_at=now() WHERE p.id=target RETURNING * INTO saved;
  ELSIF pending_change AND next_status='active' THEN
    UPDATE public.products p SET current_review_version_id=approved_version,review_reason=NULL,updated_at=now() WHERE p.id=target RETURNING * INTO saved;

@@ -51,7 +51,7 @@ export function normalizeConsumerAction(input: AfterSaleActionInput) {
   if (input.action === "submit_return" && (!carrier || carrier.length > 80 || trackingNo.length < 5 || trackingNo.length > 100)) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "请填写有效的物流公司和运单号。");
   return { action: input.action, note, evidence: {}, logistics: input.action === "submit_return" ? { carrier, trackingNo } : undefined };
 }
-export interface AfterSaleMessageAttachment { readonly url?: string; readonly file_name?: string; readonly label?: string; }
+export interface AfterSaleMessageAttachment { readonly url?: string; readonly image_url?: string; readonly file_name?: string; readonly name?: string; readonly label?: string; }
 export interface AfterSaleMessage { readonly id: string; readonly request_id: string; readonly sender_role: "consumer" | "merchant" | "platform"; readonly body: string; readonly attachments?: readonly AfterSaleMessageAttachment[]; readonly created_at: string; }
 function decodeMessageAttachment(value: unknown): AfterSaleMessageAttachment {
   if (typeof value === "string" && value.trim()) return { url: value.trim() };

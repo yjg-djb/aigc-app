@@ -43,9 +43,10 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
   const addDisabled = !product.active || product.cartState === "adding" || product.cartState === "added" || !product.quote && !product.cartUncertain;
   const title = product.product?.product.name ?? copy.title;
   const selected = product.product?.context.variants.find(item => item.id === product.variant)?.name ?? copy.standard;
-  const railVariants = product.product?.context.variants.length
-    ? product.product.context.variants
-    : [{ id: "__default__", name: selected }];
+  const hasAvailableVariants = Boolean(product.product?.context.variants.length);
+  const railVariants = hasAvailableVariants
+    ? product.product!.context.variants
+    : product.lockedVariantUnavailable ? [] : [{ id: "__default__", name: selected }];
   const reviews = original.reviews?.items ?? [];
   const reviewTotal = original.reviews?.total ?? reviews.length;
   const presentation = productDetailPresentation({ product: { description: product.product?.product.description ?? "" },
@@ -56,7 +57,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
   const price = product.quote
     ? money(product.quote.unitPriceMinor)
     : product.lockedVariantUnavailable
-      ? "请选择可用规格"
+      ? (hasAvailableVariants ? "请选择可用规格" : "当前规格已停售")
       : product.quoteError ? copy.priceUnavailable : copy.priceLoading;
   return <View ref={setScreenNode} collapsable={false} style={styles.screen}>
     {checkout ? <DetailHeader title={copy.checkout} backLabel={copy.back} onBack={!locked ? () => setCheckout(false) : onBack} /> : null}
@@ -65,7 +66,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
         {preview ? <Image accessibilityLabel={copy.workTitle} source={{ uri: preview }} onError={onImageError} style={styles.hero} resizeMode="contain" />
           : <View style={[styles.hero, styles.placeholder]}>{imageError ? <Text style={styles.body}>{copy.imageError}</Text> : <ActivityIndicator accessibilityLabel={copy.loading} color={colors.muted} />}</View>}
         {imageError && onRetryImage ? <View style={styles.retryRow}><Action label={copy.retryImage} onPress={onRetryImage} /></View> : null}
-        {product.product && !checkout ? <View style={styles.variantRail}>
+        {product.product && !checkout && railVariants.length > 0 ? <View style={styles.variantRail}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.variantList} contentContainerStyle={styles.variantContent}>
             {railVariants.map(item => {
               const isSelected = product.product?.context.variants.length ? product.variant === item.id : true;
@@ -89,7 +90,9 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
         {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
         {product.lockedVariantUnavailable ? (
           <Text accessibilityRole="alert" style={styles.body}>
-            原确认规格{product.unavailableVariantName ? `（${product.unavailableVariantName}）` : ""}已停售或无货，请先在上方重新选择其他可用规格后再获取报价与购买。
+            {hasAvailableVariants
+              ? `原确认规格${product.unavailableVariantName ? `（${product.unavailableVariantName}）` : ""}已停售或无货，请先在上方重新选择其他可用规格后再获取报价与购买。`
+              : `原确认规格${product.unavailableVariantName ? `（${product.unavailableVariantName}）` : ""}已停售或无货，且当前暂无其他可用规格，暂无法下单。`}
           </Text>
         ) : null}
         {product.error ? <><Text accessibilityRole="alert" style={styles.body}>{copy.failure}</Text><Action label={copy.retry} onPress={product.retry} /></> : null}

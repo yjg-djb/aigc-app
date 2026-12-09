@@ -46,11 +46,13 @@ export function createDesignerPurchaseService(database: Database) {
         const versions = createDesignerPurchaseVersionRepository(db), version = await versions.capture(user, captured);
         const { source } = await versions.resolve(user, version.designVersionId);
         let variants: Array<{ id: string; name: string }>;
+        let hasAnyVariants: boolean;
         let selectedVariantId: string | null;
         let unavailableSelectedVariantId: string | null = null;
         let unavailableSelectedVariantName: string | null = null;
         if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
           const catalog = await readConsumerPurchaseCatalog(db, version.designVersionId);
+          hasAnyVariants = catalog.variants.length > 0;
           const activeVariants = catalog.variants.filter(item => item.sale_paused !== true);
           variants = activeVariants.map(item => ({ id: item.id, name: item.name }));
           const lockedId = catalog.selectedVariantId ?? null;
@@ -69,6 +71,7 @@ export function createDesignerPurchaseService(database: Database) {
             "select id,name,stock,coalesce(manufacturing_spec->>'sale_paused','false')='true' as sale_paused from product_variants where product_id=$1 order by id",
             [source.productId],
           )).rows;
+          hasAnyVariants = rawVariants.length > 0;
           const activeVariants = rawVariants.filter(item => !item.sale_paused);
           variants = activeVariants.map(item => ({ id: item.id, name: item.name }));
           const genRow = (await db.query<{ variant_id: string | null }>(
@@ -89,7 +92,7 @@ export function createDesignerPurchaseService(database: Database) {
         }
         return { designVersionId: version.designVersionId, confirmationId: version.confirmationId,
           productId: source.productId, storeId: source.storeId, variants,
-          variantRequired: variants.length > 0,
+          variantRequired: variants.length > 0 || hasAnyVariants || Boolean(unavailableSelectedVariantId),
           ...(selectedVariantId ? { selectedVariantId } : {}),
           ...(unavailableSelectedVariantId ? {
             unavailableSelectedVariantId,

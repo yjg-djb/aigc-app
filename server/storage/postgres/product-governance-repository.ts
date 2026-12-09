@@ -74,9 +74,9 @@ async function rememberMutation(tx:QueryExecutor,input:{ actorId:string;storeId:
 }
 async function loadVariants(tx:QueryExecutor,productId:string):Promise<ProductVariant[]> { return (await tx.query<Row>("select * from product_variants where product_id=$1::uuid order by created_at,id",[productId])).rows.map(variant); }
 async function loadTemplate(tx:QueryExecutor,storeId:string,productId:string):Promise<unknown> { return first(await tx.query<Row>("select * from product_templates where store_id=$1::uuid and product_id=$2::uuid",[storeId,productId])); }
-async function createReviewVersion(tx:QueryExecutor,current:MerchantProduct,actorId:string,baseId:string|null):Promise<ProductReviewVersion> {
+async function createReviewVersion(tx:QueryExecutor,current:MerchantProduct,actorId:string,baseId:string|null,variantsOverride?:readonly ProductVariant[]):Promise<ProductReviewVersion> {
   const latest=first(await tx.query<{ version:number }>("select version from product_review_versions where product_id=$1::uuid order by version desc limit 1",[current.id]));
-  const snapshot=buildProductReviewSnapshot(current,await loadVariants(tx,current.id),await loadTemplate(tx,current.store_id,current.id));
+  const snapshot=buildProductReviewSnapshot(current,variantsOverride ?? await loadVariants(tx,current.id),await loadTemplate(tx,current.store_id,current.id));
   const row=first(await tx.query<Row>(`insert into product_review_versions(product_id,store_id,version,base_version_id,status,snapshot,submitted_by,submitted_at)
     values($1::uuid,$2::uuid,$3,$4::uuid,'pending',$5::jsonb,$6::uuid,coalesce($7::timestamptz,now())) returning *`,[current.id,current.store_id,number(latest?.version)+1,baseId,JSON.stringify(snapshot),actorId,current.submitted_at]));
   if (!row) throw productGovernanceError("审核版本创建失败",500,"PRODUCT_REVIEW_VERSION_FAILED");return reviewVersion(row);
@@ -198,7 +198,21 @@ export function createPostgresProductGovernanceRepository(database:Database, ind
       const reviewRequired=tierDecision.tier==="review_required";
       if(current.status==="pending_review" && contentChanged && nextStatus==="pending_review")throw productGovernanceError("待审核商品不能直接修改，请先撤回为草稿",409,"PRODUCT_REVIEW_LOCKED");
       const pendingChange=current.status==="active"&&Boolean(current.current_review_version_id)&&current.current_review_version_id!==current.approved_review_version_id;
-      if(pendingChange){await tx.query("update product_review_versions set status='withdrawn' where id=$1::uuid and status='pending'",[current.current_review_version_id]);}
+      if(pendingChange && nextStatus==="pending_review" && !contentChanged){
+        await rememberMutation(tx,{actorId,storeId,action:"update",key:input.idempotency_key,fingerprint,productId,response:current});
+        return{product:current,replayed:false};
+      }
+      let priorStagedVariants: ProductVariant[] = [];
+      if(pendingChange && current.current_review_version_id){
+        const priorPendingRow=first(await tx.query<Row>("select snapshot from product_review_versions where id=$1::uuid and product_id=$2::uuid and status='pending'",[current.current_review_version_id,productId]));
+        if(priorPendingRow){
+          const snap=object(priorPendingRow.snapshot);
+          if(Array.isArray(snap.variants)){
+            priorStagedVariants=snap.variants.map(item=>variant(object(item)));
+          }
+        }
+        await tx.query("update product_review_versions set status='withdrawn' where id=$1::uuid and status='pending'",[current.current_review_version_id]);
+      }
       if(current.status==="active" && !pendingChange && !reviewRequired && nextStatus==="active"){
         // Rule 2: Exempt operational/shipping edits & ±20% price adjustments apply immediately without review or resetting AI templates.
         const row=first(await tx.query<Row>(
@@ -215,10 +229,13 @@ export function createPostgresProductGovernanceRepository(database:Database, ind
         return{product:updated,replayed:false};
       }
       if(current.status==="active" && contentChanged && nextStatus==="pending_review"){
+        const liveVariants=await loadVariants(tx,current.id);
+        const liveVariantIds=new Set(liveVariants.map(item=>item.id));
+        const mergedVariants=[...liveVariants,...priorStagedVariants.filter(item=>!liveVariantIds.has(item.id))];
         let baseId=current.approved_review_version_id;
-        if(!baseId){const baselineSnapshot=buildProductReviewSnapshot(current,await loadVariants(tx,current.id),await loadTemplate(tx,storeId,current.id));const baseline=first(await tx.query<Row>(`insert into product_review_versions(product_id,store_id,version,status,snapshot,submitted_by,submitted_at,reviewed_by,reviewed_at) values($1::uuid,$2::uuid,coalesce((select max(version) from product_review_versions where product_id=$1::uuid),0)+1,'approved',$3::jsonb,$4::uuid,$5::timestamptz,$6::uuid,$7::timestamptz) returning *`,[current.id,storeId,JSON.stringify(baselineSnapshot),actorId,current.created_at,current.reviewed_by,current.reviewed_at]));baseId=baseline?String(baseline.id):null;}
+        if(!baseId){const baselineSnapshot=buildProductReviewSnapshot(current,liveVariants,await loadTemplate(tx,storeId,current.id));const baseline=first(await tx.query<Row>(`insert into product_review_versions(product_id,store_id,version,status,snapshot,submitted_by,submitted_at,reviewed_by,reviewed_at) values($1::uuid,$2::uuid,coalesce((select max(version) from product_review_versions where product_id=$1::uuid),0)+1,'approved',$3::jsonb,$4::uuid,$5::timestamptz,$6::uuid,$7::timestamptz) returning *`,[current.id,storeId,JSON.stringify(baselineSnapshot),actorId,current.created_at,current.reviewed_by,current.reviewed_at]));baseId=baseline?String(baseline.id):null;}
         const proposal={...current,...Object.fromEntries(STAGED_FIELDS.map(key=>[key,next[key]])),status:"pending_review",submitted_at:nowIso()} as MerchantProduct;
-        const version=await createReviewVersion(tx,proposal,actorId,baseId);
+        const version=await createReviewVersion(tx,proposal,actorId,baseId,mergedVariants);
         const staged=first(await tx.query<Row>("update products set current_review_version_id=$2::uuid,approved_review_version_id=$3::uuid,review_reason=null,updated_at=now() where id=$1::uuid and store_id=$4::uuid returning *",[productId,version.id,baseId,storeId]));
         if(!staged)throw productGovernanceError("商品更新失败",500);const updated=product(staged);
         await rememberMutation(tx,{actorId,storeId,action:"update",key:input.idempotency_key,fingerprint,productId,response:updated});return{product:updated,replayed:false};

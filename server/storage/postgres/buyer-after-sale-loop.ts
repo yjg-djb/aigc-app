@@ -1,6 +1,6 @@
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import {
-  afterSaleError, encodeAfterSaleListCursor, encodeAfterSaleMessageListCursor,
+  afterSaleError, encodeAfterSaleListCursor, encodeAfterSaleMessageListCursor, resolveMerchantAutoRefundLimit,
   type AfterSaleActionInput, type AfterSaleCreateInput, type AfterSaleEvidence, type AfterSaleEvidenceUpload,
   type AfterSaleListQuery, type AfterSaleMessage, type AfterSaleMessageInput, type AfterSaleMessageListQuery,
   type AfterSaleMessageReadInput, type AfterSaleMessageReadState, type AfterSaleRequest,
@@ -62,6 +62,7 @@ export function buyerAfterSaleLoop(db: Database, normalize: (row: Row) => AfterS
         ? encodeAfterSaleListCursor(last.at,last.id,buyer,"consumer",q.status,q.orderId,q.reasonCode??null) : null};
     }),
     create: (buyer: string, input: AfterSaleCreateInput, fp: string) => scoped(buyer, async tx => {
+      await tx.query("select set_config('ido.merchant_auto_refund_max',$1,true)", [String(resolveMerchantAutoRefundLimit())]);
       const {rows} = await tx.query<{case_id:string|null; outcome:string}>(
         "select * from ido_after_sale.request_refund($1,$2,$3,$4,$5,$6,$7)",[input.fulfillmentId,input.reasonCode,input.reason,input.evidence,input.idempotencyKey,fp,input.requestType]);
       const result = rows[0];

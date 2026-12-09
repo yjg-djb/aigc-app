@@ -54,8 +54,15 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
     function activeFallbackExclusions(nowMs: number): string[] {
       const excluded: string[] = [];
       for (const [id, entry] of fallbackCooldowns.entries()) {
+        // Keep attempt history across 15-minute cooldown windows so repeated DB-persist
+        // failures progress 1 -> 2 -> 3 (permanent manual-review pause) instead of resetting to 1.
         if (entry.attempts >= 3 || entry.untilMs > nowMs) excluded.push(id);
-        else fallbackCooldowns.delete(id);
+      }
+      if (fallbackCooldowns.size > 1000) {
+        for (const [id, entry] of fallbackCooldowns.entries()) {
+          if (fallbackCooldowns.size <= 1000) break;
+          if (entry.attempts < 3 && entry.untilMs <= nowMs) fallbackCooldowns.delete(id);
+        }
       }
       return excluded;
     }
@@ -213,6 +220,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
             JSON.stringify({ rule: "merchant_direct_le_limit_unsettled", max_yuan: limit }), `alipay-direct-refund-authorized:${refundId}`]);
           await prepareAlipayRefundCommandTx(tx, refundId, policy, isolated);
           await notify(tx, candidate, `alipay-direct-refund-authorized:${refundId}`, "refund_processing");
+          fallbackCooldowns.delete(afterSaleId);
           return { refundId, afterSaleId, replayed: false };
         });
       } catch (error) {
@@ -239,6 +247,8 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
                 `alipay-direct-prep-fail:${selectedAfterSaleId}:${attempt}`,
               ]);
             });
+            // Durable DB row now owns the attempt counter & 15-minute cooldown.
+            fallbackCooldowns.delete(selectedAfterSaleId);
           } catch (persistError) {
             throw Object.assign(
               new Error("直通退款自动准备失败且退避记录持久化失败，已启用内存退避避免队列饥饿"),
@@ -322,7 +332,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
                 select $1::uuid,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,'CNY',now(),v.source,
                   jsonb_build_object('commission_rate',c.orig_rate,'basis','original_sale_entry','original_sale_amount',c.orig_sale,'original_commission_amount',c.orig_comm)
                 from calc c
-                cross join lateral(values('refund',round(-$5::numeric,2),'refund:'||$4::text),('commission_refund',round(c.comm_refund,2),'commission-refund:'||$4::text)) v(kind,amount,source)
+                cross join lateral(values('refund',round(-$5::numeric,2),'refund:'||($4::uuid)::text),('commission_refund',round(c.comm_refund,2),'commission-refund:'||($4::uuid)::text)) v(kind,amount,source)
                 returning id`,
                 [sale.store_id, sale.order_id, sale.fulfillment_id, refundId, refund.amount, orig.sale_amount, orig.comm_amount, orig.rate]);
               return { rows: inserted.rows, settled: true } as const;

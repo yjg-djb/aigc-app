@@ -70,7 +70,8 @@ CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note tex
 RETURNS TABLE(case_id uuid,outcome text) LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sale_idempotency%ROWTYPE;
- owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_amount numeric; auto_approved boolean;
+ owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_amount numeric;
+ is_settled boolean; auto_limit_text text; auto_limit numeric; preprod_cancel boolean; auto_approved boolean; auto_escalated boolean; initial_status text;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
     OR note IS NULL OR length(trim(note)) NOT BETWEEN 4 AND 1000 OR jsonb_typeof(proof) IS DISTINCT FROM 'object'
@@ -101,26 +102,38 @@ BEGIN
      ELSE 'AFTER_SALE_NO_REFUNDABLE_AMOUNT' END; RETURN;
  END IF;
  req_amount:=CASE WHEN req_type IN ('refund_only','cancel_refund','return_refund') THEN bill.available_amount::numeric ELSE bill.subtotal END;
- auto_approved:=(req_type='cancel_refund' AND owned.status='paid');
+ SELECT EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||target::text) INTO is_settled;
+ auto_limit_text:=nullif(btrim(coalesce(current_setting('ido.merchant_auto_refund_max', true), '')), '');
+ auto_limit:=CASE WHEN auto_limit_text ~ '^[0-9]+(\.[0-9]+)?$' THEN greatest(1::numeric, least(50000::numeric, auto_limit_text::numeric)) ELSE 2000::numeric END;
+ preprod_cancel:=(req_type='cancel_refund' AND owned.status='paid');
+ auto_approved:=(preprod_cancel AND NOT is_settled AND req_amount>0 AND req_amount<=auto_limit);
+ auto_escalated:=(preprod_cancel AND NOT auto_approved);
+ initial_status:=CASE WHEN auto_approved THEN 'approved_pending_refund' WHEN auto_escalated THEN 'pending_platform' ELSE 'pending_merchant' END;
  INSERT INTO public.after_sale_requests(request_no,order_id,fulfillment_id,user_id,store_id,request_type,reason_code,reason,
    requested_amount,approved_amount,consumer_evidence,response_due_at,refund_due_at,status)
  VALUES ('AS'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('public.after_sale_number_sequence')::text,10,'0'),
    owned.order_id,target,buyer,owned.store_id,req_type,category,note,
    req_amount,CASE WHEN auto_approved THEN req_amount ELSE NULL END,
    proof,now()+interval '48 hours',CASE WHEN auto_approved THEN now()+interval '48 hours' ELSE NULL END,
-   CASE WHEN auto_approved THEN 'approved_pending_refund' ELSE 'pending_merchant' END)
+   initial_status)
  RETURNING id INTO sale_id;
  INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,to_status,note,evidence,source_event_key)
  VALUES (sale_id,buyer,'consumer','create','pending_merchant',note,proof,'after-sale:create:'||buyer||':'||idem);
  IF auto_approved THEN
    INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
    VALUES (sale_id,NULL,'system','auto_approve','pending_merchant','approved_pending_refund','履约单尚未开始生产，取消申请自动通过','{}'::jsonb,'after-sale:auto-approve:'||sale_id);
+ ELSIF auto_escalated THEN
+   INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+   VALUES (sale_id,NULL,'system','auto_escalate','pending_merchant','pending_platform',
+     '履约单尚未开始生产，因单笔金额超过自动直退限额或已结算，已跳过商家审核直接转入平台资金复核',
+     jsonb_build_object('route_reason',CASE WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END,'direct_refund',false,'max_yuan',auto_limit),
+     'after-sale:auto-escalate:'||sale_id);
  END IF;
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
  VALUES (buyer,'create',idem,fp,sale_id);
  INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
  SELECT 'after-sale-created:'||sale_id,'after_sale.created','after_sale',sale_id,s.owner_id,
-   jsonb_build_object('after_sale_id',sale_id,'status',CASE WHEN auto_approved THEN 'approved_pending_refund' ELSE 'pending_merchant' END) FROM public.stores s WHERE s.id=owned.store_id;
+   jsonb_build_object('after_sale_id',sale_id,'status',initial_status) FROM public.stores s WHERE s.id=owned.store_id;
  RETURN QUERY SELECT sale_id,'created'::text;
 END $fn$;
 CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text)

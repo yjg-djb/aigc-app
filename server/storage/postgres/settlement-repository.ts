@@ -33,22 +33,38 @@ where r.status='succeeded' and a.status='refund_confirmed' and f.status='complet
 order by r.updated_at,r.id`,storeId?[storeId]:[])).rows;
 for(const rec of pendingRefunds){
   await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`refund-settlement:${String(rec.fulfillment_id)}`]);
-  const base=first(await tx.query<{orig_sale:string;orig_comm:string;orig_rate:string}>(`select se.amount::text as orig_sale,abs(ce.amount)::text as orig_comm,
-    coalesce((se.metadata->>'commission_rate')::numeric,case when se.amount>0 then round(abs(ce.amount)/se.amount,6) else 0 end)::text as orig_rate
-    from store_settlement_entries se join store_settlement_entries ce on ce.source_event_key='commission:'||$1::text
-    where se.source_event_key='sale:'||$1::text`,[rec.fulfillment_id]));
-  if(!base)continue;
-  const prev=first(await tx.query<{prev_refunded:string;prev_comm_reversed:string}>(`select coalesce(sum(abs(e.amount)) filter(where e.entry_type='refund'),0)::text as prev_refunded,
-    coalesce(sum(e.amount) filter(where e.entry_type='commission_refund'),0)::text as prev_comm_reversed
-    from store_settlement_entries e where e.fulfillment_id=$1::uuid and e.payment_refund_id is distinct from $2::uuid`,[rec.fulfillment_id,rec.id]));
-  const origSale=number(base.orig_sale),origComm=number(base.orig_comm),origRate=number(base.orig_rate);
-  const prevRefunded=number(prev?.prev_refunded),prevCommReversed=number(prev?.prev_comm_reversed),refundAmt=number(rec.amount);
-  const targetCumComm=prevRefunded+refundAmt>=origSale?origComm:origSale>0?Math.min(origComm,Math.round(origComm*(prevRefunded+refundAmt)/origSale*100)/100):0;
-  const commRefund=Math.max(0,Math.min(Math.round((origComm-prevCommReversed)*100)/100,Math.round((targetCumComm-prevCommReversed)*100)/100));
-  await tx.query(`insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
-    select $1::uuid,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,$6,$7::timestamptz,v.source,$9::jsonb
-    from (values('refund',round(-$5::numeric,2),'refund:'||$4::text),('commission_refund',round($8::numeric,2),'commission-refund:'||$4::text)) v(kind,amount,source)
-    on conflict(source_event_key) do nothing`,[rec.store_id,rec.order_id,rec.fulfillment_id,rec.id,refundAmt,rec.currency,rec.available_at,commRefund,JSON.stringify({commission_rate:origRate,basis:"original_sale_entry",original_sale_amount:origSale,original_commission_amount:origComm})]);
+  await tx.query(`with base as (
+      select se.amount as orig_sale, abs(ce.amount) as orig_comm,
+        coalesce((se.metadata->>'commission_rate')::numeric, case when se.amount>0 then round(abs(ce.amount)/se.amount,6) else 0 end) as orig_rate
+      from store_settlement_entries se
+      join store_settlement_entries ce on ce.source_event_key='commission:'||($3::uuid)::text
+      where se.source_event_key='sale:'||($3::uuid)::text
+    ),
+    prior as (
+      select
+        coalesce(sum(abs(e.amount)) filter(where e.entry_type='refund'),0) as prev_refunded,
+        coalesce(sum(e.amount) filter(where e.entry_type='commission_refund'),0) as prev_comm_reversed
+      from store_settlement_entries e
+      where e.fulfillment_id=$3::uuid and e.payment_refund_id is distinct from $4::uuid
+    ),
+    calc as (
+      select b.orig_sale, b.orig_comm, b.orig_rate,
+        greatest(0, least(
+          b.orig_comm - p.prev_comm_reversed,
+          (case
+            when p.prev_refunded + $5::numeric >= b.orig_sale then b.orig_comm
+            when b.orig_sale > 0 then least(b.orig_comm, round(b.orig_comm * (p.prev_refunded + $5::numeric) / b.orig_sale, 2))
+            else 0
+          end) - p.prev_comm_reversed
+        )) as comm_refund
+      from base b cross join prior p
+    )
+    insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+    select $1::uuid,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,$6,$7::timestamptz,v.source,
+      jsonb_build_object('commission_rate',c.orig_rate,'basis','original_sale_entry','original_sale_amount',c.orig_sale,'original_commission_amount',c.orig_comm)
+    from calc c
+    cross join lateral (values('refund',round(-$5::numeric,2),'refund:'||($4::uuid)::text),('commission_refund',round(c.comm_refund,2),'commission-refund:'||($4::uuid)::text)) v(kind,amount,source)
+    on conflict(source_event_key) do nothing`,[rec.store_id,rec.order_id,rec.fulfillment_id,rec.id,rec.amount,rec.currency,rec.available_at]);
 }}
 async function hydrateBatches(tx:QueryExecutor,rows:readonly Row[]):Promise<readonly Readonly<Record<string,unknown>>[]>{if(rows.length===0)return[];const ids=rows.map(row=>String(row.id)),events=(await tx.query<Row>("select * from store_settlement_batch_events where batch_id=any($1::uuid[]) order by batch_id,created_at,id",[ids])).rows,map=new Map<string,Readonly<Record<string,unknown>>[]>();for(const row of events){const id=String(row.batch_id),items=map.get(id)??[];items.push(normalized(row));map.set(id,items);}return rows.map(row=>({...normalizedBatch(row),store_settlement_batch_events:map.get(String(row.id))??[]}));}
 async function batch(tx:QueryExecutor,id:string):Promise<Readonly<Record<string,unknown>>|null>{const row=first(await tx.query<Row>("select * from store_settlement_batches where id=$1::uuid",[id]));if(!row)return null;return(await hydrateBatches(tx,[row]))[0]??null;}

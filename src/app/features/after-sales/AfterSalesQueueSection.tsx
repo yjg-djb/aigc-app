@@ -292,9 +292,9 @@ function AfterSaleCollabDrawer({
                         {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {msg.attachments.map((att, attIdx) => {
-                              const rawUrl = typeof att === "string" ? att : (att?.url ?? "");
+                              const rawUrl = typeof att === "string" ? att : (att?.url ?? att?.image_url ?? "");
                               const safeUrl = /^(?:https:\/\/|\/api\/)/i.test(rawUrl) ? rawUrl : "";
-                              const label = typeof att === "string" ? `附件 ${attIdx + 1}` : (att?.file_name || att?.label || `附件 ${attIdx + 1}`);
+                              const label = typeof att === "string" ? `附件 ${attIdx + 1}` : (att?.file_name || att?.name || att?.label || `附件 ${attIdx + 1}`);
                               return safeUrl ? (
                                 <a
                                   key={`${msg.id}-att-${attIdx}`}

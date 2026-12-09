@@ -760,4 +760,175 @@ describe("Codex audit remediation regression suite", () => {
       requestedBy: merchantId,
     }, true)).toBe(false);
   });
+
+  it("P1-04 (Round-3): memory fallback cooldown preserves attempt count 1 -> 2 -> 3 across cooldown windows and pauses permanently on cycle 4", async () => {
+    const poisonedId = "99999999-9999-4999-8999-999999999999";
+    const orderId = "88888888-8888-4888-8888-888888888888";
+    const seenExclusions: string[][] = [];
+    let currentNow = 1_700_000_000_000;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => currentNow);
+    try {
+      const fakeDb: Database = {
+        query: vi.fn(async () => ({ rows: [], rowCount: 0 })),
+        run: vi.fn(async work => {
+          return work({
+            query: vi.fn(async (sql: string, params?: readonly unknown[]) => {
+              if (sql.includes("from after_sale_requests a")) {
+                const excluded = [...((params?.[1] as string[]) ?? [])];
+                seenExclusions.push(excluded);
+                if (excluded.includes(poisonedId)) return { rows: [], rowCount: 0 };
+                return {
+                  rows: [{ id: poisonedId, order_id: orderId, approved_amount: "10.00", approved_actor_id: ID_1, failed_attempts: 0 }],
+                  rowCount: 1,
+                };
+              }
+              if (sql.includes("from payments where order_id=")) {
+                return { rows: [], rowCount: 0 }; // trigger ALIPAY_REFUND_PAYMENT_SOURCE_UNAVAILABLE
+              }
+              if (sql.includes("auto_prepare_refund_failed")) {
+                throw new Error("DB_PERSIST_STILL_DOWN");
+              }
+              return { rows: [], rowCount: 0 };
+            }),
+          } as never);
+        }),
+        health: vi.fn(async () => ({ configured: true as const, reachable: true, database: "mock", latencyMs: 1 })),
+        close: vi.fn(async () => {}),
+      };
+
+      const repo = createPostgresAlipayRefundBusinessRepository(fakeDb, false);
+      const policy = {
+        appId: "2021000000000001",
+        sellerId: "2088000000000001",
+        gatewayUrl: "https://openapi.alipay.test/gateway.do",
+        reason: "test",
+        signType: "RSA2" as const,
+        charset: "utf-8" as const,
+        version: "1.0" as const,
+        keyMode: "public_key" as const,
+        signatureKeySha256: "a".repeat(64),
+        signingKeySha256: "b".repeat(64),
+      };
+
+      // Cycle 1 -> attempt 1 (excluded within 15m)
+      await expect(repo.authorizeNextDirectMerchantRefund!(policy, 2000)).rejects.toMatchObject({ code: "ALIPAY_DIRECT_REFUND_BACKOFF_PERSIST_FAILED" });
+      expect(await repo.authorizeNextDirectMerchantRefund!(policy, 2000)).toBeNull();
+
+      // Advance +16 min -> Cycle 2 -> attempt 2
+      currentNow += 16 * 60_000;
+      await expect(repo.authorizeNextDirectMerchantRefund!(policy, 2000)).rejects.toMatchObject({ code: "ALIPAY_DIRECT_REFUND_BACKOFF_PERSIST_FAILED" });
+
+      // Advance +16 min -> Cycle 3 -> attempt 3 (permanent pause!)
+      currentNow += 16 * 60_000;
+      await expect(repo.authorizeNextDirectMerchantRefund!(policy, 2000)).rejects.toMatchObject({ code: "ALIPAY_DIRECT_REFUND_BACKOFF_PERSIST_FAILED" });
+
+      // Advance +16 min (Cycle 4) AND +24 hours -> STILL permanently excluded!
+      currentNow += 16 * 60_000;
+      expect(await repo.authorizeNextDirectMerchantRefund!(policy, 2000)).toBeNull();
+      currentNow += 24 * 3600_000;
+      expect(await repo.authorizeNextDirectMerchantRefund!(policy, 2000)).toBeNull();
+
+      expect(seenExclusions).toEqual([
+        [],            // cycle 1 attempt
+        [poisonedId],  // within 15m cooldown
+        [],            // cycle 2 attempt after 16m
+        [],            // cycle 3 attempt after 16m -> hits 3 -> permanent
+        [poisonedId],  // cycle 4 after 16m -> permanently excluded!
+        [poisonedId],  // +24h -> still permanently excluded!
+      ]);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("P1-10 (Round-3): admin AfterSalesQueueSection renders both {url,file_name} and legacy {image_url,name} message attachments", async () => {
+    const { AfterSalesQueueSection } = await import("../../src/app/features/after-sales/AfterSalesQueueSection.tsx");
+    const sale: AfterSaleRequest = {
+      id: ID_1,
+      request_no: "AS202612090001",
+      order_id: ID_2,
+      fulfillment_id: ID_3,
+      request_type: "refund_only",
+      status: "pending_platform",
+      reason: "测试历史附图兼容",
+      reason_code: "quality_issue",
+      requested_amount: 50,
+      approved_amount: null,
+      version: 1,
+      created_at: "2026-12-09T01:00:00.000Z",
+      updated_at: "2026-12-09T01:00:00.000Z",
+      response_due_at: null,
+      return_due_at: null,
+      refund_due_at: null,
+      refund_confirmed_at: null,
+      resolved_at: null,
+      store_name: "测试店",
+      fulfillment_status: "paid",
+      is_settled: false,
+      direct_refund_eligible: true,
+      direct_refund_limit: 2000,
+    };
+
+    httpClientMocks.apiRequest.mockImplementation(async (path: string) => {
+      if (path.endsWith("/evidence")) return { items: [] };
+      if (path.includes("/messages")) {
+        return {
+          items: [{
+            id: ID_2,
+            request_id: ID_1,
+            sender_role: "consumer",
+            body: "历史留言附带两张旧格式与新格式图片",
+            attachments: [
+              { url: "https://cdn.example.test/modern.png", file_name: "modern-proof.png" },
+              { image_url: "https://cdn.example.test/legacy.png", name: "legacy-proof.png" },
+            ],
+            created_at: "2026-12-09T01:05:00.000Z",
+          }],
+          next_cursor: null,
+        };
+      }
+      return { items: [] };
+    });
+
+    const opsState = {
+      queue: {
+        items: [sale],
+        reasonCode: "all",
+        history: [],
+        nextCursor: null,
+        loading: false,
+        pageBusy: false,
+        error: "",
+        selected: sale,
+        detailBusy: false,
+        detailError: "",
+        action: null,
+      },
+      controller: {
+        refresh: vi.fn(async () => {}),
+        selectReason: vi.fn(async () => {}),
+        next: vi.fn(async () => {}),
+        previous: vi.fn(async () => {}),
+        open: vi.fn(async () => {}),
+        closeDetail: vi.fn(),
+        start: vi.fn(),
+        cancel: vi.fn(),
+        submit: vi.fn(async () => {}),
+      },
+      queueLocked: false,
+      reopenAuth: vi.fn(),
+    } as never;
+
+    render(<AfterSalesQueueSection role="platform" state={opsState} />);
+    fireEvent.click(screen.getByRole("button", { name: /举证图片与售后工单留言/ }));
+    await waitFor(() => {
+      expect(screen.getByText("modern-proof.png")).toBeTruthy();
+      expect(screen.getByText("legacy-proof.png")).toBeTruthy();
+    });
+    const imgs = screen.getAllByRole("img");
+    expect(imgs.map(img => img.getAttribute("src"))).toEqual([
+      "https://cdn.example.test/modern.png",
+      "https://cdn.example.test/legacy.png",
+    ]);
+  });
 });

@@ -48,15 +48,22 @@ export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, 
     }).catch(() => { if (ticket === epoch.current && isActive()) setError(true); });
     const counter = epoch; return () => { counter.current++; };
   }, [scope, binding, confirmed, cartItem, focused, apiClient, isActive]);
+  const rememberedVariantId = readConfirmedDesignVariant(binding, confirmed.source.id);
+  const lockedVariantUnavailable = Boolean(
+    product && !variant && (
+      product.context.unavailableSelectedVariantId
+      || (rememberedVariantId && !product.context.selectedVariantId && !product.context.variants.some(item => item.id === rememberedVariantId))
+    ),
+  );
   useLayoutEffect(() => {
     let active = true; const ticket = epoch.current;
-    if (!product || !focused || product.context.variantRequired && !variant) return;
+    if (!product || !focused || (product.context.variantRequired && !variant) || lockedVariantUnavailable) return;
     const fence = () => { if (!active || ticket !== epoch.current || !isActive()) throw Error("QUOTE_SCOPE_CHANGED"); };
     const client = createDesignerPurchaseClient({ requestWithMetadata: (path, options) => apiClient.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }) }, fence);
     void client.quote({ designVersionId: product.context.designVersionId, variantId: variant, quantity }).then(next => { fence(); setQuote(next); })
       .catch(() => { if (active && ticket === epoch.current && isActive()) setQuoteError(true); });
     return () => { active = false; };
-  }, [product, variant, quantity, priceAttempt, scope, binding, focused, apiClient, isActive]);
+  }, [product, variant, quantity, priceAttempt, scope, binding, focused, apiClient, isActive, lockedVariantUnavailable]);
   const shownQuote = focused && quote?.designVersionId === product?.context.designVersionId && quote?.variantId === variant && quote?.quantity === quantity ? quote : null;
   const owns = () => focused && cart.owns(lease) && isActive();
   async function add(): Promise<"blocked" | "added" | "rejected" | "error"> {
@@ -67,13 +74,6 @@ export function useDesignerProduct(binding: string, confirmed: ConfirmedDesign, 
     if (result === "rejected" && owns()) { setQuote(null); setQuoteError(true); }
     return result;
   }
-  const rememberedVariantId = readConfirmedDesignVariant(binding, confirmed.source.id);
-  const lockedVariantUnavailable = Boolean(
-    product && !variant && (
-      product.context.unavailableSelectedVariantId
-      || (rememberedVariantId && !product.context.selectedVariantId && !product.context.variants.some(item => item.id === rememberedVariantId))
-    ),
-  );
   const unavailableVariantName = product?.context.unavailableSelectedVariantName ?? null;
   return { product, quote: shownQuote, error, quoteError, variant, quantity, cartState: cartSnapshot.state,
     cartUncertain: cartSnapshot.uncertain, active: focused, lockedVariantUnavailable, unavailableVariantName,

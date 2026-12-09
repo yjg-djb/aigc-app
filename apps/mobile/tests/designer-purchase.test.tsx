@@ -89,6 +89,28 @@ it("does not silently quote another SKU on cold start when the confirmed locked 
   expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-quote"))).toHaveLength(1);
 });
 
+it("emits zero variantId:null quotes on cold start when the locked SKU is paused and no alternative SKUs remain", async () => {
+  const allPausedProduct = {
+    context: {
+      ...context,
+      variants: [],
+      variantRequired: false,
+      unavailableSelectedVariantId: id(12),
+      unavailableSelectedVariantName: "极夜黑 / L",
+    },
+    product: product.product,
+  };
+  gate.requestWithMetadata.mockImplementation(async path => {
+    if (path.endsWith("purchase-product")) return { status: 200, data: { product: allPausedProduct } };
+    throw Error("Must not request purchase-quote when all SKUs are unavailable");
+  });
+  const view = render(<DesignerPurchaseScreen binding="all-paused-binding" confirmed={confirmed} onBack={() => {}} />);
+  await waitFor(() => expect(view.getByText(/原确认规格（极夜黑 \/ L）已停售或无货，且当前暂无其他可用规格/)).toBeTruthy());
+  expect(view.getByText("当前规格已停售")).toBeTruthy();
+  expect(gate.requestWithMetadata.mock.calls.filter(([path]) => path.endsWith("purchase-quote"))).toHaveLength(0);
+  expect(view.getByRole("button", { name: copy.buy }).hasAttribute("disabled")).toBe(true);
+});
+
 it("discards a late quote after focus loss and requotes on return", async () => {
   let release!: (value: unknown) => void;
   gate.requestWithMetadata.mockResolvedValueOnce({ status: 200, data: { product } }).mockImplementationOnce(() => new Promise(resolve => { release = resolve; }));
