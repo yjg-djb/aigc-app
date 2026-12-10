@@ -50,7 +50,6 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
     () => items.filter(item => isTradeNotification(item) && item.unread > 0).map(item => item.id),
     [items],
   );
-  const visibleUnread = useMemo(() => groups.reduce((sum, group) => sum + group.unreadCount, 0), [groups]);
 
   const markNoticesRead = useCallback(async (ids: readonly string[]): Promise<{ readonly failedCount: number }> => {
     if (!active || !ids.length) return { failedCount: 0 };
@@ -120,15 +119,16 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
       if (group.unreadIds.length) {
         void markNoticesRead(group.unreadIds);
       }
-      if (group.afterSaleId) {
+      const targetAfterSaleId = group.latestAfterSaleId;
+      if (targetAfterSaleId) {
         if (group.orderId) {
-          onOpenAfterSales(group.orderId, group.afterSaleId, group.openChat);
+          onOpenAfterSales(group.orderId, targetAfterSaleId, group.openChat);
           return;
         }
         try {
-          const ctx = await repository.context({ kind: "after-sale", id: group.afterSaleId }, group.latest.id);
+          const ctx = await repository.context({ kind: "after-sale", id: targetAfterSaleId }, group.latest.id);
           if (ctx.orderId) {
-            onOpenAfterSales(ctx.orderId, group.afterSaleId, group.openChat);
+            onOpenAfterSales(ctx.orderId, targetAfterSaleId, group.openChat);
             return;
           }
         } catch {
@@ -164,7 +164,7 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
         right={
           <MessageButton
             label={busy ? copy.allReadBusy : copy.allRead}
-            disabled={!active || busy || visibleUnread === 0}
+            disabled={!active || busy || unreadTradeIds.length === 0}
             onPress={() => { void handleClearUnread(); }}
           />
         }

@@ -1,6 +1,6 @@
 import { AccountDeletionPanel, AccountExportPanel, localDateTime } from "./AccountRightsActions.tsx";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
 import { useMobileSession, type MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -27,12 +27,29 @@ import { getConsumerTrust, type ConsumerTrustSnapshot } from "../../shared/accou
 const PAGE_TITLE = "账号、隐私与安全";
 type AccountView = "main" | "export" | "deletion" | "password" | "real-name" | "creator";
 
-export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
+export function AccountCenterScreen({ onBack, pendingDestination, initialView = "main", backLabel = "我的" }: { onBack: () => void; pendingDestination?: string; initialView?: AccountView; backLabel?: string }) {
   const session = useMobileSession();
   const [connectionDetails, setConnectionDetails] = useState(false);
-  const [view, setView] = useState<AccountView>("main");
+  const [view, setView] = useState<AccountView>(initialView);
   const [trust, setTrust] = useState<ConsumerTrustSnapshot | null>(null);
   const diagnostics = isInternalTestBuild();
+
+  useEffect(() => {
+    setView(initialView);
+  }, [initialView]);
+
+  useEffect(() => {
+    if (view === "main") return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (initialView !== "main" && view === initialView) {
+        onBack();
+      } else {
+        setView("main");
+      }
+      return true;
+    });
+    return () => sub.remove();
+  }, [initialView, onBack, view]);
 
   useEffect(() => {
     if (session.status !== "authenticated" || !session.sessionBinding || mobileApiConfiguration.status !== "configured") {
@@ -72,9 +89,13 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
           : view === "creator"
             ? "个人创作者认证"
             : rightsCopy.deletionTitle;
+    const handleSubBack = () => {
+      if (initialView !== "main" && view === initialView) onBack();
+      else setView("main");
+    };
     return (
-      <KeyboardAvoidingView enabled={view === "password" || view === "real-name" || view === "creator"} behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
-        <DetailHeader backLabel={PAGE_TITLE} title={viewTitle} onBack={() => setView("main")} />
+      <View style={styles.screen}>
+        <DetailHeader backLabel={initialView !== "main" && view === initialView ? backLabel : PAGE_TITLE} title={viewTitle} onBack={handleSubBack} />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* The records shown here are re-read from the server each time the page opens. */}
           <RefreshOnOpen canRefresh={session.status === "authenticated"} onRefresh={() => void session.verify()} />
@@ -85,14 +106,14 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
                 : view === "creator" && session.sessionBinding ? <CreatorCertificationPanel sessionBinding={session.sessionBinding} onOpenRealName={() => setView("real-name")} onUpdated={setTrust} />
                   : <AccountDeletionPanel {...rights} />}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </View>
     );
   }
 
   const deletion = session.account.deletion;
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="我的" title={PAGE_TITLE} onBack={onBack} />
+      <DetailHeader backLabel={backLabel} title={PAGE_TITLE} onBack={onBack} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {session.account ? (
           <>

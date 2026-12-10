@@ -43,7 +43,7 @@ export function createTrustGovernanceService(
   provider: IdentityVerificationProvider = resolveIdentityVerificationProvider(),
 ) {
   const authorizer = platform ? createPlatformAuthorizer(platform) : null;
-  async function requireAdmin(principal: IdentityPrincipal, permission: "platform.ai.read" | "platform.ai.manage" | "platform.users.read" | "platform.users.manage" | "platform.merchant.read" | "platform.merchant.govern") {
+  async function requireAdmin(principal: IdentityPrincipal, permission: "platform.ai.read" | "platform.ai.manage" | "platform.trust.read" | "platform.trust.review" | "platform.merchant.read" | "platform.merchant.govern") {
     if (!authorizer) throw trustError("平台权限服务不可用", 503, "TRUST_AUTHORIZER_UNAVAILABLE");
     await authorizer.authorize(principal, permission);
   }
@@ -168,14 +168,14 @@ export function createTrustGovernanceService(
     },
 
     async adminListRealName(principal: IdentityPrincipal, statusRaw: string | null, limitRaw: string | null) {
-      await requireAdmin(principal, "platform.users.read");
+      await requireAdmin(principal, "platform.trust.read");
       const status = ["pending", "approved", "rejected", "all"].includes(String(statusRaw ?? "pending")) ? String(statusRaw ?? "pending") : "pending";
       const limit = Math.max(1, Math.min(100, Number(limitRaw ?? 50) || 50));
       return { items: await repository.adminListRealName(status, limit) };
     },
 
     async adminReviewRealName(principal: IdentityPrincipal, idRaw: string, bodyRaw: unknown, headerKey: unknown) {
-      await requireAdmin(principal, "platform.users.manage");
+      await requireAdmin(principal, "platform.trust.review");
       const id = requireTrustUuid(idRaw, "实名认证记录");
       const body = objectBody(bodyRaw);
       const decision = String(body.decision ?? "");
@@ -191,14 +191,14 @@ export function createTrustGovernanceService(
     },
 
     async adminListCreatorCerts(principal: IdentityPrincipal, statusRaw: string | null, limitRaw: string | null) {
-      await requireAdmin(principal, "platform.users.read");
+      await requireAdmin(principal, "platform.trust.read");
       const status = ["pending", "approved", "rejected", "all"].includes(String(statusRaw ?? "pending")) ? String(statusRaw ?? "pending") : "pending";
       const limit = Math.max(1, Math.min(100, Number(limitRaw ?? 50) || 50));
       return { items: await repository.adminListCreatorCerts(status, limit) };
     },
 
     async adminReviewCreatorCert(principal: IdentityPrincipal, idRaw: string, bodyRaw: unknown, headerKey: unknown) {
-      await requireAdmin(principal, "platform.users.manage");
+      await requireAdmin(principal, "platform.trust.review");
       const id = requireTrustUuid(idRaw, "创作者认证记录");
       const body = objectBody(bodyRaw);
       const decision = String(body.decision ?? "");
@@ -214,19 +214,19 @@ export function createTrustGovernanceService(
     },
 
     async adminReadFile(principal: IdentityPrincipal, fileIdRaw: string, kind: "identity" | "license") {
-      await requireAdmin(principal, kind === "identity" ? "platform.users.read" : "platform.merchant.read");
+      await requireAdmin(principal, kind === "identity" ? "platform.trust.review" : "platform.merchant.read");
       const file = await repository.adminReadFile(requireTrustUuid(fileIdRaw, "证件文件"), kind);
       if (!file) throw trustError("证件文件不存在或无权查看", 404, "TRUST_FILE_NOT_FOUND");
       return file;
     },
 
     async adminGetUserTrust(principal: IdentityPrincipal, userIdRaw: string) {
-      await requireAdmin(principal, "platform.users.read");
+      await requireAdmin(principal, "platform.trust.read");
       return repository.adminGetUserTrust(requireTrustUuid(userIdRaw, "用户标识"));
     },
 
     async adminSetUserRiskControls(principal: IdentityPrincipal, userIdRaw: string, bodyRaw: unknown, headerKey: unknown) {
-      await requireAdmin(principal, "platform.users.manage");
+      await requireAdmin(principal, "platform.trust.review");
       const userId = requireTrustUuid(userIdRaw, "用户标识");
       const input = normalizeUserRiskControlInput(bodyRaw, headerKey);
       return repository.adminSetUserRiskControls(principal.accountId, userId, input);

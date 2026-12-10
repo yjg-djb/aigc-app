@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Award, CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
 import {
   getAdminUserTrust,
@@ -15,7 +15,7 @@ import { PrivateTrustImage } from "./PrivateTrustImage";
 
 const idoNumber = (id: string) => id.replaceAll("-", "").slice(0, 8).toUpperCase();
 const formatTime = (value?: string | null) =>
-  value ? new Date(value).toLocaleString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "--";
+  value ? new Date(value).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }) : "--";
 
 const statusLabel: Record<string, string> = {
   pending: "待审核",
@@ -41,20 +41,26 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
   const [notice, setNotice] = useState("");
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmApproveId, setConfirmApproveId] = useState<string | null>(null);
+  const reqRef = useRef(0);
+  const intentRef = useRef<{ signature: string; key: string } | null>(null);
 
   const load = useCallback(async (target: "pending" | "approved" | "rejected" | "all") => {
+    const req = ++reqRef.current;
     setLoading(true);
     setError("");
     try {
-      setItems(await listRealNameVerifications(target));
+      const next = await listRealNameVerifications(target);
+      if (req === reqRef.current) setItems(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "实名认证队列读取失败");
+      if (req === reqRef.current) setError(e instanceof Error ? e.message : "实名认证队列读取失败");
     } finally {
-      setLoading(false);
+      if (req === reqRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    setConfirmApproveId(null);
     void load(status);
   }, [load, status]);
 
@@ -65,16 +71,23 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
       setError("驳回实名认证请填写至少 4 个字符的说明。");
       return;
     }
+    const normalizedReason = reason || "核验身份证件清晰完整，实名认证通过";
+    const signature = JSON.stringify({ id: item.id, decision, reason: normalizedReason, version: item.version });
+    if (intentRef.current?.signature !== signature) {
+      intentRef.current = { signature, key: crypto.randomUUID() };
+    }
     setBusyId(item.id);
     setError("");
     setNotice("");
     try {
       await reviewRealNameVerification(item.id, {
         decision,
-        reason: reason || "核验身份证件清晰完整，实名认证通过",
+        reason: normalizedReason,
         expected_version: item.version,
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: intentRef.current.key,
       });
+      intentRef.current = null;
+      setConfirmApproveId(null);
       setNotice(decision === "approve" ? "已通过该用户的 L2 实名认证，月度免费 AI 额度自动升级。" : "已驳回该实名认证申请，用户可在 APP 修改后重新提交。");
       await load(status);
     } catch (e) {
@@ -116,7 +129,14 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
         </button>
       </div>
 
-      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <span>{error}</span>
+          <button type="button" onClick={() => void load(status)} className="h-8 rounded-lg bg-white px-3 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50">
+            重试
+          </button>
+        </div>
+      )}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
       {loading ? (
@@ -148,14 +168,20 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
               </div>
 
               {(item.front_file_id || item.back_file_id) && (
-                <div className="flex flex-wrap gap-3">
-                  {item.front_file_id && (
-                    <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.front_file_id}/content`} label="身份证人像面" />
-                  )}
-                  {item.back_file_id && (
-                    <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.back_file_id}/content`} label="身份证国徽面" />
-                  )}
-                </div>
+                canManage ? (
+                  <div className="flex flex-wrap gap-3">
+                    {item.front_file_id && (
+                      <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.front_file_id}/content`} label="身份证人像面" />
+                    )}
+                    {item.back_file_id && (
+                      <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.back_file_id}/content`} label="身份证国徽面" />
+                    )}
+                  </div>
+                ) : (
+                  <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                    已上传身份证正反面原件（仅具备实名审核权限的管理员可查阅证件原图）。
+                  </p>
+                )
               )}
 
               {item.reject_reason && (
@@ -163,32 +189,57 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
               )}
 
               {item.status === "pending" && canManage && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                  <input
-                    value={reasons[item.id] || ""}
-                    onChange={e => setReasons(cur => ({ ...cur, [item.id]: e.target.value }))}
-                    placeholder="审核说明（通过可选填，驳回必填至少 4 字）"
-                    maxLength={300}
-                    className="h-9 min-w-[240px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-400 focus:bg-white"
-                  />
-                  <button
-                    type="button"
-                    disabled={busyId === item.id}
-                    onClick={() => void decide(item, "approve")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
-                  >
-                    <CheckCircle2 size={14} aria-hidden="true" />
-                    通过（升级 L2）
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === item.id || (reasons[item.id] || "").trim().length < 4}
-                    onClick={() => void decide(item, "reject")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
-                  >
-                    <XCircle size={14} aria-hidden="true" />
-                    驳回
-                  </button>
+                <div className="space-y-2 border-t border-slate-100 pt-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={reasons[item.id] || ""}
+                      disabled={Boolean(busyId)}
+                      onChange={e => setReasons(cur => ({ ...cur, [item.id]: e.target.value }))}
+                      placeholder="审核说明（通过可选填，驳回必填至少 4 字）"
+                      maxLength={300}
+                      className="h-9 min-w-[240px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-400 focus:bg-white"
+                    />
+                    {confirmApproveId === item.id ? (
+                      <>
+                        <button
+                          type="button"
+                          disabled={Boolean(busyId)}
+                          onClick={() => void decide(item, "approve")}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-40"
+                        >
+                          <CheckCircle2 size={14} aria-hidden="true" />
+                          {busyId === item.id ? "提交中…" : "确认核验通过并升级 L2"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={Boolean(busyId)}
+                          onClick={() => setConfirmApproveId(null)}
+                          className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                        >
+                          取消
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={Boolean(busyId)}
+                        onClick={() => setConfirmApproveId(item.id)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
+                      >
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        通过（升级 L2）
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={Boolean(busyId) || (reasons[item.id] || "").trim().length < 4}
+                      onClick={() => void decide(item, "reject")}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+                    >
+                      <XCircle size={14} aria-hidden="true" />
+                      驳回
+                    </button>
+                  </div>
                 </div>
               )}
             </article>
@@ -207,20 +258,26 @@ export function CreatorCertReviewQueue({ canManage }: { canManage: boolean }) {
   const [notice, setNotice] = useState("");
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmApproveId, setConfirmApproveId] = useState<string | null>(null);
+  const reqRef = useRef(0);
+  const intentRef = useRef<{ signature: string; key: string } | null>(null);
 
   const load = useCallback(async (target: "pending" | "approved" | "rejected" | "all") => {
+    const req = ++reqRef.current;
     setLoading(true);
     setError("");
     try {
-      setItems(await listCreatorCertifications(target));
+      const next = await listCreatorCertifications(target);
+      if (req === reqRef.current) setItems(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "创作者认证队列读取失败");
+      if (req === reqRef.current) setError(e instanceof Error ? e.message : "创作者认证队列读取失败");
     } finally {
-      setLoading(false);
+      if (req === reqRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    setConfirmApproveId(null);
     void load(status);
   }, [load, status]);
 
@@ -231,16 +288,23 @@ export function CreatorCertReviewQueue({ canManage }: { canManage: boolean }) {
       setError("驳回创作者认证请填写至少 4 个字符的说明。");
       return;
     }
+    const normalizedReason = reason || "创作者简介与方向合规，审核通过";
+    const signature = JSON.stringify({ id: item.id, decision, reason: normalizedReason, version: item.version });
+    if (intentRef.current?.signature !== signature) {
+      intentRef.current = { signature, key: crypto.randomUUID() };
+    }
     setBusyId(item.id);
     setError("");
     setNotice("");
     try {
       await reviewCreatorCertification(item.id, {
         decision,
-        reason: reason || "创作者简介与方向合规，审核通过",
+        reason: normalizedReason,
         expected_version: item.version,
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: intentRef.current.key,
       });
+      intentRef.current = null;
+      setConfirmApproveId(null);
       setNotice(decision === "approve" ? "已通过该用户的个人创作者认证，APP 主页将展示「认证创作者」徽章。" : "已驳回该创作者认证申请。");
       await load(status);
     } catch (e) {
@@ -282,7 +346,14 @@ export function CreatorCertReviewQueue({ canManage }: { canManage: boolean }) {
         </button>
       </div>
 
-      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
+      {error && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          <span>{error}</span>
+          <button type="button" onClick={() => void load(status)} className="h-8 rounded-lg bg-white px-3 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50">
+            重试
+          </button>
+        </div>
+      )}
       {notice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</p>}
 
       {loading ? (
@@ -327,23 +398,46 @@ export function CreatorCertReviewQueue({ canManage }: { canManage: boolean }) {
                 <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                   <input
                     value={reasons[item.id] || ""}
+                    disabled={Boolean(busyId)}
                     onChange={e => setReasons(cur => ({ ...cur, [item.id]: e.target.value }))}
                     placeholder="审核说明（通过可选填，驳回必填至少 4 字）"
                     maxLength={300}
                     className="h-9 min-w-[240px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-400 focus:bg-white"
                   />
+                  {confirmApproveId === item.id ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={Boolean(busyId) || !item.real_name_verified}
+                        onClick={() => void decide(item, "approve")}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-40"
+                      >
+                        <CheckCircle2 size={14} aria-hidden="true" />
+                        {busyId === item.id ? "提交中…" : "确认通过创作者认证"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={Boolean(busyId)}
+                        onClick={() => setConfirmApproveId(null)}
+                        className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        取消
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={Boolean(busyId) || !item.real_name_verified}
+                      onClick={() => setConfirmApproveId(item.id)}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
+                    >
+                      <CheckCircle2 size={14} aria-hidden="true" />
+                      通过创作者认证
+                    </button>
+                  )}
                   <button
                     type="button"
-                    disabled={busyId === item.id || !item.real_name_verified}
-                    onClick={() => void decide(item, "approve")}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
-                  >
-                    <CheckCircle2 size={14} aria-hidden="true" />
-                    通过创作者认证
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === item.id || (reasons[item.id] || "").trim().length < 4}
+                    disabled={Boolean(busyId) || (reasons[item.id] || "").trim().length < 4}
                     onClick={() => void decide(item, "reject")}
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
                   >
@@ -362,6 +456,8 @@ export function CreatorCertReviewQueue({ canManage }: { canManage: boolean }) {
 
 export function UserDetailTrustSection({ id, canManage }: { id: string; canManage: boolean }) {
   const [trust, setTrust] = useState<AdminUserTrustSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [restrictReview, setRestrictReview] = useState(false);
   const [restrictFastRefund, setRestrictFastRefund] = useState(false);
   const [restrictCheckout, setRestrictCheckout] = useState(false);
@@ -370,6 +466,7 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const riskIntentRef = useRef<{ signature: string; key: string } | null>(null);
 
   const applySummary = (summary: AdminUserTrustSummary | null) => {
     setTrust(summary);
@@ -381,31 +478,67 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
     }
   };
 
-  useEffect(() => {
-    let active = true;
-    void getAdminUserTrust(id).then(summary => {
-      if (active) applySummary(summary);
-    });
-    return () => { active = false; };
+  const loadTrust = useCallback(async () => {
+    setLoading(true);
+    setLoadError("");
+    try {
+      const summary = await getAdminUserTrust(id);
+      applySummary(summary);
+      if (!summary) setLoadError("未读取到该用户的实名与风控档案");
+    } catch (e) {
+      setLoadError(e instanceof Error ? e.message : "实名与风控档案读取失败");
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  if (!trust) return null;
+  useEffect(() => {
+    riskIntentRef.current = null;
+    void loadTrust();
+  }, [loadTrust]);
+
+  if (loading) {
+    return (
+      <section className="rounded-xl border border-slate-200 bg-white p-5">
+        <p role="status" className="text-xs text-slate-500">正在读取实名认证、创作者与风控档案…</p>
+      </section>
+    );
+  }
+
+  if (loadError || !trust) {
+    return (
+      <section role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+        <span>{loadError || "实名与风控档案暂不可用"}</span>
+        <button type="button" onClick={() => void loadTrust()} className="h-8 rounded-lg bg-white px-3 font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50">
+          重试读取
+        </button>
+      </section>
+    );
+  }
 
   const saveRisk = async () => {
     if (!canManage || busy || auditReason.trim().length < 4) return;
+    const payload = {
+      restrict_review_direct: restrictReview,
+      restrict_fast_refund: restrictFastRefund,
+      restrict_checkout: restrictCheckout,
+      risk_note: riskNote.trim(),
+      expected_version: trust.risk_controls.version,
+      reason: auditReason.trim(),
+    };
+    const signature = JSON.stringify([id, payload]);
+    if (riskIntentRef.current?.signature !== signature) {
+      riskIntentRef.current = { signature, key: crypto.randomUUID() };
+    }
     setBusy(true);
     setError("");
     setNotice("");
     try {
       await updateAdminUserRiskControls(id, {
-        restrict_review_direct: restrictReview,
-        restrict_fast_refund: restrictFastRefund,
-        restrict_checkout: restrictCheckout,
-        risk_note: riskNote.trim(),
-        expected_version: trust.risk_controls.version,
-        reason: auditReason.trim(),
-        idempotency_key: crypto.randomUUID(),
+        ...payload,
+        idempotency_key: riskIntentRef.current.key,
       });
+      riskIntentRef.current = null;
       const fresh = await getAdminUserTrust(id);
       if (fresh) applySummary(fresh);
       setAuditReason("");
@@ -444,14 +577,20 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
       </div>
 
       {(trust.identity.front_file_id || trust.identity.back_file_id) && (
-        <div className="flex flex-wrap gap-3">
-          {trust.identity.front_file_id && (
-            <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.front_file_id}/content`} label="身份证人像面" />
-          )}
-          {trust.identity.back_file_id && (
-            <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.back_file_id}/content`} label="身份证国徽面" />
-          )}
-        </div>
+        canManage ? (
+          <div className="flex flex-wrap gap-3">
+            {trust.identity.front_file_id && (
+              <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.front_file_id}/content`} label="身份证人像面" />
+            )}
+            {trust.identity.back_file_id && (
+              <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.back_file_id}/content`} label="身份证国徽面" />
+            )}
+          </div>
+        ) : (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+            已上传身份证件照片（仅具备实名审核权限的管理员可查阅原件）。
+          </p>
+        )
       )}
 
       <div className="space-y-2">

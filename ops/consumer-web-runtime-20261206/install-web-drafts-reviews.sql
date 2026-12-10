@@ -168,6 +168,18 @@ GRANT SELECT ON ido_consumer_writes.linkable_product_ids,ido_consumer_writes.own
 GRANT INSERT(user_id,product_id,title,payload,status,content_kind,publication_status,moderation_status,visibility),
  UPDATE(title,public_title,public_body,payload,related_product_ids,publication_version,publication_status,status,visibility,published_at,updated_at,cover_asset_ref,video_asset_ref)
  ON ido_consumer_writes.private_drafts TO :"web_role";
+DO $trust_write_grants$
+BEGIN
+ IF to_regnamespace('ido_trust') IS NOT NULL THEN
+   GRANT USAGE ON SCHEMA ido_trust TO ido_consumer_write_owner;
+   IF to_regprocedure('ido_trust.evaluate_review_risk(uuid,uuid,integer)') IS NOT NULL THEN
+     GRANT EXECUTE ON FUNCTION ido_trust.evaluate_review_risk(uuid,uuid,integer) TO ido_consumer_write_owner;
+   END IF;
+   IF to_regprocedure('ido_trust.can_link_product(uuid,uuid)') IS NOT NULL THEN
+     GRANT EXECUTE ON FUNCTION ido_trust.can_link_product(uuid,uuid) TO ido_consumer_write_owner;
+   END IF;
+ END IF;
+END $trust_write_grants$;
 GRANT INSERT(creation_id,actor_id,actor_role,action,from_status,to_status,from_version,to_version,reason,policy_decision,source_event_key,request_fingerprint,metadata)
  ON ido_consumer_writes.draft_edits TO :"web_role";
 GRANT SELECT ON content_mutation_receipts.schema_version TO :"web_role";

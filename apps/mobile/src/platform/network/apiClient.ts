@@ -332,12 +332,18 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     const privateImage = requestOptions.responseType === "private-image";
     const upload = requestOptions.photoUpload ?? requestOptions.binaryUpload;
     const binaryUpload = requestOptions.binaryUpload;
+    const isAfterSaleEvidencePath = /^\/api\/after-sales\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/evidence$/u.test(path);
+    const isRealNameFilePath = /^\/api\/account\/real-name\/files\?purpose=(?:id_front|id_back)$/u.test(path);
     if (binaryUpload && (method !== "POST" || auth !== "required" || requestOptions.body !== undefined || privateImage
       || requestOptions.replayPolicy !== "never" || !requestOptions.idempotencyKey
-      || !/^\/api\/after-sales\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/evidence$/u.test(path)
+      || (!isAfterSaleEvidencePath && !isRealNameFilePath)
       || !(binaryUpload.bytes instanceof Uint8Array) || binaryUpload.bytes.byteLength < 16 || binaryUpload.bytes.byteLength > 8 * 1024 * 1024
       || !["image/png", "image/jpeg", "image/webp"].includes(binaryUpload.contentType) || !binaryUpload.fileName.trim() || binaryUpload.fileName.length > 120)) {
-      throw new MobileApiError({ kind: "configuration", code: "AFTER_SALE_EVIDENCE_UPLOAD_INVALID", message: "售后凭证上传请求不符合要求。" });
+      throw new MobileApiError({
+        kind: "configuration",
+        code: isRealNameFilePath ? "REAL_NAME_FILE_UPLOAD_INVALID" : "AFTER_SALE_EVIDENCE_UPLOAD_INVALID",
+        message: isRealNameFilePath ? "实名证件照上传请求不符合要求，请选择 8MB 以内的清晰图片。" : "售后凭证上传请求不符合要求。",
+      });
     }
     if (requestOptions.photoUpload && (method !== "POST" || auth !== "required" || requestOptions.body !== undefined || privateImage
       || requestOptions.replayPolicy !== "never" || !requestOptions.idempotencyKey

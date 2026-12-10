@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS public.trust_ai_quota_settings (
 );
 INSERT INTO public.trust_ai_quota_settings(singleton, unverified_monthly_limit, verified_monthly_limit)
 VALUES (true, 10, 30) ON CONFLICT (singleton) DO NOTHING;
+ALTER TABLE public.trust_ai_quota_settings ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.trust_private_files (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -72,11 +73,9 @@ CREATE INDEX IF NOT EXISTS idx_user_identity_status_submitted
 ALTER TABLE public.user_identity_verifications ENABLE ROW LEVEL SECURITY;
 DO $pol$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.user_identity_verifications'::regclass AND polname='user_identity_verifications_owner') THEN
-    CREATE POLICY user_identity_verifications_owner ON public.user_identity_verifications
-      USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid)
-      WITH CHECK (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
-  END IF;
+  DROP POLICY IF EXISTS user_identity_verifications_owner ON public.user_identity_verifications;
+  CREATE POLICY user_identity_verifications_owner ON public.user_identity_verifications FOR SELECT
+    USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
 END $pol$;
 
 CREATE TABLE IF NOT EXISTS public.creator_certifications (
@@ -102,11 +101,9 @@ CREATE INDEX IF NOT EXISTS idx_creator_certifications_status_submitted
 ALTER TABLE public.creator_certifications ENABLE ROW LEVEL SECURITY;
 DO $pol$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.creator_certifications'::regclass AND polname='creator_certifications_owner') THEN
-    CREATE POLICY creator_certifications_owner ON public.creator_certifications
-      USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid)
-      WITH CHECK (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
-  END IF;
+  DROP POLICY IF EXISTS creator_certifications_owner ON public.creator_certifications;
+  CREATE POLICY creator_certifications_owner ON public.creator_certifications FOR SELECT
+    USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
 END $pol$;
 
 CREATE TABLE IF NOT EXISTS public.user_risk_controls (
@@ -153,11 +150,9 @@ CREATE INDEX IF NOT EXISTS idx_store_qualification_renewals_store
 ALTER TABLE public.store_qualification_renewals ENABLE ROW LEVEL SECURITY;
 DO $pol$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.store_qualification_renewals'::regclass AND polname='store_qualification_renewals_submitter') THEN
-    CREATE POLICY store_qualification_renewals_submitter ON public.store_qualification_renewals
-      USING (submitted_by = nullif(current_setting('app.account_id', true), '')::uuid)
-      WITH CHECK (submitted_by = nullif(current_setting('app.account_id', true), '')::uuid);
-  END IF;
+  DROP POLICY IF EXISTS store_qualification_renewals_submitter ON public.store_qualification_renewals;
+  CREATE POLICY store_qualification_renewals_submitter ON public.store_qualification_renewals FOR SELECT
+    USING (submitted_by = nullif(current_setting('app.account_id', true), '')::uuid);
 END $pol$;
 `;
 

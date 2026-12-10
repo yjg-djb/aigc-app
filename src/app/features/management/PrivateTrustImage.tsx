@@ -11,8 +11,9 @@ export function PrivateTrustImage({
   className?: string;
 }) {
   const [url, setUrl] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [errorState, setErrorState] = useState<{ message: string; retryable: boolean } | null>(null);
   const [zoomed, setZoomed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const loader = (() => {
@@ -22,32 +23,60 @@ export function PrivateTrustImage({
         return null;
       }
     })();
+    setUrl(null);
+    setZoomed(false);
     if (!loader) {
-      setFailed(true);
+      setErrorState({ message: `${label}预览暂不可用`, retryable: false });
       return;
     }
     const controller = new AbortController();
     let objectUrl: string | null = null;
-    setFailed(false);
+    setErrorState(null);
     void loader(path, controller.signal)
       .then(blob => {
         if (controller.signal.aborted) return;
         objectUrl = URL.createObjectURL(blob);
         setUrl(objectUrl);
       })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed(true);
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        const status = cause && typeof cause === "object" && "status" in cause ? Number((cause as { status?: unknown }).status) : 0;
+        if (status === 401 || status === 403) {
+          setErrorState({ message: "无权限查看原件", retryable: false });
+        } else if (status === 404) {
+          setErrorState({ message: "原件记录不存在", retryable: false });
+        } else {
+          setErrorState({ message: `${label}加载失败`, retryable: true });
+        }
       });
     return () => {
       controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [path]);
+  }, [attempt, label, path]);
 
-  if (failed) {
+  useEffect(() => {
+    if (!zoomed) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setZoomed(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [zoomed]);
+
+  if (errorState) {
     return (
-      <div className="flex h-24 w-36 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-slate-50 px-2 text-center text-[11px] text-slate-400">
-        {label}预览暂不可用
+      <div className="flex h-24 w-36 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-2 text-center text-[11px] text-slate-500">
+        <span>{errorState.message}</span>
+        {errorState.retryable && (
+          <button
+            type="button"
+            onClick={() => setAttempt(v => v + 1)}
+            className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            重试
+          </button>
+        )}
       </div>
     );
   }
@@ -75,6 +104,7 @@ export function PrivateTrustImage({
       {zoomed && (
         <div
           role="dialog"
+          aria-modal="true"
           aria-label={`${label}大图预览`}
           onClick={() => setZoomed(false)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"

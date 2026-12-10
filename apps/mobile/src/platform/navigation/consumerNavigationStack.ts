@@ -18,7 +18,8 @@ export type ConsumerRouteEntry =
   | { readonly route: "store-detail"; readonly storeId: DemoStoreId }
   | { readonly route: "order-detail"; readonly orderId: string }
   | { readonly route: "after-sales"; readonly orderId: string; readonly requestId?: string; readonly initialChat?: boolean }
-  | { readonly route: Exclude<ConsumerRoute, "message-conversation" | "message-notice" | "message-context" | "message-generation" | "checkout" | "confirmed-product" | "cart" | "public-product-detail" | "public-content-detail" | "product-detail" | "store-detail" | "order-detail" | "after-sales"> };
+  | { readonly route: "account-center"; readonly initialView?: "main" | "real-name" | "creator"; readonly backLabel?: string }
+  | { readonly route: Exclude<ConsumerRoute, "message-conversation" | "message-notice" | "message-context" | "message-generation" | "checkout" | "confirmed-product" | "cart" | "public-product-detail" | "public-content-detail" | "product-detail" | "store-detail" | "order-detail" | "after-sales" | "account-center"> };
 
 /** Generic route actions start without a public/private resource selection. */
 export function createConsumerRouteEntry(route: ConsumerRoute): ConsumerRouteEntry {

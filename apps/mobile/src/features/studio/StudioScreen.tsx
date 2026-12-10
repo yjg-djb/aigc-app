@@ -92,7 +92,7 @@ const cartCards: readonly WorkCard[] = [
 ] as const;
 
 type StudioProps = { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void;
-  onOpenAccount: () => void; onCreate: () => void; onOpenConfirmedProduct?: (generationId: string) => void; onOpenProduct?: (id: string) => void; onOpenCart?: () => void; source?: TaskReference; confirmedDesign?: ConfirmedDesign; onActivityChange?: (busy: boolean) => void };
+  onOpenAccount: () => void; onOpenRealName?: () => void; onCreate: () => void; onOpenConfirmedProduct?: (generationId: string) => void; onOpenProduct?: (id: string) => void; onOpenCart?: () => void; source?: TaskReference; confirmedDesign?: ConfirmedDesign; onActivityChange?: (busy: boolean) => void };
 export function StudioScreen(props: StudioProps) {
   const session = useMobileSession();
   const source = props.confirmedDesign?.source ?? props.source;
@@ -106,7 +106,7 @@ export function StudioScreen(props: StudioProps) {
     confirmedDesign={hasOpened || retention.clearSource ? undefined : props.confirmedDesign}
     onOpenDisplay={reference => setOpened(previous => ({ scope, epoch: retention.epoch, reference, revision: (previous?.revision ?? 0) + 1 }))} />;
 }
-function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenConfirmedProduct, source, confirmedDesign, onOpenDisplay, onActivityChange }: StudioProps & { onOpenDisplay: (reference: TaskReference) => void }) {
+function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onOpenRealName, onCreate, onOpenProduct, onOpenConfirmedProduct, source, confirmedDesign, onOpenDisplay, onActivityChange }: StudioProps & { onOpenDisplay: (reference: TaskReference) => void }) {
   const screenActive = useScreenActivity();
   const costNotice = useGenerationCostNotice();
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
@@ -506,6 +506,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       {!localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading} busy={live.busy || wearable.busy || vehicleGeneration.busy} showProgress={false}
         onCancel={() => { if (vehicleMatches) void vehicleGeneration.cancel(); else if (wearableMatches) void wearable.cancel(); else void live.cancel(); }}
         error={displayIssue?.message ?? null} task={shownTask} uncertain={live.submissionUnconfirmed || !!wearable.pending || !!vehicleGeneration.pending}
+        onOpenRealName={onOpenRealName ?? onOpenAccount}
         onTaskReload={vehicleMatches ? vehicleGeneration.refresh : wearableMatches ? wearable.refresh : live.refresh} onReload={displayIssue?.retry ?? (vehicleMatches ? vehicleGeneration.refresh : wearableMatches ? wearable.refresh : live.refresh)} /> : null}
       </View>
 

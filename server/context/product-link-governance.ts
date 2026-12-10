@@ -1,6 +1,6 @@
 import type { IdentityPrincipal } from "./account.ts";
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 
 export const STORE_LINK_POLICIES = ["buyers_and_authorized", "authorized_only", "open"] as const;
 export type StoreLinkPolicy = (typeof STORE_LINK_POLICIES)[number];

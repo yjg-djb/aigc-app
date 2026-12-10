@@ -7,9 +7,10 @@ import type { IdentityPrincipal } from "./account.ts";
 export type StoreStatus = "draft" | "pending" | "active" | "rejected" | "disabled";
 export type StoreDecision = "approve" | "reject" | "disable" | "restore";
 export type QualificationState = "current" | "expiring" | "expired" | "missing";
+export type StoreGovernanceQualificationFilter = QualificationState | "renewal_pending";
 export type StoreGovernanceQueueStatus = Exclude<StoreStatus,"draft">;
 export interface StoreGovernanceQueueCursor { readonly at:string;readonly id:string;readonly asOf:string }
-export interface StoreGovernanceQueueQuery { readonly status:StoreGovernanceQueueStatus;readonly qualification:QualificationState|null;readonly cursor:StoreGovernanceQueueCursor|null;readonly limit:number }
+export interface StoreGovernanceQueueQuery { readonly status:StoreGovernanceQueueStatus;readonly qualification:StoreGovernanceQualificationFilter|null;readonly cursor:StoreGovernanceQueueCursor|null;readonly limit:number }
 export interface StoreGovernanceHistoryCursor { readonly at:string;readonly id:string }
 export interface StoreGovernanceHistoryQuery { readonly cursor:StoreGovernanceHistoryCursor|null;readonly limit:number }
 export type ManufacturingProfileStatus = "draft" | "active";
@@ -86,6 +87,7 @@ export interface StoreGovernanceQueueItem {
   readonly updated_at:string;
   // Products the store currently has on sale (queue rows only).
   readonly active_products?:number;
+  readonly pending_renewal_count?:number;
 }
 
 export interface StoreGovernanceQueuePage { readonly items:readonly StoreGovernanceQueueItem[];readonly nextCursor:string|null }
@@ -381,23 +383,23 @@ function governancePageLimit(value:unknown,label:string,code:string):number {
   const result=Number(raw);if(!Number.isInteger(result)||result<1||result>50)throw merchantCatalogError(`${label}分页大小必须是 1–50 的整数`,400,code);return result;
 }
 
-function storeQueueScope(actorId:string,status:StoreGovernanceQueueStatus,qualification:QualificationState|null):string {
+function storeQueueScope(actorId:string,status:StoreGovernanceQueueStatus,qualification:StoreGovernanceQualificationFilter|null):string {
   return createHash("sha256").update(`store-governance-queue:${requireMerchantUuid(actorId,"管理员账号")}:${status}:${qualification??"all"}`).digest("hex");
 }
 
-export function encodeStoreGovernanceQueueCursor(at:unknown,id:unknown,asOf:unknown,actorId:string,status:StoreGovernanceQueueStatus,qualification:QualificationState|null):string {
+export function encodeStoreGovernanceQueueCursor(at:unknown,id:unknown,asOf:unknown,actorId:string,status:StoreGovernanceQueueStatus,qualification:StoreGovernanceQualificationFilter|null):string {
   return Buffer.from(JSON.stringify({v:1,at:governanceCursorTimestamp(at),id:requireMerchantUuid(id,"店铺"),as_of:governanceCursorTimestamp(asOf),scope:storeQueueScope(actorId,status,qualification)}),"utf8").toString("base64url");
 }
 
-export function decodeStoreGovernanceQueueCursor(value:unknown,actorId:string,status:StoreGovernanceQueueStatus,qualification:QualificationState|null):StoreGovernanceQueueCursor|null {
+export function decodeStoreGovernanceQueueCursor(value:unknown,actorId:string,status:StoreGovernanceQueueStatus,qualification:StoreGovernanceQualificationFilter|null):StoreGovernanceQueueCursor|null {
   if(value==null||value==="")return null;
   try{const raw=String(value);if(raw.length>1000||!/^[A-Za-z0-9_-]+$/u.test(raw))throw new Error("invalid");const parsed=JSON.parse(Buffer.from(raw,"base64url").toString("utf8")) as Record<string,unknown>;if(parsed.v!==1||parsed.scope!==storeQueueScope(actorId,status,qualification))throw new Error("invalid");return{at:governanceCursorTimestamp(parsed.at),id:requireMerchantUuid(parsed.id,"店铺"),asOf:governanceCursorTimestamp(parsed.as_of)};}catch{throw merchantCatalogError("店铺治理队列分页游标无效或与当前管理员、状态或资质筛选不匹配",400,"STORE_GOVERNANCE_QUEUE_CURSOR_INVALID");}
 }
 
 export function normalizeStoreGovernanceQueueQuery(input:{readonly status?:unknown;readonly qualification?:unknown;readonly cursor?:unknown;readonly limit?:unknown},actorId:string):StoreGovernanceQueueQuery {
-  const status=String(input.status||"pending") as StoreGovernanceQueueStatus,qualification=input.qualification==null||input.qualification===""?null:String(input.qualification) as QualificationState;
+  const status=String(input.status||"pending") as StoreGovernanceQueueStatus,qualification=input.qualification==null||input.qualification===""?null:String(input.qualification) as StoreGovernanceQualificationFilter;
   if(!["pending","active","rejected","disabled"].includes(status))throw merchantCatalogError("商家治理队列状态不正确",400,"STORE_GOVERNANCE_STATUS_INVALID");
-  if(qualification&&(!["current","expiring","expired","missing"].includes(qualification)||status!=="active"))throw merchantCatalogError("资质队列类型不正确",400,"STORE_GOVERNANCE_QUALIFICATION_INVALID");
+  if(qualification&&(!["current","expiring","expired","missing","renewal_pending"].includes(qualification)||status!=="active"))throw merchantCatalogError("资质队列类型不正确",400,"STORE_GOVERNANCE_QUALIFICATION_INVALID");
   return{status,qualification,cursor:decodeStoreGovernanceQueueCursor(input.cursor,actorId,status,qualification),limit:governancePageLimit(input.limit,"店铺治理队列","STORE_GOVERNANCE_QUEUE_PAGE_LIMIT_INVALID")};
 }
 

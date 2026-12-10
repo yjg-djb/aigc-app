@@ -25,6 +25,7 @@ export type MerchantStore = {
 export type StoreApplicationStatus = "draft" | "pending" | "active" | "rejected" | "disabled";
 export type StoreGovernanceQueueStatus = Exclude<StoreApplicationStatus,"draft">;
 export type StoreQualificationState = "current" | "expiring" | "expired" | "missing";
+export type StoreQualificationFilter = "all" | StoreQualificationState | "renewal_pending";
 
 export type StoreApplication = Omit<MerchantStore, "status"> & {
   review_revision?: string;
@@ -73,6 +74,7 @@ export type StoreGovernanceQueueItem = {
   updated_at:string;
   // Products the store currently has on sale.
   active_products?:number;
+  pending_renewal_count?:number;
 };
 
 export type StoreGovernancePage<T>={items:T[];has_more:boolean;next_cursor:string|null};

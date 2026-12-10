@@ -47,7 +47,7 @@ export function trustError(
   });
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 export function requireTrustUuid(value: unknown, label = "记录标识"): string {
   const normalized = String(value ?? "").trim().toLowerCase();
   if (!UUID_PATTERN.test(normalized)) throw trustError(`${label}格式无效`, 400, "TRUST_ID_INVALID");

@@ -1,5 +1,5 @@
 import { recordApiMetric } from "./telemetry";
-import { sendApiRequest } from "./httpTransport";
+import { sendApiBlobRequest, sendApiRequest } from "./httpTransport";
 import { presentationDemoEnabled } from "../runtime/runtimeMode";
 
 let accessTokenProvider: (() => string | null | Promise<string | null>) | null = null;
@@ -79,13 +79,22 @@ export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T
 
 export async function apiBlobRequest(path: string, signal?: AbortSignal): Promise<Blob> {
   const token = await accessTokenProvider?.() ?? null;
-  let response = await sendApiRequest(path, { method: "GET", signal, headers: { Accept: "image/*" } }, token);
+  let response = await sendApiBlobRequest(path, signal, token);
   if (response.status === 401 && !presentationDemoEnabled && sessionRecoveryProvider) {
     const recoveredToken = await recoverSession();
-    if (recoveredToken) response = await sendApiRequest(path, { method: "GET", signal, headers: { Accept: "image/*" } }, recoveredToken);
+    if (recoveredToken) response = await sendApiBlobRequest(path, signal, recoveredToken);
   }
   if (!response.ok) {
-    throw new ApiRequestError("私有证件图片暂时无法读取", response.status, "PRIVATE_IMAGE_LOAD_FAILED", response.headers.get("X-Request-Id"));
+    const message = response.status === 401 || response.status === 403
+      ? "当前账号无权查看该私有证件原件"
+      : response.status === 404
+        ? "未找到该私有证件原件"
+        : "私有证件图片暂时无法读取";
+    throw new ApiRequestError(message, response.status, "PRIVATE_IMAGE_LOAD_FAILED", response.headers.get("X-Request-Id"));
+  }
+  const contentType = (response.headers.get("Content-Type") || "").toLowerCase();
+  if (contentType && !contentType.startsWith("image/")) {
+    throw new ApiRequestError("返回内容不是有效的图片格式", 502, "PRIVATE_IMAGE_INVALID_CONTENT_TYPE", response.headers.get("X-Request-Id"));
   }
   return response.blob();
 }

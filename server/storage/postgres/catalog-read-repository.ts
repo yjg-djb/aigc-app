@@ -294,6 +294,13 @@ const productSelectColumns = `
     store.status as store_status,store.owner_id as store_owner_id
 `;
 
+export const productHasSellableVariantPredicate = `
+    and (
+      not exists(select 1 from product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
+`;
+
 export const productVisibilityFrom = `
   from products product
   join stores store on store.id=product.store_id
@@ -303,13 +310,7 @@ export const productVisibilityFrom = `
     and store.status='active'
     and store.qualification_expires_at > now()
     ${productPolicyAuthorityPredicate}
-`;
-
-export const productHasSellableVariantPredicate = `
-    and (
-      not exists(select 1 from product_variants v_any where v_any.product_id=product.id)
-      or exists(select 1 from product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
-    )
+    ${productHasSellableVariantPredicate}
 `;
 
 const productListSelect = (from: string) => `
@@ -403,8 +404,6 @@ export function createPostgresCatalogReadRepository(base: Database): CatalogRead
         parameters.push(reviewCursor.at,reviewCursor.id);
         reviewCursorSql = `and (r.published_at,r.id) < ($${parameters.length-1}::timestamptz,$${parameters.length}::uuid)`;
       }
-      const hasOrderItemReviews = !restricted
-        && Boolean((await database.query<{ ok: boolean }>("select to_regclass('public.order_item_reviews') is not null as ok")).rows[0]?.ok);
       const reviewPageSql = restricted
         ? `select r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.published_at,
             r.merchant_reply,r.merchant_replied_at,
@@ -412,21 +411,53 @@ export function createPostgresCatalogReadRepository(base: Database): CatalogRead
           from ${reviewTable} r
           where r.product_id=$1 and r.status='active' ${reviewCursorSql}
           order by r.published_at desc,r.id desc limit $3`
-        : hasOrderItemReviews
-          ? `select r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.published_at,
-              case when oir.moderation_status='active' then nullif(btrim(oir.merchant_reply),'') else null end as merchant_reply,
-              case when oir.moderation_status='active' and nullif(btrim(oir.merchant_reply),'') is not null then oir.merchant_replied_at else null end as merchant_replied_at,
-              to_char(r.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
-            from ${reviewTable} r
-            left join public.order_item_reviews oir on oir.review_id=r.id
-            where r.product_id=$1 and r.status='active' ${reviewCursorSql}
-            order by r.published_at desc,r.id desc limit $3`
-          : `select r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.published_at,
-              null::text as merchant_reply,null::timestamptz as merchant_replied_at,
-              to_char(r.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
-            from ${reviewTable} r
-            where r.product_id=$1 and r.status='active' ${reviewCursorSql}
-            order by r.published_at desc,r.id desc limit $3`;
+        : `select r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.published_at,
+            to_char(r.published_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
+          from ${reviewTable} r
+          where r.product_id=$1 and r.status='active' ${reviewCursorSql}
+          order by r.published_at desc,r.id desc limit $3`;
+      const reviewSnapshotCte = restricted
+        ? `review_snapshot as (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'id',page.id,'product_id',page.product_id,'reviewer_name',page.reviewer_name,
+            'rating',page.rating,'body',page.body,'published_at',page.cursor_at,
+            'merchant_reply',page.merchant_reply,'merchant_replied_at',
+            case when page.merchant_replied_at is not null then to_char(page.merchant_replied_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') else null end
+          ) order by page.published_at desc,page.id desc),'[]'::jsonb) as review_rows
+          from review_page page
+        )`
+        : `review_replies as (
+          select coalesce((
+            case when to_regclass('public.order_item_reviews') is not null
+              and exists(select 1 from pg_catalog.pg_attribute where attrelid=to_regclass('public.order_item_reviews') and attname='merchant_reply' and not attisdropped)
+              and exists(select 1 from review_page)
+            then (
+              select x.payload
+              from xmltable(
+                '/table/row'
+                passing query_to_xml(
+                  format(
+                    $reply_q$select coalesce(jsonb_object_agg(review_id::text,jsonb_build_object('merchant_reply',nullif(btrim(merchant_reply),''),'merchant_replied_at',case when merchant_replied_at is not null then to_char(merchant_replied_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') else null end)),'{}'::jsonb)::text as payload from public.order_item_reviews where moderation_status='active' and nullif(btrim(merchant_reply),'') is not null and review_id=any(%L::uuid[])$reply_q$,
+                    (select array_agg(id)::text from review_page)
+                  ),
+                  false,false,''
+                )
+                columns payload jsonb path 'payload'
+              ) x
+              limit 1
+            )
+            else '{}'::jsonb end
+          ),'{}'::jsonb) as map
+        ), review_snapshot as (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'id',page.id,'product_id',page.product_id,'reviewer_name',page.reviewer_name,
+            'rating',page.rating,'body',page.body,'published_at',page.cursor_at,
+            'merchant_reply',replies.map->page.id::text->>'merchant_reply',
+            'merchant_replied_at',replies.map->page.id::text->>'merchant_replied_at'
+          ) order by page.published_at desc,page.id desc),'[]'::jsonb) as review_rows
+          from review_page page
+          cross join review_replies replies
+        )`;
       const result = await database.query<ProductDetailSnapshotRow>(`
         with product_detail as (
           ${productDetailSelect(from)} and product.id=$1 limit 1
@@ -446,15 +477,7 @@ export function createPostgresCatalogReadRepository(base: Database): CatalogRead
           from ${reviewTable} where product_id=$1 and status='active'
         ), review_page as (
           ${reviewPageSql}
-        ), review_snapshot as (
-          select coalesce(jsonb_agg(jsonb_build_object(
-            'id',page.id,'product_id',page.product_id,'reviewer_name',page.reviewer_name,
-            'rating',page.rating,'body',page.body,'published_at',page.cursor_at,
-            'merchant_reply',page.merchant_reply,'merchant_replied_at',
-            case when page.merchant_replied_at is not null then to_char(page.merchant_replied_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') else null end
-          ) order by page.published_at desc,page.id desc),'[]'::jsonb) as review_rows
-          from review_page page
-        ), customization_source as (
+        ), ${reviewSnapshotCte}, customization_source as (
           ${manufacturingSourceSql("$1")} limit 1
         )
         select detail.*,variant_snapshot.variant_rows,variant_summary.variant_total,

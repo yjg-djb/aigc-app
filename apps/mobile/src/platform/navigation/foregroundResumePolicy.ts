@@ -31,11 +31,22 @@ export interface ForegroundResumeDecision {
   readonly reason: ForegroundResumeReason;
 }
 
+const PROTECTED_RESUME_ROUTES: ReadonlySet<ConsumerRoute> = new Set<ConsumerRoute>([
+  "checkout",
+  "login",
+  "order-detail",
+  "content-publishing",
+  "after-sales",
+  "account-center",
+  "message-conversation",
+]);
+
 /**
  * Pure foreground resume policy:
  * - Away < 15 min: stay on exact page/tab/stack (protects Alipay return, photo picker, copy/paste).
  * - Away >= 15 min: return to main Discover tab and refresh feed, EXCEPT protected flows
- *   (checkout, login, pending protected deep links, or an in-flight AI creation/display job).
+ *   (checkout, payment return on order-detail, login, active form/chat routes, pending protected deep links,
+ *   or an in-flight AI creation/display job).
  */
 export function shouldResetToDiscoverOnResume(input: ForegroundResumeInput): ForegroundResumeDecision {
   if (input.signingOut) {
@@ -48,7 +59,7 @@ export function shouldResetToDiscoverOnResume(input: ForegroundResumeInput): For
   if (input.hasPendingProtectedLink) {
     return { reset: false, refreshFeed: false, reason: "pending-protected-link" };
   }
-  if (input.activeRoute === "checkout" || input.activeRoute === "login") {
+  if (input.activeRoute && PROTECTED_RESUME_ROUTES.has(input.activeRoute)) {
     return { reset: false, refreshFeed: false, reason: "protected-route" };
   }
   if (input.hasActiveAiWork && !input.activeRoute && (input.activeEntry === "create" || input.activeEntry === "studio")) {

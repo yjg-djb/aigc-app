@@ -138,5 +138,15 @@ describe("product link governance domain rules", () => {
       idempotencyKey: idem,
     });
     expect(() => parseStoreUnlinkInput({ reason: "a" }, idem)).toThrowError(/2-300 字/u);
+
+    // Nil UUID rejected while UUIDv7 is accepted
+    const nilUuid = "00000000-0000-0000-0000-000000000000";
+    const uuidV7 = "01941234-5678-7abc-8def-1234567890ab";
+    expect(() => parseProductIdsList([nilUuid])).toThrowError(/商品编号格式无效/u);
+    expect(parseProductIdsList([uuidV7])).toEqual([uuidV7]);
+    expect(() => parseConsumerLinkRequestInput({ store_id: nilUuid, scope: "store" })).toThrowError(/店铺编号/u);
+    expect(() => parseStoreLinkReviewInput({ decision: "approve", expected_version: 1, expires_days: 0 }, idem)).toThrowError(/1 到 1095/u);
+    expect(() => parseStoreLinkReviewInput({ decision: "approve", expected_version: 1, expires_days: 1096 }, idem)).toThrowError(/1 到 1095/u);
+    expect(parseStoreLinkReviewInput({ decision: "approve", expected_version: 1, expires_days: 1095 }, uuidV7).expiresDays).toBe(1095);
   });
 });

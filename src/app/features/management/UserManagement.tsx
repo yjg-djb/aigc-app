@@ -59,38 +59,56 @@ const button = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-sl
 const primaryButton = "inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-40";
 const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-slate-500 focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500";
 
-export function UserManagement({ canManage, canQuota }: { canManage: boolean; canQuota: boolean }) {
-  const [workspaceTab, setWorkspaceTab] = useState<"users" | "real-name" | "creator">("users");
+export function UserManagement({
+  canManage,
+  canQuota,
+  canReadTrust = false,
+  canReviewTrust = false,
+}: {
+  canManage: boolean;
+  canQuota: boolean;
+  canReadTrust?: boolean;
+  canReviewTrust?: boolean;
+}) {
+  const [workspaceTab, setWorkspaceTab] = useState<"users" | "real-name" | "creator">(() => {
+    if (!canReadTrust || typeof window === "undefined") return "users";
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "real-name" || tab === "creator") return tab;
+    return "users";
+  });
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "suspended" | "deleting">("all");
   const [revision, setRevision] = useState(0);
+  const activeTab = canReadTrust ? workspaceTab : "users";
 
   return (
     <section data-console-layout="flush" className="space-y-4">
-      <div role="tablist" aria-label="用户治理子视图" className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
-        {([
-          ["users", "用户列表与风控"],
-          ["real-name", "实名认证审核"],
-          ["creator", "创作者认证审核"],
-        ] as const).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={workspaceTab === key}
-            onClick={() => setWorkspaceTab(key)}
-            className={`h-8 rounded-lg px-3.5 text-xs font-semibold transition ${workspaceTab === key ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {canReadTrust && (
+        <div role="tablist" aria-label="用户治理子视图" className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+          {([
+            ["users", "用户列表与风控"],
+            ["real-name", "实名认证审核"],
+            ["creator", "创作者认证审核"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === key}
+              onClick={() => setWorkspaceTab(key)}
+              className={`h-8 rounded-lg px-3.5 text-xs font-semibold transition ${activeTab === key ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      {workspaceTab === "real-name" ? (
-        <RealNameReviewQueue canManage={canManage} />
-      ) : workspaceTab === "creator" ? (
-        <CreatorCertReviewQueue canManage={canManage} />
+      {activeTab === "real-name" ? (
+        <RealNameReviewQueue canManage={canReviewTrust} />
+      ) : activeTab === "creator" ? (
+        <CreatorCertReviewQueue canManage={canReviewTrust} />
       ) : (
         <>
           <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -136,17 +154,31 @@ export function UserManagement({ canManage, canQuota }: { canManage: boolean; ca
               <button type="submit" className={primaryButton}>查询 / 刷新</button>
             </form>
             <p className="mt-3 text-xs leading-5 text-slate-500">
-              停用会阻止后续业务 API 访问，恢复不修改密码；注销流程不能由此恢复。点入用户详情可查看实名等级、创作者认证与风控指标。
+              停用会阻止后续业务 API 访问，恢复不修改密码；注销流程不能由此恢复。{canReadTrust ? "点入用户详情可查看实名等级、创作者认证与风控指标。" : "点入用户详情可查看账号 AI 额度与状态。"}
             </p>
           </div>
-          <Users key={`${query}:${revision}`} query={query} statusFilter={statusFilter} canManage={canManage} canQuota={canQuota} />
+          <Users key={`${query}:${revision}`} query={query} statusFilter={statusFilter} canManage={canManage} canQuota={canQuota} canReadTrust={canReadTrust} canReviewTrust={canReviewTrust} />
         </>
       )}
     </section>
   );
 }
 
-function Users({ query, statusFilter, canManage, canQuota }: { query: string; statusFilter: "all" | "active" | "suspended" | "deleting"; canManage: boolean; canQuota: boolean }) {
+function Users({
+  query,
+  statusFilter,
+  canManage,
+  canQuota,
+  canReadTrust,
+  canReviewTrust,
+}: {
+  query: string;
+  statusFilter: "all" | "active" | "suspended" | "deleting";
+  canManage: boolean;
+  canQuota: boolean;
+  canReadTrust: boolean;
+  canReviewTrust: boolean;
+}) {
   const [pageRevision, setPageRevision] = useState(0);
   const [page, setPage] = useState<Page | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -190,7 +222,7 @@ function Users({ query, statusFilter, canManage, canQuota }: { query: string; st
           <ArrowLeft size={14} aria-hidden="true" />
           返回用户列表
         </button>
-        <UserDetail key={selected} id={selected} canManage={canManage} canQuota={canQuota} />
+        <UserDetail key={selected} id={selected} canManage={canManage} canQuota={canQuota} canReadTrust={canReadTrust} canReviewTrust={canReviewTrust} />
       </div>
     );
   }
@@ -254,7 +286,7 @@ function Users({ query, statusFilter, canManage, canQuota }: { query: string; st
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       <button type="button" onClick={() => setSelected(user.id)} className="h-8 rounded-md px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                        管理额度
+                        {canManage || canQuota ? "查看 / 管理" : "查看详情"}
                       </button>
                     </td>
                   </tr>
@@ -273,7 +305,19 @@ function Users({ query, statusFilter, canManage, canQuota }: { query: string; st
   );
 }
 
-function UserDetail({ id, canManage, canQuota }: { id: string; canManage: boolean; canQuota: boolean }) {
+function UserDetail({
+  id,
+  canManage,
+  canQuota,
+  canReadTrust,
+  canReviewTrust,
+}: {
+  id: string;
+  canManage: boolean;
+  canQuota: boolean;
+  canReadTrust: boolean;
+  canReviewTrust: boolean;
+}) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -482,7 +526,7 @@ function UserDetail({ id, canManage, canQuota }: { id: string; canManage: boolea
             )}
           </section>
 
-          <UserDetailTrustSection id={id} canManage={canManage} />
+          {canReadTrust && <UserDetailTrustSection id={id} canManage={canReviewTrust} />}
         </>
       )}
     </div>

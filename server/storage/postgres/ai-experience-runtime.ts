@@ -90,11 +90,14 @@ export async function reserveExperience(tx: QueryExecutor, user: string, id: str
   const source = a.dailyRemaining > 0 ? "daily" : grant ? "purchase" : "credits";
   if (source === "credits" && !(await tx.query("select 1 from ai_credit_accounts where user_id=$1 and available_credits>=$2 and cycle_ends_at>$3", [user, credits, clock.at])).rows.length) {
     if (identityQuota && identityQuota.monthly_remaining <= 0) {
+      const shanghaiMs = clock.at.getTime() + 8 * 3600_000;
+      const shanghaiNow = new Date(shanghaiMs);
+      const nextMonthResetAt = new Date(Date.UTC(shanghaiNow.getUTCFullYear(), shanghaiNow.getUTCMonth() + 1, 1, 0, 0, 0) - 8 * 3600_000).toISOString();
       const msg = identityQuota.can_upgrade_by_real_name
         ? `本月免费 AI 次数（${identityQuota.monthly_limit} 次）已用完，完成实名认证可立即提升至 ${identityQuota.verified_monthly_limit} 次/月。`
         : `本月免费 AI 次数（${identityQuota.monthly_limit} 次）已用完，将于下月 1 日自动恢复。`;
       throw Object.assign(aiGenerationError(msg, 429, "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"), {
-        details: { ...identityQuota, resetsAt: a.resetsAt },
+        details: { ...identityQuota, retryAt: null, resetsAt: nextMonthResetAt },
         retryable: false,
       });
     }

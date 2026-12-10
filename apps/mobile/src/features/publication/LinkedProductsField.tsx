@@ -47,6 +47,29 @@ export function LinkedProductsField({ value, disabled, onChange, onOpenAccount, 
   readonly sessionBinding?: string | null;
 }) {
   const [open, setOpen] = useState(false);
+  const [attachedEligibility, setAttachedEligibility] = useState<Readonly<Record<string, ProductLinkabilityItem>>>({});
+  const [attachedRequest, setAttachedRequest] = useState<{ readonly product: LinkableProduct; readonly info: ProductLinkabilityItem } | null>(null);
+  const [attachedNonce, setAttachedNonce] = useState(0);
+  const [attachedNotice, setAttachedNotice] = useState<string | null>(null);
+
+  const attachedIdsKey = value.map(item => item.id).join(",");
+  useEffect(() => {
+    if (!sessionBinding || !attachedIdsKey) return;
+    let live = true;
+    const ids = attachedIdsKey.split(",").filter(Boolean);
+    void checkProductLinkability(mobileApi, sessionBinding, ids)
+      .then((items) => {
+        if (!live) return;
+        setAttachedEligibility((prev) => {
+          const next = { ...prev };
+          for (const item of items) next[item.product_id] = item;
+          return next;
+        });
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [sessionBinding, attachedIdsKey, attachedNonce]);
+
   const move = (index: number) => {
     const next = [...value];
     [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
@@ -58,14 +81,47 @@ export function LinkedProductsField({ value, disabled, onChange, onOpenAccount, 
       <Text style={styles.label}>{copy.title(value.length, MAX_LINKED_PRODUCTS)}</Text>
       <Text style={styles.hint}>{value.length >= MAX_LINKED_PRODUCTS ? copy.full : copy.add}</Text>
     </Pressable>
-    {value.map((item, index) => <View key={item.id} style={styles.row}>
-      <Thumb uri={item.coverUrl} />
-      <View style={styles.copy}><Text numberOfLines={1} style={styles.name}>{item.name}</Text>
-        <Text style={styles.meta}>{formatMoney(item.price, item.currency)}{item.source !== "existing" && item.source !== "search" ? ` · ${copy.tabs[item.source]}` : ""}</Text></View>
-      {index > 0 ? <Pressable accessibilityLabel={copy.moveUp(item.name)} accessibilityRole="button" disabled={disabled} hitSlop={touchTargets.compactIconHitSlop} onPress={() => move(index)} style={styles.icon}><Text style={styles.iconText}>↑</Text></Pressable> : null}
-      <Pressable accessibilityLabel={copy.remove(item.name)} accessibilityRole="button" disabled={disabled} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onChange(value.filter(other => other.id !== item.id))} style={styles.icon}><Text style={styles.iconText}>×</Text></Pressable>
-    </View>)}
+    {attachedNotice ? <View accessibilityLiveRegion="polite" style={styles.noticeBanner}><Text style={styles.noticeBannerText}>{attachedNotice}</Text></View> : null}
+    {value.map((item, index) => {
+      const info = attachedEligibility[item.id];
+      const revokedOrBlocked = Boolean(info && !info.can_link);
+      const pill = info ? linkBadge(info) : null;
+      return <View key={item.id} style={[styles.row, revokedOrBlocked && styles.rowBlocked]}>
+        <Thumb uri={item.coverUrl} />
+        <View style={styles.copy}>
+          <Text numberOfLines={1} style={styles.name}>{item.name}</Text>
+          <Text style={styles.meta}>{formatMoney(item.price, item.currency)}{item.source !== "existing" && item.source !== "search" ? ` · ${copy.tabs[item.source]}` : ""}</Text>
+          {revokedOrBlocked && pill ? (
+            <View style={styles.metaRow}>
+              <View style={[styles.badge, pill.tone === "pending" ? styles.badgePending : styles.badgeBlocked]}>
+                <Text style={[styles.badgeText, pill.tone === "pending" ? styles.badgeTextPending : styles.badgeTextBlocked]}>{pill.label}</Text>
+              </View>
+              {info?.can_request_authorization && info.auth_status !== "pending" && sessionBinding ? (
+                <Pressable accessibilityRole="button" onPress={() => setAttachedRequest({ product: item, info })} style={styles.requestBtn}>
+                  <Text style={styles.requestBtnText}>重新申请授权</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+        {index > 0 ? <Pressable accessibilityLabel={copy.moveUp(item.name)} accessibilityRole="button" disabled={disabled} hitSlop={touchTargets.compactIconHitSlop} onPress={() => move(index)} style={styles.icon}><Text style={styles.iconText}>↑</Text></Pressable> : null}
+        <Pressable accessibilityLabel={copy.remove(item.name)} accessibilityRole="button" disabled={disabled} hitSlop={touchTargets.compactIconHitSlop} onPress={() => onChange(value.filter(other => other.id !== item.id))} style={styles.icon}><Text style={styles.iconText}>×</Text></Pressable>
+      </View>;
+    })}
     <LinkablePicker visible={open} chosen={value} onClose={() => setOpen(false)} onChange={onChange} onOpenAccount={onOpenAccount} binding={sessionBinding ?? null} />
+    {attachedRequest && sessionBinding ? (
+      <LinkAuthorizationRequestSheet
+        binding={sessionBinding}
+        target={attachedRequest}
+        onClose={() => setAttachedRequest(null)}
+        onOpenAccount={onOpenAccount ? () => { setAttachedRequest(null); onOpenAccount(); } : undefined}
+        onSubmitted={(storeName) => {
+          setAttachedRequest(null);
+          setAttachedNotice(`已向「${storeName}」重新提交关联授权申请，审核通过后可发布。`);
+          setAttachedNonce(n => n + 1);
+        }}
+      />
+    ) : null}
   </View>;
 }
 
@@ -80,6 +136,8 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
   const [tab, setTab] = useState<LinkableTab>("bought");
   const [query, setQuery] = useState("");
   const [eligibility, setEligibility] = useState<Readonly<Record<string, ProductLinkabilityItem>>>({});
+  const [eligibilityLoading, setEligibilityLoading] = useState(false);
+  const [eligibilityError, setEligibilityError] = useState<string | null>(null);
   const [eligibilityNonce, setEligibilityNonce] = useState(0);
   const [requestTarget, setRequestTarget] = useState<{ readonly product: LinkableProduct; readonly info: ProductLinkabilityItem } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -91,6 +149,8 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
     if (!visible || !binding || !readyIdsKey) return;
     let live = true;
     const ids = readyIdsKey.split(",").filter(Boolean);
+    setEligibilityLoading(true);
+    setEligibilityError(null);
     void checkProductLinkability(mobileApi, binding, ids)
       .then((items) => {
         if (!live) return;
@@ -101,7 +161,10 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
         });
       })
       .catch(() => {
-        // Keep picker usable even if linkability preview call is temporarily unavailable; server still enforces on publish.
+        if (live) setEligibilityError("暂未能核验商品授权状态，请点击重试");
+      })
+      .finally(() => {
+        if (live) setEligibilityLoading(false);
       });
     return () => { live = false; };
   }, [visible, binding, readyIdsKey, eligibilityNonce]);
@@ -113,6 +176,7 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
       return;
     }
     const info = eligibility[item.id];
+    if (binding && !info && tab !== "bought") return;
     if (info && !info.can_link) return;
     if (full) return;
     onChange([...chosen, { ...item, source: tab }]);
@@ -136,6 +200,9 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
         {notice ? <View style={styles.noticeBanner}>
           <Text style={styles.noticeBannerText}>{notice}</Text>
         </View> : null}
+        {eligibilityError ? <Pressable accessibilityRole="button" onPress={() => setEligibilityNonce(n => n + 1)} style={styles.retryBanner}>
+          <Text style={styles.errorText}>{eligibilityError} · 点此重试</Text>
+        </Pressable> : null}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" style={styles.list} contentContainerStyle={styles.listContent}>
         {view.status === "loading" ? <View style={styles.emptyBox}><ActivityIndicator accessibilityLabel={copy.loading} color={colors.ink} /></View> : null}
@@ -152,7 +219,8 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
           const selected = chosen.some(other => other.id === item.id);
           const info = eligibility[item.id];
           const badge = linkBadge(info);
-          const unauthorized = Boolean(info && !info.can_link && !selected);
+          const awaitingCheck = Boolean(binding && !info && tab !== "bought" && eligibilityLoading);
+          const unauthorized = Boolean((info && !info.can_link && !selected) || awaitingCheck);
           const blocked = (!selected && full) || unauthorized;
           const showRequestButton = Boolean(
             info && !info.can_link && info.can_request_authorization && info.store_id && info.auth_status !== "pending",
@@ -235,6 +303,8 @@ function LinkAuthorizationRequestSheet({ binding, target, onClose, onOpenAccount
 }) {
   const [trust, setTrust] = useState<ConsumerTrustSnapshot | null>(null);
   const [loadingTrust, setLoadingTrust] = useState(true);
+  const [trustError, setTrustError] = useState<string | null>(null);
+  const [trustNonce, setTrustNonce] = useState(0);
   const [scope, setScope] = useState<"product" | "store">("product");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -243,12 +313,18 @@ function LinkAuthorizationRequestSheet({ binding, target, onClose, onOpenAccount
   useEffect(() => {
     let live = true;
     setLoadingTrust(true);
+    setTrustError(null);
     void getConsumerTrust(mobileApi, binding)
       .then((snap) => { if (live) setTrust(snap); })
-      .catch(() => { if (live) setTrust(null); })
+      .catch((err) => {
+        if (live) {
+          setTrust(null);
+          setTrustError(err instanceof Error ? err.message : "暂时无法核验您的实名与创作者认证状态，请检查网络后重试。");
+        }
+      })
       .finally(() => { if (live) setLoadingTrust(false); });
     return () => { live = false; };
-  }, [binding]);
+  }, [binding, trustNonce]);
 
   const l2Ready = trust?.identity.level === "L2" && trust?.identity.status === "approved";
   const creatorReady = trust?.creator.status === "approved";
@@ -285,6 +361,13 @@ function LinkAuthorizationRequestSheet({ binding, target, onClose, onOpenAccount
         <Text numberOfLines={1} style={styles.authProduct}>{target.product.name}</Text>
       </View>
       {loadingTrust ? <View style={styles.authLoading}><ActivityIndicator color={colors.ink} /><Text style={styles.meta}>正在检查创作者资质…</Text></View>
+        : trustError ? <View style={styles.reqBox}>
+          <Text style={styles.reqTitle}>认证状态读取失败</Text>
+          <Text style={styles.errorText}>{trustError}</Text>
+          <Pressable accessibilityRole="button" onPress={() => setTrustNonce(n => n + 1)} style={({ pressed }) => [styles.done, pressed && styles.pressed]}>
+            <Text style={styles.doneText}>重新加载</Text>
+          </Pressable>
+        </View>
         : !qualified ? <View style={styles.reqBox}>
           <Text style={styles.reqTitle}>需要完成实名与创作者认证</Text>
           <Text style={styles.reqBody}>向店铺发起商品关联授权申请，须先完成「实名认证」并通过「个人创作者认证」；如果您已购买该商品，可直接在「已购」页签免授权关联晒单。</Text>
@@ -292,7 +375,7 @@ function LinkAuthorizationRequestSheet({ binding, target, onClose, onOpenAccount
             <Text style={styles.reqStatusItem}>实名认证：{l2Ready ? "已通过 ✓" : trust?.identity.status === "pending" ? "审核中" : "未认证"}</Text>
             <Text style={styles.reqStatusItem}>创作者认证：{creatorReady ? "已通过 ✓" : trust?.creator.status === "pending" ? "审核中" : "未认证"}</Text>
           </View>
-          {onOpenAccount ? <Pressable accessibilityRole="button" onPress={onOpenAccount} style={({ pressed }) => [styles.done, pressed && styles.pressed]}>
+          {onOpenAccount ? <Pressable accessibilityRole="button" onPress={() => { onClose(); onOpenAccount(); }} style={({ pressed }) => [styles.done, pressed && styles.pressed]}>
             <Text style={styles.doneText}>前往完成认证 ›</Text>
           </Pressable> : null}
         </View> : <>
@@ -338,6 +421,8 @@ const styles = StyleSheet.create({
   header: { minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   label: { ...typography.label, color: colors.ink }, hint: { ...typography.small, color: colors.muted },
   row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.xxs },
+  rowBlocked: { paddingHorizontal: spacing.xs, borderRadius: radii.sm, backgroundColor: colors.roseSoft },
+  retryBanner: { marginTop: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.sm, backgroundColor: colors.roseSoft },
   copy: { flex: 1, minWidth: 0 }, name: { ...typography.label, color: colors.ink }, meta: { ...typography.small, color: colors.muted },
   metaRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs, marginTop: 2 },
   thumb: { width: 46, height: 46, borderRadius: radii.xs + 2, backgroundColor: colors.softFill }, thumbEmpty: { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },

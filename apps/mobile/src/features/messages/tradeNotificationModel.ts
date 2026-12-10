@@ -60,6 +60,7 @@ export interface TradeOrderGroup {
   readonly orderId?: string;
   readonly orderNo?: string;
   readonly afterSaleId?: string;
+  readonly latestAfterSaleId?: string;
   readonly requestNo?: string;
   readonly headerLabel: string;
   readonly latest: TradeMilestone;
@@ -349,12 +350,19 @@ export function groupTradeNotifications(items: readonly MessageInboxItem[]): rea
     const shortOrder = shortReference(bucket.orderNo);
     const shortRequest = shortReference(bucket.requestNo);
     const headerLabel = shortOrder ? `订单 ${shortOrder}` : shortRequest ? `售后 ${shortRequest}` : "订单进展";
+    const latestIsAfterSale = latest.item.notificationType === "after_sale"
+      || latest.item.notificationType === "refund"
+      || latest.item.target?.kind === "after-sale"
+      || Boolean(latest.item.tradeMeta?.afterSaleId);
+    const latestAfterSaleId = latestIsAfterSale
+      ? (latest.item.tradeMeta?.afterSaleId ?? (latest.item.target?.kind === "after-sale" ? latest.item.target.id : undefined) ?? bucket.afterSaleId)
+      : undefined;
     const openChat = latest.openChat;
     const actionLabel = openChat
       ? "去沟通 ›"
-      : bucket.afterSaleId && latest.classification === "actionable"
+      : latestAfterSaleId && latest.classification === "actionable"
         ? "去处理 ›"
-        : bucket.afterSaleId
+        : latestAfterSaleId
           ? "查看售后 ›"
           : bucket.orderId
             ? "查看订单 ›"
@@ -364,6 +372,7 @@ export function groupTradeNotifications(items: readonly MessageInboxItem[]): rea
       orderId: bucket.orderId,
       orderNo: bucket.orderNo,
       afterSaleId: bucket.afterSaleId,
+      latestAfterSaleId,
       requestNo: bucket.requestNo,
       headerLabel,
       latest,

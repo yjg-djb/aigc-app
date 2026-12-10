@@ -88,7 +88,7 @@ export async function readConsumerIdentityAiQuota(
     ? (await tx.query<{ n: number }>(
         `select count(*)::integer as n from public.ai_generation_jobs j
          where j.created_at >= $2::timestamptz and j.status not in ('cancelled', 'failed')
-           and (j.user_id = $1::uuid or j.user_id in (select v.user_id from public.user_identity_verifications v where v.id_number_hash = $3))`,
+           and (j.user_id = $1::uuid or j.user_id in (select v.user_id from public.user_identity_verifications v where v.id_number_hash = $3 and v.status = 'approved'))`,
         [userId, monthStart, idRow!.id_number_hash],
       )).rows[0]
     : (await tx.query<{ n: number }>(

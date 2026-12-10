@@ -19,8 +19,15 @@ export function onboardingRepository(db:Database):StoreOnboardingRepository {
       await lockIdentityProfileKeys(tx,p);
       await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",["store-onboarding:"+p.accountId]);
       const fingerprint=createHash("sha256").update(JSON.stringify({input,revision})).digest("hex");
-      return state((await tx.query<ApplicationResult>(
-        "select * from ido_management_ops.submit_application($1,$2::jsonb,$3,$4,$5)",[p.displayName,input,revision,key,fingerprint])).rows[0]);
+      try {
+        return state((await tx.query<ApplicationResult>(
+          "select * from ido_management_ops.submit_application($1,$2::jsonb,$3,$4,$5)",[p.displayName,input,revision,key,fingerprint])).rows[0]);
+      } catch (error) {
+        if ((error as { code?: string })?.code === "P4243") {
+          throw Object.assign(managementAccountError("所选营业执照文件不存在或无权使用，请重新上传。", 404), { code: "TRUST_FILE_NOT_FOUND" });
+        }
+        throw error;
+      }
     });},
   };
 }

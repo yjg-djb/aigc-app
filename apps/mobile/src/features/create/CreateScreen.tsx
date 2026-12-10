@@ -83,7 +83,7 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "designer" | null;
 
-type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate; onActivityChange?: (busy: boolean) => void };
+type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onOpenRealName?: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate; onActivityChange?: (busy: boolean) => void };
 export function CreateScreen(props: ScreenProps) {
   const session = useMobileSession();
   return <CreationWorkspace key={session.sessionBinding ?? "signed-out"} {...props} binding={session.sessionBinding ?? ""} />;
@@ -105,7 +105,7 @@ function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: strin
     onChoose={(template, draftId, notice = "") => setSelection(prior => ({ key: prior.key + 1, template, draftId, notice }))}
     localPreview={creationUsesLocalPreview(mobileApiConfiguration)} />;
 }
-function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, onActivityChange, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
+function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmedProduct, onActivityChange, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
   localPreview: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string) => void;
 }) {
   const screenActive = useScreenActivity();
@@ -408,6 +408,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, onActiv
             awaitingNewTask={designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending")}
             primaryErrorCanReload={!!designer.draftError || designer.error !== designerSessionCopy.inputReviewRequired}
             primaryError={designer.draftError ?? designer.error ?? live.error} error={result.error ?? null} task={live.task} uncertain={designer.uncertain} onTaskReload={live.refresh}
+            onOpenRealName={onOpenRealName ?? onOpenAccount}
             onReload={designer.draftError || designer.error ? () => { void designer.refresh(); } : live.error ? live.refresh : result.error ? result.retry : () => { void designer.refresh(); live.refresh(); }} /> : null}
         </CreateCanvasPreview>
 

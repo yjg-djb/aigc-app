@@ -27,3 +27,21 @@ export function sendPublicRegistrationRequest(path: string, method: "GET" | "POS
 }
 
 export function sendApiRequest(path:string,init:RequestInit|undefined,accessToken:string|null):Promise<Response>{const scope=typeof window!=="undefined"?managementPathDomain(window.location.pathname):null;const requestDomain=apiPathDomain(path,init?.method);return fetch(`${apiBaseUrl}${path}`,{...init,headers:{"Content-Type":"application/json",...(accessToken?{Authorization:`Bearer ${accessToken}`}:{ }),...(presentationDemoEnabled?{"X-Zdy-Presentation-Demo":"1"}:{ }),...(init?.headers??{}),...(scope&&requestDomain===scope?{"X-IDO-Identity-Scope":scope}:{})}});}
+
+export function sendApiBlobRequest(path: string, signal: AbortSignal | undefined, accessToken: string | null): Promise<Response> {
+  const scope = typeof window !== "undefined" ? managementPathDomain(window.location.pathname) : null;
+  const requestDomain = apiPathDomain(path, "GET");
+  return fetch(`${apiBaseUrl}${path}`, {
+    method: "GET",
+    signal,
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    headers: {
+      Accept: "image/*",
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...(presentationDemoEnabled ? { "X-Zdy-Presentation-Demo": "1" } : {}),
+      ...(scope && requestDomain === scope ? { "X-IDO-Identity-Scope": scope } : {}),
+    },
+  });
+}

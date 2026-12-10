@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { managementLabel } from "./managementLabels";
 import {
   getStoreProductLinkSettings,
   listStoreLinkAuthorizations,
@@ -68,7 +69,13 @@ const AUTH_STATUS_LABELS: Record<StoreProductLinkAuthItem["status"], string> = {
 function formatDate(value: string | null): string {
   if (!value) return "—";
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleString("zh-CN", { hour12: false });
+  return Number.isNaN(d.getTime()) ? value : d.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+}
+
+function isAuthorizationExpired(item: StoreProductLinkAuthItem): boolean {
+  if (item.status !== "approved" || !item.expires_at) return false;
+  const ts = Date.parse(item.expires_at);
+  return Number.isFinite(ts) && ts <= Date.now();
 }
 
 export function StoreProductLinkGovernance() {
@@ -76,7 +83,9 @@ export function StoreProductLinkGovernance() {
   const [settings, setSettings] = useState<StoreProductLinkSettings | null>(null);
   const [authFilter, setAuthFilter] = useState<AuthStatusFilter>("pending");
   const [auths, setAuths] = useState<StoreProductLinkAuthItem[]>([]);
+  const [authLoading, setAuthLoading] = useState(false);
   const [creations, setCreations] = useState<StoreLinkedCreationItem[]>([]);
+  const [productQuery, setProductQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +98,14 @@ export function StoreProductLinkGovernance() {
     reason: string;
   } | null>(null);
   const [unlinkDraft, setUnlinkDraft] = useState<{ creationId: string; title: string; reason: string } | null>(null);
+  const authFilterRef = useRef<AuthStatusFilter>(authFilter);
+  const authReqRef = useRef(0);
+  const reviewIntentRef = useRef<{ signature: string; key: string } | null>(null);
+  const unlinkIntentRef = useRef<{ signature: string; key: string } | null>(null);
+
+  useEffect(() => {
+    authFilterRef.current = authFilter;
+  }, [authFilter]);
 
   const loadSettings = useCallback(async () => {
     const data = await getStoreProductLinkSettings();
@@ -96,8 +113,14 @@ export function StoreProductLinkGovernance() {
   }, []);
 
   const loadAuths = useCallback(async (filter: AuthStatusFilter) => {
-    const list = await listStoreLinkAuthorizations(filter);
-    setAuths(list);
+    const req = ++authReqRef.current;
+    setAuthLoading(true);
+    try {
+      const list = await listStoreLinkAuthorizations(filter);
+      if (req === authReqRef.current) setAuths(list);
+    } finally {
+      if (req === authReqRef.current) setAuthLoading(false);
+    }
   }, []);
 
   const loadCreations = useCallback(async () => {
@@ -109,17 +132,41 @@ export function StoreProductLinkGovernance() {
     setLoading(true);
     setError(null);
     try {
-      await Promise.all([loadSettings(), loadAuths(authFilter), loadCreations()]);
+      await Promise.all([loadSettings(), loadAuths(authFilterRef.current), loadCreations()]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "加载商品关联授权数据失败");
     } finally {
       setLoading(false);
     }
-  }, [authFilter, loadAuths, loadCreations, loadSettings]);
+  }, [loadAuths, loadCreations, loadSettings]);
 
+  const mountedRef = useRef(false);
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
+
+  useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
+    setError(null);
+    void loadAuths(authFilter).catch(e => {
+      setError(e instanceof Error ? e.message : "加载授权申请列表失败");
+    });
+  }, [authFilter, loadAuths]);
+
+  const filteredProducts = useMemo(() => {
+    const list = settings?.products ?? [];
+    const q = productQuery.trim().toLowerCase();
+    return q ? list.filter(prod => prod.name.toLowerCase().includes(q)) : list;
+  }, [productQuery, settings?.products]);
+
+  const handleTabChange = (next: Tab) => {
+    setTab(next);
+    setReviewDraft(null);
+    setUnlinkDraft(null);
+  };
 
   const handleDefaultPolicyChange = async (next: StoreLinkPolicy) => {
     setBusyId("store-policy");
@@ -153,20 +200,42 @@ export function StoreProductLinkGovernance() {
 
   const submitReview = async () => {
     if (!reviewDraft) return;
+    const trimmedReason = reviewDraft.reason.trim();
+    if (reviewDraft.decision !== "approve" && trimmedReason.length < 2) {
+      setError("请填写至少 2 个字的处理原因");
+      return;
+    }
+    let expiresDays: number | null = null;
+    if (reviewDraft.decision === "approve" && reviewDraft.expiresDays.trim()) {
+      const parsed = Number(reviewDraft.expiresDays.trim());
+      if (!Number.isInteger(parsed) || parsed < 1 || parsed > 1095) {
+        setError("授权有效天数须为 1 至 1095 之间的整数");
+        return;
+      }
+      expiresDays = parsed;
+    }
+    const signature = JSON.stringify({
+      id: reviewDraft.id,
+      decision: reviewDraft.decision,
+      reason: trimmedReason,
+      expiresDays,
+      version: reviewDraft.version,
+    });
+    if (reviewIntentRef.current?.signature !== signature) {
+      reviewIntentRef.current = { signature, key: crypto.randomUUID() };
+    }
     setBusyId(`auth:${reviewDraft.id}`);
     setError(null);
     setNotice(null);
     try {
-      const expiresDays =
-        reviewDraft.decision === "approve" && reviewDraft.expiresDays
-          ? Number(reviewDraft.expiresDays)
-          : null;
       await reviewStoreLinkAuthorization(reviewDraft.id, {
         decision: reviewDraft.decision,
-        reason: reviewDraft.reason.trim(),
+        reason: trimmedReason,
         expires_days: expiresDays,
         expected_version: reviewDraft.version,
+        idempotency_key: reviewIntentRef.current.key,
       });
+      reviewIntentRef.current = null;
       setReviewDraft(null);
       setNotice(
         reviewDraft.decision === "approve"
@@ -185,11 +254,21 @@ export function StoreProductLinkGovernance() {
 
   const submitUnlink = async () => {
     if (!unlinkDraft) return;
+    const trimmedReason = unlinkDraft.reason.trim();
+    if (trimmedReason.length < 2) {
+      setError("请填写至少 2 个字的解除关联原因");
+      return;
+    }
+    const signature = JSON.stringify({ creationId: unlinkDraft.creationId, reason: trimmedReason });
+    if (unlinkIntentRef.current?.signature !== signature) {
+      unlinkIntentRef.current = { signature, key: crypto.randomUUID() };
+    }
     setBusyId(`unlink:${unlinkDraft.creationId}`);
     setError(null);
     setNotice(null);
     try {
-      const res = await unlinkStoreCreationProducts(unlinkDraft.creationId, unlinkDraft.reason.trim());
+      const res = await unlinkStoreCreationProducts(unlinkDraft.creationId, trimmedReason, unlinkIntentRef.current.key);
+      unlinkIntentRef.current = null;
       setUnlinkDraft(null);
       setNotice(`已从该作品解除 ${res.removed_product_ids.length} 件本店商品关联，并已通知作品作者（不影响原作品内容）。`);
       await Promise.all([loadSettings(), loadCreations()]);
@@ -235,8 +314,15 @@ export function StoreProductLinkGovernance() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-          {error}
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={() => void refreshAll()}
+            className="h-8 rounded-lg bg-white px-3 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50"
+          >
+            重试
+          </button>
         </div>
       )}
       {notice && (
@@ -257,7 +343,7 @@ export function StoreProductLinkGovernance() {
           <button
             key={item.id}
             type="button"
-            onClick={() => setTab(item.id)}
+            onClick={() => handleTabChange(item.id)}
             className={`rounded-lg px-3.5 py-2 text-sm font-medium transition ${
               tab === item.id
                 ? "bg-slate-900 text-white"
@@ -307,12 +393,28 @@ export function StoreProductLinkGovernance() {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h3 className="text-base font-semibold text-slate-900">单品例外规则</h3>
-            <p className="mt-1 text-xs text-slate-500">
-              可针对联名款、限量定制款或推广主推款单独设置更严格或更开放的关联规则，甚至完全禁止外部作品关联。
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900">单品例外规则</h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  可针对联名款、限量定制款或推广主推款单独设置更严格或更开放的关联规则，甚至完全禁止外部作品关联。
+                </p>
+              </div>
+              {settings.products.length > 0 && (
+                <input
+                  type="search"
+                  value={productQuery}
+                  onChange={(e) => setProductQuery(e.target.value)}
+                  placeholder="搜索商品名称…"
+                  aria-label="搜索商品名称"
+                  className="h-9 w-52 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-800 outline-none focus:border-slate-500"
+                />
+              )}
+            </div>
             {settings.products.length === 0 ? (
               <p className="mt-4 text-sm text-slate-500">暂无在管商品。</p>
+            ) : filteredProducts.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-500">未找到匹配「{productQuery.trim()}」的商品。</p>
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[640px] border-collapse text-left text-sm">
@@ -325,11 +427,11 @@ export function StoreProductLinkGovernance() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {settings.products.map((prod) => (
+                    {filteredProducts.map((prod) => (
                       <tr key={prod.product_id}>
                         <td className="py-3 pr-4">
                           <div className="font-medium text-slate-900">{prod.name}</div>
-                          <div className="text-xs text-slate-500">状态：{prod.status}</div>
+                          <div className="text-xs text-slate-500">状态：{managementLabel(prod.status)}</div>
                         </td>
                         <td className="py-3 px-3">
                           <span
@@ -391,13 +493,19 @@ export function StoreProductLinkGovernance() {
             ))}
           </div>
 
-          {auths.length === 0 ? (
+          {authLoading ? (
+            <div role="status" className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+              正在读取创作者关联授权记录…
+            </div>
+          ) : auths.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
               当前筛选条件下暂无创作者关联授权记录。
             </div>
           ) : (
             <div className="space-y-3">
-              {auths.map((item) => (
+              {auths.map((item) => {
+                const expired = isAuthorizationExpired(item);
+                return (
                 <div key={item.id} className="rounded-xl border border-slate-200 bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
@@ -413,8 +521,8 @@ export function StoreProductLinkGovernance() {
                             认证创作者{item.creator_title ? ` · ${item.creator_title}` : ""}
                           </span>
                         )}
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                          {AUTH_STATUS_LABELS[item.status]}
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${expired ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-700"}`}>
+                          {expired ? "已过期" : AUTH_STATUS_LABELS[item.status]}
                         </span>
                       </div>
                       <p className="text-xs text-slate-600">
@@ -425,7 +533,7 @@ export function StoreProductLinkGovernance() {
                       {item.note && <p className="text-xs text-slate-700">申请说明：{item.note}</p>}
                       <p className="text-xs text-slate-400">
                         提交时间：{formatDate(item.created_at)}
-                        {item.expires_at ? ` · 有效期至：${formatDate(item.expires_at)}` : item.status === "approved" ? " · 长期有效" : ""}
+                        {item.expires_at ? ` · 有效期至：${formatDate(item.expires_at)}${expired ? "（已到期失效）" : ""}` : item.status === "approved" ? " · 长期有效" : ""}
                         {item.review_reason ? ` · 处理备注：${item.review_reason}` : ""}
                       </p>
                     </div>
@@ -464,7 +572,7 @@ export function StoreProductLinkGovernance() {
                           </button>
                         </>
                       )}
-                      {item.status === "approved" && (
+                      {item.status === "approved" && !expired && (
                         <button
                           type="button"
                           onClick={() =>
@@ -514,6 +622,16 @@ export function StoreProductLinkGovernance() {
                               {opt.label}
                             </button>
                           ))}
+                          <input
+                            type="number"
+                            min={1}
+                            max={1095}
+                            value={reviewDraft.expiresDays}
+                            onChange={(e) => setReviewDraft({ ...reviewDraft, expiresDays: e.target.value })}
+                            placeholder="自定义天数（1-1095）"
+                            aria-label="自定义授权有效天数"
+                            className="h-7 w-36 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-900"
+                          />
                         </div>
                       )}
                       <input
@@ -530,7 +648,10 @@ export function StoreProductLinkGovernance() {
                       <div className="flex gap-2">
                         <button
                           type="button"
-                          disabled={busyId === `auth:${item.id}`}
+                          disabled={
+                            busyId === `auth:${item.id}`
+                            || (reviewDraft.decision !== "approve" && reviewDraft.reason.trim().length < 2)
+                          }
                           onClick={() => void submitReview()}
                           className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-50"
                         >
@@ -547,7 +668,8 @@ export function StoreProductLinkGovernance() {
                     </div>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -555,6 +677,11 @@ export function StoreProductLinkGovernance() {
 
       {tab === "creations" && (
         <div className="space-y-3">
+          {settings && settings.linked_creation_count > creations.length && (
+            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+              当前展示最新 {creations.length} 篇已关联本店商品的公开作品（全店共 {settings.linked_creation_count} 篇）。
+            </p>
+          )}
           {creations.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
               当前暂无公开作品关联本店商品。
@@ -614,7 +741,7 @@ export function StoreProductLinkGovernance() {
                     <div className="flex gap-2">
                       <button
                         type="button"
-                        disabled={busyId === `unlink:${work.creation_id}`}
+                        disabled={busyId === `unlink:${work.creation_id}` || unlinkDraft.reason.trim().length < 2}
                         onClick={() => void submitUnlink()}
                         className="h-8 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
                       >

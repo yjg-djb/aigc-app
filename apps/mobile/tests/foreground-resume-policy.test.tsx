@@ -3,6 +3,9 @@ import {
   DEFAULT_BACKGROUND_RESET_THRESHOLD_MS,
   shouldResetToDiscoverOnResume,
 } from "../src/platform/navigation/foregroundResumePolicy.ts";
+import { experienceLimitMessage, isMonthlyIdentityQuotaError } from "../src/shared/messages/experienceLimits.ts";
+import { groupTradeNotifications } from "../src/features/messages/tradeNotificationModel.ts";
+import type { MessageInboxItem } from "../src/shared/messages/messageCenterTypes.ts";
 
 describe("mobile foreground resume policy (15-minute threshold)", () => {
   it("uses 15 minutes as default threshold and stays in place when away < 15 minutes", () => {
@@ -123,5 +126,61 @@ describe("mobile foreground resume policy (15-minute threshold)", () => {
         signingOut: true,
       }),
     ).toEqual({ reset: false, refreshFeed: false, reason: "signing-out" });
+
+    for (const protectedRoute of ["order-detail", "content-publishing", "after-sales", "account-center", "message-conversation"] as const) {
+      expect(
+        shouldResetToDiscoverOnResume({
+          awayDurationMs: longAway,
+          activeEntry: "profile",
+          activeRoute: protectedRoute,
+          hasPendingProtectedLink: false,
+          hasActiveAiWork: false,
+          signingOut: false,
+        }),
+      ).toEqual({ reset: false, refreshFeed: false, reason: "protected-route" });
+    }
+  });
+
+  it("formats L1/L2 monthly quota and dialogue rate limit messages cleanly", () => {
+    const l1QuotaErr = {
+      code: "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED",
+      message: "raw",
+      details: { can_upgrade_by_real_name: true, monthly_limit: 10, verified_monthly_limit: 30 },
+    };
+    expect(isMonthlyIdentityQuotaError(l1QuotaErr)).toBe(true);
+    expect(experienceLimitMessage(l1QuotaErr)).toContain("30");
+    expect(experienceLimitMessage({ code: "AI_DIALOGUE_RATE_LIMITED", message: "" })).toContain("频繁");
+  });
+
+  it("routes trade order group based on the latest milestone rather than stale after-sale IDs", () => {
+    const olderAfterSale: MessageInboxItem = {
+      id: "n-old",
+      kind: "notification",
+      role: "订单",
+      title: "退款已完成",
+      preview: "已原路退回",
+      updatedAt: "2026-12-09T10:00:00.000Z",
+      unread: 0,
+      notificationType: "after_sale",
+      target: { kind: "after-sale", id: "as-1" },
+      tradeMeta: { orderId: "ord-1", orderNo: "OD202612090001", afterSaleId: "as-1", status: "refund_confirmed" },
+    };
+    const newerOrderDelivery: MessageInboxItem = {
+      id: "n-new",
+      kind: "notification",
+      role: "订单",
+      title: "包裹已送达",
+      preview: "请查收包裹",
+      updatedAt: "2026-12-10T10:00:00.000Z",
+      unread: 1,
+      notificationType: "store_fulfillment",
+      target: { kind: "order", id: "ord-1" },
+      tradeMeta: { orderId: "ord-1", orderNo: "OD202612090001", status: "delivered" },
+    };
+    const groups = groupTradeNotifications([olderAfterSale, newerOrderDelivery]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.latest.id).toBe("n-new");
+    expect(groups[0]!.latestAfterSaleId).toBeUndefined();
+    expect(groups[0]!.actionLabel).toBe("查看订单 ›");
   });
 });

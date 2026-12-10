@@ -45,6 +45,7 @@ function nullableIso(value: unknown): string | null {
 export function createPostgresProductLinkGovernanceRepository(
   database: Database,
   managed = false,
+  independentAccounts = false,
 ): ProductLinkGovernanceRepository {
   async function ensureConsumer(tx: QueryExecutor, principal: IdentityPrincipal): Promise<void> {
     if (await synchronizeWebConsumer(tx, principal)) return;
@@ -62,7 +63,7 @@ export function createPostgresProductLinkGovernanceRepository(
     const row = (await tx.query<{ id: string; name: string; owner_id: string | null }>(
       `select s.id::text as id, s.name, s.owner_id::text as owner_id
        from public.stores s
-       where s.status = 'active' and ${storeAccountPredicate(false, "s.id", "s.owner_id", "$1::uuid")}
+       where s.status = 'active' and ${storeAccountPredicate(independentAccounts, "s.id", "s.owner_id", "$1::uuid")}
        order by s.created_at desc limit 1`,
       [principal.accountId],
     )).rows[0];
@@ -217,7 +218,7 @@ export function createPostgresProductLinkGovernanceRepository(
             throw productLinkError("申请店铺商品关联授权须先完成实名认证并通过个人创作者认证", 403, "PRODUCT_LINK_CREATOR_REQUIRED");
           }
           const store = (await tx.query<{ id: string; name: string; owner_id: string | null }>(
-            "select id::text, name, owner_id::text from public.stores where id=$1::uuid and status='active'",
+            "select id::text, name, owner_id::text from public.stores where id=$1::uuid and status='active' and qualification_expires_at is not null and qualification_expires_at > statement_timestamp()",
             [input.storeId],
           )).rows[0];
           if (!store) throw productLinkError("目标店铺不存在或当前不可接受授权申请", 404, "PRODUCT_LINK_STORE_NOT_FOUND");
@@ -234,7 +235,12 @@ export function createPostgresProductLinkGovernanceRepository(
               `select p.id::text, p.name, po.policy
                from public.products p
                left join public.product_link_policy_overrides po on po.product_id = p.id
-               where p.id=$1::uuid and p.store_id=$2::uuid and p.status='active'`,
+               where p.id=$1::uuid and p.store_id=$2::uuid and p.status='active'
+                 and p.brand_rights_current and p.ip_rights_current
+                 and (
+                   not exists(select 1 from public.product_variants va where va.product_id = p.id)
+                   or exists(select 1 from public.product_variants va where va.product_id = p.id and coalesce(va.manufacturing_spec->>'sale_paused', 'false') <> 'true')
+                 )`,
               [input.productId, input.storeId],
             )).rows[0];
             if (!prod) throw productLinkError("目标商品不存在、不属于该店铺或已下架", 404, "PRODUCT_LINK_PRODUCT_NOT_FOUND");
@@ -703,7 +709,7 @@ export function createPostgresProductLinkGovernanceRepository(
           };
         }
         const work = (await tx.query<{ id: string; user_id: string; public_title: string | null; title: string | null; related_product_ids: string[] | null }>(
-          "select id::text, user_id::text, public_title, title, related_product_ids from public.creation_projects where id=$1::uuid for update",
+          "select id::text, user_id::text, public_title, title, related_product_ids from public.creation_projects where id=$1::uuid and publication_status in ('published','pending_review') and visibility='public' for update",
           [creationId],
         )).rows[0];
         if (!work) throw productLinkError("目标作品不存在", 404, "PRODUCT_LINK_CREATION_NOT_FOUND");

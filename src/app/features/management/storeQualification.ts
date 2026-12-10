@@ -27,8 +27,8 @@ export const qualificationStateLabel: Record<StoreQualificationState, string> = 
 
 /** Console-wide warning text, or null while the qualification is comfortably current. */
 export function qualificationWarning(qualification: StoreQualification): string | null {
-  if (qualification.state === "expiring") return `店铺资质将于 ${qualification.expiresOn} 到期（还剩 ${qualification.daysLeft} 天）。到期后店铺商品会暂停在 APP 展示和销售，请提前联系平台更新资质。`;
-  if (qualification.state === "expired") return `店铺资质${qualification.expiresOn ? `已于 ${qualification.expiresOn} ` : "已"}过期，店铺商品已暂停在 APP 展示和销售。请联系平台更新资质。`;
-  if (qualification.state === "missing") return "平台尚未登记店铺资质，店铺商品暂时不能在 APP 展示和销售。请联系平台补充资质。";
+  if (qualification.state === "expiring") return `店铺资质将于 ${qualification.expiresOn} 到期（还剩 ${qualification.daysLeft} 天）。到期后店铺商品会暂停在 APP 展示和销售，请前往「店铺资料」自助上传最新营业执照并提交续期申请。`;
+  if (qualification.state === "expired") return `店铺资质${qualification.expiresOn ? `已于 ${qualification.expiresOn} ` : "已"}过期，店铺商品已暂停在 APP 展示和销售。请前往「店铺资料」自助提交资质续期申请，审核通过后自动恢复展示。`;
+  if (qualification.state === "missing") return "平台尚未登记店铺资质，店铺商品暂时不能在 APP 展示和销售。请前往「店铺资料」补充资质或联系平台审核。";
   return null;
 }

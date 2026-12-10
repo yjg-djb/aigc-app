@@ -115,7 +115,8 @@ export function AfterSalesOperationForm({
             <label className="block text-xs font-semibold text-slate-700">收件人<input required maxLength={40} disabled={locked} value={retAddr.recipient} onChange={e => setRetAddr(cur => ({ ...cur, recipient: e.target.value }))} className={inputClass} /></label>
             <label className="block text-xs font-semibold text-slate-700">联系电话<input required maxLength={30} disabled={locked} value={retAddr.phone} onChange={e => setRetAddr(cur => ({ ...cur, phone: e.target.value }))} className={inputClass} /></label>
             <label className="block text-xs font-semibold text-slate-700">省/直辖市<input maxLength={30} disabled={locked} value={retAddr.province ?? ""} onChange={e => setRetAddr(cur => ({ ...cur, province: e.target.value }))} className={inputClass} /></label>
-            <label className="block text-xs font-semibold text-slate-700">市/区<input maxLength={30} disabled={locked} value={retAddr.city ?? ""} onChange={e => setRetAddr(cur => ({ ...cur, city: e.target.value }))} className={inputClass} /></label>
+            <label className="block text-xs font-semibold text-slate-700">市<input maxLength={30} disabled={locked} value={retAddr.city ?? ""} onChange={e => setRetAddr(cur => ({ ...cur, city: e.target.value }))} className={inputClass} /></label>
+            <label className="block text-xs font-semibold text-slate-700 sm:col-span-2">区/县<input maxLength={30} disabled={locked} value={retAddr.district ?? ""} onChange={e => setRetAddr(cur => ({ ...cur, district: e.target.value }))} className={inputClass} /></label>
             <label className="block text-xs font-semibold text-slate-700 sm:col-span-2">详细退货地址<input required minLength={3} maxLength={200} disabled={locked} value={retAddr.detail} onChange={e => setRetAddr(cur => ({ ...cur, detail: e.target.value }))} placeholder="如：南山区科技园某大厦 B 座 1201" className={inputClass} /></label>
           </div>
         )}

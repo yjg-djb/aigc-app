@@ -105,7 +105,11 @@ export async function evaluateConsumerProductLinkability(
       s.name as store_name,
       p.name as product_name,
       (p.status = 'active' and s.status = 'active' and p.brand_rights_current and p.ip_rights_current
-       and (s.qualification_expires_at is null or s.qualification_expires_at > statement_timestamp())) as product_available,
+       and s.qualification_expires_at is not null and s.qualification_expires_at > statement_timestamp()
+       and (
+         not exists(select 1 from public.product_variants va where va.product_id = p.id)
+         or exists(select 1 from public.product_variants va where va.product_id = p.id and coalesce(va.manufacturing_spec->>'sale_paused', 'false') <> 'true')
+       )) as product_available,
       ${hasOverlay ? "coalesce(sp.default_policy, 'buyers_and_authorized')" : "'buyers_and_authorized'"} as default_policy,
       ${hasOverlay ? "coalesce(po.policy, 'inherit')" : "'inherit'"} as override_policy,
       (

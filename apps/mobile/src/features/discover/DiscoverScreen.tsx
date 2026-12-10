@@ -260,6 +260,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
 
 type DiscoverScreenProps = {
   readonly contentFeedRevision: number;
+  readonly resetRevision?: number;
   readonly onCheckout: (id: string) => void;
   readonly onCustomize: () => void;
   readonly onOpen: (route: ConsumerRoute) => void;
@@ -269,7 +270,7 @@ type DiscoverScreenProps = {
 
 export function DiscoverScreen(props: DiscoverScreenProps) {
   return mobileApiConfiguration.status === "configured"
-    ? <PublicDiscoverScreen contentFeedRevision={props.contentFeedRevision} onOpenContent={props.onOpenContent} onOpenProduct={props.onOpenProduct} onOpenAccount={() => props.onOpen("account-center")} onSearch={() => props.onOpen("search")} onOpenMessages={() => props.onOpen("profile-messages")} onOpenPublishing={() => props.onOpen("content-publishing")} />
+    ? <PublicDiscoverScreen contentFeedRevision={props.contentFeedRevision} resetRevision={props.resetRevision} onOpenContent={props.onOpenContent} onOpenProduct={props.onOpenProduct} onOpenAccount={() => props.onOpen("account-center")} onSearch={() => props.onOpen("search")} onOpenMessages={() => props.onOpen("profile-messages")} onOpenPublishing={() => props.onOpen("content-publishing")} />
     : <PreviewDiscoverScreen {...props} />;
 }
 

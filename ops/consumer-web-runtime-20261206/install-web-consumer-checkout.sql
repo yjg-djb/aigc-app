@@ -189,6 +189,7 @@ BEGIN
     SELECT version INTO active_version FROM public.commerce_cart_states WHERE user_id=actor FOR UPDATE;
     IF active_version IS DISTINCT FROM cart_version THEN RAISE EXCEPTION 'Cart version changed' USING ERRCODE='P4202'; END IF;
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('checkout-user:'||actor::text,0));
   PERFORM ido_consumer_checkout.priority_check(ARRAY(SELECT (value->>'product_id')::uuid FROM jsonb_array_elements(request->'items')));
   IF to_regprocedure('ido_trust.evaluate_checkout_risk(uuid[])') IS NOT NULL THEN
     PERFORM ido_trust.evaluate_checkout_risk(ARRAY(SELECT (value->>'product_id')::uuid FROM jsonb_array_elements(request->'items')));
@@ -354,4 +355,11 @@ ALTER FUNCTION ido_consumer_checkout.cancel_pending(uuid,uuid,text,text) OWNER T
 REVOKE CREATE ON SCHEMA ido_consumer_checkout FROM ido_consumer_checkout_owner;
 REVOKE ALL ON FUNCTION ido_consumer_checkout.priority_check(uuid[]),ido_consumer_checkout.place(jsonb,uuid,text),ido_consumer_checkout.expire_due(integer),ido_consumer_checkout.cancel_pending(uuid,uuid,text,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_consumer_checkout.priority_check(uuid[]),ido_consumer_checkout.place(jsonb,uuid,text),ido_consumer_checkout.expire_due(integer),ido_consumer_checkout.cancel_pending(uuid,uuid,text,text) TO :"web_role";
+DO $trust_checkout_grants$
+BEGIN
+  IF to_regnamespace('ido_trust') IS NOT NULL AND to_regprocedure('ido_trust.evaluate_checkout_risk(uuid[])') IS NOT NULL THEN
+    GRANT USAGE ON SCHEMA ido_trust TO ido_consumer_checkout_owner;
+    GRANT EXECUTE ON FUNCTION ido_trust.evaluate_checkout_risk(uuid[]) TO ido_consumer_checkout_owner;
+  END IF;
+END $trust_checkout_grants$;
 COMMIT;

@@ -68,11 +68,9 @@ CREATE INDEX IF NOT EXISTS idx_store_product_link_auth_creator
 ALTER TABLE public.store_product_link_authorizations ENABLE ROW LEVEL SECURITY;
 DO $pol$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.store_product_link_authorizations'::regclass AND polname='store_product_link_auth_creator') THEN
-    CREATE POLICY store_product_link_auth_creator ON public.store_product_link_authorizations
-      USING (creator_user_id = nullif(current_setting('app.account_id', true), '')::uuid)
-      WITH CHECK (creator_user_id = nullif(current_setting('app.account_id', true), '')::uuid);
-  END IF;
+  DROP POLICY IF EXISTS store_product_link_auth_creator ON public.store_product_link_authorizations;
+  CREATE POLICY store_product_link_auth_creator ON public.store_product_link_authorizations FOR SELECT
+    USING (creator_user_id = nullif(current_setting('app.account_id', true), '')::uuid);
 END $pol$;
 
 CREATE TABLE IF NOT EXISTS public.store_product_link_events (

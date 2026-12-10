@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Copy, FileCheck2, MapPin, ShieldCheck, Smartphone, Store, Upload } from "lucide-react";
 import { managementLabel } from "./managementLabels";
 import { getMerchantStore, updateMerchantStore } from "../merchant/api";
@@ -33,14 +33,30 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [renewals, setRenewals] = useState<StoreQualificationRenewalRecord[]>([]);
+  const [renewalsError, setRenewalsError] = useState("");
+  const [showAllRenewals, setShowAllRenewals] = useState(false);
   const [renewalOpen, setRenewalOpen] = useState(false);
   const [renewalEntityType, setRenewalEntityType] = useState<"company" | "sole_proprietor">("sole_proprietor");
   const [renewalEntityName, setRenewalEntityName] = useState(store.name);
   const [renewalCreditCode, setRenewalCreditCode] = useState("");
   const [renewalLegalRep, setRenewalLegalRep] = useState("");
+  const minRenewalDate = (() => {
+    const tomorrow = new Date(Date.now() + 86_400_000);
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" })
+        .formatToParts(tomorrow)
+        .map(p => [p.type, p.value]),
+    );
+    return `${parts.year}-${parts.month}-${parts.day}`;
+  })();
   const [renewalExpiresAt, setRenewalExpiresAt] = useState(() => {
     const nextYear = new Date(Date.now() + 365 * 86_400_000);
-    return nextYear.toISOString().slice(0, 10);
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" })
+        .formatToParts(nextYear)
+        .map(p => [p.type, p.value]),
+    );
+    return `${parts.year}-${parts.month}-${parts.day}`;
   });
   const [renewalNote, setRenewalNote] = useState("");
   const [renewalLicenseId, setRenewalLicenseId] = useState<string | null>(null);
@@ -48,14 +64,28 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
   const [renewalUploading, setRenewalUploading] = useState(false);
   const [renewalError, setRenewalError] = useState("");
   const [renewalNotice, setRenewalNotice] = useState("");
+  const renewalIntentRef = useRef<{ signature: string; key: string } | null>(null);
+
+  const loadRenewals = async () => {
+    setRenewalsError("");
+    try {
+      const items = await listStoreRenewals();
+      setRenewals(items);
+    } catch (e) {
+      setRenewalsError(e instanceof Error ? e.message : "续期记录读取失败");
+    }
+  };
 
   useEffect(() => {
     let active = true;
+    setRenewalsError("");
     void listStoreRenewals()
       .then(items => { if (active) setRenewals(items); })
-      .catch(() => { /* ignore if overlay not installed yet */ });
+      .catch(e => { if (active) setRenewalsError(e instanceof Error ? e.message : "续期记录读取失败"); });
     return () => { active = false; };
   }, [store.id]);
+
+  const hasPendingRenewal = renewals.some(item => item.status === "pending");
 
   const uploadRenewalLicense = async (file: File | undefined) => {
     if (!file || renewalUploading || renewalBusy) return;
@@ -72,7 +102,7 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
   };
 
   const submitRenewal = async () => {
-    if (renewalBusy || renewalUploading) return;
+    if (renewalBusy || renewalUploading || hasPendingRenewal) return;
     setRenewalError("");
     setRenewalNotice("");
     const code = renewalCreditCode.trim().toUpperCase();
@@ -88,21 +118,30 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
       setRenewalError("请填写法定代表人或经营者姓名（2 至 40 字）。");
       return;
     }
-    if (!renewalExpiresAt) {
-      setRenewalError("请选择新的资质有效期日期。");
+    if (!renewalExpiresAt || renewalExpiresAt < minRenewalDate) {
+      setRenewalError(`请选择晚于今天的资质有效期日期（最早 ${minRenewalDate}）。`);
       return;
+    }
+    const payload = {
+      entity_type: renewalEntityType,
+      entity_name: renewalEntityName.trim(),
+      credit_code: code,
+      legal_rep_name: renewalLegalRep.trim(),
+      license_file_id: renewalLicenseId,
+      requested_expires_at: new Date(`${renewalExpiresAt}T23:59:59+08:00`).toISOString(),
+      note: renewalNote.trim(),
+    };
+    const signature = JSON.stringify([store.id, payload]);
+    if (renewalIntentRef.current?.signature !== signature) {
+      renewalIntentRef.current = { signature, key: crypto.randomUUID() };
     }
     setRenewalBusy(true);
     try {
       const created = await submitStoreRenewal({
-        entity_type: renewalEntityType,
-        entity_name: renewalEntityName.trim(),
-        credit_code: code,
-        legal_rep_name: renewalLegalRep.trim(),
-        license_file_id: renewalLicenseId,
-        requested_expires_at: new Date(`${renewalExpiresAt}T23:59:59+08:00`).toISOString(),
-        note: renewalNote.trim(),
+        ...payload,
+        idempotency_key: renewalIntentRef.current.key,
       });
+      renewalIntentRef.current = null;
       setRenewals(cur => [created, ...cur.filter(item => item.id !== created.id)]);
       setRenewalOpen(false);
       setRenewalNote("");
@@ -392,32 +431,36 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
         </form>
 
         <aside className="space-y-5 lg:sticky lg:top-24">
-          {store.qualification_expires_at !== undefined && (
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-[15px] font-bold text-slate-900">
-                  <ShieldCheck size={16} className="text-slate-500" aria-hidden="true" />
-                  店铺资质
-                </h3>
-                <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${stateTone}`}>
-                  {qualificationStateLabel[qualification.state]}
-                  {qualification.state === "expiring" ? `（还剩 ${qualification.daysLeft} 天）` : ""}
-                </span>
+          <div className="rounded-xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-[15px] font-bold text-slate-900">
+                <ShieldCheck size={16} className="text-slate-500" aria-hidden="true" />
+                店铺资质
+              </h3>
+              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${stateTone}`}>
+                {qualificationStateLabel[qualification.state]}
+                {qualification.state === "expiring" ? `（还剩 ${qualification.daysLeft} 天）` : ""}
+              </span>
+            </div>
+            <dl className="mt-4 space-y-2.5 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500">资质类型</dt>
+                <dd className="font-medium text-slate-900">{store.qualification_type ? managementLabel(store.qualification_type) : "未登记"}</dd>
               </div>
-              <dl className="mt-4 space-y-2.5 text-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-500">资质类型</dt>
-                  <dd className="font-medium text-slate-900">{store.qualification_type ? managementLabel(store.qualification_type) : "未登记"}</dd>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-slate-500">有效期至</dt>
-                  <dd className="font-medium tabular-nums text-slate-900">{qualification.expiresOn || "—"}</dd>
-                </div>
-              </dl>
-              <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-                资质由平台审核登记。资质过期或未登记时，店铺商品会暂停在 APP 展示和销售；到期前可在此自助上传新营业执照并提交续期申请。
-              </p>
-              <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-slate-500">有效期至</dt>
+                <dd className="font-medium tabular-nums text-slate-900">{qualification.expiresOn || "—"}</dd>
+              </div>
+            </dl>
+            <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
+              资质由平台审核登记。资质过期或未登记时，店铺商品会暂停在 APP 展示和销售；到期前可在此自助上传新营业执照并提交续期申请。
+            </p>
+            <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
+              {hasPendingRenewal ? (
+                <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  已有一笔待平台审核的资质续期申请，审核结果出来前无需重复提交。
+                </p>
+              ) : (
                 <button
                   type="button"
                   onClick={() => { setRenewalOpen(v => !v); setRenewalError(""); setRenewalNotice(""); }}
@@ -426,126 +469,151 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
                   <FileCheck2 size={14} aria-hidden="true" />
                   {renewalOpen ? "收起资质续期表单" : "提交资质续期 / 更新"}
                 </button>
-                {renewalError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{renewalError}</p>}
-                {renewalNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{renewalNotice}</p>}
-                {renewalOpen && (
-                  <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
-                    <label className="block font-semibold text-slate-700">
-                      经营主体类型
-                      <select
-                        value={renewalEntityType}
-                        disabled={renewalBusy}
-                        onChange={e => setRenewalEntityType(e.target.value as "company" | "sole_proprietor")}
-                        className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
-                      >
-                        <option value="sole_proprietor">个体工商户</option>
-                        <option value="company">企业</option>
-                      </select>
-                    </label>
-                    <label className="block font-semibold text-slate-700">
-                      主体名称
-                      <input
-                        value={renewalEntityName}
-                        disabled={renewalBusy}
-                        maxLength={120}
-                        onChange={e => setRenewalEntityName(e.target.value)}
-                        className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
-                      />
-                    </label>
-                    <label className="block font-semibold text-slate-700">
-                      18 位统一社会信用代码
-                      <input
-                        value={renewalCreditCode}
-                        disabled={renewalBusy}
-                        maxLength={18}
-                        placeholder="91440300MA5DXXXXXX"
-                        onChange={e => setRenewalCreditCode(e.target.value.toUpperCase())}
-                        className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs font-normal uppercase text-slate-900"
-                      />
-                    </label>
-                    <label className="block font-semibold text-slate-700">
-                      {renewalEntityType === "company" ? "法定代表人姓名" : "经营者姓名"}
-                      <input
-                        value={renewalLegalRep}
-                        disabled={renewalBusy}
-                        maxLength={40}
-                        placeholder="与营业执照一致（2-40 字）"
-                        onChange={e => setRenewalLegalRep(e.target.value)}
-                        className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
-                      />
-                    </label>
-                    <label className="block font-semibold text-slate-700">
-                      申请有效期至
-                      <input
-                        type="date"
-                        value={renewalExpiresAt}
-                        disabled={renewalBusy}
-                        onChange={e => setRenewalExpiresAt(e.target.value)}
-                        className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
-                      />
-                    </label>
-                    <div className="space-y-1.5">
-                      <span className="block font-semibold text-slate-700">最新营业执照照片（私有通道）</span>
-                      <label className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 ${renewalUploading ? "opacity-50" : ""}`}>
-                        <Upload size={13} aria-hidden="true" />
-                        {renewalUploading ? "上传中…" : renewalLicenseId ? "重新上传执照" : "上传执照原图"}
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          disabled={renewalUploading || renewalBusy}
-                          className="sr-only"
-                          onChange={e => {
-                            void uploadRenewalLicense(e.target.files?.[0]);
-                            e.target.value = "";
-                          }}
-                        />
-                      </label>
-                      {renewalLicenseId && (
-                        <PrivateTrustImage path={`/api/merchant/qualification-files/${renewalLicenseId}/content`} label="续期营业执照" />
-                      )}
-                    </div>
-                    <label className="block font-semibold text-slate-700">
-                      补充说明（选填）
-                      <textarea
-                        value={renewalNote}
-                        disabled={renewalBusy}
-                        maxLength={300}
-                        rows={2}
-                        placeholder="如：已完成年报换照，申请延期至 2029 年"
-                        onChange={e => setRenewalNote(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-normal text-slate-900"
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      disabled={renewalBusy || renewalUploading}
-                      onClick={() => void submitRenewal()}
-                      className="h-9 w-full rounded-lg bg-slate-900 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+              )}
+              {renewalError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{renewalError}</p>}
+              {renewalNotice && <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">{renewalNotice}</p>}
+              {renewalOpen && !hasPendingRenewal && (
+                <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
+                  <label className="block font-semibold text-slate-700">
+                    经营主体类型
+                    <select
+                      value={renewalEntityType}
+                      disabled={renewalBusy}
+                      onChange={e => setRenewalEntityType(e.target.value as "company" | "sole_proprietor")}
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
                     >
-                      {renewalBusy ? "正在提交续期…" : "提交平台审核"}
-                    </button>
+                      <option value="sole_proprietor">个体工商户</option>
+                      <option value="company">企业</option>
+                    </select>
+                  </label>
+                  <label className="block font-semibold text-slate-700">
+                    主体名称
+                    <input
+                      value={renewalEntityName}
+                      disabled={renewalBusy}
+                      maxLength={120}
+                      onChange={e => setRenewalEntityName(e.target.value)}
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
+                    />
+                  </label>
+                  <label className="block font-semibold text-slate-700">
+                    18 位统一社会信用代码
+                    <input
+                      value={renewalCreditCode}
+                      disabled={renewalBusy}
+                      maxLength={18}
+                      placeholder="91440300MA5DXXXXXX"
+                      onChange={e => setRenewalCreditCode(e.target.value.toUpperCase())}
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs font-normal uppercase text-slate-900"
+                    />
+                  </label>
+                  <label className="block font-semibold text-slate-700">
+                    {renewalEntityType === "company" ? "法定代表人姓名" : "经营者姓名"}
+                    <input
+                      value={renewalLegalRep}
+                      disabled={renewalBusy}
+                      maxLength={40}
+                      placeholder="与营业执照一致（2-40 字）"
+                      onChange={e => setRenewalLegalRep(e.target.value)}
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
+                    />
+                  </label>
+                  <label className="block font-semibold text-slate-700">
+                    申请有效期至
+                    <input
+                      type="date"
+                      min={minRenewalDate}
+                      value={renewalExpiresAt}
+                      disabled={renewalBusy}
+                      onChange={e => setRenewalExpiresAt(e.target.value)}
+                      className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
+                    />
+                  </label>
+                  <div className="space-y-1.5">
+                    <span className="block font-semibold text-slate-700">最新营业执照照片（私有通道）</span>
+                    <label className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 ${renewalUploading ? "opacity-50" : ""}`}>
+                      <Upload size={13} aria-hidden="true" />
+                      {renewalUploading ? "上传中…" : renewalLicenseId ? "重新上传执照" : "上传执照原图"}
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={renewalUploading || renewalBusy}
+                        className="sr-only"
+                        onChange={e => {
+                          void uploadRenewalLicense(e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {renewalLicenseId && (
+                      <PrivateTrustImage path={`/api/merchant/qualification-files/${renewalLicenseId}/content`} label="续期营业执照" />
+                    )}
                   </div>
-                )}
-                {renewals.length > 0 && (
-                  <div className="space-y-2 pt-1">
-                    <p className="text-[11px] font-semibold text-slate-500">近期续期申请</p>
-                    {renewals.slice(0, 3).map(item => (
-                      <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] text-slate-700">{item.credit_code}</span>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${item.status === "approved" ? "bg-emerald-50 text-emerald-700" : item.status === "rejected" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>
-                            {item.status === "approved" ? "已通过" : item.status === "rejected" ? "已驳回" : "待审核"}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-[11px] text-slate-500">申请有效期至 {item.requested_expires_at.slice(0, 10)}</p>
-                        {item.review_reason && <p className="mt-1 text-[11px] text-slate-600">审核说明：{item.review_reason}</p>}
+                  <label className="block font-semibold text-slate-700">
+                    补充说明（选填）
+                    <textarea
+                      value={renewalNote}
+                      disabled={renewalBusy}
+                      maxLength={300}
+                      rows={2}
+                      placeholder="如：已完成年报换照，申请延期至 2029 年"
+                      onChange={e => setRenewalNote(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-xs font-normal text-slate-900"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={renewalBusy || renewalUploading}
+                    onClick={() => void submitRenewal()}
+                    className="h-9 w-full rounded-lg bg-slate-900 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                  >
+                    {renewalBusy ? "正在提交续期…" : "提交平台审核"}
+                  </button>
+                </div>
+              )}
+              {renewalsError && (
+                <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                  <span>{renewalsError}</span>
+                  <button type="button" onClick={() => void loadRenewals()} className="rounded bg-white px-2 py-0.5 font-semibold text-rose-700 ring-1 ring-rose-200">
+                    重试
+                  </button>
+                </div>
+              )}
+              {renewals.length > 0 && (
+                <div className="space-y-2 pt-1">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-semibold text-slate-500">续期申请记录（{renewals.length}）</p>
+                    {renewals.length > 3 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllRenewals(v => !v)}
+                        className="text-[11px] font-semibold text-slate-600 hover:text-slate-900"
+                      >
+                        {showAllRenewals ? "收起" : `查看全部 ${renewals.length} 条`}
+                      </button>
+                    )}
+                  </div>
+                  {(showAllRenewals ? renewals : renewals.slice(0, 3)).map(item => (
+                    <div key={item.id} className="space-y-1.5 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[11px] text-slate-700">{item.credit_code}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${item.status === "approved" ? "bg-emerald-50 text-emerald-700" : item.status === "rejected" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>
+                          {item.status === "approved" ? "已通过" : item.status === "rejected" ? "已驳回" : "待审核"}
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                      <p className="text-[11px] text-slate-500">
+                        申请有效期至 {new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(item.requested_expires_at))}
+                      </p>
+                      {item.license_file_id && (
+                        <PrivateTrustImage path={`/api/merchant/qualification-files/${item.license_file_id}/content`} label="续期执照" className="h-16 w-24 rounded border border-slate-200 object-cover bg-white" />
+                      )}
+                      {item.review_reason && <p className="text-[11px] text-slate-600">审核说明：{item.review_reason}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5">
             <h3 className="flex items-center gap-2 text-[14px] font-bold text-slate-900">

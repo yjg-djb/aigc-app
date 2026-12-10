@@ -113,7 +113,11 @@ CREATE OR REPLACE VIEW ido_designer_web.mobile_templates WITH(security_barrier=t
  FROM ido_public_catalog.products p
  JOIN public.stores s ON s.id=p.store_id
  WHERE p.customizable AND p.resource_type<>'element' AND p.cover_url IS NOT NULL
-  AND s.status='active' AND s.qualification_expires_at>clock_timestamp();
+  AND s.status='active' AND s.qualification_expires_at>clock_timestamp()
+  AND (
+    NOT EXISTS(SELECT 1 FROM public.product_variants va WHERE va.product_id=p.id)
+    OR EXISTS(SELECT 1 FROM public.product_variants va WHERE va.product_id=p.id AND coalesce(va.manufacturing_spec->>'sale_paused','false')<>'true')
+  );
 CREATE OR REPLACE FUNCTION ido_designer_web.phone_draft_guard(expected text,target uuid)
 RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $f$
 DECLARE me uuid:=ido_designer_web.actor();
@@ -1398,14 +1402,29 @@ CREATE OR REPLACE FUNCTION ido_platform_book.dashboard()
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $scope$
 DECLARE
  pending_reviews bigint := 0;
+ pending_store_renewals bigint := 0;
+ pending_real_name bigint := 0;
+ pending_creator_certs bigint := 0;
  report jsonb;
 BEGIN
  IF NOT EXISTS(SELECT FROM ido_management_book.dashboard_actor('platform.dashboard.read')) THEN RETURN NULL; END IF;
  IF to_regclass('public.order_item_reviews') IS NOT NULL THEN
   EXECUTE 'SELECT count(*) FROM public.order_item_reviews WHERE moderation_status=''pending_review''' INTO pending_reviews;
  END IF;
+ IF to_regclass('public.store_qualification_renewals') IS NOT NULL THEN
+  EXECUTE 'SELECT count(*) FROM public.store_qualification_renewals WHERE status=''pending''' INTO pending_store_renewals;
+ END IF;
+ IF to_regclass('public.user_identity_verifications') IS NOT NULL THEN
+  EXECUTE 'SELECT count(*) FROM public.user_identity_verifications WHERE status=''pending''' INTO pending_real_name;
+ END IF;
+ IF to_regclass('public.creator_certifications') IS NOT NULL THEN
+  EXECUTE 'SELECT count(*) FROM public.creator_certifications WHERE status=''pending''' INTO pending_creator_certs;
+ END IF;
  SELECT to_jsonb(metrics) INTO report FROM (select
    (select count(*) from public.stores where status in('pending','under_review')) as pending_stores,
+   pending_store_renewals as pending_store_renewals,
+   pending_real_name as pending_real_name,
+   pending_creator_certs as pending_creator_certs,
    (select count(*) from public.products p left join public.product_review_versions r on r.id=p.current_review_version_id and r.product_id=p.id where p.status='pending_review' or (p.status='active' and r.status='pending')) as pending_products,
    (select count(*) from public.crowdfunding_campaigns where status='reviewing') as pending_crowdfunding,
    pending_reviews as pending_order_reviews,
@@ -1619,6 +1638,8 @@ RETURNS TABLE(actor_id uuid,store_id uuid,roles text[]) LANGUAGE sql STABLE SECU
    OR (scope IN ('platform.audit.read','platform.directory.read') AND rights.roles && ARRAY['super_admin','auditor'])
    OR (scope IN ('platform.assignments.read','platform.directory.manage','platform.assignments.manage') AND rights.roles && ARRAY['super_admin'])
    OR (scope='platform.users.read' AND rights.roles && ARRAY['super_admin','auditor','ai_operator'])
+   OR (scope='platform.trust.read' AND rights.roles && ARRAY['super_admin','auditor'])
+   OR (scope='platform.trust.review' AND rights.roles && ARRAY['super_admin'])
    OR (scope='platform.tasks.limit' AND rights.roles && ARRAY['super_admin','ai_operator'])
    OR (scope='platform.users.manage' AND rights.roles && ARRAY['super_admin'])
    OR (scope IN ('platform.ai.read','platform.ai.tickets.read','platform.ai.experience.read') AND rights.roles && ARRAY['super_admin','ai_operator','auditor'])
@@ -1726,6 +1747,12 @@ BEGIN
    suspended_at=CASE WHEN command='disable' THEN now() ELSE s.suspended_at END,restored_at=CASE WHEN command='restore' THEN now() ELSE s.restored_at END,
    reviewed_at=CASE WHEN command IN('approve','reject') THEN now() ELSE s.reviewed_at END,reviewed_by=acting.actor_id,updated_at=now()
   WHERE s.id=target RETURNING s.* INTO changed;
+  IF command='approve' AND before.owner_id IS NOT NULL AND to_regclass('public.trust_private_files') IS NOT NULL THEN
+   IF coalesce(before.application->>'license_file_id','') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' THEN
+    UPDATE public.trust_private_files SET store_id=target
+    WHERE id=(before.application->>'license_file_id')::uuid AND owner_id=before.owner_id AND purpose='business_license' AND store_id IS NULL;
+   END IF;
+  END IF;
  END IF;
  INSERT INTO public.store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint,metadata)
  VALUES(target,acting.actor_id,command,before.status,changed.status,note,eventkey,fp,meta) RETURNING * INTO event;
@@ -2578,6 +2605,15 @@ BEGIN
  revision:=to_char(shop.updated_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"');
  IF revision IS DISTINCT FROM expected_revision THEN RETURN QUERY SELECT 'changed'::text,NULL::jsonb;RETURN;END IF;
  IF shop.id IS NOT NULL AND shop.status NOT IN ('draft','rejected') THEN RETURN QUERY SELECT 'pending'::text,NULL::jsonb;RETURN;END IF;
+ IF to_regclass('public.trust_private_files') IS NOT NULL AND nullif(btrim(coalesce(input->'application'->>'license_file_id','')),'') IS NOT NULL THEN
+   IF (input->'application'->>'license_file_id') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+     OR NOT EXISTS (
+       SELECT 1 FROM public.trust_private_files f
+       WHERE f.id=(input->'application'->>'license_file_id')::uuid AND f.owner_id=actor AND f.purpose='business_license'
+     ) THEN
+     RAISE EXCEPTION 'TRUST_FILE_NOT_FOUND' USING ERRCODE='P4243';
+   END IF;
+ END IF;
  INSERT INTO public.profiles(id,account_domain,identity_issuer,identity_subject,display_name)
  VALUES(actor,'store',current_setting('ido.book.issuer'),current_setting('ido.book.subject'),display) ON CONFLICT(id) DO NOTHING;
  details:=(input->'application')||jsonb_build_object('_onboarding',jsonb_build_object('key',request_key,'fingerprint',fingerprint));
@@ -3253,7 +3289,7 @@ BEGIN
    IF trust_is_l2 THEN
      SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
        WHERE j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed')
-         AND (j.user_id=target OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_hash));
+         AND (j.user_id=target OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_hash AND v.status='approved'));
    ELSE
      SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
        WHERE j.user_id=target AND j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed');
@@ -4657,6 +4693,7 @@ CREATE TABLE IF NOT EXISTS public.trust_ai_quota_settings (
 );
 INSERT INTO public.trust_ai_quota_settings(singleton, unverified_monthly_limit, verified_monthly_limit)
 VALUES (true, 10, 30) ON CONFLICT (singleton) DO NOTHING;
+ALTER TABLE public.trust_ai_quota_settings ENABLE ROW LEVEL SECURITY;
 
 CREATE TABLE IF NOT EXISTS public.trust_private_files (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -4711,11 +4748,9 @@ CREATE INDEX IF NOT EXISTS idx_user_identity_status_submitted
 ALTER TABLE public.user_identity_verifications ENABLE ROW LEVEL SECURITY;
 DO $pol$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.user_identity_verifications'::regclass AND polname='user_identity_verifications_owner') THEN
-  CREATE POLICY user_identity_verifications_owner ON public.user_identity_verifications
-   USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid)
-   WITH CHECK (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
- END IF;
+ DROP POLICY IF EXISTS user_identity_verifications_owner ON public.user_identity_verifications;
+ CREATE POLICY user_identity_verifications_owner ON public.user_identity_verifications FOR SELECT
+  USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
 END $pol$;
 
 CREATE TABLE IF NOT EXISTS public.creator_certifications (
@@ -4741,11 +4776,9 @@ CREATE INDEX IF NOT EXISTS idx_creator_certifications_status_submitted
 ALTER TABLE public.creator_certifications ENABLE ROW LEVEL SECURITY;
 DO $pol$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.creator_certifications'::regclass AND polname='creator_certifications_owner') THEN
-  CREATE POLICY creator_certifications_owner ON public.creator_certifications
-   USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid)
-   WITH CHECK (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
- END IF;
+ DROP POLICY IF EXISTS creator_certifications_owner ON public.creator_certifications;
+ CREATE POLICY creator_certifications_owner ON public.creator_certifications FOR SELECT
+  USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
 END $pol$;
 
 CREATE TABLE IF NOT EXISTS public.user_risk_controls (
@@ -4792,12 +4825,16 @@ CREATE INDEX IF NOT EXISTS idx_store_qualification_renewals_store
 ALTER TABLE public.store_qualification_renewals ENABLE ROW LEVEL SECURITY;
 DO $pol$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.store_qualification_renewals'::regclass AND polname='store_qualification_renewals_submitter') THEN
-  CREATE POLICY store_qualification_renewals_submitter ON public.store_qualification_renewals
-   USING (submitted_by = nullif(current_setting('app.account_id', true), '')::uuid)
-   WITH CHECK (submitted_by = nullif(current_setting('app.account_id', true), '')::uuid);
- END IF;
+ DROP POLICY IF EXISTS store_qualification_renewals_submitter ON public.store_qualification_renewals;
+ CREATE POLICY store_qualification_renewals_submitter ON public.store_qualification_renewals FOR SELECT
+  USING (submitted_by = nullif(current_setting('app.account_id', true), '')::uuid);
 END $pol$;
+CREATE OR REPLACE VIEW ido_management_ops.store_qualification_renewals WITH(security_barrier=true) AS
+ SELECT r.id, r.store_id, r.status, r.created_at
+ FROM public.store_qualification_renewals r
+ WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.merchant.read'));
+REVOKE ALL ON ido_management_ops.store_qualification_renewals FROM PUBLIC;
+GRANT SELECT ON ido_management_ops.store_qualification_renewals TO :"operations_role";
 
 CREATE SCHEMA IF NOT EXISTS ido_trust;
 COMMENT ON SCHEMA ido_trust IS 'IDO trust, real-name, creator certification, and risk governance v1';
@@ -4835,7 +4872,7 @@ BEGIN
     AND j.status NOT IN ('cancelled', 'failed')
     AND (
       j.user_id = actor
-      OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash = id_row.id_number_hash)
+      OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash = id_row.id_number_hash AND v.status = 'approved')
     );
  ELSE
   SELECT count(*)::integer INTO used_count
@@ -4914,7 +4951,8 @@ DECLARE
  prior public.trust_private_files%ROWTYPE;
  created public.trust_private_files%ROWTYPE;
 BEGIN
- IF actor IS NULL OR target_purpose NOT IN ('id_front','id_back') OR blen NOT BETWEEN 16 AND 8388608 OR octet_length(raw_bytes)<>blen THEN
+ IF actor IS NULL OR target_purpose NOT IN ('id_front','id_back') OR blen NOT BETWEEN 16 AND 8388608 OR octet_length(raw_bytes)<>blen
+  OR digest IS DISTINCT FROM encode(sha256(raw_bytes), 'hex') THEN
   RAISE invalid_parameter_value;
  END IF;
  PERFORM 1 FROM public.profiles p WHERE p.id = actor AND p.account_domain = 'consumer' AND p.account_status = 'active';
@@ -4950,8 +4988,12 @@ DECLARE
  actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
  active_row public.user_identity_verifications%ROWTYPE;
 BEGIN
- IF actor IS NULL OR initial_status NOT IN ('pending','approved','rejected') OR id_hash !~ '^[0-9a-f]{64}$' THEN
+ IF actor IS NULL OR id_hash !~ '^[0-9a-f]{64}$' THEN
   RAISE invalid_parameter_value;
+ END IF;
+ -- Least-privilege boundary: web_role may only submit pending manual-review requests, never self-approve L2.
+ IF initial_status IS DISTINCT FROM 'pending' OR coalesce(nullif(btrim(provider_name),''), 'manual_review') <> 'manual_review' THEN
+  RAISE insufficient_privilege;
  END IF;
  PERFORM 1 FROM public.profiles p WHERE p.id = actor AND p.account_domain = 'consumer' AND p.account_status = 'active';
  IF NOT FOUND THEN RAISE EXCEPTION 'ACCOUNT_INACTIVE' USING ERRCODE='P4212'; END IF;
@@ -4972,7 +5014,7 @@ BEGIN
   RAISE EXCEPTION 'REAL_NAME_ALREADY_PENDING' USING ERRCODE='P4245';
  END IF;
  INSERT INTO public.user_identity_verifications(user_id, status, masked_real_name, masked_id_number, id_number_hash, front_file_id, back_file_id, provider, provider_ref, reviewed_at, reject_reason)
- VALUES (actor, initial_status, masked_name, masked_id, id_hash, front_file, back_file, provider_name, provider_ref_in, CASE WHEN initial_status IN ('approved','rejected') THEN now() ELSE NULL END, reject_note);
+ VALUES (actor, 'pending', masked_name, masked_id, id_hash, front_file, back_file, 'manual_review', NULL, NULL, NULL);
  RETURN ido_trust.consumer_snapshot();
 END $fn$;
 
@@ -5181,7 +5223,7 @@ BEGIN
   SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
  END IF;
  IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
- IF blen NOT BETWEEN 16 AND 8388608 OR octet_length(raw_bytes) <> blen THEN RAISE invalid_parameter_value; END IF;
+ IF blen NOT BETWEEN 16 AND 8388608 OR octet_length(raw_bytes) <> blen OR digest IS DISTINCT FROM encode(sha256(raw_bytes), 'hex') THEN RAISE invalid_parameter_value; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('trust-file:'||actor::text||':'||event_key, 0));
  SELECT * INTO prior FROM public.trust_private_files f WHERE f.source_event_key = event_key;
  IF FOUND THEN
@@ -5249,6 +5291,7 @@ DECLARE
 BEGIN
  SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
  IF actor IS NULL OR shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF expires_in IS NULL OR expires_in <= clock_timestamp() THEN RAISE invalid_parameter_value; END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('store-renewal:'||shop::text, 0));
  IF EXISTS (SELECT 1 FROM public.store_qualification_renewals r WHERE r.store_id = shop AND r.status = 'pending') THEN
   RAISE EXCEPTION 'STORE_RENEWAL_ALREADY_PENDING' USING ERRCODE='P4249';
@@ -5326,7 +5369,7 @@ END $fn$;
 CREATE OR REPLACE FUNCTION ido_trust.admin_list_real_name(status_filter text DEFAULT 'pending', max_rows integer DEFAULT 50)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.users.read')) THEN RAISE insufficient_privilege; END IF;
+ IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.trust.read')) THEN RAISE insufficient_privilege; END IF;
  RETURN COALESCE((
   SELECT jsonb_agg(item ORDER BY submitted_at DESC) FROM (
    SELECT jsonb_build_object(
@@ -5355,7 +5398,7 @@ DECLARE
  next_status text;
  snap jsonb;
 BEGIN
- SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.users.manage');
+ SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.trust.review');
  IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
  IF decision NOT IN ('approve','reject') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
  audit_key := 'trust-real-name-review:'||actor||':'||idem;
@@ -5371,9 +5414,12 @@ BEGIN
  IF rec.version <> expected_ver THEN RETURN QUERY SELECT 'stale'::text, NULL::jsonb; RETURN; END IF;
  IF rec.status <> 'pending' THEN RETURN QUERY SELECT 'state'::text, NULL::jsonb; RETURN; END IF;
  next_status := CASE WHEN decision = 'approve' THEN 'approved' ELSE 'rejected' END;
- IF next_status = 'approved' AND EXISTS (
-  SELECT 1 FROM public.user_identity_verifications v WHERE v.id_number_hash = rec.id_number_hash AND v.status = 'approved' AND v.user_id <> rec.user_id
- ) THEN RETURN QUERY SELECT 'duplicate_id'::text, NULL::jsonb; RETURN; END IF;
+ IF next_status = 'approved' THEN
+  PERFORM pg_advisory_xact_lock(hashtextextended('trust-id-hash:'||rec.id_number_hash, 0));
+  IF EXISTS (
+   SELECT 1 FROM public.user_identity_verifications v WHERE v.id_number_hash = rec.id_number_hash AND v.status = 'approved' AND v.user_id <> rec.user_id
+  ) THEN RETURN QUERY SELECT 'duplicate_id'::text, NULL::jsonb; RETURN; END IF;
+ END IF;
  UPDATE public.user_identity_verifications
  SET status = next_status, reviewed_by = actor, reviewed_at = now(),
      reject_reason = CASE WHEN decision = 'reject' THEN reason_in ELSE NULL END,
@@ -5386,7 +5432,7 @@ BEGIN
   'reject_reason', updated.reject_reason, 'version', updated.version
  );
  INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
- VALUES (actor, 'platform.users.manage', 'trust.real_name.'||decision, 'user_identity_verification', target_id::text, audit_key, coalesce(nullif(btrim(reason_in),''), '实名认证审核'), jsonb_build_object('status', rec.status, 'version', rec.version), snap, jsonb_build_object('fingerprint', fp, 'item', snap));
+ VALUES (actor, 'platform.trust.review', 'trust.real_name.'||decision, 'user_identity_verification', target_id::text, audit_key, coalesce(nullif(btrim(reason_in),''), '实名认证审核'), jsonb_build_object('status', rec.status, 'version', rec.version), snap, jsonb_build_object('fingerprint', fp, 'item', snap));
  INSERT INTO public.commerce_outbox(event_key, event_type, aggregate_type, aggregate_id, user_id, payload)
  VALUES ('trust-real-name-notice:'||target_id||':'||updated.version, 'notification.trust.real_name', 'user_identity_verification', target_id, updated.user_id,
   jsonb_build_object('type','account','title',CASE WHEN decision='approve' THEN '实名认证已通过' ELSE '实名认证未通过' END,
@@ -5399,7 +5445,7 @@ END $fn$;
 CREATE OR REPLACE FUNCTION ido_trust.admin_list_creator_certs(status_filter text DEFAULT 'pending', max_rows integer DEFAULT 50)
 RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.users.read')) THEN RAISE insufficient_privilege; END IF;
+ IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.trust.read')) THEN RAISE insufficient_privilege; END IF;
  RETURN COALESCE((
   SELECT jsonb_agg(item ORDER BY submitted_at DESC) FROM (
    SELECT jsonb_build_object(
@@ -5429,7 +5475,7 @@ DECLARE
  next_status text;
  snap jsonb;
 BEGIN
- SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.users.manage');
+ SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.trust.review');
  IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
  IF decision NOT IN ('approve','reject') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
  audit_key := 'trust-creator-review:'||actor||':'||idem;
@@ -5459,7 +5505,7 @@ BEGIN
   'submitted_at', updated.submitted_at, 'reviewed_at', updated.reviewed_at, 'reject_reason', updated.reject_reason, 'version', updated.version
  );
  INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
- VALUES (actor, 'platform.users.manage', 'trust.creator_cert.'||decision, 'creator_certification', target_id::text, audit_key, coalesce(nullif(btrim(reason_in),''), '个人创作者认证审核'), jsonb_build_object('status', rec.status, 'version', rec.version), snap, jsonb_build_object('fingerprint', fp, 'item', snap));
+ VALUES (actor, 'platform.trust.review', 'trust.creator_cert.'||decision, 'creator_certification', target_id::text, audit_key, coalesce(nullif(btrim(reason_in),''), '个人创作者认证审核'), jsonb_build_object('status', rec.status, 'version', rec.version), snap, jsonb_build_object('fingerprint', fp, 'item', snap));
  INSERT INTO public.commerce_outbox(event_key, event_type, aggregate_type, aggregate_id, user_id, payload)
  VALUES ('trust-creator-notice:'||target_id||':'||updated.version, 'notification.trust.creator', 'creator_certification', target_id, updated.user_id,
   jsonb_build_object('type','account','title',CASE WHEN decision='approve' THEN '个人创作者认证已通过' ELSE '个人创作者认证未通过' END,
@@ -5479,7 +5525,7 @@ BEGIN
  SELECT * INTO f FROM public.trust_private_files WHERE public.trust_private_files.id = target_file;
  IF NOT FOUND THEN RETURN; END IF;
  IF f.purpose IN ('id_front','id_back') THEN
-  IF scope <> 'platform.users.read' OR NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.users.read')) THEN RETURN; END IF;
+  IF scope <> 'platform.trust.review' OR NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.trust.review')) THEN RETURN; END IF;
  ELSIF f.purpose = 'business_license' THEN
   IF scope <> 'platform.merchant.read' OR NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.merchant.read')) THEN RETURN; END IF;
  ELSE RETURN; END IF;
@@ -5497,7 +5543,7 @@ DECLARE
  cancels_24h integer := 0;
  pending_orders integer := 0;
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.users.read')) THEN RAISE insufficient_privilege; END IF;
+ IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.trust.read')) THEN RAISE insufficient_privilege; END IF;
  SELECT * INTO id_row FROM public.user_identity_verifications WHERE user_id = target_user
  ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, submitted_at DESC LIMIT 1;
  SELECT * INTO cr_row FROM public.creator_certifications WHERE user_id = target_user
@@ -5542,7 +5588,7 @@ DECLARE
  prior jsonb;
  snap jsonb;
 BEGIN
- SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.users.manage');
+ SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.trust.review');
  IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
  IF idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
  audit_key := 'trust-user-risk:'||actor||':'||idem;
@@ -5569,7 +5615,7 @@ BEGIN
   'version', new_row.version, 'updated_at', new_row.updated_at
  );
  INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
- VALUES (actor, 'platform.users.manage', 'trust.user_risk.update', 'user_risk_control', target_user::text, audit_key, reason_in, to_jsonb(old_row), snap, jsonb_build_object('fingerprint', fp, 'snapshot', snap));
+ VALUES (actor, 'platform.trust.review', 'trust.user_risk.update', 'user_risk_control', target_user::text, audit_key, reason_in, to_jsonb(old_row), snap, jsonb_build_object('fingerprint', fp, 'snapshot', snap));
  RETURN QUERY SELECT 'ok'::text, snap;
 END $fn$;
 
@@ -5607,7 +5653,7 @@ BEGIN
  SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.merchant.govern');
  IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
  IF decision NOT IN ('approve','reject') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
- audit_key := 'store-qualification:'||actor||':'||idem;
+ audit_key := 'store-qualification-renewal:'||actor||':'||idem;
  PERFORM pg_advisory_xact_lock(hashtextextended(audit_key, 0));
  SELECT metadata INTO prior FROM public.platform_admin_audit_events WHERE source_event_key = 'store-renewal-audit:'||actor||':'||idem;
  IF FOUND THEN
@@ -5619,8 +5665,15 @@ BEGIN
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
  IF rec.status <> 'pending' THEN RETURN QUERY SELECT 'state'::text, NULL::jsonb; RETURN; END IF;
  IF decision = 'approve' THEN
+  IF rec.requested_expires_at IS NULL OR rec.requested_expires_at <= clock_timestamp() THEN
+   RETURN QUERY SELECT 'expired'::text, NULL::jsonb; RETURN;
+  END IF;
   SELECT * INTO before_store FROM public.stores s WHERE s.id = target_store FOR UPDATE;
   IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
+  IF rec.license_file_id IS NOT NULL THEN
+   UPDATE public.trust_private_files SET store_id = target_store
+   WHERE id = rec.license_file_id AND purpose = 'business_license' AND store_id IS NULL;
+  END IF;
   UPDATE public.stores s
   SET qualification_type = '营业执照',
       qualification_number = rec.credit_code,
@@ -5733,11 +5786,9 @@ CREATE INDEX IF NOT EXISTS idx_store_product_link_auth_creator
 ALTER TABLE public.store_product_link_authorizations ENABLE ROW LEVEL SECURITY;
 DO $pol$
 BEGIN
- IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.store_product_link_authorizations'::regclass AND polname='store_product_link_auth_creator') THEN
-  CREATE POLICY store_product_link_auth_creator ON public.store_product_link_authorizations
-   USING (creator_user_id = nullif(current_setting('app.account_id', true), '')::uuid)
-   WITH CHECK (creator_user_id = nullif(current_setting('app.account_id', true), '')::uuid);
- END IF;
+ DROP POLICY IF EXISTS store_product_link_auth_creator ON public.store_product_link_authorizations;
+ CREATE POLICY store_product_link_auth_creator ON public.store_product_link_authorizations FOR SELECT
+  USING (creator_user_id = nullif(current_setting('app.account_id', true), '')::uuid);
 END $pol$;
 
 CREATE TABLE IF NOT EXISTS public.store_product_link_events (
@@ -5780,7 +5831,12 @@ BEGIN
     AND p.brand_rights_current
     AND p.ip_rights_current
     AND s.status = 'active'
-    AND (s.qualification_expires_at IS NULL OR s.qualification_expires_at > statement_timestamp());
+    AND s.qualification_expires_at IS NOT NULL
+    AND s.qualification_expires_at > statement_timestamp()
+    AND (
+      NOT EXISTS (SELECT 1 FROM public.product_variants va WHERE va.product_id = p.id)
+      OR EXISTS (SELECT 1 FROM public.product_variants va WHERE va.product_id = p.id AND coalesce(va.manufacturing_spec->>'sale_paused', 'false') <> 'true')
+    );
  IF NOT FOUND THEN RETURN false; END IF;
  is_member := (prod.owner_id = actor)
    OR EXISTS (SELECT 1 FROM public.management_accounts ma WHERE ma.id = actor AND ma.store_id = prod.store_id AND ma.status = 'active');
@@ -5835,7 +5891,12 @@ BEGIN
   seen := array_append(seen, pid);
   SELECT p.id, p.store_id, s.name AS store_name, p.name AS product_name, s.owner_id,
          (p.status = 'active' AND s.status = 'active' AND p.brand_rights_current AND p.ip_rights_current
-          AND (s.qualification_expires_at IS NULL OR s.qualification_expires_at > statement_timestamp())) AS available,
+          AND s.qualification_expires_at IS NOT NULL
+          AND s.qualification_expires_at > statement_timestamp()
+          AND (
+            NOT EXISTS (SELECT 1 FROM public.product_variants va WHERE va.product_id = p.id)
+            OR EXISTS (SELECT 1 FROM public.product_variants va WHERE va.product_id = p.id AND coalesce(va.manufacturing_spec->>'sale_paused', 'false') <> 'true')
+          )) AS available,
          coalesce(sp.default_policy, 'buyers_and_authorized') AS default_policy,
          coalesce(po.policy, 'inherit') AS override_policy
     INTO prod
@@ -5940,13 +6001,19 @@ BEGIN
     OR NOT EXISTS (SELECT 1 FROM public.creator_certifications c WHERE c.user_id = actor AND c.status = 'approved') THEN
   RAISE EXCEPTION 'PRODUCT_LINK_CREATOR_REQUIRED' USING ERRCODE='P4251';
  END IF;
- SELECT * INTO shop FROM public.stores s WHERE s.id = target_store AND s.status = 'active';
+ SELECT * INTO shop FROM public.stores s WHERE s.id = target_store AND s.status = 'active' AND s.qualification_expires_at IS NOT NULL AND s.qualification_expires_at > statement_timestamp();
  IF NOT FOUND THEN RAISE EXCEPTION 'PRODUCT_LINK_STORE_NOT_FOUND' USING ERRCODE='P4252'; END IF;
  IF shop.owner_id = actor OR EXISTS (SELECT 1 FROM public.management_accounts ma WHERE ma.id = actor AND ma.store_id = shop.id AND ma.status = 'active') THEN
   RAISE EXCEPTION 'PRODUCT_LINK_SELF_STORE' USING ERRCODE='P4257';
  END IF;
  IF scope_in = 'product' THEN
-  SELECT * INTO prod FROM public.products p WHERE p.id = clean_product AND p.store_id = target_store AND p.status = 'active';
+  SELECT * INTO prod FROM public.products p
+   WHERE p.id = clean_product AND p.store_id = target_store AND p.status = 'active'
+     AND p.brand_rights_current AND p.ip_rights_current
+     AND (
+       NOT EXISTS (SELECT 1 FROM public.product_variants va WHERE va.product_id = p.id)
+       OR EXISTS (SELECT 1 FROM public.product_variants va WHERE va.product_id = p.id AND coalesce(va.manufacturing_spec->>'sale_paused', 'false') <> 'true')
+     );
   IF NOT FOUND THEN RAISE EXCEPTION 'PRODUCT_LINK_PRODUCT_NOT_FOUND' USING ERRCODE='P4253'; END IF;
   SELECT po.policy INTO prod_override FROM public.product_link_policy_overrides po WHERE po.product_id = clean_product;
   IF prod_override = 'disabled' THEN RAISE EXCEPTION 'PRODUCT_LINK_PRODUCT_DISABLED' USING ERRCODE='P4256'; END IF;
@@ -6137,7 +6204,8 @@ DECLARE
 BEGIN
  SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
  IF actor IS NULL OR shop IS NULL THEN RAISE insufficient_privilege; END IF;
- IF auth_id IS NULL OR decision NOT IN ('approve', 'reject', 'revoke') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN
+ IF auth_id IS NULL OR decision NOT IN ('approve', 'reject', 'revoke') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$'
+    OR (expires_days IS NOT NULL AND expires_days NOT BETWEEN 1 AND 1095) THEN
   RAISE invalid_parameter_value;
  END IF;
  audit_key := 'store-product-link-review:'||shop::text||':'||actor::text||':'||idem::text;
@@ -6275,7 +6343,11 @@ BEGIN
   ELSE RETURN QUERY SELECT 'replay'::text, prior.metadata; END IF;
   RETURN;
  END IF;
- SELECT * INTO work_row FROM public.creation_projects c WHERE c.id = target_creation FOR UPDATE;
+ SELECT * INTO work_row FROM public.creation_projects c
+  WHERE c.id = target_creation
+    AND c.publication_status IN ('published', 'pending_review')
+    AND c.visibility = 'public'
+  FOR UPDATE;
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
  SELECT coalesce(array_agg(r.pid ORDER BY r.ord) FILTER (WHERE p.store_id = shop), '{}'::uuid[]),
         coalesce(array_agg(r.pid ORDER BY r.ord) FILTER (WHERE p.store_id IS DISTINCT FROM shop), '{}'::uuid[])
@@ -6303,6 +6375,7 @@ BEGIN
 END $fn$;
 
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA ido_trust FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION ido_trust.evaluate_after_sale_fast_refund_risk(uuid) FROM :"web_role", :"operations_role";
 GRANT EXECUTE ON FUNCTION
  ido_trust.consumer_ai_quota_status(),
  ido_trust.consumer_snapshot(),
@@ -6314,7 +6387,6 @@ GRANT EXECUTE ON FUNCTION
  ido_trust.public_creator_badge(uuid),
  ido_trust.evaluate_checkout_risk(uuid[]),
  ido_trust.evaluate_review_risk(uuid,uuid,integer),
- ido_trust.evaluate_after_sale_fast_refund_risk(uuid),
  ido_trust.consumer_linkability(uuid[]),
  ido_trust.consumer_list_link_requests(),
  ido_trust.consumer_request_product_link(uuid,uuid,text,text)
@@ -6336,7 +6408,6 @@ GRANT EXECUTE ON FUNCTION
  ido_trust.admin_set_user_risk_controls(uuid,boolean,boolean,boolean,text,integer,text,uuid,text),
  ido_trust.admin_list_store_renewals(uuid),
  ido_trust.admin_review_store_renewal(uuid,uuid,text,text,uuid,text),
- ido_trust.evaluate_after_sale_fast_refund_risk(uuid),
  ido_trust.store_get_link_settings(),
  ido_trust.store_set_link_policy(text),
  ido_trust.store_set_product_link_override(uuid,text),

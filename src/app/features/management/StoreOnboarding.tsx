@@ -95,7 +95,7 @@ export function StoreOnboarding({ initial, onRefresh }: { initial: StoreOnboardi
         </label>
         <label className="block space-y-2">
           <span>{form.entity_type === "company" ? "法定代表人姓名（选填）" : "经营者姓名（选填）"}</span>
-          <input maxLength={60} disabled={busy} placeholder="与营业执照一致" className={control} value={form.legal_rep_name || ""} onChange={e => field("legal_rep_name", e.target.value)} />
+          <input maxLength={40} disabled={busy} placeholder="与营业执照一致" className={control} value={form.legal_rep_name || ""} onChange={e => field("legal_rep_name", e.target.value)} />
         </label>
       </div>
       <div className="space-y-2">

@@ -22,12 +22,12 @@ const principal = (role: IdentityPrincipal["role"]): IdentityPrincipal => ({ acc
 const consumer = principal("consumer"), merchant = principal("merchant"), platform = principal("admin"), outsider = principal("merchant"), otherAdmin = principal("admin");
 const storeId = randomUUID(), requestRefund = vi.fn(async () => { throw Error("No real provider requests are allowed in this suite"); });
 const action = (name: string): AfterSaleActionInput => ({ action: name, approvedAmount: null, note: "Synthetic action evidence", evidence: {}, logistics: {}, idempotencyKey: randomUUID() });
-async function fixture(status: AfterSaleStatus) {
+async function fixture(status: AfterSaleStatus, amount = 100) {
   const orderId = randomUUID(), fulfillmentId = randomUUID(), id = randomUUID();
-  await database.query("insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,currency,idempotency_key,checkout_request_fingerprint) values($1,$2,$3,'paid','paid',100,100,'CNY',$4,repeat('a',64))", [orderId, `OD-${orderId}`, consumer.accountId, randomUUID()]);
-  await database.query("insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1,$2,$3,'Synthetic store','paid',100)", [fulfillmentId, orderId, storeId]);
-  await database.query("insert into after_sale_requests(id,request_no,order_id,fulfillment_id,user_id,store_id,request_type,status,reason_code,reason,requested_amount,approved_amount) values($1,$2,$3,$4,$5,$6,'refund_only',$7,'test','Synthetic receipt request',100,100)", [id, `AS-${id}`, orderId, fulfillmentId, consumer.accountId, storeId, status]);
-  await database.query("insert into payments(id,order_id,provider,provider_payment_id,amount,amount_minor,currency,status) values($1,$2,'stripe',$3,100,10000,'CNY','succeeded')", [randomUUID(), orderId, `pi_synthetic_${orderId}`]);
+  await database.query("insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,currency,idempotency_key,checkout_request_fingerprint) values($1,$2,$3,'paid','paid',$5,$5,'CNY',$4,repeat('a',64))", [orderId, `OD-${orderId}`, consumer.accountId, randomUUID(), amount]);
+  await database.query("insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1,$2,$3,'Synthetic store','paid',$4)", [fulfillmentId, orderId, storeId, amount]);
+  await database.query("insert into after_sale_requests(id,request_no,order_id,fulfillment_id,user_id,store_id,request_type,status,reason_code,reason,requested_amount,approved_amount) values($1,$2,$3,$4,$5,$6,'refund_only',$7,'test','Synthetic receipt request',$8,$8)", [id, `AS-${id}`, orderId, fulfillmentId, consumer.accountId, storeId, status, amount]);
+  await database.query("insert into payments(id,order_id,provider,provider_payment_id,amount,amount_minor,currency,status) values($1,$2,'stripe',$3,$4,$5,'CNY','succeeded')", [randomUUID(), orderId, `pi_synthetic_${orderId}`, amount, Math.round(amount * 100)]);
   return id;
 }
 async function facts(id: string) {
@@ -55,7 +55,8 @@ suite.sequential("minimal after-sale action authority receipts in PostgreSQL", (
   });
 
   it("proves the exact merchant action after a lost response and later platform progress without any extra write", async () => {
-    const id = await fixture("pending_merchant"), body = action("accept"), original = decodeOperationRequest(await service.get(merchant, "merchant", id), id);
+    // Amount > 2000 routes merchant accept to pending_platform under Route A (Rule 1), enabling subsequent platform approve verification.
+    const id = await fixture("pending_merchant", 2500), body = action("accept"), original = decodeOperationRequest(await service.get(merchant, "merchant", id), id);
     const command = normalizeOperationCommand("merchant", original, { action: "accept", note: body.note, approvedAmount: "", carrier: "", trackingNo: "" });
     const fingerprint = await operationFingerprint("merchant", id, command, body.idempotencyKey);
     expect(fingerprint).toBe(afterSaleFingerprint({ id, requested: "merchant", ...body }));

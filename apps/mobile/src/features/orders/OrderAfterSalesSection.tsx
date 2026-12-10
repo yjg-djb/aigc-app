@@ -14,7 +14,7 @@ import { colors, radii, shadows, spacing, touchTargets, typography } from "../..
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
-import { useCommerceOrders } from "../commerce/useCommerceReads.ts";
+import type { useCommerceOrders } from "../commerce/useCommerceReads.ts";
 
 const copy = consumerPages.afterSales;
 const typeLabels: Readonly<Record<AfterSaleType, string>> = {
@@ -40,12 +40,14 @@ function recordStatusTone(status: AfterSaleRequest["status"]): string {
 
 export function OrderAfterSalesSection({
   horizontalPadding,
+  orders,
   query,
   onAuthenticate,
   onOpenApply,
   onOpenRecord,
 }: {
   readonly horizontalPadding: number;
+  readonly orders: ReturnType<typeof useCommerceOrders>;
   readonly query: string;
   readonly onAuthenticate: () => void;
   readonly onOpenApply: (orderId: string) => void;
@@ -62,7 +64,6 @@ export function OrderAfterSalesSection({
 
   // User-approved default order: "可申请订单" first, "售后记录" second.
   const [subTab, setSubTab] = useState<"eligible" | "records">("eligible");
-  const orders = useCommerceOrders("all", query);
   const [records, setRecords] = useState<readonly AfterSaleRequest[]>([]);
   const [recordsCursor, setRecordsCursor] = useState<string | null>(null);
   const [recordsBusy, setRecordsBusy] = useState(false);
@@ -122,12 +123,13 @@ export function OrderAfterSalesSection({
   }, [records, query]);
 
   const nextOrdersCursor = orders.state.status === "content" ? orders.state.data.nextCursor : null;
+  const { loadMore, loadingMore, loadMoreFailure } = orders;
   useEffect(() => {
-    if (subTab !== "eligible" || !nextOrdersCursor || eligibleOrders.length > 0 || orders.loadingMore || orders.loadMoreFailure) return;
+    if (subTab !== "eligible" || !nextOrdersCursor || eligibleOrders.length > 0 || loadingMore || loadMoreFailure) return;
     if (lastAutoLoadCursorRef.current === nextOrdersCursor) return;
     lastAutoLoadCursorRef.current = nextOrdersCursor;
-    orders.loadMore();
-  }, [eligibleOrders.length, nextOrdersCursor, orders, subTab]);
+    loadMore();
+  }, [eligibleOrders.length, loadMore, loadMoreFailure, loadingMore, nextOrdersCursor, subTab]);
 
   if (!binding) {
     return (

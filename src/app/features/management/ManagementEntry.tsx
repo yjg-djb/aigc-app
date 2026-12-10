@@ -81,7 +81,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
         const q = res.queues;
         const next: Record<string, string> = {};
         const pairs: readonly [string, number][] = [
-          ["stores", Number(q.stores ?? 0)],
+          ["stores", Number(q.stores ?? 0) + Number(q.store_renewals ?? 0)],
           ["products", Number(q.products ?? 0)],
           ["crowdfunding", Number(q.crowdfunding ?? 0)],
           ["publications", Number(q.publications ?? 0)],
@@ -89,6 +89,9 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           ["after-sales", Number(q.platform_after_sales ?? q.after_sales ?? 0)],
           ["finance", Number(q.finance ?? 0)],
           ["ai-tasks", Number(q.ai ?? 0)],
+          ...(access?.permissions.includes("*") || access?.permissions.includes("platform.trust.read")
+            ? [["users", Number(q.real_name_verifications ?? 0) + Number(q.creator_certifications ?? 0)] as [string, number]]
+            : []),
         ];
         for (const [k, v] of pairs) { const text = fmt(v); if (text) next[k] = text; }
         setPlatformBadges(next);
@@ -97,7 +100,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     void poll();
     const timer = setInterval(() => { if (typeof document === "undefined" || document.visibilityState === "visible") void poll(); }, 60_000);
     return () => { active = false; clearInterval(timer); };
-  }, [scope, ready, revision, badgeTick]);
+  }, [access?.permissions, scope, ready, revision, badgeTick]);
   useEffect(() => {
     const plain = document.title.replace(/^\(\d+\+?\) /u, "");
     document.title = orderBadge ? `(${orderBadge}) ${plain}` : plain;
@@ -129,7 +132,9 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ...(permitted("platform.policy.read") || permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
     ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-operations", "AI 运营设置"], ["ai-experience", "创作与展示规则"], ["ai-tasks", "AI 人工处理"]] : []),
     ...(permitted("platform.finance.read") ? [["finance", "结算与财务核对"]] : []),
-    ["governance", "规则 · 任务 · 审计"],
+    ...(permitted("platform.orders.read") || permitted("platform.finance.read") || permitted("platform.policy.read") || permitted("platform.policy.manage") || permitted("platform.roles.read") || permitted("platform.roles.manage")
+      ? [["governance", "规则 · 任务 · 审计"]]
+      : []),
   ];
   const back = () => navigate(base);
   const reload = () => { setReady(false); setError(""); setStore(null); setOnboarding(null); setAccess(null); setRevision(value => value + 1); };
@@ -167,7 +172,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "settlements" && <Settlements onBack={back} backLabel="返回看板" layout="console" />}
           {section === "crowdfunding" && <StoreCrowdfunding />}
         </> : scope === "platform" ? <>
-          {section === "stores" && <StoreReview onBack={back} canReview={permitted("platform.merchant.review")} layout="console" />}
+          {section === "stores" && <StoreReview onBack={back} canReview={permitted("platform.merchant.review")} canGovern={permitted("platform.merchant.govern")} layout="console" />}
           {section === "products" && <ProductReview onBack={back} onChanged={changed} canReview={permitted("platform.catalog.review")} layout="console" />}
           {section === "orders" && <PlatformOrders onBack={back} canManage={permitted("platform.orders.manage")} layout="console" />}
           {section === "categories" && <Categories canManage={permitted("platform.catalog.manage")} />}
@@ -177,12 +182,12 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "ai-experience" && <AiExperience canEdit={permitted("platform.ai.policy.edit")} canPublish={permitted("platform.ai.policy.publish")} />}
           {section === "ai-operations" && <AiOperations canManage={permitted("platform.ai.manage")} />}
           {section === "finance" && <Finance canManage={permitted("platform.finance.manage")} />}
-          {section === "users" && <Users canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} />}
+          {section === "users" && <Users canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} canReadTrust={permitted("platform.trust.read")} canReviewTrust={permitted("platform.trust.review")} />}
           {section === "store-accounts" && <Accounts key="store" domain="store" canManage={permitted("platform.roles.manage")} />}
           {section === "platform-accounts" && <Accounts key="platform" domain="platform" canManage={permitted("platform.roles.manage")} />}
           {section === "publications" && <Publications canModerate={permitted("platform.content.moderate")} canConfigure={permitted("platform.content.configure")} />}
           {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}
-          {section === "after-sales" && <AfterSales role="platform" onBack={back} canManage={permitted("platform.orders.manage")} canFinanceManage={permitted("platform.finance.manage")} canReadInventory={permitted("platform.after_sales.read")} onOpenAlipayRefunds={permitted("platform.finance.read") ? () => navigate(`${base}/governance?tab=refunds`) : undefined} layout="console" />}
+          {section === "after-sales" && <AfterSales role="platform" onBack={back} canManage={permitted("platform.orders.manage")} canFinanceManage={permitted("platform.finance.manage")} canReadAfterSales={permitted("platform.after_sales.read")} canReadFinance={permitted("platform.finance.read")} canReadInventory={permitted("platform.after_sales.read")} onOpenAlipayRefunds={permitted("platform.finance.read") ? () => navigate(`${base}/governance?tab=refunds`) : undefined} layout="console" />}
           {section === "governance" && <Governance onBack={back} layout="console" />}
           {section === "crowdfunding" && <CrowdfundingReview canReview={permitted("platform.market.manage")} />}
           {section === "community-settings" && <CommunitySettings canManage={permitted("platform.market.manage")} />}

@@ -12,8 +12,8 @@ import type {
   StoreGovernanceQueueItem,
   StoreGovernanceQueueStatus,
   StoreGovernanceEvent,
+  StoreQualificationFilter,
   StoreQualificationInput,
-  StoreQualificationState,
 } from "./types";
 
 export async function getMerchantStore(): Promise<MerchantStore | null> {
@@ -28,7 +28,7 @@ export async function submitStoreApplication(input: StoreApplicationInput): Prom
   return apiRequest<StoreApplication>("/api/store-application", { method: "POST", body: JSON.stringify(input) });
 }
 
-export async function listStoreApplications(input:{status:StoreGovernanceQueueStatus;qualification?:StoreQualificationState;cursor?:string;limit?:number}):Promise<StoreGovernancePage<StoreGovernanceQueueItem>> {
+export async function listStoreApplications(input:{status:StoreGovernanceQueueStatus;qualification?:Exclude<StoreQualificationFilter,"all">;cursor?:string;limit?:number}):Promise<StoreGovernancePage<StoreGovernanceQueueItem>> {
   const query=new URLSearchParams({status:input.status,limit:String(input.limit??20)});if(input.qualification)query.set("qualification",input.qualification);if(input.cursor)query.set("cursor",input.cursor);
   return apiRequest(`/api/admin/store-applications?${query.toString()}`);
 }

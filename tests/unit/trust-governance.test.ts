@@ -21,6 +21,9 @@ import {
   validateUnifiedSocialCreditCode,
 } from "../../server/context/trust-governance";
 import { normalizeStoreApplication } from "../../server/context/merchant-catalog";
+import { managementAccountId } from "../../server/context/management-account";
+import { permissionsFor } from "../../server/context/platform-governance";
+import { createStoreOnboardingService } from "../../server/orchestration/store-onboarding-service";
 
 function buildValidChineseId(prefix17: string): string {
   const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
@@ -292,5 +295,84 @@ describe("trust-governance domain core", () => {
     expect(provider).toBe(manualReviewIdentityProvider);
     const outcome = await provider.verify({ userId: sampleUuid, realName: "张伟", idNumber: validId });
     expect(outcome).toEqual({ provider: "manual_review", decision: "pending", providerRef: null, reason: null });
+  });
+
+  it("isolates platform trust read/review permissions from ai_operator and auditor raw-PII review", () => {
+    const superPerms = permissionsFor(["super_admin"]);
+    const auditorPerms = permissionsFor(["auditor"]);
+    const aiPerms = permissionsFor(["ai_operator"]);
+
+    expect(superPerms).toContain("*");
+    expect(auditorPerms).toContain("platform.trust.read");
+    expect(auditorPerms).not.toContain("platform.trust.review");
+    expect(aiPerms).not.toContain("platform.trust.read");
+    expect(aiPerms).not.toContain("platform.trust.review");
+  });
+
+  it("accepts UUIDv7 and rejects Nil UUID in trust governance inputs", () => {
+    const uuidV7 = "01941234-5678-7abc-8def-1234567890ab";
+    const nilUuid = "00000000-0000-0000-0000-000000000000";
+    expect(
+      normalizeTrustAiQuotaUpdate(
+        { unverified_monthly_limit: 10, verified_monthly_limit: 30, expected_version: 1, reason: "UUIDv7 兼容性检查", idempotency_key: uuidV7 },
+        uuidV7,
+      ).idempotency_key,
+    ).toBe(uuidV7);
+    expect(() =>
+      normalizeTrustAiQuotaUpdate(
+        { unverified_monthly_limit: 10, verified_monthly_limit: 30, expected_version: 1, reason: "非法 Nil UUID", idempotency_key: nilUuid },
+        nilUuid,
+      ),
+    ).toThrow(/幂等键/u);
+  });
+
+  it("allows credit_code, legal_rep_name, and license_file_id through store-onboarding-service allowlist", async () => {
+    let submitted: unknown = null;
+    const service = createStoreOnboardingService({
+      read: async () => ({ authorized: false, store: null, revision: null }),
+      submit: async (_principal, app) => {
+        submitted = app;
+        return { authorized: false, store: null, revision: null };
+      },
+    });
+    const storeIssuer = "https://audit.invalid/store";
+    const principal = {
+      accountId: managementAccountId("store", storeIssuer, sampleUuid),
+      subject: sampleUuid,
+      issuer: storeIssuer,
+      email: null,
+      displayName: "测试商家",
+      avatarUrl: null,
+      role: "merchant" as const,
+      accountDomain: "store" as const,
+      assuranceLevel: "aal2" as const,
+      authenticationMethods: [] as const,
+    };
+    await service.submit(
+      principal,
+      {
+        name: "星河定制工坊",
+        store_type: "merchant",
+        description: "专业定制数码印花与个性服饰工坊",
+        entity_type: "sole_proprietor",
+        entity_name: "深圳星河定制工作室",
+        credit_code: validUscc,
+        legal_rep_name: "陈星河",
+        license_file_id: sampleUuid,
+        contact_name: "陈星河",
+        contact_phone: "13800138000",
+        product_categories: ["服装鞋帽"],
+        accept_agreement: true,
+        expected_revision: null,
+      },
+      sampleUuid,
+    );
+    expect(submitted).toMatchObject({
+      application: {
+        credit_code: validUscc,
+        legal_rep_name: "陈星河",
+        license_file_id: sampleUuid,
+      },
+    });
   });
 });

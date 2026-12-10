@@ -49,8 +49,14 @@ export async function installPublicCatalogRuntime(db:Database,name:string,role:s
     const published=Object.keys(views).map(v=>schema+"."+v);
     if(remove){await tx.query("drop view "+published.join(",")+" restrict");await tx.query("drop schema "+schema+" restrict");return;}
     await tx.query("create schema if not exists "+schema+"; comment on schema "+schema+" is '"+marker+"'; revoke all on schema "+schema+" from public");
-    const hasOrderItemReviews = Boolean((await tx.query<{ ok: boolean }>("select to_regclass('public.order_item_reviews') is not null as ok")).rows[0]?.ok);
-    const productReviewsView = hasOrderItemReviews
+    const hasOrderItemReviewsReply = Boolean((await tx.query<{ ok: boolean }>(
+      `select exists(
+        select 1 from pg_attribute a
+        where a.attrelid = to_regclass('public.order_item_reviews')
+          and a.attname = 'merchant_reply' and not a.attisdropped
+      ) as ok`,
+    )).rows[0]?.ok);
+    const productReviewsView = hasOrderItemReviewsReply
       ? `select r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.status,r.published_at,
           case when oir.moderation_status='active' then nullif(btrim(oir.merchant_reply),'') else null end as merchant_reply,
           case when oir.moderation_status='active' and nullif(btrim(oir.merchant_reply),'') is not null then oir.merchant_replied_at else null end as merchant_replied_at

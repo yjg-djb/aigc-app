@@ -743,13 +743,13 @@ const dispatchApiRoute = createRouter([
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
   ...(alipayRuntime ? (remoteAlipay ? [] : [alipayRuntime.dispatch]) : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
   ...(postgresRuntime ? [createTrustGovernanceRoutes({
-    service: createTrustGovernanceService(createPostgresTrustGovernanceRepository(postgresRuntime.database, false), platformGovernanceRepository || undefined),
+    service: createTrustGovernanceService(createPostgresTrustGovernanceRepository(postgresRuntime.database, false, MANAGEMENT_ACCOUNTS_ENABLED), platformGovernanceRepository || undefined),
     authenticate: authenticateIdentity,
     readJsonBody,
     send,
   })] : []),
   ...(postgresRuntime ? [createProductLinkGovernanceRoutes({
-    service: createProductLinkGovernanceService(createPostgresProductLinkGovernanceRepository(postgresRuntime.database, false)),
+    service: createProductLinkGovernanceService(createPostgresProductLinkGovernanceRepository(postgresRuntime.database, false, MANAGEMENT_ACCOUNTS_ENABLED)),
     authenticate: authenticateIdentity,
     readJsonBody,
     send,

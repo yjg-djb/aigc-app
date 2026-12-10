@@ -1,9 +1,10 @@
 import type { CreateOwnedDraftInput, OwnedContentKind } from "../../shared/content/ownedContentTypes.ts";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, BackHandler, ScrollView, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
+import type { LinkedProduct } from "./LinkedProductsField.tsx";
 import { OwnedPublicationList } from "./OwnedPublicationList.tsx";
 import { PublicationComposer } from "./PublicationComposer.tsx";
 import { PublicationMutationFeedback } from "./PublicationMutationFeedback.tsx";
@@ -13,7 +14,8 @@ import { useOwnedContentPublications, type OwnedContentReadState } from "./useOw
 export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: { onBack: () => void; onPublished?: () => void; onOpenAccount?: () => void }) {
   const [records,setRecords]=useState(false);
   const notified=useRef<string|null>(null);
-  const publishAfterCreate=useRef<{input:CreateOwnedDraftInput;kind:Exclude<OwnedContentKind,"design">;relatedProductIds?:readonly string[]}|null>(null);
+  const publishAfterCreate=useRef<{input:CreateOwnedDraftInput;kind:Exclude<OwnedContentKind,"design">;relatedProductIds?:readonly string[];linkedProducts?:readonly LinkedProduct[]}|null>(null);
+  const [preservedLinks, setPreservedLinks] = useState<{ readonly draftId: string; readonly items: readonly LinkedProduct[] } | null>(null);
   const publications = useOwnedContentPublications();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const readyState = publications.state.status === "content" || publications.state.status === "empty" ? publications.state : null;
@@ -28,29 +30,41 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
     refreshAuthority: publications.retry,
   });
 
+  useEffect(() => {
+    if (!records) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setRecords(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [records]);
+
   useEffect(()=>{
     const f=mutations.feedback,intent=publishAfterCreate.current;
     if(f.status!=="success"||f.operation!=="content-draft-create")return;
     const draft=items.find(item=>item.id===f.publicationId);if(!draft)return;
-    publishAfterCreate.current=null;setSelectedId(draft.id);
+    publishAfterCreate.current=null;
+    if(intent?.linkedProducts?.length) setPreservedLinks({ draftId: draft.id, items: intent.linkedProducts });
+    setSelectedId(draft.id);
     if(!intent)return;
     void mutations.publish({creationId:draft.id,expectedVersion:draft.publicationVersion,kind:intent.kind,title:intent.input.title,body:intent.input.body,relatedProductIds:intent.relatedProductIds});
   },[mutations.feedback,items,mutations]);
   useEffect(()=>{
     const f=mutations.feedback;
     if(f.status==="success"&&f.operation==="content-publication-publish"&&notified.current!==f.requestId){
-      notified.current=f.requestId;onPublished?.();
+      notified.current=f.requestId;setPreservedLinks(null);onPublished?.();
     }
   },[mutations.feedback,onPublished]);
-  useEffect(()=>{publishAfterCreate.current=null;setSelectedId(null);},[publications.session.sessionBinding]);
+  useEffect(()=>{publishAfterCreate.current=null;setPreservedLinks(null);setSelectedId(null);},[publications.session.sessionBinding]);
+  const initialLinkedForSelected = selected && preservedLinks?.draftId === selected.id ? preservedLinks.items : undefined;
   const editor=<>
     <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={()=>void publications.session.signIn()}/>
-    {ready?<PublicationComposer key={`${publications.session.sessionBinding}:${selected?.id??"new"}`} selected={selected} busy={mutations.busy} payloadLocked={mutations.payloadLocked}
+    {ready?<PublicationComposer key={`${publications.session.sessionBinding}:${selected?.id??"new"}`} selected={selected} initialLinkedProducts={initialLinkedForSelected} busy={mutations.busy} payloadLocked={mutations.payloadLocked}
       feedback={<PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/>}
-      onClearSelection={()=>{setSelectedId(null);mutations.reset();}}
+      onClearSelection={()=>{setSelectedId(null);setPreservedLinks(null);mutations.reset();}}
       onOpenAccount={onOpenAccount}
       sessionBinding={publications.session.sessionBinding}
-      onCreateDraft={(input,kind,relatedProductIds)=>{publishAfterCreate.current=kind?{input,kind,relatedProductIds}:null;void mutations.createDraft(input);}}
+      onCreateDraft={(input,kind,relatedProductIds,linkedProducts)=>{publishAfterCreate.current=kind?{input,kind,relatedProductIds,linkedProducts}:null;void mutations.createDraft(input);}}
       onUpdateDraft={input=>void mutations.updateDraft(input)}
       onPublish={input=>void mutations.publish(input)}/>:null}
   </>;
@@ -59,7 +73,7 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
     <View style={styles.screen}>
       <DetailHeader backLabel="返回" title={records?"发布记录":"发布作品"} onBack={()=>records?setRecords(false):onBack()}
         right={!records?<Pressable accessibilityRole="button" disabled={mutations.payloadLocked} onPress={()=>setRecords(true)} style={({pressed})=>[styles.headerAction,pressed&&styles.pressed]}><Text style={styles.headerActionText}>发布记录</Text></Pressable>:null} />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.flex}>
+      <View style={styles.flex}>
         <View style={[styles.flex,!records&&styles.hidden]}><OwnedPublicationList
           busy={mutations.busy||publications.loadingMore}
           capped={capped}
@@ -70,7 +84,7 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
           nextCursor={nextCursor}
           onLoadMore={publications.loadMore}
           onRestart={publications.retry}
-          onSelect={(publication) => {setSelectedId(publication.id);setRecords(false);mutations.reset();}}
+          onSelect={(publication) => {setSelectedId(publication.id);setPreservedLinks(null);setRecords(false);mutations.reset();}}
           onWithdraw={(publication, reason) => void mutations.withdraw({ creationId: publication.id, expectedVersion: publication.publicationVersion, reason })}
           pageFailure={publications.pageFailure}
           ready={ready}
@@ -78,7 +92,7 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
         /></View>
         {ready?<View style={[styles.flex,records&&styles.hidden]}>{editor}</View>
           :<ScrollView style={[styles.flex,records&&styles.hidden]} keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:spacing.md,gap:spacing.md,flexGrow:1}}>{editor}</ScrollView>}
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }

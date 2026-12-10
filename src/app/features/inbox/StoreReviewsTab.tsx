@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageSquareReply, RefreshCw, Star } from "lucide-react";
 import { listStoreReviews, replyStoreReview, type StoreReviewFilter, type StoreReviewItem, type StoreReviewsPage } from "./api";
 
@@ -22,6 +22,7 @@ export function StoreReviewsTab() {
   const [activeReplyId, setActiveReplyId] = useState<string | null>(null);
   const [replyDraft, setReplyDraft] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const replyIntentRef = useRef<{ signature: string; key: string } | null>(null);
 
   const load = useCallback(async (nextFilter: StoreReviewFilter) => {
     setLoading(true);
@@ -46,16 +47,23 @@ export function StoreReviewsTab() {
       setError("回复内容至少需要 2 个字符");
       return;
     }
+    const signature = `${item.id}:${trimmed}`;
+    if (replyIntentRef.current?.signature !== signature) {
+      replyIntentRef.current = { signature, key: crypto.randomUUID() };
+    }
     setSubmitting(true);
     setError("");
     setNotice("");
     try {
-      const updated = await replyStoreReview(item.id, trimmed, crypto.randomUUID());
+      const updated = await replyStoreReview(item.id, trimmed, replyIntentRef.current.key);
+      replyIntentRef.current = null;
       setPage(cur =>
         cur
           ? {
               ...cur,
-              items: cur.items.map(row => (row.id === item.id ? updated : row)),
+              items: filter === "unreplied"
+                ? cur.items.filter(row => row.id !== item.id)
+                : cur.items.map(row => (row.id === item.id ? updated : row)),
               summary: {
                 ...cur.summary,
                 unreplied_count: Math.max(0, cur.summary.unreplied_count - 1),

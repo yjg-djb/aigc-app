@@ -117,7 +117,7 @@ function taskItemSummary(row:JsonObject):CatalogTaskItemSummary {
 }
 
 function governanceQueueItem(row:JsonObject):StoreGovernanceQueueItem {
-  return{id:String(row.id),name:String(row.name),store_type:row.store_type as StoreGovernanceQueueItem["store_type"],logo_url:row.logo_url?String(row.logo_url):null,description:row.description?String(row.description):null,status:row.status as StoreGovernanceQueueItem["status"],application_entity_name:row.application_entity_name?String(row.application_entity_name):null,submitted_at:optionalTimestamp(row.submitted_at),qualification_type:row.qualification_type?String(row.qualification_type):null,qualification_expires_at:optionalTimestamp(row.qualification_expires_at),qualification_state:row.qualification_state as StoreGovernanceQueueItem["qualification_state"],updated_at:timestamp(row.updated_at),...(row.active_products==null?{}:{active_products:Number(row.active_products)})};
+  return{id:String(row.id),name:String(row.name),store_type:row.store_type as StoreGovernanceQueueItem["store_type"],logo_url:row.logo_url?String(row.logo_url):null,description:row.description?String(row.description):null,status:row.status as StoreGovernanceQueueItem["status"],application_entity_name:row.application_entity_name?String(row.application_entity_name):null,submitted_at:optionalTimestamp(row.submitted_at),qualification_type:row.qualification_type?String(row.qualification_type):null,qualification_expires_at:optionalTimestamp(row.qualification_expires_at),qualification_state:row.qualification_state as StoreGovernanceQueueItem["qualification_state"],updated_at:timestamp(row.updated_at),...(row.active_products==null?{}:{active_products:Number(row.active_products)}),...(row.pending_renewal_count==null?{}:{pending_renewal_count:Number(row.pending_renewal_count)})};
 }
 
 async function managedProduct(executor: QueryExecutor,storeId: string,productId: string): Promise<ManagedProduct | null> {
@@ -287,6 +287,13 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
         if (existing?.status==="active") throw merchantCatalogError("当前账号已经开通店铺",409,"STORE_ALREADY_ACTIVE");
         if (existing?.status==="pending") throw merchantCatalogError("店铺申请正在审核中，请勿重复提交",409,"STORE_APPLICATION_PENDING");
         if (existing?.status==="disabled") throw merchantCatalogError("该店铺已被停用，请联系平台客服处理",403,"STORE_DISABLED");
+        if (input.application.license_file_id) {
+          const hasTrustFiles = Boolean(first(await tx.query<{ ok: boolean }>("select to_regclass('public.trust_private_files') is not null as ok"))?.ok);
+          if (hasTrustFiles) {
+            const ownedLicense = first(await tx.query("select 1 from public.trust_private_files where id=$1::uuid and owner_id=$2::uuid and purpose='business_license'", [input.application.license_file_id, accountId]));
+            if (!ownedLicense) throw merchantCatalogError("所选营业执照文件不存在或无权使用，请重新上传", 404, "TRUST_FILE_NOT_FOUND");
+          }
+        }
         const values=[input.name,input.store_type,input.logo_url,input.description,JSON.stringify(input.application),accountId];
         const row=existing
           ? first(await tx.query<JsonObject>(`update stores set name=$1,store_type=$2,logo_url=$3,description=$4,application=$5::jsonb,status='pending',rejection_reason=null,submitted_at=now(),updated_at=now() where owner_id=$6::uuid returning *`,values))
@@ -296,11 +303,13 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
       });
     },
     async listStoreApplications(actorId,query) {
-      const sortColumn=query.qualification&&query.qualification!=="missing"?"s.qualification_expires_at":"s.updated_at",params:unknown[]=[query.status,query.qualification,query.cursor?.asOf??null],where=["s.status=$1",`($2::text is null or ($2='missing' and s.qualification_expires_at is null) or ($2='expired' and s.qualification_expires_at<=clock.as_of) or ($2='expiring' and s.qualification_expires_at>clock.as_of and s.qualification_expires_at<=clock.as_of+interval '30 days') or ($2='current' and s.qualification_expires_at>clock.as_of+interval '30 days'))`];
+      const hasRenewals = Boolean(first(await database.query<{ ok: boolean }>("select to_regclass('store_qualification_renewals') is not null as ok"))?.ok);
+      const sortColumn=query.qualification&&query.qualification!=="missing"&&query.qualification!=="renewal_pending"?"s.qualification_expires_at":"s.updated_at",params:unknown[]=[query.status,query.qualification,query.cursor?.asOf??null],where=["s.status=$1",`($2::text is null or ($2='missing' and s.qualification_expires_at is null) or ($2='expired' and s.qualification_expires_at<=clock.as_of) or ($2='expiring' and s.qualification_expires_at>clock.as_of and s.qualification_expires_at<=clock.as_of+interval '30 days') or ($2='current' and s.qualification_expires_at>clock.as_of+interval '30 days') or ($2='renewal_pending' and ${hasRenewals ? "exists(select 1 from store_qualification_renewals r where r.store_id=s.id and r.status='pending')" : "false"}))`];
       if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(${sortColumn},s.id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);
       const result=await database.query<JsonObject>(`with clock as(select coalesce($3::timestamptz,statement_timestamp()) as as_of)
         select s.id,s.name,s.store_type,s.logo_url,s.description,s.status,s.application->>'entity_name' application_entity_name,s.submitted_at,
           s.qualification_type,s.qualification_expires_at,s.updated_at,(select count(*) from products p where p.store_id=s.id and p.status='active')::integer active_products,
+          ${hasRenewals ? "(select count(*) from store_qualification_renewals r where r.store_id=s.id and r.status='pending')::integer" : "0::integer"} pending_renewal_count,
           case when s.qualification_expires_at is null then 'missing' when s.qualification_expires_at<=clock.as_of then 'expired' when s.qualification_expires_at<=clock.as_of+interval '30 days' then 'expiring' else 'current' end qualification_state,
           to_char(${sortColumn} at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at,
           to_char(clock.as_of at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_as_of
@@ -353,6 +362,18 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
             reviewed_by=$5::uuid,updated_at=now() where id=$1::uuid returning *
         `,[input.storeId,next,input.decision,input.reason,input.actorId]));
         if (!updatedRow) throw merchantCatalogError("店铺治理操作失败",500,"STORE_GOVERNANCE_FAILED");
+        if (input.decision === "approve" && current.owner_id) {
+          const licenseFileId = typeof current.application?.license_file_id === "string" ? current.application.license_file_id.trim() : "";
+          if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(licenseFileId)) {
+            const hasTrustFiles = Boolean(first(await tx.query<{ ok: boolean }>("select to_regclass('public.trust_private_files') is not null as ok"))?.ok);
+            if (hasTrustFiles) {
+              await tx.query(
+                "update public.trust_private_files set store_id=$2::uuid where id=$1::uuid and owner_id=$3::uuid and purpose='business_license' and store_id is null",
+                [licenseFileId, input.storeId, current.owner_id],
+              );
+            }
+          }
+        }
         if (independentAccounts && input.decision === "approve") await authorizeStoreApplicant(tx, input.storeId, current.owner_id, input.actorId, allowManagementBinding, input.sourceEventKey);
         const event=first(await tx.query<JsonObject>(`insert into store_governance_events(store_id,actor_id,action,from_status,to_status,reason,source_event_key,request_fingerprint)
           values($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8) returning *`,[input.storeId,input.actorId,input.decision,current.status,next,input.reason,input.sourceEventKey,fingerprint]));

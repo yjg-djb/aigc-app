@@ -323,7 +323,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     setNotice("");
     try {
       await action();
-      if(!await loadOwnProducts({status:filter}))throw new Error(`操作回执已收到，但权威商品列表重读失败；请保持当前内容并重试${productReadFailure.current?`：${productReadFailure.current}`:""}`);
+      if(!await loadOwnProducts({status:filter,query}))throw new Error(`操作回执已收到，但权威商品列表重读失败；请保持当前内容并重试${productReadFailure.current?`：${productReadFailure.current}`:""}`);
       if (refreshMarket) await onChanged();
       setNotice(success);
       return true;

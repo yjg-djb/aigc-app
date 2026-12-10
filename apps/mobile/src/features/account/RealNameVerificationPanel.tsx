@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
@@ -35,20 +35,31 @@ export function RealNameVerificationPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const onUpdatedRef = useRef(onUpdated);
+  useLayoutEffect(() => {
+    onUpdatedRef.current = onUpdated;
+  });
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const data = await getConsumerTrust(mobileApi, sessionBinding);
+      if (!mountedRef.current) return;
       setSnapshot(data);
-      onUpdated?.(data);
+      onUpdatedRef.current?.(data);
     } catch (e) {
+      if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : "无法读取实名认证状态，请稍后重试。");
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
-  }, [onUpdated, sessionBinding]);
+  }, [sessionBinding]);
 
   useEffect(() => {
     void load();
@@ -59,9 +70,11 @@ export function RealNameVerificationPanel({
     setError(null);
     try {
       const file = await pickAlbumFile(true);
-      if (!file) return;
+      if (!file || !mountedRef.current) return;
       const bytes = await readAlbumImageBytes(file);
+      if (!mountedRef.current) return;
       const uploaded = await uploadRealNameFile(mobileApi, sessionBinding, purpose, bytes, file.contentType, file.name);
+      if (!mountedRef.current) return;
       if (purpose === "id_front") {
         setFrontFileId(uploaded.id);
         setFrontFileName(uploaded.file_name);
@@ -71,9 +84,10 @@ export function RealNameVerificationPanel({
       }
       setNotice(purpose === "id_front" ? "身份证人像面已加密上传" : "身份证国徽面已加密上传");
     } catch (e) {
+      if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : "证件照片上传失败，请重试。");
     } finally {
-      setUploading(null);
+      if (mountedRef.current) setUploading(null);
     }
   };
 
@@ -102,15 +116,17 @@ export function RealNameVerificationPanel({
         back_file_id: backFileId,
         consent_accepted: true,
       });
+      if (!mountedRef.current) return;
       setSnapshot(next);
-      onUpdated?.(next);
+      onUpdatedRef.current?.(next);
       setRealName("");
       setIdNumber("");
       setNotice(next.identity.status === "approved" ? "实名认证已通过，每月免费 AI 额度已即时升级。" : "实名认证资料已提交，平台审核通过后将立即升级额度与权益。");
     } catch (e) {
+      if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : "实名认证提交失败，请核对信息后重试。");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   };
 
@@ -119,6 +135,18 @@ export function RealNameVerificationPanel({
       <View style={styles.card}>
         <ActivityIndicator color={colors.info} />
         <Text style={styles.muted}>正在读取实名认证与 AI 额度信息…</Text>
+      </View>
+    );
+  }
+
+  if (!snapshot && error) {
+    return (
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>暂时无法读取实名认证信息</Text>
+        <Text style={styles.errorText}>{error}</Text>
+        <Pressable accessibilityRole="button" onPress={() => void load()} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
+          <Text style={styles.primaryBtnText}>重新加载</Text>
+        </Pressable>
       </View>
     );
   }

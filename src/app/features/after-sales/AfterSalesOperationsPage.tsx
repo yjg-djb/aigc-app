@@ -20,6 +20,8 @@ export function AfterSalesOperationsPage({
   storeReturnAddress,
   canManage = true,
   canFinanceManage = true,
+  canReadAfterSales = true,
+  canReadFinance = true,
   canReadInventory = true,
   onOpenAlipayRefunds,
   layout = "panel",
@@ -31,6 +33,8 @@ export function AfterSalesOperationsPage({
   storeReturnAddress?: Readonly<Record<string, unknown>> | null;
   canManage?: boolean;
   canFinanceManage?: boolean;
+  canReadAfterSales?: boolean;
+  canReadFinance?: boolean;
   canReadInventory?: boolean;
   onOpenAlipayRefunds?: () => void;
   layout?: "panel" | "console";
@@ -61,6 +65,8 @@ export function AfterSalesOperationsPage({
       storeReturnAddress={storeReturnAddress}
       canManage={canManage}
       canFinanceManage={canFinanceManage}
+      canReadAfterSales={canReadAfterSales}
+      canReadFinance={canReadFinance}
       canReadInventory={canReadInventory}
       onOpenAlipayRefunds={onOpenAlipayRefunds}
       layout={layout}
@@ -77,6 +83,8 @@ function AfterSalesOperationsWorkspace({
   storeReturnAddress,
   canManage,
   canFinanceManage,
+  canReadAfterSales,
+  canReadFinance,
   canReadInventory,
   onOpenAlipayRefunds,
   layout,
@@ -89,13 +97,15 @@ function AfterSalesOperationsWorkspace({
   storeReturnAddress?: Readonly<Record<string, unknown>> | null;
   canManage: boolean;
   canFinanceManage: boolean;
+  canReadAfterSales: boolean;
+  canReadFinance: boolean;
   canReadInventory: boolean;
   onOpenAlipayRefunds?: () => void;
   layout: "panel" | "console";
   connection: OperationsConnection;
 }) {
-  const state = useAfterSalesOperations(role, connection);
-  const [view, setView] = useState<View>("queue");
+  const state = useAfterSalesOperations(role, connection, { canReadAfterSales, canReadInventory });
+  const [view, setView] = useState<View>(() => (role === "platform" && !canReadAfterSales && canReadFinance ? "allocation" : "queue"));
   const [allocationRefundId, setAllocationRefundId] = useState("");
   const isConsole = layout === "console";
 
@@ -125,18 +135,20 @@ function AfterSalesOperationsWorkspace({
           aria-label="平台售后运营视图"
           className={isConsole ? "inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1" : "mt-5 grid grid-cols-3 gap-2"}
         >
-          <button
-            type="button"
-            disabled={state.queueLocked}
-            aria-current={view === "queue" ? "page" : undefined}
-            onClick={() => setView("queue")}
-            className={`inline-flex items-center justify-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
-              isConsole ? "h-9 rounded-lg px-4 text-[13px] font-semibold" : "min-h-11 rounded-xl px-3 text-xs font-extrabold"
-            } ${view === "queue" ? "bg-slate-900 text-white shadow-sm" : isConsole ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}
-          >
-            <ClipboardList size={14} aria-hidden="true" />
-            售后队列
-          </button>
+          {canReadAfterSales && (
+            <button
+              type="button"
+              disabled={state.queueLocked}
+              aria-current={view === "queue" ? "page" : undefined}
+              onClick={() => setView("queue")}
+              className={`inline-flex items-center justify-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+                isConsole ? "h-9 rounded-lg px-4 text-[13px] font-semibold" : "min-h-11 rounded-xl px-3 text-xs font-extrabold"
+              } ${view === "queue" ? "bg-slate-900 text-white shadow-sm" : isConsole ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}
+            >
+              <ClipboardList size={14} aria-hidden="true" />
+              售后队列
+            </button>
+          )}
           {canReadInventory && (
             <button
               type="button"
@@ -156,38 +168,44 @@ function AfterSalesOperationsWorkspace({
               ) : null}
             </button>
           )}
-          <button
-            type="button"
-            disabled={state.queueLocked}
-            aria-current={view === "allocation" ? "page" : undefined}
-            onClick={() => {
-              setAllocationRefundId("");
-              setView("allocation");
-            }}
-            className={`inline-flex items-center justify-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
-              isConsole ? "h-9 rounded-lg px-4 text-[13px] font-semibold" : "min-h-11 rounded-xl px-3 text-xs font-extrabold"
-            } ${view === "allocation" ? "bg-slate-900 text-white shadow-sm" : isConsole ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}
-          >
-            <Coins size={14} aria-hidden="true" />
-            金额分配
-          </button>
+          {canReadFinance && (
+            <button
+              type="button"
+              disabled={state.queueLocked}
+              aria-current={view === "allocation" ? "page" : undefined}
+              onClick={() => {
+                setAllocationRefundId("");
+                setView("allocation");
+              }}
+              className={`inline-flex items-center justify-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+                isConsole ? "h-9 rounded-lg px-4 text-[13px] font-semibold" : "min-h-11 rounded-xl px-3 text-xs font-extrabold"
+              } ${view === "allocation" ? "bg-slate-900 text-white shadow-sm" : isConsole ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}
+            >
+              <Coins size={14} aria-hidden="true" />
+              金额分配
+            </button>
+          )}
         </nav>
       )}
 
-      {view === "allocation" && role === "platform" ? (
+      {view === "allocation" && role === "platform" && canReadFinance ? (
         <Suspense fallback={viewFallback}>
           <RefundAllocationPanel initialRefundId={allocationRefundId} />
         </Suspense>
-      ) : view === "inventory" && role === "platform" ? (
+      ) : view === "inventory" && role === "platform" && canReadInventory ? (
         <Suspense fallback={viewFallback}>
           <RefundInventoryOperationsSection
             state={state}
-            onAllocate={refundId => {
+            onAllocate={canReadFinance ? refundId => {
               setAllocationRefundId(refundId);
               setView("allocation");
-            }}
+            } : undefined}
           />
         </Suspense>
+      ) : role === "platform" && !canReadAfterSales ? (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          当前角色无售后队列读取权限，请切换上方可用视图。
+        </p>
       ) : (
         <AfterSalesQueueSection
           role={role}

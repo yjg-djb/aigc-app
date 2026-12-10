@@ -73,9 +73,52 @@ BEGIN
    EXECUTE format('GRANT SELECT(version,checksum) ON ai_experience_runtime.schema_version TO %I',target);
    EXECUTE format('GRANT SELECT(version,policy,cancelled_at,effective_at) ON ai_experience_policy.releases TO %I',target);
  END IF;
- -- Keep ido_public_catalog.product_reviews aligned on existing databases when SQL rollout runs without re-running public-catalog-runtime-schema.mjs.
+ -- Keep ido_public_catalog.products and product_reviews aligned on existing databases when SQL rollout runs without re-running public-catalog-runtime-schema.mjs.
  IF to_regnamespace('ido_public_catalog') IS NOT NULL AND to_regclass('ido_public_catalog.products') IS NOT NULL THEN
+   EXECUTE $prod_view$
+     CREATE OR REPLACE VIEW ido_public_catalog.products WITH (security_barrier=true) AS
+     SELECT product.id,product.store_id,product.sku,product.name,product.category,product.category_id,product.brand_id,product.ip_license_id,
+       product.catalog_attributes,product.resource_type,product.description,product.cover_url,product.gallery,product.base_price,product.currency,
+       product.delivery_min_days,product.delivery_max_days,product.after_sales_summary,product.shipping_method,product.shipping_fee,
+       product.price_version,product.price_updated_at,product.customizable,product.customization_schema,product.status,product.metadata,
+       product.created_at,product.updated_at,product.brand_rights_current,product.ip_rights_current
+     FROM public.products product
+     JOIN public.stores store ON store.id=product.store_id
+     WHERE product.status='active'
+       AND product.brand_rights_current=true
+       AND product.ip_rights_current=true
+       AND store.status='active'
+       AND store.qualification_expires_at > now()
+       AND EXISTS(
+         SELECT 1 FROM public.product_categories category
+         WHERE category.id=product.category_id AND category.status='active' AND category.allows_products=true AND category.name=product.category
+       )
+       AND (product.brand_id IS NULL OR EXISTS(
+         SELECT 1 FROM public.policy_governance_resources brand
+         WHERE brand.id=product.brand_id AND brand.resource_type='brand' AND brand.status='active'
+           AND (product.ip_license_id IS NOT NULL OR brand.payload->>'owner_store_id'=product.store_id::text)
+       ))
+       AND (product.ip_license_id IS NULL OR EXISTS(
+         SELECT 1 FROM public.policy_governance_resources license
+         WHERE license.id=product.ip_license_id AND license.resource_type='ip_license' AND license.status='active'
+           AND license.payload->>'licensee_store_id'=product.store_id::text
+           AND (license.payload->>'starts_at')::timestamptz<=statement_timestamp()
+           AND (license.payload->>'expires_at')::timestamptz>statement_timestamp()
+           AND nullif(license.payload->>'brand_id','')::uuid IS NOT DISTINCT FROM product.brand_id
+           AND (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 OR coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
+           AND (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 OR product.category_id IS NOT NULL AND coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
+       ))
+       AND (
+         NOT EXISTS(SELECT 1 FROM public.product_variants v_any WHERE v_any.product_id=product.id)
+         OR EXISTS(SELECT 1 FROM public.product_variants v_active WHERE v_active.product_id=product.id AND coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+       )
+   $prod_view$;
+   EXECUTE 'REVOKE ALL ON ido_public_catalog.products FROM PUBLIC';
+   EXECUTE format('GRANT SELECT ON ido_public_catalog.products TO %I',target);
    IF to_regclass('public.order_item_reviews') IS NOT NULL THEN
+     ALTER TABLE public.order_item_reviews
+       ADD COLUMN IF NOT EXISTS merchant_reply text,
+       ADD COLUMN IF NOT EXISTS merchant_replied_at timestamptz;
      EXECUTE $view$
        CREATE OR REPLACE VIEW ido_public_catalog.product_reviews WITH (security_barrier=true) AS
        SELECT r.id,r.product_id,r.reviewer_name,r.rating,r.body,r.status,r.published_at,

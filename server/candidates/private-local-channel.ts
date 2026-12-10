@@ -41,7 +41,7 @@ export async function bindPrivate(path:string,handler:(req:IncomingMessage,res:S
     if(live || lstatSync(path).ino!==old.ino) throw Error("IDENTITY_SOCKET_ALREADY_IN_USE");
     unlinkSync(path);
   }
-  const server=createServer({maxHeaderSize:8192,headersTimeout:5000,requestTimeout:16000},(req,res)=>{
+  const server=createServer({maxHeaderSize:8192,headersTimeout:5000,requestTimeout:35000},(req,res)=>{
     void handler(req,res).catch(()=>{if(!res.headersSent && !res.destroyed){res.writeHead(503,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify({error:"temporarily_unavailable"}));};});
   });
   await new Promise<void>((resolve,reject)=>{server.once("error",reject);server.listen(path,()=>{server.removeListener("error",reject);resolve();});});

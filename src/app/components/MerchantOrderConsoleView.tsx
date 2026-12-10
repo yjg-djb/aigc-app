@@ -50,6 +50,10 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
   const [editTrackingOpen, setEditTrackingOpen] = useState(false);
 
   useEffect(() => {
+    setCheckedIds([]);
+  }, [ctx.status]);
+
+  useEffect(() => {
     setEditTrackingOpen(false);
     if (detailKey && !(typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1280px)").matches)) {
       detailRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });

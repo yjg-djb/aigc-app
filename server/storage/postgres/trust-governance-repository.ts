@@ -42,7 +42,26 @@ export { readConsumerIdentityAiQuota, assertCheckoutTrustRisk, evaluateOrderRevi
 export type { ConsumerIdentityAiQuotaStatus } from "./trust-governance-guards.ts";
 export type { TrustPrivateFileRecord, TrustGovernanceRepository } from "../../context/trust-governance.ts";
 
-export function createPostgresTrustGovernanceRepository(database: Database, managed = false): TrustGovernanceRepository {
+export function createPostgresTrustGovernanceRepository(database: Database, managed = false, independentAccounts = false): TrustGovernanceRepository {
+  async function assertActiveStoreApplicantOrdinary(tx: QueryExecutor, principal: IdentityPrincipal) {
+    const prof = (await tx.query<{ account_status: string }>(
+      "select account_status from public.profiles where id=$1::uuid",
+      [principal.accountId],
+    )).rows[0];
+    if (prof && prof.account_status !== "active") {
+      throw trustError("当前店铺账号状态不可用，无法操作资质文件", 403, "ACCOUNT_INACTIVE");
+    }
+    const hasMgmt = (await tx.query<{ ok: boolean }>("select to_regclass('public.management_accounts') is not null as ok")).rows[0]?.ok === true;
+    if (hasMgmt) {
+      const ma = (await tx.query<{ status: string }>(
+        "select status from public.management_accounts where id=$1::uuid",
+        [principal.accountId],
+      )).rows[0];
+      if (ma && ma.status !== "active") {
+        throw trustError("当前店铺管理账号已停用，无法操作资质文件", 403, "ACCOUNT_INACTIVE");
+      }
+    }
+  }
   async function ensureConsumer(tx: QueryExecutor, principal: IdentityPrincipal) {
     if (await synchronizeWebConsumer(tx, principal)) return;
     await lockIdentityProfile(tx, principal);
@@ -449,14 +468,16 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
               replayed: row.replayed === true,
             };
           }
+          await assertActiveStoreApplicantOrdinary(tx, principal);
           await tx.query(
             "insert into public.profiles(id,account_domain,identity_issuer,identity_subject,display_name) values($1::uuid,'store',$2,$3,$4) on conflict(id) do nothing",
             [principal.accountId, principal.issuer, principal.subject, principal.displayName || "店铺申请人"],
           );
           const storeRow = (await tx.query<{ id: string }>(
-            `select s.id from public.stores s where ${storeAccountPredicate(false, "s.id", "s.owner_id", "$1::uuid")} order by s.created_at desc limit 1`,
+            `select s.id from public.stores s where ${storeAccountPredicate(independentAccounts, "s.id", "s.owner_id", "$1::uuid")} order by s.created_at desc limit 1`,
             [principal.accountId],
           )).rows[0];
+          await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`trust-file:${principal.accountId}:${eventKey}`]);
           const prior = (await tx.query<Row>("select id,owner_id,purpose,file_name,content_type,byte_length,sha256,created_at from public.trust_private_files where source_event_key=$1", [eventKey])).rows[0];
           if (prior) {
             if (String(prior.owner_id) !== principal.accountId || String(prior.sha256) !== image.sha256) {
@@ -502,13 +523,14 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
 
     async readStoreLicense(principal: IdentityPrincipal, fileId: string): Promise<TrustPrivateFileRecord | null> {
       return database.run(async tx => {
+        if (!managed) await assertActiveStoreApplicantOrdinary(tx, principal);
         const row = managed
           ? (await tx.query<Row>("select * from ido_trust.store_read_file($1::uuid)", [fileId])).rows[0]
           : (await tx.query<Row>(
               `select f.id,f.purpose,f.file_name,f.content_type,f.byte_length,f.sha256,f.bytes
                from public.trust_private_files f
                where f.id=$1::uuid and f.purpose='business_license'
-                 and (f.owner_id=$2::uuid or exists(select 1 from public.stores s where s.id=f.store_id and ${storeAccountPredicate(false, "s.id", "s.owner_id", "$2::uuid")}))`,
+                 and (f.owner_id=$2::uuid or exists(select 1 from public.stores s where s.id=f.store_id and ${storeAccountPredicate(independentAccounts, "s.id", "s.owner_id", "$2::uuid")}))`,
               [fileId, principal.accountId],
             )).rows[0];
         if (!row) return null;
@@ -530,7 +552,7 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
           return (await tx.query<{ items: unknown }>("select ido_trust.store_list_renewals() as items")).rows[0]?.items ?? [];
         }
         const store = (await tx.query<{ id: string }>(
-          `select s.id from public.stores s where ${storeAccountPredicate(false, "s.id", "s.owner_id", "$1::uuid")} and s.status='active' limit 1`,
+          `select s.id from public.stores s where ${storeAccountPredicate(independentAccounts, "s.id", "s.owner_id", "$1::uuid")} and s.status='active' limit 1`,
           [principal.accountId],
         )).rows[0];
         if (!store) throw trustError("当前账号没有营业中的店铺", 403, "STORE_NOT_ACTIVE");
@@ -656,61 +678,66 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
     async adminReviewRealName(actorId: string, id: string, decision: "approve" | "reject", reason: string, expectedVersion: number, idempotencyKey: string) {
       const fp = createHash("sha256").update(JSON.stringify({ id, decision, reason, expectedVersion })).digest("hex");
       return database.run(async tx => {
-        if (managed) {
-          const row = (await tx.query<{ outcome: string; item: unknown }>(
-            "select * from ido_trust.admin_review_real_name($1::uuid,$2,$3,$4,$5::uuid,$6)",
-            [id, decision, reason, expectedVersion, idempotencyKey, fp],
-          )).rows[0];
-          if (row?.outcome === "ok" || row?.outcome === "replay") return { replayed: row.outcome === "replay", item: row.item };
-          if (row?.outcome === "missing") throw trustError("实名认证申请不存在", 404, "REAL_NAME_NOT_FOUND");
-          if (row?.outcome === "stale") throw trustError("实名认证记录已变化，请刷新后重试", 409, "REAL_NAME_VERSION_CONFLICT");
-          if (row?.outcome === "state") throw trustError("该实名申请已审核完成", 409, "REAL_NAME_STATE_CONFLICT");
-          if (row?.outcome === "duplicate_id") throw trustError("该身份证号已绑定其他实名账号", 409, "TRUST_ID_ALREADY_BOUND");
-          if (row?.outcome === "conflict") throw trustError("同一幂等键已用于其他审核操作", 409, "TRUST_IDEMPOTENCY_CONFLICT");
-          throw trustError("实名认证审核失败", 500, "REAL_NAME_REVIEW_FAILED");
+        try {
+          if (managed) {
+            const row = (await tx.query<{ outcome: string; item: unknown }>(
+              "select * from ido_trust.admin_review_real_name($1::uuid,$2,$3,$4,$5::uuid,$6)",
+              [id, decision, reason, expectedVersion, idempotencyKey, fp],
+            )).rows[0];
+            if (row?.outcome === "ok" || row?.outcome === "replay") return { replayed: row.outcome === "replay", item: row.item };
+            if (row?.outcome === "missing") throw trustError("实名认证申请不存在", 404, "REAL_NAME_NOT_FOUND");
+            if (row?.outcome === "stale") throw trustError("实名认证记录已变化，请刷新后重试", 409, "REAL_NAME_VERSION_CONFLICT");
+            if (row?.outcome === "state") throw trustError("该实名申请已审核完成", 409, "REAL_NAME_STATE_CONFLICT");
+            if (row?.outcome === "duplicate_id") throw trustError("该身份证号已绑定其他实名账号", 409, "TRUST_ID_ALREADY_BOUND");
+            if (row?.outcome === "conflict") throw trustError("同一幂等键已用于其他审核操作", 409, "TRUST_IDEMPOTENCY_CONFLICT");
+            throw trustError("实名认证审核失败", 500, "REAL_NAME_REVIEW_FAILED");
+          }
+          const eventKey = `trust-real-name-review:${actorId}:${idempotencyKey}`;
+          await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [eventKey]);
+          const prior = (await tx.query<{ metadata: { fingerprint?: string; item?: unknown } }>("select metadata from public.platform_admin_audit_events where source_event_key=$1", [eventKey])).rows[0];
+          if (prior) {
+            if (prior.metadata?.fingerprint !== fp) throw trustError("同一幂等键已用于其他审核操作", 409, "TRUST_IDEMPOTENCY_CONFLICT");
+            return { replayed: true, item: prior.metadata.item };
+          }
+          const rec = (await tx.query<Row>("select * from public.user_identity_verifications where id=$1::uuid for update", [id])).rows[0];
+          if (!rec) throw trustError("实名认证申请不存在", 404, "REAL_NAME_NOT_FOUND");
+          if (Number(rec.version) !== expectedVersion) throw trustError("实名认证记录已变化，请刷新后重试", 409, "REAL_NAME_VERSION_CONFLICT");
+          if (rec.status !== "pending") throw trustError("该实名申请已审核完成", 409, "REAL_NAME_STATE_CONFLICT");
+          const nextStatus = decision === "approve" ? "approved" : "rejected";
+          if (nextStatus === "approved") {
+            await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`trust-id-hash:${String(rec.id_number_hash)}`]);
+            const dup = (await tx.query("select 1 from public.user_identity_verifications where id_number_hash=$1 and status='approved' and user_id<>$2::uuid limit 1", [rec.id_number_hash, rec.user_id])).rows[0];
+            if (dup) throw trustError("该身份证号已绑定其他实名账号", 409, "TRUST_ID_ALREADY_BOUND");
+          }
+          const updated = (await tx.query<Row>(
+            `update public.user_identity_verifications set status=$2,reviewed_by=$3::uuid,reviewed_at=now(),reject_reason=case when $2='rejected' then $4 else null end,version=version+1,updated_at=now()
+             where id=$1::uuid returning id,user_id,status,masked_real_name,masked_id_number,front_file_id,back_file_id,provider,submitted_at,reviewed_at,reject_reason,version`,
+            [id, nextStatus, actorId, reason],
+          )).rows[0]!;
+          await tx.query(
+            `insert into public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
+             values($1::uuid,'platform.trust.review',$2,'user_identity_verification',$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb)`,
+            [actorId, `trust.real_name.${decision}`, id, eventKey, reason || "实名认证审核", JSON.stringify({ status: rec.status, version: rec.version }), JSON.stringify(updated), JSON.stringify({ fingerprint: fp, item: updated })],
+          );
+          await tx.query(
+            `insert into public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+             values($1,'notification.trust.real_name','user_identity_verification',$2::uuid,$3::uuid,$4::jsonb) on conflict(event_key) do nothing`,
+            [
+              `trust-real-name-notice:${id}:${updated.version}`,
+              id,
+              updated.user_id,
+              JSON.stringify({
+                type: "account",
+                title: decision === "approve" ? "实名认证已通过" : "实名认证未通过",
+                body: decision === "approve" ? "您已完成实名认证，每月免费 AI 体验额度已自动提升。" : `实名认证未通过：${reason || "请核对证件照片后重新提交"}`,
+                data: { verification_id: id, status: nextStatus },
+              }),
+            ],
+          );
+          return { replayed: false, item: updated };
+        } catch (error) {
+          throw mapTrustPgError(error);
         }
-        const eventKey = `trust-real-name-review:${actorId}:${idempotencyKey}`;
-        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [eventKey]);
-        const prior = (await tx.query<{ metadata: { fingerprint?: string; item?: unknown } }>("select metadata from public.platform_admin_audit_events where source_event_key=$1", [eventKey])).rows[0];
-        if (prior) {
-          if (prior.metadata?.fingerprint !== fp) throw trustError("同一幂等键已用于其他审核操作", 409, "TRUST_IDEMPOTENCY_CONFLICT");
-          return { replayed: true, item: prior.metadata.item };
-        }
-        const rec = (await tx.query<Row>("select * from public.user_identity_verifications where id=$1::uuid for update", [id])).rows[0];
-        if (!rec) throw trustError("实名认证申请不存在", 404, "REAL_NAME_NOT_FOUND");
-        if (Number(rec.version) !== expectedVersion) throw trustError("实名认证记录已变化，请刷新后重试", 409, "REAL_NAME_VERSION_CONFLICT");
-        if (rec.status !== "pending") throw trustError("该实名申请已审核完成", 409, "REAL_NAME_STATE_CONFLICT");
-        const nextStatus = decision === "approve" ? "approved" : "rejected";
-        if (nextStatus === "approved") {
-          const dup = (await tx.query("select 1 from public.user_identity_verifications where id_number_hash=$1 and status='approved' and user_id<>$2::uuid limit 1", [rec.id_number_hash, rec.user_id])).rows[0];
-          if (dup) throw trustError("该身份证号已绑定其他实名账号", 409, "TRUST_ID_ALREADY_BOUND");
-        }
-        const updated = (await tx.query<Row>(
-          `update public.user_identity_verifications set status=$2,reviewed_by=$3::uuid,reviewed_at=now(),reject_reason=case when $2='rejected' then $4 else null end,version=version+1,updated_at=now()
-           where id=$1::uuid returning id,user_id,status,masked_real_name,masked_id_number,front_file_id,back_file_id,provider,submitted_at,reviewed_at,reject_reason,version`,
-          [id, nextStatus, actorId, reason],
-        )).rows[0]!;
-        await tx.query(
-          `insert into public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
-           values($1::uuid,'platform.users.manage',$2,'user_identity_verification',$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb)`,
-          [actorId, `trust.real_name.${decision}`, id, eventKey, reason || "实名认证审核", JSON.stringify({ status: rec.status, version: rec.version }), JSON.stringify(updated), JSON.stringify({ fingerprint: fp, item: updated })],
-        );
-        await tx.query(
-          `insert into public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
-           values($1,'notification.trust.real_name','user_identity_verification',$2::uuid,$3::uuid,$4::jsonb) on conflict(event_key) do nothing`,
-          [
-            `trust-real-name-notice:${id}:${updated.version}`,
-            id,
-            updated.user_id,
-            JSON.stringify({
-              type: "account",
-              title: decision === "approve" ? "实名认证已通过" : "实名认证未通过",
-              body: decision === "approve" ? "您已完成实名认证，每月免费 AI 体验额度已自动提升。" : `实名认证未通过：${reason || "请核对证件照片后重新提交"}`,
-              data: { verification_id: id, status: nextStatus },
-            }),
-          ],
-        );
-        return { replayed: false, item: updated };
       });
     },
 
@@ -771,7 +798,7 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
         )).rows[0]!;
         await tx.query(
           `insert into public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
-           values($1::uuid,'platform.users.manage',$2,'creator_certification',$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb)`,
+           values($1::uuid,'platform.trust.review',$2,'creator_certification',$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb)`,
           [actorId, `trust.creator_cert.${decision}`, id, eventKey, reason || "个人创作者认证审核", JSON.stringify({ status: rec.status, version: rec.version }), JSON.stringify(updated), JSON.stringify({ fingerprint: fp, item: updated })],
         );
         await tx.query(
@@ -922,7 +949,7 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
         )).rows[0]!;
         await tx.query(
           `insert into public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
-           values($1::uuid,'platform.users.manage','trust.user_risk.update','user_risk_control',$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb)`,
+           values($1::uuid,'platform.trust.review','trust.user_risk.update','user_risk_control',$2,$3,$4,$5::jsonb,$6::jsonb,$7::jsonb)`,
           [actorId, userId, eventKey, input.reason, JSON.stringify(oldRow), JSON.stringify(updated), JSON.stringify({ fingerprint: fp, snapshot: updated })],
         );
         return { replayed: false, risk_controls: updated };
@@ -953,6 +980,7 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
           if (row?.outcome === "ok" || row?.outcome === "replay") return { replayed: row.outcome === "replay", item: row.item };
           if (row?.outcome === "missing") throw trustError("资质续期申请不存在", 404, "STORE_RENEWAL_NOT_FOUND");
           if (row?.outcome === "state") throw trustError("该资质续期申请已处理", 409, "STORE_RENEWAL_STATE_CONFLICT");
+          if (row?.outcome === "expired") throw trustError("该续期申请的新有效期已过期，无法审批通过，请驳回并让商家重新提交", 409, "STORE_RENEWAL_EXPIRED");
           if (row?.outcome === "conflict") throw trustError("同一幂等键已用于其他续期审核", 409, "TRUST_IDEMPOTENCY_CONFLICT");
           throw trustError("店铺资质续期审核失败", 500, "STORE_RENEWAL_REVIEW_FAILED");
         }
@@ -967,15 +995,24 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
         if (!rec) throw trustError("资质续期申请不存在", 404, "STORE_RENEWAL_NOT_FOUND");
         if (rec.status !== "pending") throw trustError("该资质续期申请已处理", 409, "STORE_RENEWAL_STATE_CONFLICT");
         if (decision === "approve") {
+          if (!rec.requested_expires_at || new Date(String(rec.requested_expires_at)).getTime() <= Date.now()) {
+            throw trustError("该续期申请的新有效期已过期，无法审批通过，请驳回并让商家重新提交", 409, "STORE_RENEWAL_EXPIRED");
+          }
           const beforeStore = (await tx.query<Row>("select * from public.stores where id=$1::uuid for update", [storeId])).rows[0];
           if (!beforeStore) throw trustError("店铺不存在", 404, "STORE_NOT_FOUND");
+          if (rec.license_file_id) {
+            await tx.query(
+              "update public.trust_private_files set store_id=$2::uuid where id=$1::uuid and purpose='business_license' and store_id is null",
+              [rec.license_file_id, storeId],
+            );
+          }
           const afterStore = (await tx.query<Row>(
             `update public.stores set qualification_type='营业执照',qualification_number=$2,qualification_expires_at=$3::timestamptz,qualification_verified_at=now(),qualification_updated_by=$4::uuid,
               application=coalesce(application,'{}'::jsonb)||jsonb_build_object('entity_type',$5::text,'entity_name',$6::text,'credit_code',$2::text,'legal_rep_name',$7::text)||case when $8::uuid is not null then jsonb_build_object('license_file_id',$8::uuid) else '{}'::jsonb end,
               updated_at=now() where id=$1::uuid returning *`,
             [storeId, rec.credit_code, rec.requested_expires_at, actorId, rec.entity_type, rec.entity_name, rec.legal_rep_name, rec.license_file_id],
           )).rows[0]!;
-          const govEventKey = `store-qualification:${actorId}:${idempotencyKey}`;
+          const govEventKey = `store-qualification-renewal:${actorId}:${idempotencyKey}`;
           const metaJson = {
             before: { type: beforeStore.qualification_type, number: beforeStore.qualification_number, expires_at: nullableIso(beforeStore.qualification_expires_at) },
             after: { type: "营业执照", number: rec.credit_code, expires_at: iso(rec.requested_expires_at) },

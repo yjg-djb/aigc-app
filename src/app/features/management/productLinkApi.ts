@@ -101,14 +101,16 @@ export function reviewStoreLinkAuthorization(
     reason?: string;
     expires_days?: number | null;
     expected_version: number;
+    idempotency_key: string;
   },
 ): Promise<{ item: StoreProductLinkAuthItem; replayed: boolean }> {
+  const { idempotency_key, ...payload } = input;
   return apiRequest<{ item: StoreProductLinkAuthItem; replayed: boolean }>(
     `/api/merchant/store/product-links/authorizations/${encodeURIComponent(authId)}`,
     {
       method: "PATCH",
-      headers: { "Idempotency-Key": crypto.randomUUID() },
-      body: JSON.stringify(input),
+      headers: { "Idempotency-Key": idempotency_key },
+      body: JSON.stringify(payload),
     },
   );
 }
@@ -124,12 +126,13 @@ export async function listStoreLinkedCreations(limit = 50): Promise<StoreLinkedC
 export function unlinkStoreCreationProducts(
   creationId: string,
   reason: string,
+  idempotencyKey: string,
 ): Promise<{ creation_id: string; removed_product_ids: string[]; replayed: boolean }> {
   return apiRequest<{ creation_id: string; removed_product_ids: string[]; replayed: boolean }>(
     `/api/merchant/store/product-links/creations/${encodeURIComponent(creationId)}/unlink`,
     {
       method: "POST",
-      headers: { "Idempotency-Key": crypto.randomUUID() },
+      headers: { "Idempotency-Key": idempotencyKey },
       body: JSON.stringify({ reason }),
     },
   );

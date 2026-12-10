@@ -48,6 +48,7 @@ import { createConsumerRouteEntry, popConsumerRoute, pushConsumerRoute, replaceC
 import { useForegroundResumeReset } from "./src/platform/navigation/foregroundResumePolicy.ts";
 import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
 import { RetainedEntry } from "./src/platform/navigation/RetainedEntry.tsx";
+import { ScreenFocusContext } from "./src/platform/navigation/ScreenFocus.tsx";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
 import { MobileSessionProvider, useMobileSession } from "./src/platform/auth/MobileSessionProvider";
 import {
@@ -135,6 +136,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const [cartQuantities, setCartQuantities] = useState<Record<string, number>>({ lava: 1, polar: 1, bag: 1 });
   const [savedProductIds, setSavedProductIds] = useState<string[]>([...initialSavedProductIds]);
   const [contentFeedRevision, setContentFeedRevision] = useState(0);
+  const [discoverResetRevision, setDiscoverResetRevision] = useState(0);
   const [profileInitialTab, setProfileInitialTab] = useState<0 | 2>(0);
   const [viewingHistoryState, setViewingHistoryState] = useState(initialViewingHistoryState);
   const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
@@ -229,6 +231,11 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     pushRouteEntry(route === "after-sales" ? { route, orderId: selectedOrderId } : sourceStore ? { ...sourceStore } : createConsumerRouteEntry(route));
   };
   const openAccount = () => session.status === "authenticated" ? pushRoute("account-center") : requestSignIn();
+  const openRealNameAccount = (backLabel?: string) => (
+    session.status === "authenticated"
+      ? pushRouteEntry({ route: "account-center", initialView: "real-name", ...(backLabel ? { backLabel } : {}) })
+      : requestSignIn({ entry: activeEntry, routes: [...routeStack, { route: "account-center", initialView: "real-name", ...(backLabel ? { backLabel } : {}) }] })
+  );
   const popRoute = () => {
     if (!mounted.current || signingOut) return;
     if (activeRoute === "login") loginNavigation.clear();
@@ -283,7 +290,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   };
 
   const resumeProtectedLink = useCallback((pending: PendingConsumerProtectedLink) => {
-    protectedLinkStatePresent.current = true;
+    protectedLinkStatePresent.current = false;
     setPendingProtectedLink(null);
     setActiveEntry("profile");
     if (pending.target.kind === "order") {
@@ -317,6 +324,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           await storing;
         } catch {
           if (!mounted.current || storageRevision !== linkStorage.revision()) return;
+          protectedLinkStatePresent.current = false;
           reportContinuationStorageFailure();
           return;
         }
@@ -453,10 +461,12 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       setRouteStack(replaceConsumerRouteStack());
       setActiveEntry("discover");
       setContentFeedRevision((value) => value + 1);
+      setDiscoverResetRevision((value) => value + 1);
     },
     onRefreshDiscoverFeed: () => {
       if (!mounted.current || signingOut) return;
       setContentFeedRevision((value) => value + 1);
+      setDiscoverResetRevision((value) => value + 1);
     },
   });
 
@@ -471,11 +481,13 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   };
   // Every tab stays mounted once visited and is only shown or hidden (user, 2026-11-09: switching tabs rebuilt home,
   // market and profile, which reloaded them with a black loading screen and refetched everything).
-  const discoverScreen = <DiscoverScreen contentFeedRevision={contentFeedRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />;
+  const discoverScreen = <DiscoverScreen contentFeedRevision={contentFeedRevision} resetRevision={discoverResetRevision} onCheckout={(id) => startCheckout([id])} onCustomize={() => navigateEntry("create")} onOpen={route => route === "account-center" ? openAccount() : pushRoute(route)} onOpenContent={openContent} onOpenProduct={openProduct} />;
   const marketScreen = <MarketScreen cartCount={cartCount} cartIds={cartItemIds} savedIds={savedProductIds} onAddToCart={addToCart} onNavigate={navigateEntry} onOpen={pushRoute} onOpenProduct={openProduct} onOpenStore={openStore} onToggleSave={toggleSavedProduct} />;
   const profileScreen = <ProfileScreen activeTab={profileInitialTab} onTabChange={setProfileInitialTab} onOpenProduct={openProduct} onOpenConfirmedProduct={openConfirmedProduct} onOpenSharedWork={openContent}
               onOpenDestination={destination => pushRoute(destination === "wallet" ? "profile-wallet" : destination === "features" ? "profile-features" : "profile-messages")}
-              savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={openAccount} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
+              savedIds={savedProductIds} onNavigate={navigateEntry} onOpenAccount={openAccount} onOpenRealName={() => openRealNameAccount("我的")} onOpenAddresses={() => pushRoute("address-center")} onOpenHistory={() => pushRoute("viewing-history")} onOpenOrders={() => pushRoute("order-center")} onOpenPublishing={() => pushRoute("content-publishing")} onToggleSave={toggleSavedProduct} />;
+  const hasContentPublishingInStack = routeStack.some(entry => entry.route === "content-publishing");
+  const contentPublishingFocused = activeRoute === "content-publishing";
 
   const openMessageContext = (context: MessageContext) => {
     const target = context.target;
@@ -546,11 +558,13 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedCartItemIds={activeRouteEntry?.route === "checkout" ? activeRouteEntry.selectedItemIds : undefined} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onContactOrder={id => pushRouteEntry({ route: "message-context", target: { kind: "order", id } })} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={activeRoute === "checkout" ? openOrderReplacingCheckout : openOrder} onOpenProduct={openProduct} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
         : activeRoute === "account-center"
           ? <AccountCenterScreen
+              initialView={activeRouteEntry?.route === "account-center" ? activeRouteEntry.initialView : undefined}
+              backLabel={activeRouteEntry?.route === "account-center" ? activeRouteEntry.backLabel : undefined}
               pendingDestination={pendingProtectedLink ? consumerProtectedLinkLabel(pendingProtectedLink.target) : undefined}
               onBack={popRoute}
             />
           : activeRoute === "content-publishing"
-            ? <ContentPublishingScreen onBack={popRoute} onOpenAccount={openAccount} onPublished={() => setContentFeedRevision(value => value + 1)} />
+            ? null
             : activeRoute === "after-sales"
               ? <AfterSalesScreen orderId={selectedOrderId} requestId={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.requestId : undefined} initialChat={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.initialChat : undefined} onBack={popRoute} />
               : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout([])} onOpenContent={openContent} onOpenProduct={(id) => { if (id) openProduct(id); }} onOpenStore={() => undefined} onPush={pushRoute} onNavigate={navigateEntry} />
@@ -571,6 +585,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           <RetainedEntry selected={activeEntry === "profile"} focused={activeEntry === "profile" && !activeRoute}>{profileScreen}</RetainedEntry>
           <RetainedEntry selected={activeEntry === "create"} focused={activeEntry === "create" && !activeRoute}>
             <CreateScreen initialTemplate={creationReference} onComplete={() => undefined} onOpenAccount={openAccount}
+              onOpenRealName={() => openRealNameAccount("创作")}
               onActivityChange={handleCreateActivityChange}
               onConfirmedProduct={design => openConfirmedProduct(design.source.id)}
               onDisplay={design => { setConfirmedStudioDesign(design); navigateEntry("studio"); }} />
@@ -578,9 +593,26 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           <RetainedEntry selected={activeEntry === "studio"} focused={activeEntry === "studio" && !activeRoute}>
             <StudioScreen onOpenConfirmedProduct={openConfirmedProduct} confirmedDesign={confirmedStudioDesign} onOpenCart={() => pushRoute("cart")} cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
               onActivityChange={handleStudioActivityChange}
-              onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} onOpenProduct={openProduct} />
+              onOpenAccount={openAccount} onOpenRealName={() => openRealNameAccount("展示")} onCreate={() => navigateEntry("create")} onOpenProduct={openProduct} />
           </RetainedEntry>
         </View>
+        {hasContentPublishingInStack ? (
+          <View
+            collapsable={false}
+            style={contentPublishingFocused ? styles.detailScreen : styles.retainedHidden}
+            pointerEvents={contentPublishingFocused ? "auto" : "none"}
+            accessibilityElementsHidden={!contentPublishingFocused}
+            importantForAccessibility={contentPublishingFocused ? "auto" : "no-hide-descendants"}
+          >
+            <ScreenFocusContext.Provider value={contentPublishingFocused}>
+              <ContentPublishingScreen
+                onBack={popRoute}
+                onOpenAccount={() => openRealNameAccount("发布作品")}
+                onPublished={() => setContentFeedRevision(value => value + 1)}
+              />
+            </ScreenFocusContext.Provider>
+          </View>
+        ) : null}
         {detailScreen ? <View style={styles.detailScreen}>{detailScreen}</View> : null}
         {!activeRoute && !keyboardVisible ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
@@ -599,5 +631,6 @@ const styles = StyleSheet.create({
   immersiveRoot: { backgroundColor: colors.ink },
   screen: { flex: 1, overflow: "hidden" },
   detailScreen: { ...StyleSheet.absoluteFill, zIndex: 10, overflow: "hidden", backgroundColor: colors.canvas },
+  retainedHidden: { display: "none" },
   navigationNotice: { position: "absolute", top: 8, left: 12, right: 12, zIndex: 30 },
 });

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useInRouterContext } from "react-router";
-import { AlertTriangle, Banknote, ChevronRight, Headset, MessageCircle, Package, RefreshCw, ShoppingBag, ShieldCheck, Sparkles, TrendingUp, Users } from "lucide-react";
+import { AlertTriangle, Banknote, ChevronRight, Headset, Link2, MessageCircle, Package, RefreshCw, ShoppingBag, ShieldCheck, Sparkles, TrendingUp, Users } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 import { getPlatformOverview } from "../admin/api";
 import { qualificationStateLabel, storeQualification } from "./storeQualification";
@@ -12,11 +12,14 @@ const todoTargets: Record<string, string> = { awaiting_shipment: "orders", open_
 // Platform to-dos: key, plain label, route target, permission gate, accent tone, and one-line meaning.
 const platformTodos: readonly (readonly [string, string, string, string, string, string])[] = [
   ["stores", "待审店铺", "stores", "platform.merchant.read", "border-l-amber-500", "提交入驻、等待平台审核的店铺"],
+  ["store_renewals", "待审资质续期", "stores", "platform.merchant.read", "border-l-amber-500", "营业中店铺提交的资质续期申请"],
   ["products", "待审商品", "products", "platform.catalog.read", "border-l-amber-500", "新上架及规则 2 在售变更复审商品"],
   ["crowdfunding", "待审众筹", "crowdfunding", "platform.market.read", "border-l-blue-500", "店铺提交、等待合规核验的众筹项目"],
   ["publications", "待审作品", "publications", "platform.content.read", "border-l-violet-500", "用户在 APP 提交发布及申诉复核的作品"],
   ["content", "待处理举报", "content", "platform.content.read", "border-l-rose-500", "用户举报与申诉待复核的内容案件"],
   ["order_reviews", "待审买家评价", "content?tab=reviews", "platform.content.read", "border-l-blue-500", "进入复核队列等待审核发布的商品评价"],
+  ["real_name_verifications", "待审实名认证", "users?tab=real-name", "platform.trust.read", "border-l-indigo-500", "消费者提交的 L2 实名认证人工复核"],
+  ["creator_certifications", "待审创作者认证", "users?tab=creator", "platform.trust.read", "border-l-indigo-500", "实名用户提交的创作者认证申请"],
   ["after_sales", "进行中售后", "after-sales", "platform.after_sales.read", "border-l-rose-500", "需要平台介入或处理中的售后申请"],
   ["ai", "AI 人工处理", "ai-tasks", "platform.ai.read", "border-l-rose-500", "生成失败或需要复核、等待人工处理的任务"],
   ["finance", "结算与调账", "finance", "platform.finance.read", "border-l-amber-500", "待审结算批次与对账差异调账申请"],
@@ -129,8 +132,9 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
 
       <div className="rounded-xl border border-slate-200 bg-white p-5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">高频工作入口</h3>
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-6">
           <SafeNavLink to={`${base}/products`} className="flex items-center gap-2.5 rounded-lg border border-slate-200 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50"><Package size={15} className="text-slate-500" />商品与规格</SafeNavLink>
+          <SafeNavLink to={`${base}/product-links`} className="flex items-center gap-2.5 rounded-lg border border-slate-200 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50"><Link2 size={15} className="text-slate-500" />商品关联授权</SafeNavLink>
           <SafeNavLink to={`${base}/orders`} className="flex items-center gap-2.5 rounded-lg border border-slate-200 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50"><ShoppingBag size={15} className="text-slate-500" />订单履约</SafeNavLink>
           <SafeNavLink to={`${base}/after-sales`} className="flex items-center gap-2.5 rounded-lg border border-slate-200 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50"><Headset size={15} className="text-slate-500" />售后直退处理</SafeNavLink>
           <SafeNavLink to={`${base}/inbox`} className="flex items-center gap-2.5 rounded-lg border border-slate-200 px-3.5 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:bg-slate-50"><MessageCircle size={15} className="text-slate-500" />客服与评价</SafeNavLink>

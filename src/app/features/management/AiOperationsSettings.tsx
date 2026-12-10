@@ -39,6 +39,7 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
   const [trustDraft, setTrustDraft] = useState<{ unverified: number; verified: number } | null>(null);
   const [trustReason, setTrustReason] = useState("");
   const [trustBusy, setTrustBusy] = useState(false);
+  const [trustLoadError, setTrustLoadError] = useState("");
   const [trustError, setTrustError] = useState("");
   const [trustNotice, setTrustNotice] = useState("");
   const [trustIntent, setTrustIntent] = useState<{ signature: string; key: string } | null>(null);
@@ -58,12 +59,23 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
     accept(value);
     return value;
   };
+  const loadTrustQuota = async () => {
+    setTrustLoadError("");
+    try {
+      const value = await getTrustAiQuota();
+      acceptTrust(value);
+    } catch (e) {
+      setTrustLoadError(e instanceof Error ? e.message : "实名月度额度读取失败");
+    }
+  };
   useEffect(() => {
     let active = true;
     void apiRequest<Status>("/api/admin/ai-operations")
       .then(value => { if (active) accept(value); })
       .catch(e => { if (active) setError(e instanceof Error ? e.message : "AI 设置读取失败"); });
-    void getTrustAiQuota().then(value => { if (active) acceptTrust(value); });
+    void getTrustAiQuota()
+      .then(value => { if (active) { setTrustLoadError(""); acceptTrust(value); } })
+      .catch(e => { if (active) setTrustLoadError(e instanceof Error ? e.message : "实名月度额度读取失败"); });
     return () => { active = false; };
   }, []);
 
@@ -73,11 +85,11 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
     setBusy(true);
     setError("");
     setNotice("");
+    setTrustLoadError("");
     setTrustError("");
     setTrustNotice("");
     try {
-      await load();
-      acceptTrust(await getTrustAiQuota());
+      await Promise.all([load(), loadTrustQuota()]);
       setIntent(null);
       setReason("");
       setTrustIntent(null);
@@ -325,6 +337,15 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
         </>
       )}
 
+      {trustLoadError && !trustQuota && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <span>用户月度免费 AI 额度读取失败：{trustLoadError}</span>
+          <button type="button" onClick={() => void loadTrustQuota()} className="h-8 rounded-lg bg-white px-3 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-50">
+            重试读取实名额度
+          </button>
+        </div>
+      )}
+
       {trustQuota && (
         <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -353,7 +374,7 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
           {trustError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">{trustError}</p>}
           {trustNotice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">{trustNotice}</p>}
 
-          {canManage && trustDraft && (
+          {canManage && trustDraft ? (
             <form
               className="space-y-4 border-t border-slate-100 pt-4"
               onSubmit={e => {
@@ -390,6 +411,11 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
                     />
                   </label>
                 </div>
+                {Number.isFinite(trustDraft.unverified) && Number.isFinite(trustDraft.verified) && trustDraft.verified < trustDraft.unverified && (
+                  <p role="alert" className="text-xs font-medium text-rose-700">
+                    已实名（L2）月度免费次数不能低于未实名（L1）次数。
+                  </p>
+                )}
                 <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
                   实名额度变更原因
                   <input
@@ -411,6 +437,10 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
                 </button>
               </fieldset>
             </form>
+          ) : (
+            <p className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+              当前角色仅可查看实名月度额度，由具备 AI 管理权限的管理员修改。
+            </p>
           )}
         </div>
       )}

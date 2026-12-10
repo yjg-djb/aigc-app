@@ -466,6 +466,9 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
             filters.push(`(r.created_at, r.review_id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
           }
           const whereSql = filters.length ? `where ${filters.join(" and ")}` : "";
+          const hasReplyCol = Boolean((await tx.query<{ ok: boolean }>(
+            "select exists(select 1 from pg_attribute where attrelid=to_regclass('public.order_item_reviews') and attname='merchant_reply' and not attisdropped) as ok",
+          )).rows[0]?.ok);
           rows = (await tx.query<Row>(`
             select
               r.review_id::text as review_id,
@@ -483,8 +486,7 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
               pr.status,
               r.moderation_status,
               r.moderation_note,
-              r.merchant_reply,
-              r.merchant_replied_at,
+              ${hasReplyCol ? "r.merchant_reply, r.merchant_replied_at" : "null::text as merchant_reply, null::timestamptz as merchant_replied_at"},
               r.created_at,
               r.moderated_at,
               pr.published_at,

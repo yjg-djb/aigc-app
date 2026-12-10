@@ -35,8 +35,21 @@ export async function admitSpecialist(db:Database,user:string,command:AgentAppCo
   }catch(e){
     const err = e as {code?:string;message?:string;detail?:string};
     if(e instanceof Error && err.code==="P0001" && Object.hasOwn(statusFor,e.message)){
+      if(e.message==="AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"){
+        let details: Record<string,unknown> | undefined;
+        if(err.detail){
+          try { details = JSON.parse(err.detail) as Record<string,unknown>; } catch { details = undefined; }
+        }
+        const canUpgrade = details?.can_upgrade_by_real_name === true;
+        const limit = typeof details?.monthly_limit === "number" ? details.monthly_limit : 10;
+        const verified = typeof details?.verified_monthly_limit === "number" ? details.verified_monthly_limit : 30;
+        const message = canUpgrade
+          ? `本月免费 AI 次数（${limit} 次）已用完，完成实名认证可立即提升至 ${verified} 次/月。`
+          : `本月免费 AI 次数（${limit} 次）已用完，将于下月 1 日自动恢复。`;
+        throw Object.assign(new Error(message), { statusCode: 429, code: "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED", expose: true, ...(details ? { details } : {}) });
+      }
       const mapped = agentAppError(e.message,statusFor[e.message]);
-      if(err.detail && (e.message==="AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED" || e.message==="AI_EXPERIENCE_LIMIT" || e.message==="AI_EXPERIENCE_RATE_LIMIT")){
+      if(err.detail && (e.message==="AI_EXPERIENCE_LIMIT" || e.message==="AI_EXPERIENCE_RATE_LIMIT")){
         try {
           const details = JSON.parse(err.detail) as Record<string,unknown>;
           throw Object.assign(mapped,{details});

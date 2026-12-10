@@ -97,9 +97,9 @@ export interface StoreQualificationRenewalRecord {
   updated_at: string;
 }
 
-export async function uploadStoreLicenseFile(file: File): Promise<{ id: string; file_name: string }> {
+export async function uploadStoreLicenseFile(file: File, idempotencyKey?: string): Promise<{ id: string; file_name: string }> {
   const bytes = await file.arrayBuffer();
-  const key = crypto.randomUUID();
+  const key = idempotencyKey || crypto.randomUUID();
   return apiRequest<{ id: string; file_name: string }>("/api/merchant/qualification-files", {
     method: "POST",
     headers: {
@@ -124,22 +124,21 @@ export async function submitStoreRenewal(input: {
   license_file_id: string | null;
   requested_expires_at: string;
   note: string;
+  idempotency_key: string;
 }): Promise<StoreQualificationRenewalRecord> {
+  const { idempotency_key, ...payload } = input;
   const data = await apiRequest<{ item: StoreQualificationRenewalRecord }>("/api/merchant/store/qualification-renewals", {
     method: "POST",
-    body: JSON.stringify(input),
+    headers: { "Idempotency-Key": idempotency_key },
+    body: JSON.stringify(payload),
   });
   return data.item;
 }
 
 export async function getTrustAiQuota(): Promise<TrustAiQuotaSettings | null> {
-  try {
-    const data = await apiRequest<{ settings?: TrustAiQuotaSettings }>("/api/admin/trust/ai-quota");
-    if (!data?.settings || typeof data.settings.unverified_monthly_limit !== "number") return null;
-    return data.settings;
-  } catch {
-    return null;
-  }
+  const data = await apiRequest<{ settings?: TrustAiQuotaSettings }>("/api/admin/trust/ai-quota");
+  if (!data?.settings || typeof data.settings.unverified_monthly_limit !== "number") return null;
+  return data.settings;
 }
 
 export async function updateTrustAiQuota(input: {
@@ -189,13 +188,9 @@ export async function reviewCreatorCertification(
 }
 
 export async function getAdminUserTrust(userId: string): Promise<AdminUserTrustSummary | null> {
-  try {
-    const data = await apiRequest<AdminUserTrustSummary>(`/api/admin/trust/users/${encodeURIComponent(userId)}`);
-    if (!data || data.user_id !== userId) return null;
-    return data;
-  } catch {
-    return null;
-  }
+  const data = await apiRequest<AdminUserTrustSummary>(`/api/admin/trust/users/${encodeURIComponent(userId)}`);
+  if (!data || data.user_id !== userId) return null;
+  return data;
 }
 
 export async function updateAdminUserRiskControls(
@@ -218,14 +213,10 @@ export async function updateAdminUserRiskControls(
 }
 
 export async function listAdminStoreRenewals(storeId: string): Promise<StoreQualificationRenewalRecord[]> {
-  try {
-    const data = await apiRequest<{ items?: StoreQualificationRenewalRecord[] }>(
-      `/api/admin/store-applications/${encodeURIComponent(storeId)}/qualification-renewals`,
-    );
-    return Array.isArray(data?.items) ? data.items : [];
-  } catch {
-    return [];
-  }
+  const data = await apiRequest<{ items?: StoreQualificationRenewalRecord[] }>(
+    `/api/admin/store-applications/${encodeURIComponent(storeId)}/qualification-renewals`,
+  );
+  return Array.isArray(data?.items) ? data.items : [];
 }
 
 export async function reviewAdminStoreRenewal(

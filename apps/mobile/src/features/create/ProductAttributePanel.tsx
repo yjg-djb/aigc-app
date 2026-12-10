@@ -10,6 +10,7 @@ import {
 } from "./productAttributes.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
 import { productAttributeCopy as copy } from "../../shared/messages/productAttributes.ts";
+import { LOW_STOCK_URGENT_THRESHOLD, PUBLIC_STOCK_VISIBLE_MAX } from "../market/productVariantOptions.ts";
 
 export type PreloadedProductAttributes = {
   readonly model: ProductAttributes | null;
@@ -37,11 +38,22 @@ export function ProductAttributePanel({ productId, title, value, fallbackCoverUr
       : minPrice !== undefined
         ? (prices.every(price => price === minPrice) ? formatMoney(minPrice, currency) : copy.priceFrom(formatMoney(minPrice, currency)))
         : undefined;
+    const stockText = matched
+      ? matched.salePaused
+        ? "已暂停售卖"
+        : matched.stock <= 0
+          ? "暂时缺货"
+          : matched.stock <= LOW_STOCK_URGENT_THRESHOLD
+            ? `仅剩 ${matched.stock} 件`
+            : matched.stock <= PUBLIC_STOCK_VISIBLE_MAX
+              ? `库存 ${matched.stock} 件`
+              : undefined
+      : undefined;
     preview = {
       imageUrl: matched?.imageUrl ?? model.coverUrl ?? fallbackCoverUrl ?? null,
       name: matched?.name ?? title,
       priceText,
-      stockText: matched ? (matched.salePaused ? "已暂停售卖" : matched.stock > 0 ? copy.stockAvailable(matched.stock) : copy.outOfStock) : undefined,
+      stockText,
       outOfStock: matched ? (matched.salePaused === true || matched.stock <= 0) : false,
       verifiedByStore: model.verifiedByStore,
     };

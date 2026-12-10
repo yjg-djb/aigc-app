@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { AfterSaleEvidence, AfterSaleMessage, AfterSaleRequest, AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
 import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
@@ -164,7 +164,7 @@ export function AfterSaleChatScreen({
   const headerTitle = item.store_name ? `售后沟通 · ${item.store_name}` : "售后沟通";
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <View style={styles.screen}>
       <DetailHeader backLabel="返回" title={headerTitle} onBack={onBack} />
 
       <View testID="after-sale-chat-summary" style={styles.contextCard}>
@@ -298,7 +298,7 @@ export function AfterSaleChatScreen({
           </Pressable>
         </View>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

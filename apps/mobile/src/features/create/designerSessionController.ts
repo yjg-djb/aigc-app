@@ -24,7 +24,8 @@ const codeOf = (error: unknown) => error && typeof error === "object" && "code" 
 // documented HTTP status proves that admission rolled back.
 const generationRejections: Readonly<Record<string, number>> = {
   AI_AGENT_INPUT_REVIEW_REQUIRED: 422, AI_AGENT_PRICE_POLICY_CONFLICT: 409,
-  AI_EXPERIENCE_LIMIT: 429, AI_EXPERIENCE_RATE_LIMIT: 429, AI_CREDITS_EXPIRED: 429, AI_DAILY_QUOTA_EXCEEDED: 429, AI_ACTIVE_LIMIT_EXCEEDED: 429,
+  AI_EXPERIENCE_LIMIT: 429, AI_EXPERIENCE_RATE_LIMIT: 429, AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED: 429, AI_DIALOGUE_RATE_LIMITED: 429,
+  AI_CREDITS_EXPIRED: 429, AI_DAILY_QUOTA_EXCEEDED: 429, AI_ACTIVE_LIMIT_EXCEEDED: 429,
 };
 const generationRejected = (error: unknown) => !!error && typeof error === "object" && "status" in error
   && generationRejections[codeOf(error)] !== undefined && generationRejections[codeOf(error)] === error.status;
@@ -41,7 +42,7 @@ const continuationRejected = (error: unknown) => !!error && typeof error === "ob
 const rejected = (error: unknown) => ["AI_DESIGNER_INPUT_INVALID", "AI_DESIGNER_VERSION_INVALID", "AI_DESIGNER_NOT_FOUND", "AI_DESIGNER_PRODUCT_UNAVAILABLE",
   "AI_DESIGNER_VERSION_CONFLICT", "AI_DESIGNER_TURN_PENDING", "AI_DESIGNER_SESSION_LIMIT", "AI_DESIGNER_ALLOWANCE_EXHAUSTED",
   "AI_DESIGNER_NOT_CONFIGURED", "AI_DESIGNER_DESIGN_NOT_READY", "AI_DESIGNER_GENERATION_DISABLED", "AI_DESIGNER_PRODUCT_CHANGED", "AI_DESIGNER_REVISION_TOO_LARGE",
-  "AI_OPERATIONS_MONTHLY_LIMIT", "AI_OPERATIONS_PAUSED",
+  "AI_OPERATIONS_MONTHLY_LIMIT", "AI_OPERATIONS_PAUSED", "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED", "AI_DIALOGUE_RATE_LIMITED",
   "AI_AGENT_APP_PRICE_CHANGED", "AI_CREDITS_INSUFFICIENT", "AI_REAL_USER_TRAFFIC_DISABLED"].includes(codeOf(error));
 const errorMessage = (error: unknown, operation: "read" | "write" = "write") => /AI_DESIGNER_(VERSION_CONFLICT|TURN_PENDING|GENERATION_PENDING|DESIGN_NOT_READY|PRODUCT_CHANGED|REVISION_TOO_LARGE)/u.test(codeOf(error)) ? copy.conflict
   : codeOf(error) === "AI_DESIGNER_RESPONSE_INVALID" ? copy.responseInvalid

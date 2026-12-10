@@ -5,6 +5,7 @@ import { mobileApi } from "../../shared/api/mobileApi.ts";
 import { getConsumerTrust, type ConsumerTrustSnapshot } from "../../shared/account/trustRepository.ts";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
+import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -46,6 +47,7 @@ type ProfileScreenProps = {
   savedIds: readonly string[];
   onNavigate: (entry: ProductEntryKey) => void;
   onOpenAccount: () => void;
+  onOpenRealName?: () => void;
   onOpenAddresses: () => void;
   onOpenHistory: () => void;
   onOpenOrders: () => void;
@@ -56,7 +58,8 @@ type ProfileScreenProps = {
   onOpenSharedWork?: (id: string) => void;
 };
 
-export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, savedIds, onNavigate, onOpenAccount, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave, onOpenProduct, onOpenConfirmedProduct, onOpenSharedWork }: ProfileScreenProps) {
+export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, savedIds, onNavigate, onOpenAccount, onOpenRealName, onOpenAddresses, onOpenHistory, onOpenOrders, onOpenPublishing, onToggleSave, onOpenProduct, onOpenConfirmedProduct, onOpenSharedWork }: ProfileScreenProps) {
+  const screenActive = useScreenActivity();
   const reducedMotion = useReducedMotion();
   const ownedWorks = useOwnedContentPublications();
   const notificationCenter = useNotificationCenter();
@@ -74,12 +77,13 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
       setTrust(null);
       return;
     }
+    if (!screenActive) return;
     let active = true;
     void getConsumerTrust(mobileApi, binding)
       .then(data => { if (active) setTrust(data); })
       .catch(() => {});
     return () => { active = false; };
-  }, [binding, identityReady]);
+  }, [binding, identityReady, screenActive]);
   const worksNeedVerification = identityReady && ownedWorks.state.status === "authentication-required";
   const stackedIdentity = layoutPolicy.isLargeText || identity.name.length > 16;
   const unread = useMessageUnread();
@@ -112,7 +116,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
         {!identityReady ? <View accessibilityLiveRegion="polite" style={styles.identityAction}>
           {identity.status === "loading" ? <ActivityIndicator color={colors.info} /> : <Pressable accessibilityRole="button" onPress={onOpenAccount} style={styles.manageButton}><Text style={styles.manageButtonText}>{accountCopy.openAccount}</Text></Pressable>}
         </View> : trust?.ai_quota ? (
-          <Pressable accessibilityRole="button" onPress={onOpenAccount} style={({ pressed }) => [styles.trustStrip, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" onPress={() => { if (trust.identity.status !== "approved" && onOpenRealName) onOpenRealName(); else onOpenAccount(); }} style={({ pressed }) => [styles.trustStrip, pressed && styles.pressed]}>
             <View style={styles.trustStripLeft}>
               <Text style={styles.trustStripTitle}>
                 {trust.identity.status === "approved" ? "已实名（L2）" : "未实名（L1）"}

@@ -183,7 +183,8 @@ CREATE OR REPLACE VIEW ido_platform_book.after_sale_cases WITH(security_barrier=
  FROM public.after_sale_requests a
  JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=a.order_id
  JOIN public.orders o ON o.id=a.order_id
- WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'));
+ WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'))
+    OR EXISTS (SELECT FROM ido_management_book.capability('platform.orders.read'));
 CREATE OR REPLACE VIEW ido_platform_book.settlement_reconciliation_export_events WITH(security_barrier=true) AS
  SELECT e.export_id,e.actor_id,e.import_id,e.event_type,e.observed_row_count,e.row_count_complete,e.max_rows,e.source_event_key
  FROM public.settlement_reconciliation_export_events e WHERE e.actor_id IN (SELECT a.actor_id FROM ido_management_book.capability('platform.finance.read') a)
@@ -207,7 +208,7 @@ BEGIN
      rating integer, body text, status text, moderation_status text, moderation_note text,
      merchant_reply text, merchant_replied_at timestamptz,
      created_at timestamptz, moderated_at timestamptz, published_at timestamptz, cursor_at text
-   ) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public SET row_security = off AS $rq$
+   ) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, pg_temp SET row_security = off AS $rq$
    DECLARE
      v_actor_id uuid := nullif(current_setting('app.account_id', true), '')::uuid;
      v_limit integer := greatest(1, least(coalesce(p_limit, 20), 51));
@@ -244,7 +245,7 @@ BEGIN
      replayed boolean, review_id text, order_id text, order_no text, order_item_id text,
      product_id text, product_name text, product_image text, variant_name text, reviewer_name text,
      rating integer, body text, status text, moderation_status text, moderation_note text, published_at timestamptz
-   ) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public SET row_security = off AS $mr$
+   ) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp SET row_security = off AS $mr$
    DECLARE
      v_actor_id uuid := nullif(current_setting('app.account_id', true), '')::uuid;
      v_audit_resource text; v_audit_fingerprint text; v_current record; v_next_moderation text; v_next_public text;

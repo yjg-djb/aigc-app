@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { mobileApi } from "../../shared/api/mobileApi.ts";
@@ -29,24 +29,39 @@ export function CreatorCertificationPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const hydratedBindingRef = useRef<string | null>(null);
+  const onUpdatedRef = useRef(onUpdated);
+  useLayoutEffect(() => {
+    onUpdatedRef.current = onUpdated;
+  });
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const data = await getConsumerTrust(mobileApi, sessionBinding);
+      if (!mountedRef.current) return;
       setSnapshot(data);
-      onUpdated?.(data);
-      if (data.creator.display_title && !displayTitle) setDisplayTitle(data.creator.display_title);
-      if (data.creator.bio && !bio) setBio(data.creator.bio);
-      if (data.creator.specialties.length && !specialties.length) setSpecialties([...data.creator.specialties]);
-      if (data.creator.portfolio_note && !portfolioNote) setPortfolioNote(data.creator.portfolio_note);
+      onUpdatedRef.current?.(data);
+      if (hydratedBindingRef.current !== sessionBinding) {
+        hydratedBindingRef.current = sessionBinding;
+        setDisplayTitle(data.creator.display_title ?? "");
+        setBio(data.creator.bio ?? "");
+        setSpecialties(data.creator.specialties.length ? [...data.creator.specialties] : []);
+        setPortfolioNote(data.creator.portfolio_note ?? "");
+      }
     } catch (e) {
+      if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : "无法读取创作者认证状态，请稍后重试。");
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
-  }, [bio, displayTitle, onUpdated, portfolioNote, sessionBinding, specialties.length]);
+  }, [sessionBinding]);
 
   useEffect(() => {
     void load();
@@ -79,13 +94,15 @@ export function CreatorCertificationPanel({
         specialties,
         portfolio_note: portfolioNote.trim(),
       });
+      if (!mountedRef.current) return;
       setSnapshot(next);
-      onUpdated?.(next);
+      onUpdatedRef.current?.(next);
       setNotice("个人创作者认证申请已提交，平台审核通过后将展示认证徽章。");
     } catch (e) {
+      if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : "创作者认证提交失败，请重试。");
     } finally {
-      setBusy(false);
+      if (mountedRef.current) setBusy(false);
     }
   };
 
@@ -94,6 +111,18 @@ export function CreatorCertificationPanel({
       <View style={styles.card}>
         <ActivityIndicator color={colors.info} />
         <Text style={styles.muted}>正在读取个人创作者认证信息…</Text>
+      </View>
+    );
+  }
+
+  if (!snapshot && error) {
+    return (
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>暂时无法读取创作者认证信息</Text>
+        <Text style={styles.errorText}>{error}</Text>
+        <Pressable accessibilityRole="button" onPress={() => void load()} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
+          <Text style={styles.primaryBtnText}>重新加载</Text>
+        </Pressable>
       </View>
     );
   }
@@ -142,6 +171,11 @@ export function CreatorCertificationPanel({
           ) : null}
           {creator.reject_reason ? (
             <View style={styles.errorBox}><Text style={styles.errorText}>驳回说明：{creator.reject_reason}</Text></View>
+          ) : null}
+          {status === "pending" ? (
+            <Pressable accessibilityRole="button" onPress={() => void load()} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
+              <Text style={styles.secondaryBtnText}>刷新审核状态</Text>
+            </Pressable>
           ) : null}
         </View>
       ) : null}
@@ -245,6 +279,8 @@ const styles = StyleSheet.create({
   chipActiveText: { ...typography.small, color: colors.inverse, fontWeight: "700" },
   primaryBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
   primaryBtnText: { ...typography.label, color: colors.inverse, fontWeight: "800" },
+  secondaryBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
+  secondaryBtnText: { ...typography.label, color: colors.ink, fontWeight: "700" },
   errorBox: { borderRadius: radii.md, backgroundColor: colors.roseSoft, padding: spacing.sm },
   errorText: { ...typography.small, color: colors.rose },
   noticeBox: { borderRadius: radii.md, backgroundColor: colors.infoSoft, padding: spacing.sm },

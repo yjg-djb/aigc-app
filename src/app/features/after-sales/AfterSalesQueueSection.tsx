@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Loader2, MapPin, MessageCircle, MessageSquare, Package, RefreshCw, Send, ShieldCheck, Zap } from "lucide-react";
 import type { AfterSaleEvidence, AfterSaleMessage } from "../../../../clients/after-sales/contract";
 import { AfterSalesOperationForm } from "./AfterSalesOperationForm";
@@ -163,6 +163,22 @@ function AfterSaleCollabDrawer({
   const [audience, setAudience] = useState<AfterSaleCollabAudience>("participants");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const thumbsRef = useRef<Record<string, string>>({});
+  const attThumbsRef = useRef<Record<string, string>>({});
+  const sendIntentRef = useRef<{ signature: string; key: string } | null>(null);
+
+  useEffect(() => {
+    thumbsRef.current = thumbs;
+  }, [thumbs]);
+
+  useEffect(() => {
+    attThumbsRef.current = attThumbs;
+  }, [attThumbs]);
+
+  useEffect(() => () => {
+    Object.values(thumbsRef.current).forEach(url => URL.revokeObjectURL(url));
+    Object.values(attThumbsRef.current).forEach(url => URL.revokeObjectURL(url));
+  }, []);
 
   useEffect(() => {
     setOpen(false);
@@ -172,6 +188,7 @@ function AfterSaleCollabDrawer({
     setNextCursor(null);
     setError("");
     setAudience("participants");
+    sendIntentRef.current = null;
     setThumbs(prev => {
       Object.values(prev).forEach(url => URL.revokeObjectURL(url));
       return {};
@@ -284,7 +301,12 @@ function AfterSaleCollabDrawer({
     setError("");
     try {
       const targetAudience = role === "platform" ? audience : "participants";
-      const created = await postAfterSaleCollabMessage(role, requestId, trimmed, crypto.randomUUID(), targetAudience);
+      const signature = `${requestId}:${targetAudience}:${trimmed}`;
+      if (sendIntentRef.current?.signature !== signature) {
+        sendIntentRef.current = { signature, key: crypto.randomUUID() };
+      }
+      const created = await postAfterSaleCollabMessage(role, requestId, trimmed, sendIntentRef.current.key, targetAudience);
+      sendIntentRef.current = null;
       setMessages(cur => (cur.some(m => m.id === created.id) ? cur : [...cur, created]));
       setDraft("");
     } catch (e) {
@@ -517,7 +539,9 @@ export function AfterSalesQueueSection({
           <h2 id="after-sales-queue-heading" className="text-base font-extrabold text-slate-950">售后处理队列</h2>
           <p className="mt-1 text-xs text-slate-500">
             第 {queue.history.length + 1} 页，本页 {queue.items.length} 条
-            {role === "merchant" ? " · 未结算且 ≤ ¥2,000 同意后自动原路直退支付宝，无需平台人工复核" : ""}
+            {role === "merchant"
+              ? ` · 未结算且 ≤ ¥${(queue.items.find(i => typeof i.direct_refund_limit === "number")?.direct_refund_limit ?? 2000).toLocaleString("zh-CN")} 同意后自动进入原路直退队列，无需平台人工初审`
+              : ""}
           </p>
         </div>
         <button

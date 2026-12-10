@@ -22,6 +22,7 @@ const HISTORY_MINIMUM_VISIBLE_MS = 2_000;
 const EMPTY_ID_SET: ReadonlySet<string> = new Set();
 type Props = {
   readonly contentFeedRevision: number;
+  readonly resetRevision?: number;
   readonly onOpenContent: (contentId: string) => void;
   readonly onOpenProduct: (productId: string) => void;
   readonly onOpenAccount: () => void;
@@ -30,7 +31,7 @@ type Props = {
   readonly onOpenPublishing: () => void;
 };
 
-export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpenProduct, onOpenAccount, onSearch, onOpenPublishing, onOpenMessages }: Props) {
+export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, onOpenContent, onOpenProduct, onOpenAccount, onSearch, onOpenPublishing, onOpenMessages }: Props) {
   const session = useMobileSession();
   const foreground = useScreenActivity();
   const foregroundRef = useRef(foreground);
@@ -98,6 +99,20 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   const [resume,setResume]=useState<{scope:string;id:string}|null>(null);
   if(resume&&resume.scope!==resumeScope)setResume(null);
   useEffect(() => { setProductMode(null); setActiveIndex(-1); setScrolling(false); }, [mode, session.sessionBinding, session.status]);
+  const lastViewed = useRef<{ scope: string; id: string } | null>(null);
+  const list = useRef<FlatList<PublicContent>>(null);
+  const lastResetRevision = useRef(resetRevision);
+  useEffect(() => {
+    if (resetRevision === lastResetRevision.current) return;
+    lastResetRevision.current = resetRevision;
+    lastViewed.current = null;
+    setResume(null);
+    setProductMode(null);
+    setShowDetails(false);
+    setActiveIndex(0);
+    setScrolling(false);
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [resetRevision]);
   const resumeContentId=resume?.scope===resumeScope?resume.id:null;
   const feed = usePublicContentFeed(mode, contentFeedRevision,resumeContentId);
   const visibleFeedItems = useMemo(() => {
@@ -113,7 +128,6 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   }, [pageExhaustedByFilters, feed.loadingMore, feed.loadMoreError, feed.loadMore]);
   // Capture every departure, including the header's publish/messages/search actions and tab switches.
   // Updating the request anchor only on departure avoids a feed request on every swipe.
-  const lastViewed = useRef<{ scope: string; id: string } | null>(null);
   useLayoutEffect(() => {
     if (foreground) {
       const item = visibleFeedItems[activeIndex];
@@ -125,7 +139,6 @@ export function PublicDiscoverScreen({ contentFeedRevision, onOpenContent, onOpe
   }, [foreground, visibleFeedItems, feed.revalidating, activeIndex, resumeScope]);
   // On return the list stays mounted while the feed revalidates; when the fresh read lands, re-anchor once on the
   // item the person left from (it may have moved), without remounting the list or its videos.
-  const list = useRef<FlatList<PublicContent>>(null);
   const previousHeight = useRef(pageHeight);
   useLayoutEffect(() => {
     const resized = previousHeight.current > 0 && previousHeight.current !== pageHeight;

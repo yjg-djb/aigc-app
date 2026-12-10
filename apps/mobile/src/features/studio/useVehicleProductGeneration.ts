@@ -50,7 +50,7 @@ export function useVehicleProductGeneration(client: AgentWorkspaceClient | null,
         const blocked = stage === "save" && failure.kind === "server" && failure.status === 409 && failure.code === "AI_VEHICLE_DRAFT_UNRESOLVED";
         const definite = failure.kind === "server" && (failure.status === 409 && failure.code === "AI_AGENT_APP_PRICE_CHANGED"
           || stage === "submit" && (displayAdmissionRejected(error, "vehicle")
-            || failure.status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_CREDITS_INSUFFICIENT", "AI_CREDITS_EXPIRED", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(String(failure.code))));
+            || failure.status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED", "AI_CREDITS_INSUFFICIENT", "AI_CREDITS_EXPIRED", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED"].includes(String(failure.code))));
         if (!wasUncertain && (definite || blocked)) { uncertain.current.delete(key); pending.current = { binding, command: null }; patch(owner, { pending: null, recoveryRequired: blocked }); }
         patch(owner, { error: agentWorkspaceError(error) });
       }

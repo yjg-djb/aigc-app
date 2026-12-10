@@ -13,13 +13,15 @@ import { useLinkedProductDetails } from "./useLinkableProducts.ts";
 type Kind=Exclude<OwnedContentKind,"design">;
 type Visibility="public"|"private";
 
-export function PublicationComposer({selected,busy,payloadLocked,feedback,onClearSelection,onOpenAccount,sessionBinding,onCreateDraft,onUpdateDraft,onPublish}:{
-  readonly selected:OwnedContentPublication|null;readonly busy:boolean;readonly payloadLocked:boolean;
+export function PublicationComposer({selected,initialLinkedProducts,busy,payloadLocked,feedback,onClearSelection,onOpenAccount,sessionBinding,onCreateDraft,onUpdateDraft,onPublish}:{
+  readonly selected:OwnedContentPublication|null;
+  readonly initialLinkedProducts?:readonly LinkedProduct[];
+  readonly busy:boolean;readonly payloadLocked:boolean;
   readonly feedback?:ReactNode;
   readonly onClearSelection:()=>void;
   readonly onOpenAccount?:()=>void;
   readonly sessionBinding?:string|null;
-  readonly onCreateDraft:(input:CreateOwnedDraftInput,publishKind?:Kind,relatedProductIds?:readonly string[])=>void;
+  readonly onCreateDraft:(input:CreateOwnedDraftInput,publishKind?:Kind,relatedProductIds?:readonly string[],linkedProducts?:readonly LinkedProduct[])=>void;
   readonly onUpdateDraft?:(input:UpdateOwnedDraftInput)=>void;
   readonly onPublish:(input:PublishOwnedContentInput)=>void;
 }){
@@ -30,7 +32,7 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
   const [confirmPublicOpen,setConfirmPublicOpen]=useState(false);
   const [submitted,setSubmitted]=useState(false);
   // Links the user edited; until then an existing post keeps exactly the products it already had.
-  const [linked,setLinked]=useState<readonly LinkedProduct[]|null>(null);
+  const [linked,setLinked]=useState<readonly LinkedProduct[]|null>(initialLinkedProducts?.length ? initialLinkedProducts : null);
   const existing=useLinkedProductDetails(selected?.relatedProductIds??[]);
   const shownLinks=linked??(existing??[]).map(item=>({...item,source:"existing" as const}));
   const relatedProductIds=linked?linked.map(item=>item.id):selected?[...selected.relatedProductIds]:undefined;
@@ -68,7 +70,7 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
       }
       submitPublishSelected();
     } else {
-      onCreateDraft({title:trimmedTitle,body:description,materialIds:media.items.map(item=>item.id)},publishPublic?kind:undefined,relatedProductIds);
+      onCreateDraft({title:trimmedTitle,body:description,materialIds:media.items.map(item=>item.id)},publishPublic?kind:undefined,relatedProductIds,shownLinks);
     }
   };
   const restore=media.restore, selectedCover=selected?.coverAssetRef, selectedVideo=selected?.videoAssetRef;

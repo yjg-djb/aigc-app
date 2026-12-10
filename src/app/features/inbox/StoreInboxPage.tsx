@@ -83,6 +83,7 @@ export function StoreInboxPage() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const feedEndRef = useRef<HTMLDivElement>(null);
+  const sendIntentRef = useRef<{ signature: string; key: string } | null>(null);
   const draft = selectedId ? (drafts[selectedId] ?? "") : "";
   const setDraft = useCallback((value: string) => {
     if (!selectedId) return;
@@ -178,20 +179,26 @@ export function StoreInboxPage() {
     return () => clearInterval(timer);
   }, [tab, filter, query, selectedId, loadList, loadThread]);
 
+  const latestMessageId = thread?.items.at(-1)?.id ?? null;
   useEffect(() => {
     if (typeof feedEndRef.current?.scrollIntoView === "function") {
       feedEndRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
     }
-  }, [thread?.items.length, selectedId]);
+  }, [latestMessageId, selectedId]);
 
   const handleSend = async () => {
     if (!selectedId || !draft.trim() || sending) return;
     const targetConvId = selectedId;
     const text = draft.trim();
+    const signature = `${targetConvId}:${text}`;
+    if (sendIntentRef.current?.signature !== signature) {
+      sendIntentRef.current = { signature, key: crypto.randomUUID() };
+    }
     setSending(true);
     setThreadError("");
     try {
-      const sent = await sendStoreInboxReply(targetConvId, text, crypto.randomUUID());
+      const sent = await sendStoreInboxReply(targetConvId, text, sendIntentRef.current.key);
+      sendIntentRef.current = null;
       setDrafts(cur => ({ ...cur, [targetConvId]: "" }));
       setThread(cur =>
         cur && cur.conversation.id === targetConvId

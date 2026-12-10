@@ -71,7 +71,7 @@ CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note tex
 RETURNS TABLE(case_id uuid,outcome text) LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sale_idempotency%ROWTYPE;
- owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_amount numeric;
+ owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_no text; req_amount numeric;
  is_settled boolean; auto_limit_text text; auto_limit numeric; preprod_cancel boolean; auto_approved boolean; auto_escalated boolean; initial_status text; buyer_risk_restricted boolean:=false; risk_row record;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
@@ -121,7 +121,7 @@ BEGIN
    req_amount,CASE WHEN auto_approved THEN req_amount ELSE NULL END,
    proof,now()+interval '48 hours',CASE WHEN auto_approved THEN now()+interval '48 hours' ELSE NULL END,
    initial_status)
- RETURNING id INTO sale_id;
+ RETURNING id, request_no INTO sale_id, req_no;
  INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,to_status,note,evidence,source_event_key)
  VALUES (sale_id,buyer,'consumer','create','pending_merchant',note,proof,'after-sale:create:'||buyer||':'||idem);
  IF auto_approved THEN
@@ -138,7 +138,12 @@ BEGIN
  VALUES (buyer,'create',idem,fp,sale_id);
  INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
  SELECT 'after-sale-created:'||sale_id,'after_sale.created','after_sale',sale_id,s.owner_id,
-   jsonb_build_object('after_sale_id',sale_id,'status',initial_status) FROM public.stores s WHERE s.id=owned.store_id;
+   jsonb_build_object(
+     'type','after_sale',
+     'title',CASE WHEN auto_approved THEN '售后申请已自动通过' ELSE '收到新的售后申请' END,
+     'body','售后单 '||req_no||' 已提交，请及时前往售后工作台查看处理。',
+     'data',jsonb_build_object('order_id',owned.order_id,'after_sale_id',sale_id,'request_no',req_no,'status',initial_status,'request_type',req_type)
+   ) FROM public.stores s WHERE s.id=owned.store_id;
  RETURN QUERY SELECT sale_id,'created'::text;
 END $fn$;
 CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text)
@@ -256,10 +261,8 @@ BEGIN
        ELSE (SELECT s.application->'return_address' FROM public.stores s WHERE s.id=a.store_id) END;
      IF domain_name='merchant' AND (
        ret_addr IS NULL OR jsonb_typeof(ret_addr)<>'object'
-       OR (
-         length(trim(coalesce(ret_addr->>'detail',ret_addr->>'address','')))<3
-         AND length(trim(coalesce(ret_addr->>'recipient',ret_addr->>'name','')))<1
-       )
+       OR length(trim(coalesce(ret_addr->>'detail',ret_addr->>'address','')))<3
+       OR length(trim(coalesce(ret_addr->>'recipient',ret_addr->>'name','')))<1
      ) THEN
        RETURN QUERY SELECT 'return_address_required'::text,NULL::jsonb; RETURN;
      END IF;
@@ -489,7 +492,17 @@ BEGIN
  IF store_owner IS NOT NULL THEN
    INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
    VALUES('after-sale-updated:'||buyer||':'||idem,'after_sale.updated','after_sale',target,store_owner,
-     jsonb_build_object('after_sale_id',target,'status',next_status)) ON CONFLICT(event_key) DO NOTHING;
+     jsonb_build_object(
+       'type','after_sale',
+       'title',CASE action_name
+         WHEN 'submit_return' THEN '买家已寄回退货商品'
+         WHEN 'confirm_resolution' THEN '买家已确认收到换货/补发'
+         WHEN 'escalate' THEN '买家申请平台介入售后'
+         WHEN 'withdraw' THEN '买家已撤销售后申请'
+         ELSE '售后状态已更新' END,
+       'body','售后单 '||a.request_no||' 状态已更新，请前往售后工作台查看详情。',
+       'data',jsonb_build_object('order_id',a.order_id,'after_sale_id',target,'request_no',a.request_no,'status',next_status,'action',action_name)
+     )) ON CONFLICT(event_key) DO NOTHING;
  END IF;
  RETURN QUERY SELECT 'updated'::text,target;
 END $fn$;
@@ -542,7 +555,12 @@ BEGIN
  IF store_owner IS NOT NULL THEN
    INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
    VALUES('after-sale-msg:'||row_rec.id,'after_sale.message','after_sale',target,store_owner,
-     jsonb_build_object('after_sale_id',target,'message_id',row_rec.id)) ON CONFLICT(event_key) DO NOTHING;
+     jsonb_build_object(
+       'type','after_sale',
+       'title','收到新的售后沟通消息',
+       'body','售后单 '||a.request_no||' 收到买家留言：'||left(trim(msg_body), 80),
+       'data',jsonb_build_object('order_id',a.order_id,'after_sale_id',target,'request_no',a.request_no,'after_sale_message_id',row_rec.id,'status',a.status)
+     )) ON CONFLICT(event_key) DO NOTHING;
  END IF;
  RETURN QUERY SELECT 'created'::text, jsonb_build_object('id',row_rec.id,'request_id',row_rec.request_id,'sender_role',row_rec.sender_role,'audience',row_rec.audience,'body',row_rec.body,'attachments',coalesce(row_rec.attachments,'[]'::jsonb),'created_at',row_rec.created_at);
 END $fn$;

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { AfterSaleClientError, type AfterSaleRequest, type AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -124,7 +124,8 @@ function AfterSalesOrderScreen({
   const [listCursor, setListCursor] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [reading, setReading] = useState(false);
+  const [reading, setReading] = useState(Boolean(orderId));
+  const [hasLoadedList, setHasLoadedList] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const orders = useCommerceOrders();
   const orderRead = useCommerceOrder(activeOrderId);
@@ -190,16 +191,27 @@ function AfterSalesOrderScreen({
   }
 
   useEffect(() => {
-    if (!controller) { setExisting([]); setEligibility(null); return; }
+    if (!controller) { setExisting([]); setEligibility(null); setHasLoadedList(true); return; }
     let active = true;
     setReading(true); setListError(null);
     void (focusedRequestId ? controller.get(focusedRequestId).then(item => ({ items: [item], next_cursor: null })) : controller.list()).then(page => {
       if (active) { setExisting(page.items); setListCursor(page.next_cursor); }
     }).catch(error => {
       if (active) setListError(error instanceof Error ? error.message : afterSalesLifecycle.readFailure);
-    }).finally(() => { if (active) setReading(false); });
+    }).finally(() => { if (active) { setReading(false); setHasLoadedList(true); } });
     return () => { active = false; };
   }, [controller, focusedRequestId, gate.revision]);
+
+  useEffect(() => {
+    if (!chatOpen && !(focusedRequestId && !requestId) && !(!orderId && selectedOrderId)) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (chatOpen) { setChatOpen(false); return true; }
+      if (focusedRequestId && !requestId) { setFocusedRequestId(undefined); setFeedback(null); return true; }
+      if (!orderId && selectedOrderId) { setSelectedOrderId(""); setFocusedRequestId(undefined); setFeedback(null); return true; }
+      return false;
+    });
+    return () => sub.remove();
+  }, [chatOpen, focusedRequestId, orderId, requestId, selectedOrderId]);
 
   useEffect(() => {
     if (!controller || !selectedFulfillment || focusedRequestId) { setEligibility(null); return; }
@@ -309,8 +321,9 @@ function AfterSalesOrderScreen({
   const isDetailMode = Boolean(selectedOrderId && focusedRequestId);
   const scopedExisting = selectedFulfillment ? existing.filter(item => item.fulfillment_id === selectedFulfillment.id) : existing;
   const activeExisting = scopedExisting.find(item => !terminalStatuses.includes(item.status)) ?? null;
-  const orderFullyClosed = Boolean(scopedExisting.length > 0 && (order?.status === "refunded" || eligibility?.available === 0));
+  const orderFullyClosed = Boolean(order?.status === "refunded" || (scopedExisting.length > 0 && eligibility?.available === 0));
   const hideNewApplyForm = Boolean(activeExisting || orderFullyClosed);
+  const showNewApplyForm = !hideNewApplyForm;
   const eligibleOrders = useMemo(() => (orders.state.status === "content" ? orders.state.data.items.filter(afterSaleApplyEligible) : []), [orders.state]);
   const nextOrdersCursor = orders.state.status === "content" ? orders.state.data.nextCursor : null;
   const ordersError = orders.state.status === "offline" || orders.state.status === "error" ? orders.state.message : orders.loadMoreFailure?.message ?? null;
@@ -337,20 +350,21 @@ function AfterSalesOrderScreen({
     );
   }
 
-  const submitDisabled = busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode || (photoRequired && evidenceFiles.length === 0);
+  const submitDisabled = busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode || (photoRequired && evidenceFiles.length === 0) || (!hasLoadedList && reading);
   const submitLabel = busy ? copy.submitting
     : evidenceBusy ? afterSalesLifecycle.uploadingEvidence
       : !controller || !selectedFulfillment ? "暂不可提交"
         : !reasonCode ? "请先选择申请原因"
           : photoRequired && evidenceFiles.length === 0 ? "请先上传图片凭证"
-            : copy.submitUnavailable;
+            : !hasLoadedList && reading ? "正在同步售后记录…"
+              : copy.submitUnavailable;
   const capText = eligibility?.available != null
     ? `最多可退 ${formatMoney(eligibility.available, eligibility.currency)}`
     : order ? `实付 ${formatMoney(order.total, order.currency)}` : "—";
   const headerTitle = !selectedOrderId ? copy.title : isDetailMode ? "售后详情" : hideNewApplyForm ? "售后进度" : "申请售后";
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+    <View style={styles.screen}>
       <DetailHeader backLabel={copy.returnOrder} title={headerTitle} onBack={handleBack} />
 
       {!selectedOrderId ? (
@@ -479,7 +493,9 @@ function AfterSalesOrderScreen({
               )
             ) : null}
 
-            {!hideNewApplyForm ? (
+            {!hasLoadedList && reading && existing.length === 0 ? <Text style={styles.info}>{copy.loadingOrder}</Text> : null}
+
+            {showNewApplyForm ? (
               <>
                 <View style={styles.card}>
                   <Text accessibilityRole="header" style={styles.sectionHeading}>{copy.type}</Text>
@@ -563,7 +579,7 @@ function AfterSalesOrderScreen({
             {feedback ? <View accessibilityRole="alert" style={[styles.feedback, feedback.kind === "error" ? styles.error : styles.success]}><Text style={styles.feedbackText}>{feedback.message}</Text></View> : null}
           </ScrollView>
 
-          {!hideNewApplyForm ? (
+          {showNewApplyForm ? (
             <View style={styles.footer}>
               <Pressable
                 accessibilityRole="button"
@@ -598,7 +614,7 @@ function AfterSalesOrderScreen({
           </ConsumerSheet>
         </>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 

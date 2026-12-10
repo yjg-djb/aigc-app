@@ -35,10 +35,13 @@ const sections: [Section, string, typeof ShieldCheck][] = [
 
 const QUEUE_LABELS: Record<string, string> = {
   stores: "待审店铺",
+  store_renewals: "待审资质续期",
   products: "待审商品",
   crowdfunding: "待审众筹",
   publications: "待审作品",
   order_reviews: "待审买家评价",
+  real_name_verifications: "待审实名认证",
+  creator_certifications: "待审创作者认证",
   orders: "未完结订单",
   after_sales: "进行中售后",
   platform_after_sales: "待平台售后",
@@ -568,13 +571,18 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
             </section>
           )}
 
-          {section === "alipay-refunds" && <RefundReviewPanel key="alipay" provider="alipay" />}
-          {section === "private-recovery" && (
+          {section === "alipay-refunds" && can("platform.finance.read") && <RefundReviewPanel key="alipay" provider="alipay" />}
+          {section === "alipay-refunds" && !can("platform.finance.read") && (
+            <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+              当前角色无权查看退款通道核对记录。
+            </p>
+          )}
+          {section === "private-recovery" && (can("platform.ai.read") || can("platform.ai.manage")) && (
             <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">正在加载任务复核页面…</p>}>
               <PrivateRecoveryPanel />
             </Suspense>
           )}
-          {section === "operations" && <OperationsObservabilityPanel />}
+          {section === "operations" && can("platform.observability.read") && <OperationsObservabilityPanel />}
         </>
       )}
     </div>

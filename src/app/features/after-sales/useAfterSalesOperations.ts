@@ -2,11 +2,17 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { OperationsConnection } from "./useOperationsConnection";
 import type { RefundInventoryOutcome, RefundInventoryRemediationFilter } from "./types";
 
-export function useAfterSalesOperations(role: "merchant" | "platform", connection: OperationsConnection) {
+export function useAfterSalesOperations(
+  role: "merchant" | "platform",
+  connection: OperationsConnection,
+  options?: { canReadAfterSales?: boolean; canReadInventory?: boolean },
+) {
+  const canReadAfterSales = options?.canReadAfterSales ?? true;
+  const canReadInventory = options?.canReadInventory ?? true;
   const controller = connection.controller, queue = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const inventoryController = connection.inventory, inventory = useSyncExternalStore(inventoryController.subscribe, inventoryController.getSnapshot);
-  useEffect(() => { void controller.refresh(); }, [controller]);
-  useEffect(() => { if (role === "platform") void inventoryController.refresh(); }, [inventoryController, role]);
+  useEffect(() => { if (role === "merchant" || canReadAfterSales) void controller.refresh(); }, [canReadAfterSales, controller, role]);
+  useEffect(() => { if (role === "platform" && canReadInventory) void inventoryController.refresh(); }, [canReadInventory, inventoryController, role]);
   const inventoryLocked = Boolean(inventory.busy || inventory.intent);
   return {
     queue, controller, queueLocked: queue.busy || Boolean(queue.intent) || inventoryLocked,
