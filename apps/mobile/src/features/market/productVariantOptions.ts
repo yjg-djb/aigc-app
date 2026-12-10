@@ -8,8 +8,24 @@ const labels: Record<string, string> = { color: copy.color, colour: copy.color, 
 const visual = ["color", "colour", "颜色", "配色", "model", "型号", "style", "款式"];
 const rank = (key: string) => { const index = visual.indexOf(key.toLowerCase()); return index < 0 ? 100 : index; };
 
+export const LOW_STOCK_URGENT_THRESHOLD = 10;
+export const PUBLIC_STOCK_VISIBLE_MAX = 99;
+
+export type VariantStockHint =
+  | { readonly tone: "urgent"; readonly count: number }
+  | { readonly tone: "normal"; readonly count: number }
+  | null;
+
 export function isVariantBuyable(variant: PublicProductVariant): boolean {
   return variant.salePaused !== true && variant.stock > 0;
+}
+
+/** E-commerce stock display: 1..10 urgent red ("仅剩 X 件"), 11..99 muted ("库存 X 件"), >=100 hidden. */
+export function variantStockHint(variant: PublicProductVariant | null): VariantStockHint {
+  if (!variant || !isVariantBuyable(variant)) return null;
+  if (variant.stock <= LOW_STOCK_URGENT_THRESHOLD) return { tone: "urgent", count: variant.stock };
+  if (variant.stock <= PUBLIC_STOCK_VISIBLE_MAX) return { tone: "normal", count: variant.stock };
+  return null;
 }
 
 /** Hide paused SKUs from consumers completely; active out-of-stock SKUs stay visible as sold-out. */

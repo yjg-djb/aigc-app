@@ -86,18 +86,19 @@ export function PublicProductVariantChoice({ variant, currency, disabled, select
   readonly onSelect: () => void;
 }) {
   const attributes = Object.values(variant.attributes).join(" · ") || "标准规格";
+  const stockSuffix = variant.stock <= 0 ? "暂时缺货" : variant.stock <= 10 ? `仅剩 ${variant.stock} 件` : variant.stock <= 99 ? `库存 ${variant.stock} 件` : "";
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityHint={variant.stock > 0 ? `选择该规格，${formatAmount(variant.price, currency)}` : "该规格当前缺货"}
-      accessibilityLabel={`${variant.name}，${attributes}，${formatAmount(variant.price, currency)}，${variant.stock > 0 ? `库存${variant.stock}` : "缺货"}`}
+      accessibilityLabel={`${variant.name}，${attributes}，${formatAmount(variant.price, currency)}${stockSuffix ? `，${stockSuffix}` : ""}`}
       accessibilityState={{ disabled, selected }}
       disabled={disabled}
       onPress={onSelect}
       style={({ pressed }) => [styles.variant, selected && styles.variantSelected, disabled && styles.disabled, pressed && !disabled && styles.pressed]}
     >
       <View style={styles.variantCopy}><Text style={styles.variantName}>{variant.name}</Text><Text style={styles.variantMeta}>{attributes}</Text></View>
-      <View style={styles.variantRight}><Text style={styles.variantPrice}>{formatAmount(variant.price, currency)}</Text><Text style={styles.variantStock}>{variant.stock > 0 ? `${selected ? "已选择 · " : ""}库存 ${variant.stock}` : "暂时缺货"}</Text></View>
+      <View style={styles.variantRight}><Text style={styles.variantPrice}>{formatAmount(variant.price, currency)}</Text>{stockSuffix || selected ? <Text style={styles.variantStock}>{variant.stock > 0 ? [selected ? "已选择" : "", stockSuffix].filter(Boolean).join(" · ") : "暂时缺货"}</Text> : null}</View>
     </Pressable>
   );
 }

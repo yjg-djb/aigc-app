@@ -158,6 +158,13 @@ function objectValue(value: unknown): JsonObject {
   return value && typeof value === "object" && !Array.isArray(value) ? value as JsonObject : {};
 }
 
+/** Cap public consumer-facing stock at 100 so scrapers cannot infer merchant sales velocity; checkout still validates exact DB stock. */
+export const PUBLIC_STOCK_DISPLAY_CAP = 100;
+export function capPublicVariantStock(stock: number): number {
+  if (!Number.isFinite(stock)) return 0;
+  return Math.min(PUBLIC_STOCK_DISPLAY_CAP, Math.max(0, Math.trunc(stock)));
+}
+
 function mapVariant(row: VariantRow): PublicProductVariant {
   return {
     id:row.id,
@@ -170,7 +177,7 @@ function mapVariant(row: VariantRow): PublicProductVariant {
     price:Number(row.price),
     price_version:row.price_version,
     price_updated_at:iso(row.price_updated_at),
-    stock:row.stock,
+    stock:capPublicVariantStock(row.stock),
     low_stock_threshold:row.low_stock_threshold,
     weight_grams:row.weight_grams,
     manufacturing_spec:row.manufacturing_spec,

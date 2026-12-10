@@ -5,7 +5,7 @@ import { productVariantCopy as copy } from "../../shared/messages/productVariant
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage";
-import { attributeAvailable, isVariantBuyable, matchingVariants } from "./productVariantOptions";
+import { attributeAvailable, isVariantBuyable, matchingVariants, variantStockHint } from "./productVariantOptions";
 import type { useProductVariantPresentation } from "./useProductVariantPresentation";
 
 type Presentation = ReturnType<typeof useProductVariantPresentation>;
@@ -36,6 +36,7 @@ export function ProductVariantPicker({ product, presentation, selected, disabled
   const remaining = presentation.remaining.join("、"), chosen = Object.values(choices).join(" · ");
   const status = selected ? copy.selectedValue(Object.values(selected.attributes).join(" · ") || selected.name)
     : remaining ? (chosen ? copy.partial(chosen, remaining) : copy.chooseRemaining(remaining)) : model.variants.length ? copy.choose : copy.standard;
+  const stockHint = variantStockHint(selected);
   return <FlatList<Row> testID="product-variant-picker" style={styles.list} contentContainerStyle={styles.content} data={rows} keyExtractor={row => row.key}
     initialNumToRender={6} windowSize={5} ListFooterComponent={<>{footer}</>}
     ListHeaderComponent={<View style={[styles.summary, compact && styles.summaryCompact]}>
@@ -44,7 +45,7 @@ export function ProductVariantPicker({ product, presentation, selected, disabled
       <View style={styles.summaryCopy}><Text style={styles.price}>{copy.amount(selected?.price ?? product.basePrice, product.currency)}</Text>
         <Text numberOfLines={2} style={styles.productName}>{product.name}</Text>
         <Text accessibilityLiveRegion="polite" style={styles.meta}>{status}</Text>
-        {selected && isVariantBuyable(selected) && selected.stock <= 5 ? <Text style={styles.lowStock}>{copy.lowStock(selected.stock)}</Text> : null}
+        {stockHint ? <Text style={stockHint.tone === "urgent" ? styles.lowStock : styles.meta}>{stockHint.tone === "urgent" ? copy.lowStock(stockHint.count) : copy.stockCount(stockHint.count)}</Text> : null}
       </View>
     </View>}
     renderItem={({ item }) => item.title ? <Text accessibilityRole="header" style={styles.axisTitle}>{item.title}</Text> : <View style={styles.row}>{item.options?.map(option =>

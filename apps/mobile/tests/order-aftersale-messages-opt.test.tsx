@@ -2,7 +2,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { createElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildVariantOptions, isVariantBuyable, visibleBuyerVariants } from "../src/features/market/productVariantOptions.ts";
+import { buildVariantOptions, isVariantBuyable, variantStockHint, visibleBuyerVariants } from "../src/features/market/productVariantOptions.ts";
+import { ProductVariantPicker } from "../src/features/market/ProductVariantPicker.tsx";
+import { useProductVariantPresentation } from "../src/features/market/useProductVariantPresentation.ts";
 import { presentCheckoutFailure } from "../src/features/commerce/checkoutFailure.ts";
 import { afterSaleApplyEligible, afterSaleAvailable } from "../src/shared/commerce/commercePresentation.ts";
 import { afterSalesLifecycle } from "../src/shared/messages/afterSales.ts";
@@ -236,6 +238,55 @@ describe("Marketplace paused-SKU hiding & checkout conflict copy", () => {
       traceId: null,
     });
     expect(view.message).toBe("所选规格已停售或不可用，请重新选择");
+  });
+
+  it("applies e-commerce stock display tiers: 1..10 urgent, 11..99 count, >=100 hidden", () => {
+    const urgent = sku("v-urgent", "极夜黑", "S", 8, false);
+    const normal = sku("v-normal", "极夜黑", "M", 45, false);
+    const plenty = sku("v-plenty", "极夜黑", "L", 100, false);
+    const oos = sku("v-oos", "极夜黑", "XL", 0, false);
+    const paused = sku("v-paused", "极夜黑", "2XL", 5, true);
+
+    expect(variantStockHint(urgent)).toEqual({ tone: "urgent", count: 8 });
+    expect(variantStockHint(normal)).toEqual({ tone: "normal", count: 45 });
+    expect(variantStockHint(plenty)).toBeNull();
+    expect(variantStockHint(oos)).toBeNull();
+    expect(variantStockHint(paused)).toBeNull();
+
+    const product = {
+      id: "p-1",
+      name: "定制重磅卫衣",
+      basePrice: 199,
+      currency: "CNY",
+      coverUrl: null,
+      variants: [urgent, normal, plenty],
+      store: null,
+      storeId: null,
+      category: "服装",
+      resourceType: "product" as const,
+      description: null,
+      gallery: [],
+      priceVersion: "v1",
+      priceUpdatedAt: "2026-12-10",
+      deliveryDays: { minimum: 1, maximum: 3 },
+      afterSalesSummary: "",
+      shipping: { method: "", fee: 0 },
+      customizable: true,
+      metadata: {},
+    };
+
+    function PickerHarness({ selected }: { readonly selected: PublicProductVariant }) {
+      const presentation = useProductVariantPresentation(product.variants, selected, vi.fn(), false);
+      return <ProductVariantPicker product={product} presentation={presentation} selected={selected} disabled={false} footer={null} />;
+    }
+
+    const view = render(<PickerHarness selected={urgent} />);
+    expect(view.getByText("仅剩 8 件")).toBeDefined();
+    view.rerender(<PickerHarness selected={normal} />);
+    expect(view.getByText("库存 45 件")).toBeDefined();
+    expect(view.queryByText(/仅剩/u)).toBeNull();
+    view.rerender(<PickerHarness selected={plenty} />);
+    expect(view.queryByText(/库存|仅剩/u)).toBeNull();
   });
 });
 

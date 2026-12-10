@@ -42,6 +42,7 @@ vi.mock("../../src/app/features/merchant/MerchantInventoryCenter", () => ({ Merc
 import { PlatformAdminCenterPage } from "../../src/app/features/admin/PlatformAdminCenterPage";
 import { StoreProductManagerPage } from "../../src/app/components/StoreProductManagerPage";
 import { afterSaleStatusNotificationPayload } from "../../server/storage/postgres/after-sale-notifications.ts";
+import { capPublicVariantStock, PUBLIC_STOCK_DISPLAY_CAP } from "../../server/storage/postgres/catalog-read-repository.ts";
 import { notificationTradeMeta } from "../../server/context/message-center.ts";
 import { resolveMessageContext } from "../../server/storage/postgres/message-center-context.ts";
 
@@ -207,5 +208,17 @@ describe("Shenzhen live review & messaging backend/web optimizations", () => {
       ["after-sale", "85000000-0000-4000-8000-000000000001", null, "90000000-0000-4000-8000-000000000001"],
     );
     expect(ctx.orderId).toBe("80000000-0000-4000-8000-000000000001");
+  });
+
+  it("caps consumer-facing public variant stock at 100 while preserving exact counts under 100", () => {
+    expect(PUBLIC_STOCK_DISPLAY_CAP).toBe(100);
+    expect(capPublicVariantStock(-5)).toBe(0);
+    expect(capPublicVariantStock(0)).toBe(0);
+    expect(capPublicVariantStock(1)).toBe(1);
+    expect(capPublicVariantStock(10)).toBe(10);
+    expect(capPublicVariantStock(99)).toBe(99);
+    expect(capPublicVariantStock(100)).toBe(100);
+    expect(capPublicVariantStock(842)).toBe(100);
+    expect(capPublicVariantStock(9999)).toBe(100);
   });
 });
