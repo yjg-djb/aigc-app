@@ -74,6 +74,9 @@ import { createPostgresSettlementRepository } from "../storage/postgres/settleme
 import { createPostgresTrustGovernanceRepository } from "../storage/postgres/trust-governance-repository.ts";
 import { createTrustGovernanceService } from "../orchestration/trust-governance-service.ts";
 import { createTrustGovernanceRoutes } from "../api/routes/trust-governance-routes.ts";
+import { createPostgresProductLinkGovernanceRepository } from "../storage/postgres/product-link-governance-repository.ts";
+import { createProductLinkGovernanceService } from "../orchestration/product-link-governance-service.ts";
+import { createProductLinkGovernanceRoutes } from "../api/routes/product-link-governance-routes.ts";
 import { readJsonBody, send } from "../api/http.mjs";
 import { managementAfterSaleRead, readManagementAfterSales } from "./management-after-sale-reads.ts";
 import {managementAfterSaleAction,managementAfterSaleCollab,handleAfterSaleReview,handleAfterSaleCollab} from "./management-after-sale-actions.ts";
@@ -178,6 +181,10 @@ export function createManagementBookHandler(database:Database,providers:{store:I
         const platformAuth={...createPostgresPlatformGovernanceRepository(db,true),ensurePrincipal,access};
         const service=createTrustGovernanceService(createPostgresTrustGovernanceRepository(db,true),platformAuth);
         return createTrustGovernanceRoutes({service,authenticate:async()=>p,readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
+      }
+      if(url.pathname.startsWith("/api/merchant/store/product-links/")){
+        const service=createProductLinkGovernanceService(createPostgresProductLinkGovernanceRepository(db,true));
+        return createProductLinkGovernanceRoutes({service,authenticate:async()=>p,readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
       }
       if(op.startsWith("store.onboarding.")){
         const service=createStoreOnboardingService(onboardingRepository(db));

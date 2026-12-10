@@ -90,6 +90,10 @@ export function managementOperation(method:string, path:string):string|null {
   if(method==="GET" && /^\/api\/merchant\/qualification-files\/[^/]+\/content$/u.test(path))return "store.onboarding.read";
   if(method==="GET" && path==="/api/merchant/store/qualification-renewals")return "store.profile.read";
   if(method==="POST" && path==="/api/merchant/store/qualification-renewals")return "store.profile.edit";
+  if(method==="GET" && (path==="/api/merchant/store/product-links/settings" || path==="/api/merchant/store/product-links/authorizations" || path==="/api/merchant/store/product-links/creations"))return "store.profile.read";
+  if((method==="PATCH" && (path==="/api/merchant/store/product-links/policy" || /^\/api\/merchant\/store\/product-links\/authorizations\/[^/]+$/u.test(path)))
+    || (method==="PUT" && /^\/api\/merchant\/store\/product-links\/products\/[^/]+\/policy$/u.test(path))
+    || (method==="POST" && /^\/api\/merchant\/store\/product-links\/creations\/[^/]+\/unlink$/u.test(path)))return "store.profile.edit";
   if(method==="GET" && path==="/api/admin/trust/ai-quota")return "platform.ai.read";
   if(method==="PATCH" && path==="/api/admin/trust/ai-quota")return "platform.ai.manage";
   if(method==="GET" && (path==="/api/admin/trust/real-name-verifications" || path==="/api/admin/trust/creator-certifications" || /^\/api\/admin\/trust\/(?:users\/[^/]+|identity-files\/[^/]+\/content)$/u.test(path)))return "platform.users.read";

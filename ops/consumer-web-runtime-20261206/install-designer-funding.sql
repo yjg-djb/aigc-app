@@ -19,6 +19,9 @@ DECLARE account public.ai_credit_accounts%ROWTYPE; instant timestamptz; start_ts
  prior_end timestamptz; prior_start timestamptz; revision integer; p jsonb; policy_zone text; policy_hour integer;
  active_count integer; used integer; recent integer; earliest timestamptz; latest timestamptz; cooldown_until timestamptz;
  retry_at timestamptz; purchase_id uuid; source_name text; failure text; dimension record;
+ trust_monthly_enabled boolean:=false; trust_unverified_limit integer:=10; trust_verified_limit integer:=30;
+ trust_is_l2 boolean:=false; trust_id_hash text; trust_monthly_limit integer:=10; trust_monthly_used integer:=0;
+ trust_monthly_remaining integer:=10; trust_month_start timestamptz; trust_month_label text; detail_payload jsonb;
 BEGIN
  IF actor IS NULL OR generation IS NULL OR price_credits IS NULL OR price_credits<=0 OR feature_kind IS NULL OR feature_kind NOT IN ('creation','display')
  THEN RAISE EXCEPTION 'AI_FUNDING_ARGUMENT_INVALID'; END IF;
@@ -75,12 +78,36 @@ BEGIN
  SELECT count(*) FILTER(WHERE admitted_at>instant-interval '1 minute'),min(admitted_at) FILTER(WHERE admitted_at>instant-interval '1 minute'),
    max(admitted_at),count(*) FILTER(WHERE source='daily' AND state<>'released' AND admitted_at>=start_ts)
    INTO recent,earliest,latest,used FROM ai_experience_runtime.reservations WHERE user_id=actor;
+ IF to_regclass('public.trust_ai_quota_settings') IS NOT NULL AND to_regclass('public.user_identity_verifications') IS NOT NULL THEN
+   trust_monthly_enabled:=true;
+   SELECT coalesce(s.unverified_monthly_limit,10),coalesce(s.verified_monthly_limit,30)
+     INTO trust_unverified_limit,trust_verified_limit
+     FROM public.trust_ai_quota_settings s WHERE s.singleton=true;
+   IF NOT FOUND THEN trust_unverified_limit:=10; trust_verified_limit:=30; END IF;
+   SELECT v.id_number_hash INTO trust_id_hash
+     FROM public.user_identity_verifications v
+     WHERE v.user_id=actor AND v.status='approved'
+     ORDER BY v.reviewed_at DESC NULLS LAST,v.updated_at DESC LIMIT 1;
+   trust_is_l2:=FOUND;
+   trust_monthly_limit:=CASE WHEN trust_is_l2 THEN trust_verified_limit ELSE trust_unverified_limit END;
+   trust_month_start:=date_trunc('month',instant AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai';
+   trust_month_label:=to_char(instant AT TIME ZONE 'Asia/Shanghai','YYYY-MM');
+   IF trust_is_l2 THEN
+     SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
+       WHERE j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed')
+         AND (j.user_id=actor OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_id_hash));
+   ELSE
+     SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
+       WHERE j.user_id=actor AND j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed');
+   END IF;
+   trust_monthly_remaining:=greatest(0,trust_monthly_limit-trust_monthly_used);
+ END IF;
  cooldown_until:=latest+make_interval(secs=>(p#>'{protection,cooldownSeconds}')::integer);
  IF active_count>=least(account.active_limit,(p#>'{protection,concurrent}')::integer) THEN failure:='AI_ACTIVE_LIMIT_EXCEEDED';
  ELSIF recent>=(p#>'{protection,requestsPerMinute}')::integer OR cooldown_until>instant THEN
    failure:='AI_EXPERIENCE_RATE_LIMIT';
    retry_at:=greatest(cooldown_until,CASE WHEN recent>=(p#>'{protection,requestsPerMinute}')::integer THEN earliest+interval '1 minute' END);
- ELSIF used<(p#>'{daily,total}')::integer THEN source_name:='daily';
+ ELSIF used<(p#>'{daily,total}')::integer AND (NOT trust_monthly_enabled OR trust_monthly_remaining>0) THEN source_name:='daily';
  ELSE
    SELECT g.order_id INTO purchase_id FROM ai_experience_runtime.grants g WHERE g.user_id=actor AND g.expires_at>instant
    AND (CASE WHEN feature_kind='creation' THEN g.creation ELSE g.display END)>
@@ -88,9 +115,23 @@ BEGIN
    ORDER BY g.expires_at,g.order_id LIMIT 1;
    IF purchase_id IS NOT NULL THEN source_name:='purchase';
    ELSIF account.available_credits>=price_credits AND account.cycle_ends_at>instant THEN source_name:='credits';
+   ELSIF trust_monthly_enabled AND trust_monthly_remaining<=0 THEN
+     failure:='AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED';
+     detail_payload:=jsonb_build_object(
+       'level',CASE WHEN trust_is_l2 THEN 'L2' ELSE 'L1' END,
+       'monthly_limit',trust_monthly_limit,
+       'monthly_used',trust_monthly_used,
+       'monthly_remaining',0,
+       'unverified_monthly_limit',trust_unverified_limit,
+       'verified_monthly_limit',trust_verified_limit,
+       'month',trust_month_label,
+       'can_upgrade_by_real_name',(NOT trust_is_l2 AND trust_verified_limit>trust_unverified_limit),
+       'retryAt',NULL,
+       'resetsAt',end_ts
+     );
    ELSE failure:='AI_EXPERIENCE_LIMIT'; IF (p#>'{daily,total}')::integer>0 THEN retry_at:=end_ts; END IF; END IF;
  END IF;
- IF failure IS NOT NULL THEN RAISE EXCEPTION USING MESSAGE=failure,DETAIL=jsonb_build_object('retryAt',retry_at,'resetsAt',end_ts)::text; END IF;
+ IF failure IS NOT NULL THEN RAISE EXCEPTION USING MESSAGE=failure,DETAIL=coalesce(detail_payload,jsonb_build_object('retryAt',retry_at,'resetsAt',end_ts))::text; END IF;
  INSERT INTO ai_experience_runtime.cycles(user_id,starts_at,ends_at) VALUES(actor,start_ts,end_ts)
  ON CONFLICT(user_id) DO UPDATE SET starts_at=excluded.starts_at,ends_at=excluded.ends_at;
  INSERT INTO ai_experience_runtime.reservations(generation_id,attempt,user_id,feature,source,order_id,policy_version,cycle_start,cycle_end,admitted_at)

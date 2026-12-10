@@ -10,7 +10,7 @@ import { PublicationMutationFeedback } from "./PublicationMutationFeedback.tsx";
 import { useOwnedContentMutationController } from "./useOwnedContentMutationController.ts";
 import { useOwnedContentPublications, type OwnedContentReadState } from "./useOwnedContentPublications.ts";
 
-export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () => void; onPublished?: () => void }) {
+export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: { onBack: () => void; onPublished?: () => void; onOpenAccount?: () => void }) {
   const [records,setRecords]=useState(false);
   const notified=useRef<string|null>(null);
   const publishAfterCreate=useRef<{input:CreateOwnedDraftInput;kind:Exclude<OwnedContentKind,"design">;relatedProductIds?:readonly string[]}|null>(null);
@@ -48,6 +48,8 @@ export function ContentPublishingScreen({ onBack, onPublished }: { onBack: () =>
     {ready?<PublicationComposer key={`${publications.session.sessionBinding}:${selected?.id??"new"}`} selected={selected} busy={mutations.busy} payloadLocked={mutations.payloadLocked}
       feedback={<PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/>}
       onClearSelection={()=>{setSelectedId(null);mutations.reset();}}
+      onOpenAccount={onOpenAccount}
+      sessionBinding={publications.session.sessionBinding}
       onCreateDraft={(input,kind,relatedProductIds)=>{publishAfterCreate.current=kind?{input,kind,relatedProductIds}:null;void mutations.createDraft(input);}}
       onUpdateDraft={input=>void mutations.updateDraft(input)}
       onPublish={input=>void mutations.publish(input)}/>:null}

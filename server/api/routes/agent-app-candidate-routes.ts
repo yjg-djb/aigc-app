@@ -68,8 +68,24 @@ export function createAgentAppCandidateRoutes(dependencies: {
       const detail = source.details && typeof source.details === "object" ? source.details as Record<string, unknown> : {};
       const recovery = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[0-9:.]+Z$/u.test(value) && Number.isFinite(Date.parse(value)) ? value : null;
       const details = status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT"].includes(code)
-        ? { retryAt: recovery(detail.retryAt), resetsAt: recovery(detail.resetsAt) } : undefined;
-      throw Object.assign(new Error("Agent 请求未完成，请按原任务编号查询状态。", { cause }), { statusCode: status, code, retryable: false, expose: true, ...(details ? { details } : {}) });
+        ? { retryAt: recovery(detail.retryAt), resetsAt: recovery(detail.resetsAt) }
+        : status === 429 && code === "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"
+        ? {
+            level: detail.level === "L2" ? "L2" : "L1",
+            monthly_limit: typeof detail.monthly_limit === "number" ? detail.monthly_limit : null,
+            monthly_used: typeof detail.monthly_used === "number" ? detail.monthly_used : null,
+            monthly_remaining: typeof detail.monthly_remaining === "number" ? detail.monthly_remaining : 0,
+            verified_monthly_limit: typeof detail.verified_monthly_limit === "number" ? detail.verified_monthly_limit : null,
+            can_upgrade_by_real_name: detail.can_upgrade_by_real_name === true,
+            resetsAt: recovery(detail.resetsAt),
+          }
+        : undefined;
+      const message = code === "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"
+        ? (detail.can_upgrade_by_real_name === true
+            ? `本月免费 AI 次数（${typeof detail.monthly_limit === "number" ? detail.monthly_limit : 10} 次）已用完，完成实名认证可立即提升至 ${typeof detail.verified_monthly_limit === "number" ? detail.verified_monthly_limit : 30} 次/月。`
+            : `本月免费 AI 次数（${typeof detail.monthly_limit === "number" ? detail.monthly_limit : 10} 次）已用完，将于下月 1 日自动恢复。`)
+        : "Agent 请求未完成，请按原任务编号查询状态。";
+      throw Object.assign(new Error(message, { cause }), { statusCode: status, code, retryable: false, expose: true, ...(details ? { details } : {}) });
     } finally { req.removeListener("aborted", stop); res.removeListener("close", stop); }
   };
 }

@@ -41,6 +41,7 @@ const AiOperations = lazy(() => import("./AiOperationsSettings").then(m => ({ de
 const AfterSales = lazy(() => import("../after-sales/AfterSalesOperationsPage").then(m => ({ default: m.AfterSalesOperationsPage })));
 const StoreInbox = lazy(() => import("../inbox/StoreInboxPage").then(m => ({ default: m.StoreInboxPage })));
 const StoreCrowdfunding = lazy(() => import("../crowdfunding/StoreCrowdfundingPage").then(m => ({ default: m.StoreCrowdfundingPage })));
+const StoreProductLinkGovernance = lazy(() => import("./StoreProductLinkGovernance").then(m => ({ default: m.StoreProductLinkGovernance })));
 const CrowdfundingReview = lazy(() => import("../crowdfunding/PlatformCrowdfundingPages").then(m => ({ default: m.PlatformCrowdfundingReview })));
 const CommunitySettings = lazy(() => import("../crowdfunding/PlatformCrowdfundingPages").then(m => ({ default: m.CommunitySettingsPage })));
 
@@ -115,7 +116,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     void load(); return () => { active = false; };
   }, [scope, revision]);
   const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
-  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["inbox", "客服与评价"], ["products", "商品 · 规格 · 素材模板"], ["crowdfunding", "众筹"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
+  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["inbox", "客服与评价"], ["products", "商品 · 规格 · 素材模板"], ["product-links", "商品关联授权"], ["crowdfunding", "众筹"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
     ["overview", "平台看板"],
     ...(permitted("platform.roles.read") || permitted("platform.roles.manage") ? [["store-accounts", "店铺管理账号"], ["platform-accounts", "平台管理账号"]] : []),
     ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
@@ -161,6 +162,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "after-sales" && <AfterSales role="merchant" onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} storeReturnAddress={store.return_address} layout="console" />}
           {section === "inbox" && <StoreInbox />}
           {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
+          {section === "product-links" && <StoreProductLinkGovernance />}
           {section === "orders" && <MerchantOrders store={store} onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} layout="console" />}
           {section === "settlements" && <Settlements onBack={back} backLabel="返回看板" layout="console" />}
           {section === "crowdfunding" && <StoreCrowdfunding />}

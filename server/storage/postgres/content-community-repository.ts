@@ -17,6 +17,7 @@ import { assessContent,captureContentJson,capturePublicationRequest,contentError
 import type { Database,QueryExecutor } from "../../core/database.ts";
 import { productHasSellableVariantPredicate, productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { contentViewerBlocksAvailable, requireContentViewerBlocksSchema } from "./content-viewer-blocks-schema.ts";
+import { assertConsumerCanLinkProducts } from "./product-link-governance-guards.ts";
 
 /** A product the market would show right now: active, current rights, in an active and qualified store. */
 const ON_SALE = `product.status='active' and product.brand_rights_current and product.ip_rights_current
@@ -189,14 +190,18 @@ async function assertPublicationReferences(tx: QueryExecutor, userId: string, cr
     if (products.rows.length !== new Set(input.relatedProductIds).size) throw contentError("关联商品不存在或已不可用", 409, "CONTENT_RELATED_PRODUCT_CONFLICT");
   }
   const references = [input.coverAssetRef, input.videoAssetRef].filter((value): value is string => Boolean(value));
-  if (!references.length) return;
-  // Callers already hold the creation lock. Keep the referenced rows stable until this publication commits.
-  const assets = await tx.query<Row>(`select a.url,a.asset_type from creation_assets a join creation_projects c on c.id=a.project_id
-    where a.project_id=$1::uuid and c.user_id=$2::uuid and a.url=any($3::text[]) order by a.id for share of a`, [creationId, userId, references]);
-  const owned = new Set(assets.rows.map(row => String(row.url)));
-  if (references.some(reference => !owned.has(reference))) throw contentError("发布素材必须来自当前作品已保存的服务端资产", 409, "CONTENT_ASSET_OWNERSHIP_CONFLICT");
-  if (input.videoAssetRef && !assets.rows.some(row => row.url === input.videoAssetRef && row.asset_type === "video")) {
-    throw contentError("视频引用必须来自当前作品登记的视频素材", 409, "CONTENT_VIDEO_ASSET_TYPE_CONFLICT");
+  if (references.length) {
+    // Callers already hold the creation lock. Keep the referenced rows stable until this publication commits.
+    const assets = await tx.query<Row>(`select a.url,a.asset_type from creation_assets a join creation_projects c on c.id=a.project_id
+      where a.project_id=$1::uuid and c.user_id=$2::uuid and a.url=any($3::text[]) order by a.id for share of a`, [creationId, userId, references]);
+    const owned = new Set(assets.rows.map(row => String(row.url)));
+    if (references.some(reference => !owned.has(reference))) throw contentError("发布素材必须来自当前作品已保存的服务端资产", 409, "CONTENT_ASSET_OWNERSHIP_CONFLICT");
+    if (input.videoAssetRef && !assets.rows.some(row => row.url === input.videoAssetRef && row.asset_type === "video")) {
+      throw contentError("视频引用必须来自当前作品登记的视频素材", 409, "CONTENT_VIDEO_ASSET_TYPE_CONFLICT");
+    }
+  }
+  if (input.relatedProductIds.length) {
+    await assertConsumerCanLinkProducts(tx, userId, input.relatedProductIds);
   }
 }
 async function assertVisibleVideoReference(tx: QueryExecutor, creation: Row): Promise<void> {
@@ -378,6 +383,7 @@ export function createPostgresContentRepository(database:Database,options:{publi
         if (new Set(input.relatedProductIds).size > MAX_RELATED_PRODUCTS) throw contentError(`最多关联 ${MAX_RELATED_PRODUCTS} 件商品`, 422, "CONTENT_RELATED_PRODUCT_LIMIT");
         const products = await tx.query<Row>(publiclyOnSale(), [input.relatedProductIds]);
         if (products.rows.length !== new Set(input.relatedProductIds).size) throw contentError("关联商品不存在或已不可用", 409, "CONTENT_RELATED_PRODUCT_CONFLICT");
+        await assertConsumerCanLinkProducts(tx, userId, input.relatedProductIds);
       }
       const nextVersion = version + 1;
       const timestamp = now();

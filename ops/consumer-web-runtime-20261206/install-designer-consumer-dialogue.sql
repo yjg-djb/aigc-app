@@ -70,7 +70,8 @@ END $f$;
 CREATE OR REPLACE FUNCTION ido_designer_web.queue_turn(project uuid,request_id uuid,expected integer,fingerprint text,message text,attributes jsonb,
  refs uuid[],directions boolean,image_price text,creative_scope text,allowance text,provider_name text,model_name text,guide jsonb)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $f$
-DECLARE actor_id uuid:=ido_designer_web.actor(); prepared jsonb; policy text; q record; approved_keys text[]:=
+DECLARE actor_id uuid:=ido_designer_web.actor(); prepared jsonb; policy text; q record;
+ recent_min integer:=0; recent_day integer:=0; approved_keys text[]:=
  ARRAY['templateId','title','productType','manufacturing','generationCapabilities','compositionLimits','styleOptions','source','prompt','referenceMaterialIds','directionChoice','attributes','previousAttributes','history','previousDesign'];
 BEGIN
  IF message IS NULL OR char_length(message) NOT BETWEEN 1 AND 5000 OR attributes IS NULL OR jsonb_typeof(attributes)<>'object'
@@ -87,6 +88,14 @@ BEGIN
  policy:=encode(sha256(convert_to('{"model":'||to_json(model_name)::text||',"provider":'||to_json(provider_name)::text||'}','UTF8')),'hex');
  PERFORM pg_advisory_xact_lock(hashtextextended('designer-user:'||actor_id::text,0));
  PERFORM pg_advisory_xact_lock(hashtextextended('designer-allowance:'||allowance,0));
+ SELECT count(*) FILTER (WHERE t.created_at >= clock_timestamp() - interval '1 minute')::integer,
+        count(*)::integer
+   INTO recent_min, recent_day
+   FROM public.ai_designer_turns t
+   WHERE t.user_id = actor_id AND t.created_at >= clock_timestamp() - interval '24 hours';
+ IF recent_min >= 15 OR recent_day >= 200 THEN
+   RAISE EXCEPTION 'AI_DIALOGUE_RATE_LIMITED';
+ END IF;
  IF NOT EXISTS(SELECT FROM public.ai_designer_allowances a JOIN ai_operations.bindings b ON b.scope=a.id AND b.capability='dialogue'
     WHERE a.id=allowance AND b.policy_sha256=policy) THEN RAISE EXCEPTION 'AI_DESIGNER_ALLOWANCE_INVALID'; END IF;
  IF image_price IS NOT NULL THEN

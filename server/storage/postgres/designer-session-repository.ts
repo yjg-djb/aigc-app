@@ -154,6 +154,16 @@ export function createPostgresDesignerRepository(database: Database, operationsE
         // Serialize both global and per-user reservations. A queued/unknown call still consumes its cap.
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-user:${user}`]);
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-allowance:${policy.id}`]);
+        const rate=(await tx.query<{recent_min:number;recent_day:number}>(
+          `select count(*) filter (where created_at >= clock_timestamp() - interval '1 minute')::integer as recent_min,
+                  count(*)::integer as recent_day
+           from ai_designer_turns
+           where user_id=$1::uuid and created_at >= clock_timestamp() - interval '24 hours'`,
+          [user],
+        )).rows[0];
+        if(Number(rate?.recent_min??0)>=15 || Number(rate?.recent_day??0)>=200){
+          throw Object.assign(new Error("对话过于频繁，请稍后再试"),{code:"AI_DIALOGUE_RATE_LIMITED",statusCode:429,expose:true});
+        }
         if (operationsEnabled) {
           await verifyAiOperationsSchema(tx);
           // Keep the old row as the journal's immutable scope identity; never renew it or reset counters.

@@ -13,10 +13,12 @@ import { useLinkedProductDetails } from "./useLinkableProducts.ts";
 type Kind=Exclude<OwnedContentKind,"design">;
 type Visibility="public"|"private";
 
-export function PublicationComposer({selected,busy,payloadLocked,feedback,onClearSelection,onCreateDraft,onUpdateDraft,onPublish}:{
+export function PublicationComposer({selected,busy,payloadLocked,feedback,onClearSelection,onOpenAccount,sessionBinding,onCreateDraft,onUpdateDraft,onPublish}:{
   readonly selected:OwnedContentPublication|null;readonly busy:boolean;readonly payloadLocked:boolean;
   readonly feedback?:ReactNode;
   readonly onClearSelection:()=>void;
+  readonly onOpenAccount?:()=>void;
+  readonly sessionBinding?:string|null;
   readonly onCreateDraft:(input:CreateOwnedDraftInput,publishKind?:Kind,relatedProductIds?:readonly string[])=>void;
   readonly onUpdateDraft?:(input:UpdateOwnedDraftInput)=>void;
   readonly onPublish:(input:PublishOwnedContentInput)=>void;
@@ -109,7 +111,7 @@ export function PublicationComposer({selected,busy,payloadLocked,feedback,onClea
         </>:<Pressable accessibilityRole="button" disabled={locked} onPress={onClearSelection} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>发布其他作品</Text><Text style={styles.hint}>重新选择 ›</Text></Pressable>}
         {submitted&&video&&!image&&!selected&&!privateOnly?<Text accessibilityRole="alert" style={styles.error}>{copy.chooseCover}</Text>:null}
         {submitted&&!hasMedia?<Text accessibilityRole="alert" style={styles.error}>{copy.needMedia}</Text>:null}
-        <LinkedProductsField value={shownLinks} disabled={locked||(!!selected&&existing===null&&!linked)} onChange={setLinked}/>
+        <LinkedProductsField value={shownLinks} disabled={locked||(!!selected&&existing===null&&!linked)} onChange={setLinked} onOpenAccount={onOpenAccount} sessionBinding={sessionBinding}/>
         {canEditVisibility?<Pressable accessibilityRole="button" accessibilityLabel={`可见范围，${visibilityLabel}`} disabled={locked} onPress={()=>setVisibilityOpen(true)} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}>
           <Text style={styles.label}>可见范围</Text>
           <Text style={styles.hint}>{visibilityLabel} ›</Text>

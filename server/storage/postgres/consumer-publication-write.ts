@@ -7,6 +7,7 @@ const failures:Record<string,readonly [string,number,string]>={
   video:["视频作品缺少已上传的视频素材",409,"CONTENT_VIDEO_ASSET_REQUIRED"],
   limit:["最多关联 6 件商品",422,"CONTENT_RELATED_PRODUCT_LIMIT"],
   products:["关联商品不存在或已不可用",409,"CONTENT_RELATED_PRODUCT_CONFLICT"],
+  link_unauthorized:["部分关联商品需已购买或获得店铺授权后方可关联，请先在关联商品中发起店铺授权申请",403,"PRODUCT_LINK_UNAUTHORIZED"],
   asset:["发布素材必须来自当前作品已保存的服务端资产",409,"CONTENT_ASSET_OWNERSHIP_CONFLICT"],
   type:["视频引用必须来自当前作品登记的视频素材",409,"CONTENT_VIDEO_ASSET_TYPE_CONFLICT"],
   material:["所选素材已不可用",404,"MATERIAL_NOT_AVAILABLE"],

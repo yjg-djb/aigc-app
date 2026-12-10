@@ -45,6 +45,7 @@ import { ProfileDestinations } from "./src/features/profile/ProfileDestinations"
 import { StudioScreen } from "./src/features/studio/StudioScreen";
 import { ConsumerLinkReplayGuard, evaluateConsumerDeepLink } from "./src/platform/navigation/deepLinkPolicy";
 import { createConsumerRouteEntry, popConsumerRoute, pushConsumerRoute, replaceConsumerRouteStack, resolveConsumerSystemBack, type ConsumerRouteEntry } from "./src/platform/navigation/consumerNavigationStack";
+import { useForegroundResumeReset } from "./src/platform/navigation/foregroundResumePolicy.ts";
 import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
 import { RetainedEntry } from "./src/platform/navigation/RetainedEntry.tsx";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
@@ -144,6 +145,10 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const mounted = useRef(false);
   const continuationInFlight = useRef<string | null>(null);
   const protectedLinkStatePresent = useRef(false);
+  const createBusyRef = useRef(false);
+  const studioBusyRef = useRef(false);
+  const handleCreateActivityChange = useCallback((busy: boolean) => { createBusyRef.current = busy; }, []);
+  const handleStudioActivityChange = useCallback((busy: boolean) => { studioBusyRef.current = busy; }, []);
   const activeRouteEntry = routeStack.at(-1);
   const activeRoute = activeRouteEntry?.route;
   const selectedProductId = activeRouteEntry?.route === "product-detail" ? activeRouteEntry.productId : "lava";
@@ -436,6 +441,25 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     return () => backSubscription.remove();
   }, [activeRoute, clearProtectedLinkState, loginNavigation, routeStack]);
 
+  useForegroundResumeReset({
+    activeEntry,
+    activeRoute,
+    getHasPendingProtectedLink: () => Boolean(pendingProtectedLink || protectedLinkStatePresent.current),
+    getHasActiveAiWork: () => createBusyRef.current || studioBusyRef.current,
+    signingOut,
+    onResetToDiscover: () => {
+      if (!mounted.current || signingOut) return;
+      loginNavigation.clear();
+      setRouteStack(replaceConsumerRouteStack());
+      setActiveEntry("discover");
+      setContentFeedRevision((value) => value + 1);
+    },
+    onRefreshDiscoverFeed: () => {
+      if (!mounted.current || signingOut) return;
+      setContentFeedRevision((value) => value + 1);
+    },
+  });
+
   const customizeProduct = (product: PublicProduct) => {
     setCreationReference({ id: product.id, productId: product.id, category: "shop", title: product.name, productType: product.category,
       source: product.store?.name ?? "", sourceType: "商品", image: product.coverUrl ? { uri: product.coverUrl } : undefined });
@@ -526,7 +550,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
               onBack={popRoute}
             />
           : activeRoute === "content-publishing"
-            ? <ContentPublishingScreen onBack={popRoute} onPublished={() => setContentFeedRevision(value => value + 1)} />
+            ? <ContentPublishingScreen onBack={popRoute} onOpenAccount={openAccount} onPublished={() => setContentFeedRevision(value => value + 1)} />
             : activeRoute === "after-sales"
               ? <AfterSalesScreen orderId={selectedOrderId} requestId={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.requestId : undefined} initialChat={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.initialChat : undefined} onBack={popRoute} />
               : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout([])} onOpenContent={openContent} onOpenProduct={(id) => { if (id) openProduct(id); }} onOpenStore={() => undefined} onPush={pushRoute} onNavigate={navigateEntry} />
@@ -547,11 +571,13 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           <RetainedEntry selected={activeEntry === "profile"} focused={activeEntry === "profile" && !activeRoute}>{profileScreen}</RetainedEntry>
           <RetainedEntry selected={activeEntry === "create"} focused={activeEntry === "create" && !activeRoute}>
             <CreateScreen initialTemplate={creationReference} onComplete={() => undefined} onOpenAccount={openAccount}
+              onActivityChange={handleCreateActivityChange}
               onConfirmedProduct={design => openConfirmedProduct(design.source.id)}
               onDisplay={design => { setConfirmedStudioDesign(design); navigateEntry("studio"); }} />
           </RetainedEntry>
           <RetainedEntry selected={activeEntry === "studio"} focused={activeEntry === "studio" && !activeRoute}>
             <StudioScreen onOpenConfirmedProduct={openConfirmedProduct} confirmedDesign={confirmedStudioDesign} onOpenCart={() => pushRoute("cart")} cartIds={cartItemIds} onAddToCart={addToCart} onCheckout={(id) => startCheckout([id])} onMarket={() => navigateEntry("market")}
+              onActivityChange={handleStudioActivityChange}
               onOpenAccount={openAccount} onCreate={() => navigateEntry("create")} onOpenProduct={openProduct} />
           </RetainedEntry>
         </View>

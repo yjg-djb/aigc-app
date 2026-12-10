@@ -12,7 +12,7 @@ const statusFor:Record<string,number>={
   AI_TRY_ON_SOURCE_UNAVAILABLE:404,AI_AGENT_APP_IDEMPOTENCY_CONFLICT:409,AI_AGENT_APP_PRICE_CHANGED:409,
   AI_WEARABLE_ANCHOR_CHANGED:409,AI_DISPLAY_VEHICLE_UNAVAILABLE:409,AI_AGENT_INPUT_REVIEW_REQUIRED:422,
   AI_OPERATIONS_PAUSED:503,AI_OPERATIONS_UNAVAILABLE:503,AI_OPERATIONS_MONTHLY_LIMIT:429,
-  AI_EXPERIENCE_RATE_LIMIT:429,AI_EXPERIENCE_LIMIT:409,AI_DAILY_QUOTA_EXCEEDED:409,AI_ACTIVE_LIMIT_EXCEEDED:409,
+  AI_EXPERIENCE_RATE_LIMIT:429,AI_EXPERIENCE_LIMIT:409,AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED:429,AI_DAILY_QUOTA_EXCEEDED:409,AI_ACTIVE_LIMIT_EXCEEDED:409,
   AI_CREDITS_EXPIRED:409,AI_CREDITS_INSUFFICIENT:409,ACCOUNT_ACCESS_DISABLED:403,
 };
 export async function admitSpecialist(db:Database,user:string,command:AgentAppCommand,policy:AgentAppPolicy,draft:boolean,
@@ -33,8 +33,19 @@ export async function admitSpecialist(db:Database,user:string,command:AgentAppCo
       return {id:command.id,replayed};
     });
   }catch(e){
-    if(e instanceof Error && (e as {code?:string}).code==="P0001" && Object.hasOwn(statusFor,e.message))
-      throw agentAppError(e.message,statusFor[e.message]);
+    const err = e as {code?:string;message?:string;detail?:string};
+    if(e instanceof Error && err.code==="P0001" && Object.hasOwn(statusFor,e.message)){
+      const mapped = agentAppError(e.message,statusFor[e.message]);
+      if(err.detail && (e.message==="AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED" || e.message==="AI_EXPERIENCE_LIMIT" || e.message==="AI_EXPERIENCE_RATE_LIMIT")){
+        try {
+          const details = JSON.parse(err.detail) as Record<string,unknown>;
+          throw Object.assign(mapped,{details});
+        } catch (parseErr) {
+          if(parseErr===mapped) throw parseErr;
+        }
+      }
+      throw mapped;
+    }
     throw e;
   }
 }

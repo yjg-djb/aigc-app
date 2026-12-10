@@ -185,6 +185,11 @@ export async function routeChecks({cfg,web,admin,repo,check,a,b,publicWork,priva
     await request(path,{method:"POST",body:{...body,cover_asset_ref:"https://local.invalid/other-art"},status:409});
     await request(path,{method:"POST",body:{...body,related_product_ids:[randomUUID()]},status:409});
     await request(path,{method:"POST",body:{...body,title:"交易毒品"},status:422});
+    await request(path,{method:"POST",body,status:403});
+    await admin.query(
+      "insert into store_product_link_authorizations(store_id,product_id,scope,creator_user_id,status,note,reviewed_at) values($1,$2,'product',$3,'approved','probe fixture grant',now()) on conflict do nothing",
+      [shop,product,b],
+    );
     await admin.query("update platform_content_settings set require_publication_review=true where singleton");
     const accepted=await request(path,{key,method:"POST",body});
     assert.equal(accepted.publication_status,"pending_review");

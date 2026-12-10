@@ -27,6 +27,10 @@ import { installTrustGovernanceOverlay } from "./storage/postgres/trust-governan
 import { createPostgresTrustGovernanceRepository } from "./storage/postgres/trust-governance-repository.ts";
 import { createTrustGovernanceService } from "./orchestration/trust-governance-service.ts";
 import { createTrustGovernanceRoutes } from "./api/routes/trust-governance-routes.ts";
+import { installProductLinkGovernanceOverlay } from "./storage/postgres/product-link-governance-schema.ts";
+import { createPostgresProductLinkGovernanceRepository } from "./storage/postgres/product-link-governance-repository.ts";
+import { createProductLinkGovernanceService } from "./orchestration/product-link-governance-service.ts";
+import { createProductLinkGovernanceRoutes } from "./api/routes/product-link-governance-routes.ts";
 import { createAiGenerationRoutes } from "./api/routes/ai-generation-routes.ts";
 import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createPaymentRoutes } from "./api/routes/payment-routes.ts";
@@ -744,6 +748,12 @@ const dispatchApiRoute = createRouter([
     readJsonBody,
     send,
   })] : []),
+  ...(postgresRuntime ? [createProductLinkGovernanceRoutes({
+    service: createProductLinkGovernanceService(createPostgresProductLinkGovernanceRepository(postgresRuntime.database, false)),
+    authenticate: authenticateIdentity,
+    readJsonBody,
+    send,
+  })] : []),
   ...(postgresRuntime ? [createMessageCenterRoutes({ service: createMessageCenterService(createMessageCenterRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(postgresRuntime ? [createStoreInboxRoutes({ service: createStoreInboxService(createPostgresStoreInboxRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(postgresRuntime ? [createOrderReviewsRoutes({ service: createOrderReviewsService(createPostgresOrderReviewsRepository(postgresRuntime.database), platformGovernanceRepository || undefined), authenticate: authenticateIdentity, readJsonBody, send })] : []),
@@ -933,6 +943,7 @@ export async function startServer(options = {}) {
     if (postgresRuntime && !companionConfiguration) {
       await installOrderCancelLifecycleOverlay(postgresRuntime.database);
       await installTrustGovernanceOverlay(postgresRuntime.database);
+      await installProductLinkGovernanceOverlay(postgresRuntime.database);
     }
     const databaseSchemaVersion = migrationResult.current.at(-1) || null;
     if (orderProfile) {

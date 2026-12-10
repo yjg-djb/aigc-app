@@ -1195,6 +1195,9 @@ BEGIN
      ELSIF rule.payload->>'decision'='review' THEN decision:='review';END IF;
     END IF;
    END LOOP;
+   IF cardinality(related)>0 AND to_regprocedure('ido_trust.can_link_product(uuid,uuid)') IS NOT NULL AND EXISTS (
+    SELECT 1 FROM unnest(related) r(pid) WHERE NOT ido_trust.can_link_product(actor, r.pid)
+   ) THEN outcome:='link_unauthorized';RETURN NEXT;RETURN;END IF;
    resulting:=CASE WHEN decision='review' THEN 'pending_review' ELSE 'published' END;
    UPDATE public.creation_projects c SET content_kind=kind,public_title=submission.title,public_body=submission.body,cover_asset_ref=cover,video_asset_ref=video,
     related_product_ids=related,publication_version=version+1,publication_status=resulting,publication_policy_decision=decision,visibility='public',
@@ -3212,6 +3215,8 @@ LANGUAGE plpgsql STABLE SET search_path=pg_catalog,pg_temp AS $$
 DECLARE revision record; policy jsonb; moment timestamptz:=statement_timestamp(); starts timestamptz; ends timestamptz; cycle record;
  zone text; reset_hour integer; used bigint; bonus bigint; active integer; recent integer; first_recent timestamptz; last_admission timestamptz;
  cap integer; daily_total integer; cooldown timestamptz; retry timestamptz; blocked text;
+ effective_daily_remaining bigint; trust_unverified integer; trust_verified integer; trust_hash text; trust_is_l2 boolean:=false;
+ trust_month_start timestamptz; trust_monthly_used integer:=0; trust_monthly_remaining integer;
 BEGIN
  SELECT r.version,r.policy INTO revision FROM ai_experience_policy.releases r WHERE r.cancelled_at IS NULL AND r.effective_at<=moment ORDER BY r.effective_at DESC,r.version DESC LIMIT 1;
  IF NOT FOUND THEN RETURN NULL;END IF;
@@ -3236,8 +3241,28 @@ BEGIN
  ELSIF recent>=(policy#>>'{protection,requestsPerMinute}')::integer OR cooldown>moment THEN
    blocked:='AI_EXPERIENCE_RATE_LIMIT';retry:=greatest(cooldown,CASE WHEN recent>=(policy#>>'{protection,requestsPerMinute}')::integer THEN first_recent+interval '1 minute' END);
  END IF;
+ effective_daily_remaining:=greatest(0,daily_total-used);
+ IF to_regclass('public.trust_ai_quota_settings') IS NOT NULL AND to_regclass('public.user_identity_verifications') IS NOT NULL THEN
+   SELECT coalesce(s.unverified_monthly_limit,10),coalesce(s.verified_monthly_limit,30)
+     INTO trust_unverified,trust_verified FROM public.trust_ai_quota_settings s WHERE s.singleton=true;
+   IF NOT FOUND THEN trust_unverified:=10; trust_verified:=30; END IF;
+   SELECT v.id_number_hash INTO trust_hash FROM public.user_identity_verifications v
+     WHERE v.user_id=target AND v.status='approved' ORDER BY v.reviewed_at DESC NULLS LAST,v.updated_at DESC LIMIT 1;
+   trust_is_l2:=FOUND;
+   trust_month_start:=date_trunc('month',moment AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai';
+   IF trust_is_l2 THEN
+     SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
+       WHERE j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed')
+         AND (j.user_id=target OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_hash));
+   ELSE
+     SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
+       WHERE j.user_id=target AND j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed');
+   END IF;
+   trust_monthly_remaining:=greatest(0,(CASE WHEN trust_is_l2 THEN trust_verified ELSE trust_unverified END)-trust_monthly_used);
+   effective_daily_remaining:=least(effective_daily_remaining,trust_monthly_remaining);
+ END IF;
  RETURN jsonb_build_object('version',revision.version,'feature','creation','dailyLimit',daily_total,
- 'dailyRemaining',greatest(0,daily_total-used),'bonusRemaining',bonus,
+ 'dailyRemaining',effective_daily_remaining,'bonusRemaining',bonus,
  'resetsAt',to_char(ends AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'activeCount',active,'activeLimit',cap,'blockedReason',blocked,
  'retryAt',to_char(retry AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'));
 END $$;
@@ -4807,7 +4832,7 @@ BEGIN
   SELECT count(*)::integer INTO used_count
   FROM public.ai_generation_jobs j
   WHERE j.created_at >= month_start
-    AND j.status <> 'cancelled'
+    AND j.status NOT IN ('cancelled', 'failed')
     AND (
       j.user_id = actor
       OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash = id_row.id_number_hash)
@@ -4815,7 +4840,7 @@ BEGIN
  ELSE
   SELECT count(*)::integer INTO used_count
   FROM public.ai_generation_jobs j
-  WHERE j.user_id = actor AND j.created_at >= month_start AND j.status <> 'cancelled';
+  WHERE j.user_id = actor AND j.created_at >= month_start AND j.status NOT IN ('cancelled', 'failed');
  END IF;
  RETURN jsonb_build_object(
   'level', CASE WHEN is_l2 THEN 'L2' ELSE 'L1' END,
@@ -5640,6 +5665,643 @@ BEGIN
  RETURN QUERY SELECT 'ok'::text, snap;
 END $fn$;
 
+-- product-link-governance.sql
+CREATE TABLE IF NOT EXISTS public.store_product_link_policies (
+ store_id uuid PRIMARY KEY REFERENCES public.stores(id) ON DELETE CASCADE,
+ default_policy text NOT NULL DEFAULT 'buyers_and_authorized'
+  CHECK (default_policy IN ('buyers_and_authorized', 'authorized_only', 'open')),
+ updated_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+ version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.store_product_link_policies ENABLE ROW LEVEL SECURITY;
+DO $pol$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.store_product_link_policies'::regclass AND polname='store_product_link_policies_read') THEN
+  CREATE POLICY store_product_link_policies_read ON public.store_product_link_policies FOR SELECT USING (true);
+ END IF;
+END $pol$;
+
+CREATE TABLE IF NOT EXISTS public.product_link_policy_overrides (
+ product_id uuid PRIMARY KEY REFERENCES public.products(id) ON DELETE CASCADE,
+ store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE CASCADE,
+ policy text NOT NULL DEFAULT 'inherit'
+  CHECK (policy IN ('inherit', 'buyers_and_authorized', 'authorized_only', 'open', 'disabled')),
+ updated_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_product_link_policy_overrides_store
+ ON public.product_link_policy_overrides(store_id);
+ALTER TABLE public.product_link_policy_overrides ENABLE ROW LEVEL SECURITY;
+DO $pol$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.product_link_policy_overrides'::regclass AND polname='product_link_policy_overrides_read') THEN
+  CREATE POLICY product_link_policy_overrides_read ON public.product_link_policy_overrides FOR SELECT USING (true);
+ END IF;
+END $pol$;
+
+CREATE TABLE IF NOT EXISTS public.store_product_link_authorizations (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE CASCADE,
+ product_id uuid REFERENCES public.products(id) ON DELETE CASCADE,
+ scope text NOT NULL CHECK (scope IN ('store', 'product')),
+ creator_user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'revoked')),
+ note text NOT NULL DEFAULT '',
+ expires_at timestamptz,
+ reviewed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+ reviewed_at timestamptz,
+ review_reason text,
+ version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ CONSTRAINT store_product_link_auth_scope_check CHECK (
+  (scope = 'store' AND product_id IS NULL) OR (scope = 'product' AND product_id IS NOT NULL)
+ )
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_store_product_link_auth_active
+ ON public.store_product_link_authorizations(
+  store_id,
+  coalesce(product_id, '00000000-0000-0000-0000-000000000000'::uuid),
+  creator_user_id
+ )
+ WHERE status IN ('pending', 'approved');
+CREATE INDEX IF NOT EXISTS idx_store_product_link_auth_store_status
+ ON public.store_product_link_authorizations(store_id, status, created_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_store_product_link_auth_creator
+ ON public.store_product_link_authorizations(creator_user_id, updated_at DESC, id DESC);
+ALTER TABLE public.store_product_link_authorizations ENABLE ROW LEVEL SECURITY;
+DO $pol$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.store_product_link_authorizations'::regclass AND polname='store_product_link_auth_creator') THEN
+  CREATE POLICY store_product_link_auth_creator ON public.store_product_link_authorizations
+   USING (creator_user_id = nullif(current_setting('app.account_id', true), '')::uuid)
+   WITH CHECK (creator_user_id = nullif(current_setting('app.account_id', true), '')::uuid);
+ END IF;
+END $pol$;
+
+CREATE TABLE IF NOT EXISTS public.store_product_link_events (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE CASCADE,
+ actor_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+ action text NOT NULL CHECK (action IN ('policy_update', 'override_update', 'auth_approve', 'auth_reject', 'auth_revoke', 'creation_unlink')),
+ target_type text NOT NULL CHECK (target_type IN ('store_policy', 'product_override', 'authorization', 'creation')),
+ target_id uuid NOT NULL,
+ reason text NOT NULL DEFAULT '',
+ source_event_key text UNIQUE,
+ request_fingerprint text,
+ metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_store_product_link_events_store
+ ON public.store_product_link_events(store_id, created_at DESC);
+ALTER TABLE public.store_product_link_events ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION ido_trust.can_link_product(actor uuid, target_product uuid)
+RETURNS boolean LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ prod record;
+ eff_policy text;
+ is_member boolean := false;
+ has_auth boolean := false;
+ is_buyer boolean := false;
+BEGIN
+ IF actor IS NULL OR target_product IS NULL THEN RETURN false; END IF;
+ SELECT p.id, p.store_id, s.owner_id,
+        coalesce(sp.default_policy, 'buyers_and_authorized') AS default_policy,
+        coalesce(po.policy, 'inherit') AS override_policy
+   INTO prod
+   FROM public.products p
+   JOIN public.stores s ON s.id = p.store_id
+   LEFT JOIN public.store_product_link_policies sp ON sp.store_id = s.id
+   LEFT JOIN public.product_link_policy_overrides po ON po.product_id = p.id
+  WHERE p.id = target_product
+    AND p.status = 'active'
+    AND p.brand_rights_current
+    AND p.ip_rights_current
+    AND s.status = 'active'
+    AND (s.qualification_expires_at IS NULL OR s.qualification_expires_at > statement_timestamp());
+ IF NOT FOUND THEN RETURN false; END IF;
+ is_member := (prod.owner_id = actor)
+   OR EXISTS (SELECT 1 FROM public.management_accounts ma WHERE ma.id = actor AND ma.store_id = prod.store_id AND ma.status = 'active');
+ IF is_member THEN RETURN true; END IF;
+ eff_policy := CASE WHEN prod.override_policy = 'inherit' THEN prod.default_policy ELSE prod.override_policy END;
+ IF eff_policy = 'disabled' THEN RETURN false; END IF;
+ has_auth := EXISTS (
+  SELECT 1 FROM public.store_product_link_authorizations a
+  WHERE a.store_id = prod.store_id
+    AND a.creator_user_id = actor
+    AND a.status = 'approved'
+    AND (a.expires_at IS NULL OR a.expires_at > statement_timestamp())
+    AND (a.scope = 'store' OR (a.scope = 'product' AND a.product_id = prod.id))
+ );
+ IF has_auth THEN RETURN true; END IF;
+ IF eff_policy = 'open' THEN RETURN true; END IF;
+ IF eff_policy = 'buyers_and_authorized' THEN
+  is_buyer := EXISTS (
+   SELECT 1 FROM public.order_items oi
+   JOIN public.orders o ON o.id = oi.order_id
+   WHERE oi.product_id = prod.id
+     AND o.user_id = actor
+     AND o.payment_status = 'paid'
+     AND o.status IN ('paid', 'processing', 'shipped', 'completed')
+  );
+  RETURN is_buyer;
+ END IF;
+ RETURN false;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_linkability(product_ids uuid[])
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ items jsonb := '[]'::jsonb;
+ pid uuid;
+ prod record;
+ eff_policy text;
+ is_member boolean;
+ is_buyer boolean;
+ has_auth boolean;
+ latest_auth text;
+ can_link_v boolean;
+ reason_v text;
+ can_req_v boolean;
+ seen uuid[] := '{}'::uuid[];
+BEGIN
+ IF actor IS NULL OR product_ids IS NULL OR cardinality(product_ids) = 0 THEN RETURN '[]'::jsonb; END IF;
+ FOREACH pid IN ARRAY product_ids LOOP
+  EXIT WHEN cardinality(seen) >= 50;
+  IF pid IS NULL OR pid = ANY(seen) THEN CONTINUE; END IF;
+  seen := array_append(seen, pid);
+  SELECT p.id, p.store_id, s.name AS store_name, p.name AS product_name, s.owner_id,
+         (p.status = 'active' AND s.status = 'active' AND p.brand_rights_current AND p.ip_rights_current
+          AND (s.qualification_expires_at IS NULL OR s.qualification_expires_at > statement_timestamp())) AS available,
+         coalesce(sp.default_policy, 'buyers_and_authorized') AS default_policy,
+         coalesce(po.policy, 'inherit') AS override_policy
+    INTO prod
+    FROM public.products p
+    JOIN public.stores s ON s.id = p.store_id
+    LEFT JOIN public.store_product_link_policies sp ON sp.store_id = s.id
+    LEFT JOIN public.product_link_policy_overrides po ON po.product_id = p.id
+   WHERE p.id = pid;
+  IF NOT FOUND THEN
+   items := items || jsonb_build_array(jsonb_build_object(
+    'product_id', pid, 'store_id', NULL, 'store_name', NULL, 'product_name', NULL,
+    'effective_policy', 'buyers_and_authorized', 'can_link', false, 'reason', 'product_unavailable',
+    'can_request_authorization', false, 'auth_status', NULL, 'is_verified_buyer', false, 'is_store_member', false
+   ));
+   CONTINUE;
+  END IF;
+  eff_policy := CASE WHEN prod.override_policy = 'inherit' THEN prod.default_policy ELSE prod.override_policy END;
+  is_member := (prod.owner_id = actor)
+    OR EXISTS (SELECT 1 FROM public.management_accounts ma WHERE ma.id = actor AND ma.store_id = prod.store_id AND ma.status = 'active');
+  is_buyer := EXISTS (
+   SELECT 1 FROM public.order_items oi JOIN public.orders o ON o.id = oi.order_id
+   WHERE oi.product_id = prod.id AND o.user_id = actor AND o.payment_status = 'paid'
+     AND o.status IN ('paid', 'processing', 'shipped', 'completed')
+  );
+  has_auth := EXISTS (
+   SELECT 1 FROM public.store_product_link_authorizations a
+   WHERE a.store_id = prod.store_id AND a.creator_user_id = actor AND a.status = 'approved'
+     AND (a.expires_at IS NULL OR a.expires_at > statement_timestamp())
+     AND (a.scope = 'store' OR (a.scope = 'product' AND a.product_id = prod.id))
+  );
+  SELECT a.status INTO latest_auth
+    FROM public.store_product_link_authorizations a
+   WHERE a.store_id = prod.store_id AND a.creator_user_id = actor
+     AND (a.scope = 'store' OR (a.scope = 'product' AND a.product_id = prod.id))
+     AND (a.status <> 'approved' OR a.expires_at IS NULL OR a.expires_at > statement_timestamp())
+   ORDER BY CASE a.status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 WHEN 'rejected' THEN 2 ELSE 3 END,
+            a.updated_at DESC
+   LIMIT 1;
+  IF NOT prod.available THEN
+   can_link_v := false; reason_v := 'product_unavailable'; can_req_v := false;
+  ELSIF is_member THEN
+   can_link_v := true; reason_v := 'store_owner_or_staff'; can_req_v := false;
+  ELSIF eff_policy = 'disabled' THEN
+   can_link_v := false; reason_v := 'product_disabled'; can_req_v := false;
+  ELSIF has_auth THEN
+   can_link_v := true; reason_v := 'authorized'; can_req_v := false;
+  ELSIF eff_policy = 'open' THEN
+   can_link_v := true; reason_v := 'open_policy'; can_req_v := false;
+  ELSIF eff_policy = 'buyers_and_authorized' AND is_buyer THEN
+   can_link_v := true; reason_v := 'verified_buyer'; can_req_v := false;
+  ELSE
+   can_link_v := false; reason_v := 'requires_authorization'; can_req_v := true;
+  END IF;
+  items := items || jsonb_build_array(jsonb_build_object(
+   'product_id', prod.id, 'store_id', prod.store_id, 'store_name', prod.store_name, 'product_name', prod.product_name,
+   'effective_policy', eff_policy, 'can_link', can_link_v, 'reason', reason_v,
+   'can_request_authorization', can_req_v, 'auth_status', latest_auth,
+   'is_verified_buyer', is_buyer, 'is_store_member', is_member
+  ));
+ END LOOP;
+ RETURN items;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_list_link_requests()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+BEGIN
+ IF actor IS NULL THEN RETURN '[]'::jsonb; END IF;
+ RETURN COALESCE((
+  SELECT jsonb_agg(jsonb_build_object(
+   'id', a.id, 'store_id', a.store_id, 'store_name', s.name,
+   'product_id', a.product_id, 'product_name', p.name,
+   'scope', a.scope, 'status', a.status, 'note', a.note,
+   'expires_at', a.expires_at, 'reviewed_at', a.reviewed_at, 'review_reason', a.review_reason,
+   'version', a.version, 'created_at', a.created_at, 'updated_at', a.updated_at
+  ) ORDER BY a.updated_at DESC, a.id DESC)
+  FROM public.store_product_link_authorizations a
+  JOIN public.stores s ON s.id = a.store_id
+  LEFT JOIN public.products p ON p.id = a.product_id
+  WHERE a.creator_user_id = actor
+ ), '[]'::jsonb);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_request_product_link(
+ target_store uuid, target_product uuid, scope_in text, note_in text
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ shop public.stores%ROWTYPE;
+ prod public.products%ROWTYPE;
+ prod_override text;
+ existing_row public.store_product_link_authorizations%ROWTYPE;
+ created public.store_product_link_authorizations%ROWTYPE;
+ clean_product uuid := CASE WHEN scope_in = 'store' THEN NULL ELSE target_product END;
+BEGIN
+ IF actor IS NULL OR target_store IS NULL OR scope_in NOT IN ('store', 'product') THEN RAISE invalid_parameter_value; END IF;
+ IF scope_in = 'product' AND clean_product IS NULL THEN RAISE invalid_parameter_value; END IF;
+ PERFORM 1 FROM public.profiles p WHERE p.id = actor AND p.account_domain = 'consumer' AND p.account_status = 'active';
+ IF NOT FOUND THEN RAISE EXCEPTION 'ACCOUNT_INACTIVE' USING ERRCODE='P4212'; END IF;
+ IF NOT EXISTS (SELECT 1 FROM public.user_identity_verifications v WHERE v.user_id = actor AND v.status = 'approved')
+    OR NOT EXISTS (SELECT 1 FROM public.creator_certifications c WHERE c.user_id = actor AND c.status = 'approved') THEN
+  RAISE EXCEPTION 'PRODUCT_LINK_CREATOR_REQUIRED' USING ERRCODE='P4251';
+ END IF;
+ SELECT * INTO shop FROM public.stores s WHERE s.id = target_store AND s.status = 'active';
+ IF NOT FOUND THEN RAISE EXCEPTION 'PRODUCT_LINK_STORE_NOT_FOUND' USING ERRCODE='P4252'; END IF;
+ IF shop.owner_id = actor OR EXISTS (SELECT 1 FROM public.management_accounts ma WHERE ma.id = actor AND ma.store_id = shop.id AND ma.status = 'active') THEN
+  RAISE EXCEPTION 'PRODUCT_LINK_SELF_STORE' USING ERRCODE='P4257';
+ END IF;
+ IF scope_in = 'product' THEN
+  SELECT * INTO prod FROM public.products p WHERE p.id = clean_product AND p.store_id = target_store AND p.status = 'active';
+  IF NOT FOUND THEN RAISE EXCEPTION 'PRODUCT_LINK_PRODUCT_NOT_FOUND' USING ERRCODE='P4253'; END IF;
+  SELECT po.policy INTO prod_override FROM public.product_link_policy_overrides po WHERE po.product_id = clean_product;
+  IF prod_override = 'disabled' THEN RAISE EXCEPTION 'PRODUCT_LINK_PRODUCT_DISABLED' USING ERRCODE='P4256'; END IF;
+ END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('product-link-req:'||target_store::text||':'||actor::text, 0));
+ IF EXISTS (
+  SELECT 1 FROM public.store_product_link_authorizations a
+  WHERE a.store_id = target_store AND a.creator_user_id = actor AND a.status = 'approved'
+    AND (a.expires_at IS NULL OR a.expires_at > statement_timestamp())
+    AND (a.scope = 'store' OR (scope_in = 'product' AND a.product_id = clean_product))
+ ) THEN
+  RAISE EXCEPTION 'PRODUCT_LINK_ALREADY_APPROVED' USING ERRCODE='P4254';
+ END IF;
+ SELECT * INTO existing_row FROM public.store_product_link_authorizations a
+ WHERE a.store_id = target_store
+   AND coalesce(a.product_id, '00000000-0000-0000-0000-000000000000'::uuid) = coalesce(clean_product, '00000000-0000-0000-0000-000000000000'::uuid)
+   AND a.creator_user_id = actor
+   AND a.status IN ('pending', 'approved')
+ LIMIT 1 FOR UPDATE;
+ IF FOUND THEN
+  IF existing_row.status = 'approved' AND (existing_row.expires_at IS NULL OR existing_row.expires_at > statement_timestamp()) THEN
+   RAISE EXCEPTION 'PRODUCT_LINK_ALREADY_APPROVED' USING ERRCODE='P4254';
+  ELSIF existing_row.status = 'pending' THEN
+   RAISE EXCEPTION 'PRODUCT_LINK_ALREADY_PENDING' USING ERRCODE='P4255';
+  ELSE
+   UPDATE public.store_product_link_authorizations SET status = 'revoked', updated_at = now() WHERE id = existing_row.id;
+  END IF;
+ END IF;
+ INSERT INTO public.store_product_link_authorizations(store_id, product_id, scope, creator_user_id, status, note)
+ VALUES (target_store, clean_product, scope_in, actor, 'pending', coalesce(note_in, ''))
+ RETURNING * INTO created;
+ RETURN jsonb_build_object(
+  'id', created.id, 'store_id', created.store_id, 'store_name', shop.name,
+  'product_id', created.product_id, 'product_name', CASE WHEN scope_in = 'product' THEN prod.name ELSE NULL END,
+  'scope', created.scope, 'status', created.status, 'note', created.note,
+  'expires_at', created.expires_at, 'reviewed_at', created.reviewed_at, 'review_reason', created.review_reason,
+  'version', created.version, 'created_at', created.created_at, 'updated_at', created.updated_at
+ );
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_get_link_settings()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ scope_v text := current_setting('ido.book.scope', true);
+ shop uuid;
+ pol public.store_product_link_policies%ROWTYPE;
+ def_pol text := 'buyers_and_authorized';
+ pending_n integer := 0;
+ active_n integer := 0;
+ linked_n integer := 0;
+ prods jsonb := '[]'::jsonb;
+BEGIN
+ IF scope_v NOT IN ('store.profile.read', 'store.profile.edit') THEN RAISE insufficient_privilege; END IF;
+ SELECT a.store_id INTO shop FROM ido_management_ops.actor(scope_v) a;
+ IF shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ SELECT * INTO pol FROM public.store_product_link_policies WHERE store_id = shop;
+ IF FOUND THEN def_pol := pol.default_policy; END IF;
+ SELECT count(*)::integer INTO pending_n FROM public.store_product_link_authorizations WHERE store_id = shop AND status = 'pending';
+ SELECT count(*)::integer INTO active_n FROM public.store_product_link_authorizations WHERE store_id = shop AND status = 'approved' AND (expires_at IS NULL OR expires_at > statement_timestamp());
+ SELECT count(*)::integer INTO linked_n
+   FROM public.creation_projects c
+  WHERE c.publication_status IN ('published', 'pending_review')
+    AND EXISTS (SELECT 1 FROM public.products p WHERE p.store_id = shop AND p.id = ANY(c.related_product_ids));
+ SELECT COALESCE(jsonb_agg(jsonb_build_object(
+  'product_id', p.id,
+  'name', p.name,
+  'cover_url', p.cover_url,
+  'status', p.status,
+  'override_policy', coalesce(po.policy, 'inherit'),
+  'effective_policy', CASE WHEN coalesce(po.policy, 'inherit') = 'inherit' THEN def_pol ELSE po.policy END,
+  'linked_creation_count', (
+   SELECT count(*)::integer FROM public.creation_projects c
+   WHERE c.publication_status IN ('published', 'pending_review') AND p.id = ANY(c.related_product_ids)
+  )
+ ) ORDER BY p.updated_at DESC, p.id DESC), '[]'::jsonb)
+ INTO prods
+ FROM public.products p
+ LEFT JOIN public.product_link_policy_overrides po ON po.product_id = p.id
+ WHERE p.store_id = shop AND p.status <> 'archived';
+ RETURN jsonb_build_object(
+  'store_id', shop,
+  'default_policy', def_pol,
+  'version', coalesce(pol.version, 1),
+  'updated_at', pol.updated_at,
+  'pending_request_count', pending_n,
+  'active_authorization_count', active_n,
+  'linked_creation_count', linked_n,
+  'products', prods
+ );
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_set_link_policy(policy_in text)
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ shop uuid;
+BEGIN
+ SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
+ IF actor IS NULL OR shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF policy_in NOT IN ('buyers_and_authorized', 'authorized_only', 'open') THEN RAISE invalid_parameter_value; END IF;
+ INSERT INTO public.store_product_link_policies(store_id, default_policy, updated_by, version, updated_at)
+ VALUES (shop, policy_in, actor, 1, now())
+ ON CONFLICT (store_id) DO UPDATE
+ SET default_policy = excluded.default_policy, updated_by = actor,
+     version = public.store_product_link_policies.version + 1, updated_at = now();
+ INSERT INTO public.store_product_link_events(store_id, actor_id, action, target_type, target_id, reason, metadata)
+ VALUES (shop, actor, 'policy_update', 'store_policy', shop, '更新店铺默认商品关联策略', jsonb_build_object('default_policy', policy_in));
+ RETURN ido_trust.store_get_link_settings();
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_set_product_link_override(target_product uuid, policy_in text)
+RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ shop uuid;
+BEGIN
+ SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
+ IF actor IS NULL OR shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF target_product IS NULL OR policy_in NOT IN ('inherit', 'buyers_and_authorized', 'authorized_only', 'open', 'disabled') THEN RAISE invalid_parameter_value; END IF;
+ PERFORM 1 FROM public.products p WHERE p.id = target_product AND p.store_id = shop;
+ IF NOT FOUND THEN RAISE EXCEPTION 'PRODUCT_LINK_PRODUCT_NOT_FOUND' USING ERRCODE='P4253'; END IF;
+ INSERT INTO public.product_link_policy_overrides(product_id, store_id, policy, updated_by, updated_at)
+ VALUES (target_product, shop, policy_in, actor, now())
+ ON CONFLICT (product_id) DO UPDATE
+ SET policy = excluded.policy, updated_by = actor, updated_at = now();
+ INSERT INTO public.store_product_link_events(store_id, actor_id, action, target_type, target_id, reason, metadata)
+ VALUES (shop, actor, 'override_update', 'product_override', target_product, '更新单品关联策略', jsonb_build_object('policy', policy_in));
+ RETURN ido_trust.store_get_link_settings();
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_list_link_authorizations(status_filter text DEFAULT 'pending')
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ shop uuid;
+BEGIN
+ SELECT a.store_id INTO shop FROM ido_management_ops.actor('store.profile.read') a;
+ IF shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ RETURN COALESCE((
+  SELECT jsonb_agg(item ORDER BY created_at DESC, id DESC) FROM (
+   SELECT jsonb_build_object(
+    'id', a.id, 'store_id', a.store_id, 'product_id', a.product_id, 'product_name', pr.name,
+    'scope', a.scope, 'creator_user_id', a.creator_user_id,
+    'creator_display_name', coalesce(pf.display_name, 'IDO 创作者'),
+    'creator_avatar_url', pf.avatar_url,
+    'creator_title', cc.display_title,
+    'creator_specialties', coalesce(to_jsonb(cc.specialties), '[]'::jsonb),
+    'creator_real_name_verified', EXISTS(SELECT 1 FROM public.user_identity_verifications v WHERE v.user_id = a.creator_user_id AND v.status = 'approved'),
+    'creator_certified', (cc.id IS NOT NULL),
+    'creator_published_works', (SELECT count(*)::integer FROM public.creation_projects c WHERE c.user_id = a.creator_user_id AND c.publication_status = 'published'),
+    'status', a.status, 'note', a.note, 'expires_at', a.expires_at,
+    'reviewed_at', a.reviewed_at, 'review_reason', a.review_reason,
+    'version', a.version, 'created_at', a.created_at, 'updated_at', a.updated_at
+   ) AS item, a.created_at, a.id
+   FROM public.store_product_link_authorizations a
+   JOIN public.profiles pf ON pf.id = a.creator_user_id
+   LEFT JOIN public.products pr ON pr.id = a.product_id
+   LEFT JOIN LATERAL (
+    SELECT c.id, c.display_title, c.specialties
+    FROM public.creator_certifications c
+    WHERE c.user_id = a.creator_user_id AND c.status = 'approved'
+    ORDER BY c.reviewed_at DESC NULLS LAST LIMIT 1
+   ) cc ON true
+   WHERE a.store_id = shop AND (status_filter = 'all' OR a.status = status_filter)
+   ORDER BY a.created_at DESC, a.id DESC LIMIT 100
+  ) rows
+ ), '[]'::jsonb);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_review_link_authorization(
+ auth_id uuid, decision text, reason_in text, expires_days integer, expected_ver integer, idem uuid, fp text
+) RETURNS TABLE(outcome text, item jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ shop uuid;
+ shop_name text;
+ rec public.store_product_link_authorizations%ROWTYPE;
+ updated public.store_product_link_authorizations%ROWTYPE;
+ prior public.store_product_link_events%ROWTYPE;
+ audit_key text;
+ next_status text;
+ exp_ts timestamptz;
+ snap jsonb;
+ prod_name text;
+ pf_name text;
+ pf_avatar text;
+ cc_title text;
+ cc_specs text[];
+BEGIN
+ SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
+ IF actor IS NULL OR shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF auth_id IS NULL OR decision NOT IN ('approve', 'reject', 'revoke') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN
+  RAISE invalid_parameter_value;
+ END IF;
+ audit_key := 'store-product-link-review:'||shop::text||':'||actor::text||':'||idem::text;
+ PERFORM pg_advisory_xact_lock(hashtextextended(audit_key, 0));
+ SELECT * INTO prior FROM public.store_product_link_events e WHERE e.source_event_key = audit_key;
+ IF FOUND THEN
+  IF prior.request_fingerprint IS DISTINCT FROM fp THEN RETURN QUERY SELECT 'conflict'::text, NULL::jsonb;
+  ELSE RETURN QUERY SELECT 'replay'::text, prior.metadata->'item'; END IF;
+  RETURN;
+ END IF;
+ SELECT * INTO rec FROM public.store_product_link_authorizations a WHERE a.id = auth_id AND a.store_id = shop FOR UPDATE;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
+ IF rec.version <> expected_ver THEN RETURN QUERY SELECT 'stale'::text, NULL::jsonb; RETURN; END IF;
+ IF (decision IN ('approve', 'reject') AND rec.status <> 'pending')
+    OR (decision = 'revoke' AND rec.status <> 'approved') THEN
+  RETURN QUERY SELECT 'state'::text, NULL::jsonb; RETURN;
+ END IF;
+ next_status := CASE decision WHEN 'approve' THEN 'approved' WHEN 'reject' THEN 'rejected' ELSE 'revoked' END;
+ exp_ts := CASE WHEN decision = 'approve' AND expires_days IS NOT NULL THEN now() + make_interval(days => expires_days) ELSE NULL END;
+ UPDATE public.store_product_link_authorizations
+ SET status = next_status,
+     expires_at = CASE WHEN decision = 'approve' THEN exp_ts ELSE expires_at END,
+     reviewed_by = actor,
+     reviewed_at = now(),
+     review_reason = nullif(btrim(coalesce(reason_in, '')), ''),
+     version = version + 1,
+     updated_at = now()
+ WHERE id = auth_id RETURNING * INTO updated;
+ SELECT s.name INTO shop_name FROM public.stores s WHERE s.id = shop;
+ SELECT p.name INTO prod_name FROM public.products p WHERE p.id = updated.product_id;
+ SELECT pf.display_name, pf.avatar_url INTO pf_name, pf_avatar FROM public.profiles pf WHERE pf.id = updated.creator_user_id;
+ SELECT c.display_title, c.specialties INTO cc_title, cc_specs FROM public.creator_certifications c
+  WHERE c.user_id = updated.creator_user_id AND c.status = 'approved' ORDER BY c.reviewed_at DESC NULLS LAST LIMIT 1;
+ snap := jsonb_build_object(
+  'id', updated.id, 'store_id', updated.store_id, 'product_id', updated.product_id, 'product_name', prod_name,
+  'scope', updated.scope, 'creator_user_id', updated.creator_user_id,
+  'creator_display_name', coalesce(pf_name, 'IDO 创作者'), 'creator_avatar_url', pf_avatar,
+  'creator_title', cc_title, 'creator_specialties', coalesce(to_jsonb(cc_specs), '[]'::jsonb),
+  'creator_real_name_verified', EXISTS(SELECT 1 FROM public.user_identity_verifications v WHERE v.user_id = updated.creator_user_id AND v.status = 'approved'),
+  'creator_certified', (cc_title IS NOT NULL),
+  'creator_published_works', (SELECT count(*)::integer FROM public.creation_projects c WHERE c.user_id = updated.creator_user_id AND c.publication_status = 'published'),
+  'status', updated.status, 'note', updated.note, 'expires_at', updated.expires_at,
+  'reviewed_at', updated.reviewed_at, 'review_reason', updated.review_reason,
+  'version', updated.version, 'created_at', updated.created_at, 'updated_at', updated.updated_at
+ );
+ INSERT INTO public.store_product_link_events(store_id, actor_id, action, target_type, target_id, reason, source_event_key, request_fingerprint, metadata)
+ VALUES (shop, actor, 'auth_'||decision, 'authorization', auth_id, coalesce(reason_in, ''), audit_key, fp, jsonb_build_object('item', snap));
+ INSERT INTO public.commerce_outbox(event_key, event_type, aggregate_type, aggregate_id, user_id, payload)
+ VALUES ('product-link-auth-notice:'||auth_id::text||':'||updated.version::text, 'notification.trust.product_link', 'store_product_link_authorization', auth_id, updated.creator_user_id,
+  jsonb_build_object(
+   'type', 'account',
+   'title', CASE decision WHEN 'approve' THEN '店铺商品关联授权已通过' WHEN 'reject' THEN '店铺商品关联授权未通过' ELSE '店铺商品关联授权已撤销' END,
+   'body', CASE decision
+     WHEN 'approve' THEN '店铺「'||coalesce(shop_name,'合作店铺')||'」已通过您的'||CASE WHEN updated.scope='store' THEN '全店' ELSE '单品「'||coalesce(prod_name,'商品')||'」' END||'关联授权申请，现在可在发布作品时直接关联。'
+     WHEN 'reject' THEN '店铺「'||coalesce(shop_name,'合作店铺')||'」未通过您的关联授权申请：'||coalesce(nullif(btrim(reason_in),''),'暂不符合合作要求')
+     ELSE '店铺「'||coalesce(shop_name,'合作店铺')||'」已撤销您的商品关联授权：'||coalesce(nullif(btrim(reason_in),''),'授权合作已结束')
+   END,
+   'data', jsonb_build_object('authorization_id', auth_id, 'store_id', shop, 'product_id', updated.product_id, 'status', next_status)
+  ))
+ ON CONFLICT (event_key) DO NOTHING;
+ RETURN QUERY SELECT 'ok'::text, snap;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_list_linked_creations(max_rows integer DEFAULT 50)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ shop uuid;
+ shop_owner uuid;
+BEGIN
+ SELECT a.store_id INTO shop FROM ido_management_ops.actor('store.profile.read') a;
+ IF shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ SELECT s.owner_id INTO shop_owner FROM public.stores s WHERE s.id = shop;
+ RETURN COALESCE((
+  SELECT jsonb_agg(item ORDER BY published_at DESC NULLS LAST, id DESC) FROM (
+   SELECT jsonb_build_object(
+    'creation_id', c.id,
+    'title', coalesce(nullif(btrim(c.public_title), ''), nullif(btrim(c.title), ''), '未命名作品'),
+    'cover_url', c.cover_asset_ref,
+    'author_id', c.user_id,
+    'author_name', coalesce(pf.display_name, 'IDO 创作者'),
+    'published_at', c.published_at,
+    'store_products', (
+     SELECT coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) ORDER BY p.name), '[]'::jsonb)
+     FROM public.products p
+     WHERE p.store_id = shop AND p.id = ANY(c.related_product_ids)
+    ),
+    'link_source', CASE
+     WHEN c.user_id = shop_owner OR EXISTS (SELECT 1 FROM public.management_accounts ma WHERE ma.id = c.user_id AND ma.store_id = shop AND ma.status = 'active') THEN 'store_member'
+     WHEN EXISTS (
+      SELECT 1 FROM public.store_product_link_authorizations a
+      WHERE a.store_id = shop AND a.creator_user_id = c.user_id AND a.status = 'approved'
+        AND (a.expires_at IS NULL OR a.expires_at > statement_timestamp())
+        AND (a.scope = 'store' OR a.product_id = ANY(c.related_product_ids))
+     ) THEN 'authorized'
+     WHEN EXISTS (
+      SELECT 1 FROM public.order_items oi JOIN public.orders o ON o.id = oi.order_id JOIN public.products p ON p.id = oi.product_id
+      WHERE p.store_id = shop AND p.id = ANY(c.related_product_ids) AND o.user_id = c.user_id
+        AND o.payment_status = 'paid' AND o.status IN ('paid','processing','shipped','completed')
+     ) THEN 'verified_buyer'
+     ELSE 'open_or_legacy'
+    END
+   ) AS item, c.published_at, c.id
+   FROM public.creation_projects c
+   LEFT JOIN public.profiles pf ON pf.id = c.user_id
+   WHERE c.publication_status IN ('published', 'pending_review')
+     AND EXISTS (SELECT 1 FROM public.products p WHERE p.store_id = shop AND p.id = ANY(c.related_product_ids))
+   ORDER BY c.published_at DESC NULLS LAST, c.id DESC
+   LIMIT greatest(1, least(coalesce(max_rows, 50), 100))
+  ) rows
+ ), '[]'::jsonb);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_unlink_creation_products(
+ target_creation uuid, reason_in text, idem uuid, fp text
+) RETURNS TABLE(outcome text, payload jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ shop uuid;
+ shop_name text;
+ prior public.store_product_link_events%ROWTYPE;
+ work_row public.creation_projects%ROWTYPE;
+ removed_ids uuid[];
+ remaining_ids uuid[];
+ audit_key text;
+ res jsonb;
+BEGIN
+ SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
+ IF actor IS NULL OR shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF target_creation IS NULL OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
+ audit_key := 'store-product-link-unlink:'||shop::text||':'||actor::text||':'||idem::text;
+ PERFORM pg_advisory_xact_lock(hashtextextended(audit_key, 0));
+ SELECT * INTO prior FROM public.store_product_link_events e WHERE e.source_event_key = audit_key;
+ IF FOUND THEN
+  IF prior.request_fingerprint IS DISTINCT FROM fp THEN RETURN QUERY SELECT 'conflict'::text, NULL::jsonb;
+  ELSE RETURN QUERY SELECT 'replay'::text, prior.metadata; END IF;
+  RETURN;
+ END IF;
+ SELECT * INTO work_row FROM public.creation_projects c WHERE c.id = target_creation FOR UPDATE;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
+ SELECT coalesce(array_agg(r.pid ORDER BY r.ord) FILTER (WHERE p.store_id = shop), '{}'::uuid[]),
+        coalesce(array_agg(r.pid ORDER BY r.ord) FILTER (WHERE p.store_id IS DISTINCT FROM shop), '{}'::uuid[])
+   INTO removed_ids, remaining_ids
+   FROM unnest(coalesce(work_row.related_product_ids, '{}'::uuid[])) WITH ORDINALITY r(pid, ord)
+   LEFT JOIN public.products p ON p.id = r.pid;
+ IF cardinality(removed_ids) = 0 THEN
+  RETURN QUERY SELECT 'nothing_to_unlink'::text, NULL::jsonb; RETURN;
+ END IF;
+ UPDATE public.creation_projects SET related_product_ids = remaining_ids, updated_at = now() WHERE id = target_creation;
+ SELECT s.name INTO shop_name FROM public.stores s WHERE s.id = shop;
+ res := jsonb_build_object('creation_id', target_creation, 'removed_product_ids', to_jsonb(removed_ids));
+ INSERT INTO public.store_product_link_events(store_id, actor_id, action, target_type, target_id, reason, source_event_key, request_fingerprint, metadata)
+ VALUES (shop, actor, 'creation_unlink', 'creation', target_creation, coalesce(reason_in, ''), audit_key, fp, res);
+ INSERT INTO public.commerce_outbox(event_key, event_type, aggregate_type, aggregate_id, user_id, payload)
+ VALUES ('product-link-unlink-notice:'||shop::text||':'||target_creation::text||':'||idem::text, 'notification.trust.product_unlink', 'creation_project', target_creation, work_row.user_id,
+  jsonb_build_object(
+   'type', 'account',
+   'title', '作品中的商品关联已被店铺解除',
+   'body', '店铺「'||coalesce(shop_name,'相关店铺')||'」已解除作品《'||coalesce(nullif(btrim(work_row.public_title),''), nullif(btrim(work_row.title),''), '未命名作品')||'》对其商品的关联（原因：'||coalesce(nullif(btrim(reason_in),''),'商品授权策略调整')||'），您的作品内容不受影响。',
+   'data', jsonb_build_object('creation_id', target_creation, 'store_id', shop, 'removed_product_ids', to_jsonb(removed_ids))
+  ))
+ ON CONFLICT (event_key) DO NOTHING;
+ RETURN QUERY SELECT 'ok'::text, res;
+END $fn$;
+
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA ido_trust FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION
  ido_trust.consumer_ai_quota_status(),
@@ -5652,7 +6314,10 @@ GRANT EXECUTE ON FUNCTION
  ido_trust.public_creator_badge(uuid),
  ido_trust.evaluate_checkout_risk(uuid[]),
  ido_trust.evaluate_review_risk(uuid,uuid,integer),
- ido_trust.evaluate_after_sale_fast_refund_risk(uuid)
+ ido_trust.evaluate_after_sale_fast_refund_risk(uuid),
+ ido_trust.consumer_linkability(uuid[]),
+ ido_trust.consumer_list_link_requests(),
+ ido_trust.consumer_request_product_link(uuid,uuid,text,text)
 TO :"web_role";
 
 GRANT EXECUTE ON FUNCTION
@@ -5671,7 +6336,14 @@ GRANT EXECUTE ON FUNCTION
  ido_trust.admin_set_user_risk_controls(uuid,boolean,boolean,boolean,text,integer,text,uuid,text),
  ido_trust.admin_list_store_renewals(uuid),
  ido_trust.admin_review_store_renewal(uuid,uuid,text,text,uuid,text),
- ido_trust.evaluate_after_sale_fast_refund_risk(uuid)
+ ido_trust.evaluate_after_sale_fast_refund_risk(uuid),
+ ido_trust.store_get_link_settings(),
+ ido_trust.store_set_link_policy(text),
+ ido_trust.store_set_product_link_override(uuid,text),
+ ido_trust.store_list_link_authorizations(text),
+ ido_trust.store_review_link_authorization(uuid,text,text,integer,integer,uuid,text),
+ ido_trust.store_list_linked_creations(integer),
+ ido_trust.store_unlink_creation_products(uuid,text,uuid,text)
 TO :"operations_role";
 
 DO $grant_owners$
@@ -5683,6 +6355,7 @@ BEGIN
  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ido_consumer_write_owner') THEN
   GRANT USAGE ON SCHEMA ido_trust TO ido_consumer_write_owner;
   GRANT EXECUTE ON FUNCTION ido_trust.evaluate_review_risk(uuid,uuid,integer) TO ido_consumer_write_owner;
+  GRANT EXECUTE ON FUNCTION ido_trust.can_link_product(uuid,uuid) TO ido_consumer_write_owner;
  END IF;
 END $grant_owners$;
 COMMIT;

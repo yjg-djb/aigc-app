@@ -83,7 +83,7 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "designer" | null;
 
-type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate };
+type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate; onActivityChange?: (busy: boolean) => void };
 export function CreateScreen(props: ScreenProps) {
   const session = useMobileSession();
   return <CreationWorkspace key={session.sessionBinding ?? "signed-out"} {...props} binding={session.sessionBinding ?? ""} />;
@@ -105,7 +105,7 @@ function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: strin
     onChoose={(template, draftId, notice = "") => setSelection(prior => ({ key: prior.key + 1, template, draftId, notice }))}
     localPreview={creationUsesLocalPreview(mobileApiConfiguration)} />;
 }
-function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
+function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, onActivityChange, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
   localPreview: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string) => void;
 }) {
   const screenActive = useScreenActivity();
@@ -167,6 +167,10 @@ function CreationCanvas({ onComplete, onOpenAccount, onConfirmedProduct, localPr
   const [appliedImage, setAppliedImage] = useState<number>();
   const referenceSelected = true;
   const [generating, setGenerating] = useState(false);
+  useEffect(() => {
+    onActivityChange?.(Boolean(liveBusy || generating));
+    return () => { onActivityChange?.(false); };
+  }, [generating, liveBusy, onActivityChange]);
   const [stageLabel, setStageLabel] = useState("交互演示：正在整理你的创作描述…");
   const [draftNotice, setDraftNotice] = useState(initialNotice);
   useEffect(() => { if (initialNotice) scheduleTimeout("notice", () => setDraftNotice(""), 1900); }, [initialNotice, scheduleTimeout]);

@@ -11,7 +11,7 @@ const refusalStatus:Readonly<Record<string,number>>={
   AI_AGENT_DRAFT_UNAVAILABLE:409,AI_CREDIT_ACCOUNT_UNAVAILABLE:409,ACCOUNT_ACCESS_DISABLED:403,
   AI_CREDITS_EXPIRED:429,AI_CREDITS_INSUFFICIENT:429,AI_ACTIVE_LIMIT_EXCEEDED:429,AI_DAILY_QUOTA_EXCEEDED:429,
   AI_OPERATIONS_PAUSED:503,AI_OPERATIONS_UNAVAILABLE:503,AI_OPERATIONS_MONTHLY_LIMIT:429,
-  AI_EXPERIENCE_LIMIT:429,AI_EXPERIENCE_RATE_LIMIT:429,
+  AI_EXPERIENCE_LIMIT:429,AI_EXPERIENCE_RATE_LIMIT:429,AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED:429,
 };
 type Context = {state:"replayed"|"guidance"}|{state:"new";source:DesignerInputSource};
 
@@ -47,6 +47,16 @@ export async function generateForConsumer(tx:QueryExecutor,user:string,sessionId
     if(e.detail&&(e.message==="AI_EXPERIENCE_LIMIT"||e.message==="AI_EXPERIENCE_RATE_LIMIT")){
       const details=JSON.parse(e.detail) as {retryAt:string|null;resetsAt:string|null};
       throw Object.assign(cause,{retryable:true,details});
+    }
+    if(e.message==="AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"){
+      let details:Record<string,unknown>|undefined;
+      if(e.detail){try{details=JSON.parse(e.detail) as Record<string,unknown>;}catch{details=undefined;}}
+      const limit=typeof details?.monthly_limit==="number"?details.monthly_limit:10;
+      const verifiedLimit=typeof details?.verified_monthly_limit==="number"?details.verified_monthly_limit:30;
+      const message=details?.can_upgrade_by_real_name===true
+        ? `本月免费 AI 次数（${limit} 次）已用完，完成实名认证可立即提升至 ${verifiedLimit} 次/月。`
+        : `本月免费 AI 次数（${limit} 次）已用完，将于下月 1 日自动恢复。`;
+      throw Object.assign(cause,{message,retryable:false,...(details?{details}:{})});
     }
     throw cause;
   }

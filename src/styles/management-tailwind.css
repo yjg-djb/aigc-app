@@ -99,12 +99,14 @@
 @source '../app/features/management/PublicationReview.tsx';
 @source '../app/features/management/PublicationSettings.tsx';
 @source '../app/features/management/StoreOnboarding.tsx';
+@source '../app/features/management/StoreProductLinkGovernance.tsx';
 @source '../app/features/management/StoreProfile.tsx';
 @source '../app/features/management/UserManagement.tsx';
 @source '../app/features/management/UserRoleEditor.tsx';
 @source '../app/features/management/UserTrustWorkspace.tsx';
 @source '../app/features/management/ai-experience-client.ts';
 @source '../app/features/management/managementLabels.ts';
+@source '../app/features/management/productLinkApi.ts';
 @source '../app/features/management/storeOnboardingApi.ts';
 @source '../app/features/management/storeQualification.ts';
 @source '../app/features/management/trustApi.ts';

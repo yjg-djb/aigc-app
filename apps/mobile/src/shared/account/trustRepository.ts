@@ -168,3 +168,98 @@ export async function getPublicCreatorBadge(client: MobileApiClient, userId: str
     return null;
   }
 }
+
+export interface ProductLinkabilityItem {
+  readonly product_id: string;
+  readonly store_id: string | null;
+  readonly store_name: string | null;
+  readonly product_name: string | null;
+  readonly effective_policy: "buyers_and_authorized" | "authorized_only" | "open" | "disabled";
+  readonly can_link: boolean;
+  readonly reason:
+    | "store_owner_or_staff"
+    | "authorized"
+    | "verified_buyer"
+    | "open_policy"
+    | "requires_authorization"
+    | "product_disabled"
+    | "product_unavailable";
+  readonly can_request_authorization: boolean;
+  readonly auth_status: "pending" | "approved" | "rejected" | "revoked" | null;
+  readonly is_verified_buyer: boolean;
+  readonly is_store_member: boolean;
+}
+
+export interface ConsumerProductLinkRequestItem {
+  readonly id: string;
+  readonly store_id: string;
+  readonly store_name: string;
+  readonly product_id: string | null;
+  readonly product_name: string | null;
+  readonly scope: "store" | "product";
+  readonly status: "pending" | "approved" | "rejected" | "revoked";
+  readonly note: string;
+  readonly expires_at: string | null;
+  readonly reviewed_at: string | null;
+  readonly review_reason: string | null;
+  readonly version: number;
+  readonly created_at: string;
+  readonly updated_at: string;
+}
+
+export async function checkProductLinkability(
+  client: MobileApiClient,
+  binding: string,
+  productIds: readonly string[],
+): Promise<readonly ProductLinkabilityItem[]> {
+  if (!productIds.length) return [];
+  const res = await client.request<{ readonly items: readonly ProductLinkabilityItem[] }>(
+    "/api/account/product-links/eligibility",
+    {
+      auth: "required",
+      method: "POST",
+      replayPolicy: "never",
+      expectedSessionBinding: binding,
+      body: { product_ids: productIds },
+    },
+  );
+  return res.items ?? [];
+}
+
+export async function listMyProductLinkRequests(
+  client: MobileApiClient,
+  binding: string,
+): Promise<readonly ConsumerProductLinkRequestItem[]> {
+  const res = await client.request<{ readonly items: readonly ConsumerProductLinkRequestItem[] }>(
+    "/api/account/product-links/requests",
+    {
+      auth: "required",
+      replayPolicy: "never",
+      expectedSessionBinding: binding,
+    },
+  );
+  return res.items ?? [];
+}
+
+export async function requestProductLinkAuthorization(
+  client: MobileApiClient,
+  binding: string,
+  input: {
+    readonly store_id: string;
+    readonly product_id?: string | null;
+    readonly scope: "store" | "product";
+    readonly note?: string;
+  },
+): Promise<ConsumerProductLinkRequestItem> {
+  const res = await client.request<{ readonly item: ConsumerProductLinkRequestItem }>(
+    "/api/account/product-links/requests",
+    {
+      auth: "required",
+      method: "POST",
+      replayPolicy: "never",
+      expectedSessionBinding: binding,
+      body: input,
+    },
+  );
+  return res.item;
+}

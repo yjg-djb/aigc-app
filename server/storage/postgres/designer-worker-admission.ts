@@ -6,8 +6,8 @@ import {prepareDesignerContinuation} from "./designer-continuation-input.ts";
 
 interface Intent {id:string;userId:string;sessionId:string;version:number;priceVersion:string;scopeHash:string}
 const admissionFailures=new Set(["AI_OPERATIONS_PAUSED","AI_OPERATIONS_UNAVAILABLE","AI_OPERATIONS_MONTHLY_LIMIT",
-  "AI_AGENT_DRAFT_UNAVAILABLE","AI_EXPERIENCE_LIMIT","AI_EXPERIENCE_RATE_LIMIT","AI_ACTIVE_LIMIT_EXCEEDED",
-  "AI_DAILY_QUOTA_EXCEEDED","AI_CREDITS_EXPIRED","AI_CREDITS_INSUFFICIENT","AI_AGENT_APP_IDEMPOTENCY_CONFLICT"]);
+  "AI_AGENT_DRAFT_UNAVAILABLE","AI_EXPERIENCE_LIMIT","AI_EXPERIENCE_RATE_LIMIT","AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED",
+  "AI_ACTIVE_LIMIT_EXCEEDED","AI_DAILY_QUOTA_EXCEEDED","AI_CREDITS_EXPIRED","AI_CREDITS_INSUFFICIENT","AI_AGENT_APP_IDEMPOTENCY_CONFLICT"]);
 
 function refusal(error:unknown) {
   const e=error as {code?:string;message?:string;statusCode?:number;detail?:string;details?:{retryAt?:string|null}};

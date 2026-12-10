@@ -92,7 +92,7 @@ const cartCards: readonly WorkCard[] = [
 ] as const;
 
 type StudioProps = { cartIds: readonly string[]; onAddToCart: (id: string) => void; onCheckout: (id: string) => void; onMarket: () => void;
-  onOpenAccount: () => void; onCreate: () => void; onOpenConfirmedProduct?: (generationId: string) => void; onOpenProduct?: (id: string) => void; onOpenCart?: () => void; source?: TaskReference; confirmedDesign?: ConfirmedDesign };
+  onOpenAccount: () => void; onCreate: () => void; onOpenConfirmedProduct?: (generationId: string) => void; onOpenProduct?: (id: string) => void; onOpenCart?: () => void; source?: TaskReference; confirmedDesign?: ConfirmedDesign; onActivityChange?: (busy: boolean) => void };
 export function StudioScreen(props: StudioProps) {
   const session = useMobileSession();
   const source = props.confirmedDesign?.source ?? props.source;
@@ -106,7 +106,7 @@ export function StudioScreen(props: StudioProps) {
     confirmedDesign={hasOpened || retention.clearSource ? undefined : props.confirmedDesign}
     onOpenDisplay={reference => setOpened(previous => ({ scope, epoch: retention.epoch, reference, revision: (previous?.revision ?? 0) + 1 }))} />;
 }
-function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenConfirmedProduct, source, confirmedDesign, onOpenDisplay }: StudioProps & { onOpenDisplay: (reference: TaskReference) => void }) {
+function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccount, onCreate, onOpenProduct, onOpenConfirmedProduct, source, confirmedDesign, onOpenDisplay, onActivityChange }: StudioProps & { onOpenDisplay: (reference: TaskReference) => void }) {
   const screenActive = useScreenActivity();
   const costNotice = useGenerationCostNotice();
   const localPreview = creationUsesLocalPreview(mobileApiConfiguration);
@@ -163,6 +163,11 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     && vehicleGeneration.result.intent.item.source === vehicleSelection.item.source && vehicleGeneration.result.intent.item.id === vehicleSelection.item.id
     && JSON.stringify(vehicleGeneration.result.intent.vehicle) === JSON.stringify(vehicleSelection.vehicle) && vehicleGeneration.result.intent.scene === liveScene;
   const shownTask = vehicleMatches ? vehicleGeneration.result!.task : vehicleSelection.item ? null : wearableMatches ? wearable.result!.task : singleWork ? sceneState.shownTask : wearableEnabled ? null : tryOn.shownTask;
+  const studioActiveJob = Boolean(liveBusy || wearableBusy || vehicleBusy || canvasPending(shownTask));
+  useEffect(() => {
+    onActivityChange?.(studioActiveJob);
+    return () => { onActivityChange?.(false); };
+  }, [onActivityChange, studioActiveJob]);
   const selectedModel = live.models.find(model => model.id === modelId);
   useEffect(() => {
     if (!vehicleSelection.item && personal.wantsSelection && personal.usable && personal.photo && !tryOn.disabled && !wearableBusy && !vehicleBusy && !removal.locked) {
