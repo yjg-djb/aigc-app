@@ -18,6 +18,40 @@ CREATE SCHEMA IF NOT EXISTS ido_after_sale;
 COMMENT ON SCHEMA ido_after_sale IS 'IDO restricted after-sale review v1';
 REVOKE ALL ON SCHEMA ido_after_sale FROM PUBLIC;
 GRANT USAGE ON SCHEMA ido_after_sale TO ido_consumer_web,ido_management_operations;
+
+-- Additive short-lived staged buyer evidence table (24h TTL) consumed atomically on after-sale creation.
+-- Preserves frozen public.after_sale_evidence / after_sale_evidence_schema_version untouched.
+CREATE TABLE IF NOT EXISTS public.after_sale_staged_evidence (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+  fulfillment_id uuid NOT NULL REFERENCES public.order_fulfillments(id) ON DELETE RESTRICT,
+  file_name text NOT NULL,
+  content_type text NOT NULL CHECK (content_type IN ('image/jpeg','image/png','image/webp')),
+  byte_length integer NOT NULL CHECK (byte_length BETWEEN 16 AND 8388608),
+  sha256 text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+  bytes bytea NOT NULL CHECK (octet_length(bytes) = byte_length),
+  source_event_key text NOT NULL UNIQUE,
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '24 hours'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (owner_id, fulfillment_id, sha256)
+);
+CREATE INDEX IF NOT EXISTS after_sale_staged_evidence_owner_fulfillment_idx
+  ON public.after_sale_staged_evidence (owner_id, fulfillment_id, created_at ASC, id ASC);
+CREATE INDEX IF NOT EXISTS after_sale_staged_evidence_expires_idx
+  ON public.after_sale_staged_evidence (expires_at);
+ALTER TABLE public.after_sale_staged_evidence ENABLE ROW LEVEL SECURITY;
+DO $staged_policy$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'after_sale_staged_evidence' AND policyname = 'after_sale_staged_evidence_owner'
+  ) THEN
+    CREATE POLICY after_sale_staged_evidence_owner ON public.after_sale_staged_evidence
+      FOR SELECT
+      USING (owner_id = nullif(current_setting('app.account_id', true), '')::uuid);
+  END IF;
+END $staged_policy$;
+REVOKE ALL ON TABLE public.after_sale_staged_evidence FROM PUBLIC;
 CREATE OR REPLACE VIEW ido_after_sale.buyer_cases WITH (security_barrier=true) AS
  SELECT a.id,a.request_no,a.order_id,a.fulfillment_id,a.store_id,a.user_id,a.request_type,a.status,a.reason_code,a.reason,
    a.requested_amount,a.approved_amount,a.version,a.created_at,a.updated_at,a.response_due_at,a.return_due_at,
@@ -64,15 +98,31 @@ $balance$;
 REVOKE ALL ON FUNCTION ido_after_sale.buyer_balance(uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION ido_after_sale.buyer_balance(uuid) TO ido_consumer_web;
 
--- Remove any prior 6-arg / default-7-arg overloads before defining a non-default 7-arg implementation plus a 6-arg wrapper (zero 42725 ambiguity).
+-- Strict integer-fen parser for merchant direct auto-refund limit (fail-closed on any invalid or out-of-range value).
+-- Unset/empty -> 200000 fen (¥2,000 default); explicit '0'/'0.00' -> 0 fen (disabled); valid 0.01..50000.00 -> exact fen; invalid/negative/>50000 -> 0 fen (fail-closed).
+CREATE OR REPLACE FUNCTION ido_after_sale.parse_auto_refund_limit_fen(raw_text text)
+RETURNS bigint LANGUAGE plpgsql IMMUTABLE SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE trimmed text := btrim(coalesce(raw_text, '')); fen bigint;
+BEGIN
+ IF trimmed = '' THEN RETURN 200000::bigint; END IF;
+ IF trimmed !~ '^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$' THEN RETURN 0::bigint; END IF;
+ fen := round(trimmed::numeric * 100)::bigint;
+ IF fen < 0 OR fen > 5000000 THEN RETURN 0::bigint; END IF;
+ RETURN fen;
+END $fn$;
+REVOKE ALL ON FUNCTION ido_after_sale.parse_auto_refund_limit_fen(text) FROM PUBLIC;
+
+-- Remove any prior 6-arg / 7-arg / 8-arg overloads before defining a non-default 8-arg implementation plus 7-arg & 6-arg wrappers (zero 42725 ambiguity).
 DROP FUNCTION IF EXISTS ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text);
 DROP FUNCTION IF EXISTS ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text);
-CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text,req_type text)
+DROP FUNCTION IF EXISTS ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text,uuid[]);
+CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text,req_type text,staged_ids uuid[])
 RETURNS TABLE(case_id uuid,outcome text) LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sale_idempotency%ROWTYPE;
- owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_no text; req_amount numeric;
- is_settled boolean; auto_limit_text text; auto_limit numeric; preprod_cancel boolean; auto_approved boolean; auto_escalated boolean; initial_status text; buyer_risk_restricted boolean:=false; risk_row record;
+ owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_no text; req_amount numeric; req_amount_fen bigint;
+ is_settled boolean; auto_limit_fen_text text; auto_limit_fen bigint; auto_limit numeric; preprod_cancel boolean; auto_approved boolean; auto_escalated boolean; initial_status text; buyer_risk_restricted boolean:=false; risk_row record;
+ clean_staged_ids uuid[]:=coalesce(staged_ids, ARRAY[]::uuid[]); staged_count integer:=0; distinct_staged_count integer:=0; owned_staged_count integer:=0; expired_staged_count integer:=0;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
     OR note IS NULL OR length(trim(note)) NOT BETWEEN 4 AND 1000 OR jsonb_typeof(proof) IS DISTINCT FROM 'object'
@@ -102,16 +152,53 @@ BEGIN
      WHEN bill.source_count>1 THEN 'REFUND_PAYMENT_AMBIGUOUS' WHEN NOT bill.consistent THEN 'REFUND_FULFILLMENT_BINDING_CONFLICT'
      ELSE 'AFTER_SALE_NO_REFUNDABLE_AMOUNT' END; RETURN;
  END IF;
+ staged_count:=coalesce(array_length(clean_staged_ids, 1), 0);
+ IF staged_count > 3 THEN
+   RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_EVIDENCE_LIMIT_EXCEEDED'::text; RETURN;
+ END IF;
+ IF staged_count > 0 THEN
+   SELECT count(DISTINCT x)::integer INTO distinct_staged_count FROM unnest(clean_staged_ids) AS x WHERE x IS NOT NULL;
+   IF distinct_staged_count <> staged_count THEN
+     RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_EVIDENCE_INVALID'::text; RETURN;
+   END IF;
+ END IF;
+ IF bill.status IN ('shipped','completed') AND staged_count < 1 THEN
+   RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_EVIDENCE_REQUIRED'::text; RETURN;
+ END IF;
+ IF staged_count > 0 THEN
+   IF to_regclass('public.after_sale_evidence') IS NULL OR to_regclass('public.after_sale_staged_evidence') IS NULL THEN
+     RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_EVIDENCE_UNAVAILABLE'::text; RETURN;
+   END IF;
+   PERFORM 1 FROM public.after_sale_staged_evidence se WHERE se.id = ANY(clean_staged_ids) FOR UPDATE;
+   SELECT
+     count(*) FILTER (WHERE se.owner_id=buyer AND se.fulfillment_id=target)::integer,
+     count(*) FILTER (WHERE se.owner_id=buyer AND se.fulfillment_id=target AND se.expires_at<=now())::integer
+   INTO owned_staged_count, expired_staged_count
+   FROM public.after_sale_staged_evidence se
+   WHERE se.id = ANY(clean_staged_ids);
+   IF owned_staged_count <> staged_count THEN
+     RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_STAGED_EVIDENCE_INVALID'::text; RETURN;
+   END IF;
+   IF expired_staged_count > 0 THEN
+     RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_STAGED_EVIDENCE_EXPIRED'::text; RETURN;
+   END IF;
+ END IF;
  req_amount:=CASE WHEN req_type IN ('refund_only','cancel_refund','return_refund') THEN bill.available_amount::numeric ELSE bill.subtotal END;
+ req_amount_fen:=round(req_amount * 100)::bigint;
  SELECT EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||target::text) INTO is_settled;
- auto_limit_text:=nullif(btrim(coalesce(current_setting('ido.merchant_auto_refund_max', true), '')), '');
- auto_limit:=CASE WHEN auto_limit_text ~ '^[0-9]+(\.[0-9]+)?$' THEN greatest(1::numeric, least(50000::numeric, auto_limit_text::numeric)) ELSE 2000::numeric END;
+ auto_limit_fen_text:=nullif(btrim(coalesce(current_setting('ido.merchant_auto_refund_max_fen', true), '')), '');
+ IF auto_limit_fen_text IS NOT NULL THEN
+   auto_limit_fen:=CASE WHEN auto_limit_fen_text ~ '^(0|[1-9][0-9]*)$' AND auto_limit_fen_text::bigint BETWEEN 0 AND 5000000 THEN auto_limit_fen_text::bigint ELSE 0::bigint END;
+ ELSE
+   auto_limit_fen:=ido_after_sale.parse_auto_refund_limit_fen(current_setting('ido.merchant_auto_refund_max', true));
+ END IF;
+ auto_limit:=round(auto_limit_fen::numeric / 100, 2);
  preprod_cancel:=(req_type='cancel_refund' AND owned.status='paid');
  IF preprod_cancel AND to_regprocedure('ido_trust.evaluate_after_sale_fast_refund_risk(uuid)') IS NOT NULL THEN
    SELECT * INTO risk_row FROM ido_trust.evaluate_after_sale_fast_refund_risk(buyer);
    buyer_risk_restricted:=coalesce(risk_row.disable_fast_refund, false);
  END IF;
- auto_approved:=(preprod_cancel AND NOT is_settled AND NOT buyer_risk_restricted AND req_amount>0 AND req_amount<=auto_limit);
+ auto_approved:=(preprod_cancel AND NOT is_settled AND NOT buyer_risk_restricted AND auto_limit_fen>0 AND req_amount_fen>0 AND req_amount_fen<=auto_limit_fen);
  auto_escalated:=(preprod_cancel AND NOT auto_approved);
  initial_status:=CASE WHEN auto_approved THEN 'approved_pending_refund' WHEN auto_escalated THEN 'pending_platform' ELSE 'pending_merchant' END;
  INSERT INTO public.after_sale_requests(request_no,order_id,fulfillment_id,user_id,store_id,request_type,reason_code,reason,
@@ -122,6 +209,16 @@ BEGIN
    proof,now()+interval '48 hours',CASE WHEN auto_approved THEN now()+interval '48 hours' ELSE NULL END,
    initial_status)
  RETURNING id, request_no INTO sale_id, req_no;
+ IF staged_count > 0 THEN
+   INSERT INTO public.after_sale_evidence(request_id,owner_id,file_name,content_type,byte_length,sha256,bytes,source_event_key)
+   SELECT sale_id,buyer,se.file_name,se.content_type,se.byte_length,se.sha256,se.bytes,'after-sale-staged:'||se.id::text
+   FROM public.after_sale_staged_evidence se
+   JOIN unnest(clean_staged_ids) WITH ORDINALITY AS ord(sid, pos) ON ord.sid=se.id
+   WHERE se.owner_id=buyer AND se.fulfillment_id=target
+   ORDER BY ord.pos ASC
+   ON CONFLICT (request_id, sha256) DO NOTHING;
+   DELETE FROM public.after_sale_staged_evidence WHERE id = ANY(clean_staged_ids) AND owner_id=buyer AND fulfillment_id=target;
+ END IF;
  INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,to_status,note,evidence,source_event_key)
  VALUES (sale_id,buyer,'consumer','create','pending_merchant',note,proof,'after-sale:create:'||buyer||':'||idem);
  IF auto_approved THEN
@@ -130,8 +227,8 @@ BEGIN
  ELSIF auto_escalated THEN
    INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
    VALUES (sale_id,NULL,'system','auto_escalate','pending_merchant','pending_platform',
-     '履约单尚未开始生产，因单笔金额超过自动直退限额或已结算，已跳过商家审核直接转入平台资金复核',
-     jsonb_build_object('route_reason',CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END,'direct_refund',false,'max_yuan',auto_limit),
+     '履约单尚未开始生产，因直退限额关闭/超限、已结算或触发风控复核，已跳过商家审核直接转入平台资金复核',
+     jsonb_build_object('route_reason',CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' WHEN auto_limit_fen<=0 THEN 'direct_refund_disabled' ELSE 'amount_exceeds_limit' END,'direct_refund',false,'max_yuan',auto_limit,'max_fen',auto_limit_fen),
      'after-sale:auto-escalate:'||sale_id);
  END IF;
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
@@ -146,13 +243,24 @@ BEGIN
    ) FROM public.stores s WHERE s.id=owned.store_id;
  RETURN QUERY SELECT sale_id,'created'::text;
 END $fn$;
+CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text,req_type text)
+RETURNS TABLE(case_id uuid,outcome text) LANGUAGE sql VOLATILE SECURITY DEFINER
+SET search_path=pg_catalog,pg_temp AS $wrap7$
+ SELECT * FROM ido_after_sale.request_refund(target,category,note,proof,idem,fp,req_type,ARRAY[]::uuid[]);
+$wrap7$;
 CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text)
 RETURNS TABLE(case_id uuid,outcome text) LANGUAGE sql VOLATILE SECURITY DEFINER
-SET search_path=pg_catalog,pg_temp AS $wrap$
- SELECT * FROM ido_after_sale.request_refund(target,category,note,proof,idem,fp,'refund_only');
-$wrap$;
-REVOKE ALL ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text),ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text),ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text) TO ido_consumer_web;
+SET search_path=pg_catalog,pg_temp AS $wrap6$
+ SELECT * FROM ido_after_sale.request_refund(target,category,note,proof,idem,fp,'refund_only',ARRAY[]::uuid[]);
+$wrap6$;
+REVOKE ALL ON FUNCTION
+ ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text),
+ ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text),
+ ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text,uuid[]) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION
+ ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text),
+ ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text),
+ ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text,text,uuid[]) TO ido_consumer_web;
 
 -- No direct grants on cases, payments, journals, or orders. Supports Rule 1 direct refund (<= auto_refund_max & unsettled) and full 5-type merchant/platform transitions.
 DROP FUNCTION IF EXISTS ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean);
@@ -164,6 +272,7 @@ DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_settin
  next_status text; old_status text; existing boolean; result jsonb; shop_name text; fulfillment_state text;
  order_no_text text; buyer_name_text text; is_settled boolean; direct_refund boolean:=false;
  route_reason text:=null; carrier_text text; tracking_text text; ret_addr jsonb; evt_proof jsonb; buyer_risk_restricted boolean:=false; risk_row record;
+ auto_limit_fen bigint; req_amount_fen bigint;
 BEGIN
  IF permission='store.fulfillment.manage' THEN
    SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission);
@@ -215,6 +324,8 @@ BEGIN
      RETURN QUERY SELECT 'logistics'::text,NULL::jsonb; RETURN;
    END IF;
    SELECT EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||a.fulfillment_id::text) INTO is_settled;
+   auto_limit_fen:=CASE WHEN auto_refund_max IS NULL OR auto_refund_max<=0 OR auto_refund_max>50000 OR round(auto_refund_max,2)<>auto_refund_max THEN 0::bigint ELSE round(auto_refund_max*100)::bigint END;
+   req_amount_fen:=round(a.requested_amount*100)::bigint;
    IF domain_name='merchant' AND action_name IN ('accept','approve_inspection') AND to_regprocedure('ido_trust.evaluate_after_sale_fast_refund_risk(uuid)') IS NOT NULL THEN
      SELECT * INTO risk_row FROM ido_trust.evaluate_after_sale_fast_refund_risk(a.user_id);
      buyer_risk_restricted:=coalesce(risk_row.disable_fast_refund, false);
@@ -223,19 +334,19 @@ BEGIN
      IF action_name='accept' AND a.status='pending_merchant' THEN
        IF a.request_type IN ('exchange','reship') THEN next_status:='replacement_pending'; route_reason:='replacement_flow';
        ELSIF a.request_type='return_refund' THEN next_status:='awaiting_consumer_return'; route_reason:='return_required';
-       ELSIF NOT is_settled AND NOT buyer_risk_restricted AND a.requested_amount>0 AND a.requested_amount<=greatest(1,coalesce(auto_refund_max,2000)) THEN
+       ELSIF NOT is_settled AND NOT buyer_risk_restricted AND auto_limit_fen>0 AND req_amount_fen>0 AND req_amount_fen<=auto_limit_fen THEN
          next_status:='approved_pending_refund'; direct_refund:=true; route_reason:='merchant_direct_auto_refund';
        ELSE
-         next_status:='pending_platform'; route_reason:=CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END;
+         next_status:='pending_platform'; route_reason:=CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' WHEN auto_limit_fen<=0 THEN 'direct_refund_disabled' ELSE 'amount_exceeds_limit' END;
        END IF;
      ELSIF action_name='reject' AND a.status='pending_merchant' THEN next_status:='merchant_rejected';
      ELSIF action_name='request_evidence' AND a.status='pending_merchant' THEN next_status:='awaiting_consumer';
      ELSIF action_name='receive_return' AND a.status='return_in_transit' THEN next_status:='inspecting_return';
      ELSIF action_name='approve_inspection' AND a.status='inspecting_return' THEN
-       IF NOT is_settled AND NOT buyer_risk_restricted AND a.requested_amount>0 AND a.requested_amount<=greatest(1,coalesce(auto_refund_max,2000)) THEN
+       IF NOT is_settled AND NOT buyer_risk_restricted AND auto_limit_fen>0 AND req_amount_fen>0 AND req_amount_fen<=auto_limit_fen THEN
          next_status:='approved_pending_refund'; direct_refund:=true; route_reason:='merchant_direct_auto_refund';
        ELSE
-         next_status:='pending_platform'; route_reason:=CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END;
+         next_status:='pending_platform'; route_reason:=CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' WHEN auto_limit_fen<=0 THEN 'direct_refund_disabled' ELSE 'amount_exceeds_limit' END;
        END IF;
      ELSIF action_name='reject_inspection' AND a.status='inspecting_return' THEN next_status:='pending_platform';
      ELSIF action_name='ship_replacement' AND a.status='replacement_pending' THEN next_status:='replacement_shipped';
@@ -269,7 +380,7 @@ BEGIN
    END IF;
    UPDATE public.after_sale_requests SET
      status=next_status, version=version+1, updated_at=now(),
-     approved_amount=CASE WHEN approved IS NOT NULL THEN approved WHEN direct_refund THEN a.requested_amount ELSE approved_amount END,
+     approved_amount=CASE WHEN approved IS NOT NULL THEN approved WHEN direct_refund THEN coalesce(approved_amount,a.requested_amount) ELSE approved_amount END,
      merchant_response=CASE WHEN domain_name='merchant' THEN note ELSE merchant_response END,
      platform_decision=CASE WHEN domain_name='platform' THEN note ELSE platform_decision END,
      return_address=CASE WHEN next_status='awaiting_consumer_return' AND ret_addr IS NOT NULL THEN ret_addr ELSE return_address END,
@@ -704,6 +815,66 @@ GRANT EXECUTE ON FUNCTION
  ido_after_sale.list_evidence(uuid),
  ido_after_sale.read_evidence(uuid,uuid) TO ido_management_operations;
 
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_list_staged_evidence(target uuid)
+RETURNS TABLE(id uuid, fulfillment_id uuid, file_name text, content_type text, byte_length integer, sha256 text, expires_at timestamptz, created_at timestamptz)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor();
+BEGIN
+ IF to_regclass('public.after_sale_staged_evidence') IS NULL THEN
+   RAISE EXCEPTION 'AFTER_SALE_EVIDENCE_UNAVAILABLE' USING ERRCODE='P4353';
+ END IF;
+ IF buyer IS NULL OR NOT EXISTS(SELECT 1 FROM public.order_fulfillments f JOIN public.orders o ON o.id=f.order_id WHERE f.id=target AND o.user_id=buyer) THEN
+   RAISE EXCEPTION 'AFTER_SALE_NOT_FOUND' USING ERRCODE='P4304';
+ END IF;
+ RETURN QUERY SELECT se.id,se.fulfillment_id,se.file_name,se.content_type,se.byte_length::integer,se.sha256,se.expires_at,se.created_at
+ FROM public.after_sale_staged_evidence se
+ WHERE se.owner_id=buyer AND se.fulfillment_id=target AND se.expires_at>now()
+ ORDER BY se.created_at ASC, se.id ASC;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_after_sale.buyer_stage_evidence(target uuid, fname text, ctype text, blen integer, digest text, raw_bytes bytea, idem uuid, fp text)
+RETURNS TABLE(outcome text, item jsonb)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE buyer uuid:=ido_designer_web.actor(); prior public.after_sale_idempotency%ROWTYPE; rec record; f_status text; active_cnt integer;
+BEGIN
+ IF to_regclass('public.after_sale_staged_evidence') IS NULL THEN
+   RETURN QUERY SELECT 'unavailable'::text,NULL::jsonb; RETURN;
+ END IF;
+ IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' THEN
+   RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN;
+ END IF;
+ SELECT f.status INTO f_status FROM public.order_fulfillments f JOIN public.orders o ON o.id=f.order_id WHERE f.id=target AND o.user_id=buyer;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
+ IF f_status NOT IN ('paid','processing','shipped','completed') THEN RETURN QUERY SELECT 'ineligible'::text,NULL::jsonb; RETURN; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
+ SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=buyer AND idempotency_key=idem;
+ IF FOUND THEN
+   IF prior.scope<>'staged-evidence:'||target OR prior.request_fingerprint<>fp THEN RETURN QUERY SELECT 'conflict'::text,NULL::jsonb; RETURN; END IF;
+   SELECT se.id,se.fulfillment_id,se.file_name,se.content_type,se.byte_length,se.sha256,se.expires_at,se.created_at INTO rec
+   FROM public.after_sale_staged_evidence se WHERE se.id=prior.response_id AND se.owner_id=buyer AND se.fulfillment_id=target AND se.expires_at>now();
+   IF NOT FOUND THEN RETURN QUERY SELECT 'expired'::text,NULL::jsonb; RETURN; END IF;
+   RETURN QUERY SELECT 'replayed'::text, to_jsonb(rec); RETURN;
+ END IF;
+ DELETE FROM public.after_sale_staged_evidence WHERE owner_id=buyer AND fulfillment_id=target AND expires_at<=now();
+ UPDATE public.after_sale_staged_evidence
+   SET expires_at=greatest(expires_at, now()+interval '24 hours')
+ WHERE owner_id=buyer AND fulfillment_id=target AND sha256=digest
+ RETURNING id,fulfillment_id,file_name,content_type,byte_length,sha256,expires_at,created_at INTO rec;
+ IF FOUND THEN
+   INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
+   VALUES(buyer,'staged-evidence:'||target,idem,fp,rec.id);
+   RETURN QUERY SELECT 'replayed'::text, to_jsonb(rec); RETURN;
+ END IF;
+ SELECT count(*)::integer INTO active_cnt FROM public.after_sale_staged_evidence WHERE owner_id=buyer AND fulfillment_id=target AND expires_at>now();
+ IF active_cnt>=12 THEN RETURN QUERY SELECT 'quota'::text,NULL::jsonb; RETURN; END IF;
+ INSERT INTO public.after_sale_staged_evidence(owner_id,fulfillment_id,file_name,content_type,byte_length,sha256,bytes,source_event_key)
+ VALUES(buyer,target,fname,ctype,blen,digest,raw_bytes,'after-sale-staged-evidence:'||buyer||':'||idem)
+ RETURNING id,fulfillment_id,file_name,content_type,byte_length,sha256,expires_at,created_at INTO rec;
+ INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
+ VALUES(buyer,'staged-evidence:'||target,idem,fp,rec.id);
+ RETURN QUERY SELECT 'created'::text, to_jsonb(rec);
+END $fn$;
+
 REVOKE ALL ON FUNCTION
  ido_after_sale.buyer_action(uuid,text,text,jsonb,jsonb,uuid,text),
  ido_after_sale.buyer_list_messages(uuid,integer,timestamptz,uuid),
@@ -712,6 +883,8 @@ REVOKE ALL ON FUNCTION
  ido_after_sale.buyer_list_evidence(uuid),
  ido_after_sale.buyer_read_evidence(uuid,uuid),
  ido_after_sale.buyer_upload_evidence(uuid,text,text,integer,text,bytea,uuid,text),
+ ido_after_sale.buyer_list_staged_evidence(uuid),
+ ido_after_sale.buyer_stage_evidence(uuid,text,text,integer,text,bytea,uuid,text),
  ido_after_sale.buyer_get_read_state(uuid),
  ido_after_sale.buyer_mark_read(uuid,uuid,uuid,text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION
@@ -722,6 +895,8 @@ GRANT EXECUTE ON FUNCTION
  ido_after_sale.buyer_list_evidence(uuid),
  ido_after_sale.buyer_read_evidence(uuid,uuid),
  ido_after_sale.buyer_upload_evidence(uuid,text,text,integer,text,bytea,uuid,text),
+ ido_after_sale.buyer_list_staged_evidence(uuid),
+ ido_after_sale.buyer_stage_evidence(uuid,text,text,integer,text,bytea,uuid,text),
  ido_after_sale.buyer_get_read_state(uuid),
  ido_after_sale.buyer_mark_read(uuid,uuid,uuid,text) TO ido_consumer_web;
 COMMIT;

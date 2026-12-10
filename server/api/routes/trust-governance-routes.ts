@@ -23,9 +23,10 @@ interface TrustRouteService {
   getPublicStoreCompliance(storeIdRaw: string): Promise<unknown>;
   getPublicCreatorBadge(userIdRaw: string): Promise<unknown>;
   getConsumerTrust(principal: Principal): Promise<unknown>;
-  uploadConsumerIdFile(principal: Principal, purposeRaw: unknown, fileName: unknown, contentType: unknown, bytes: Uint8Array, idempotencyKeyRaw: unknown): Promise<{ readonly replayed: boolean; readonly item: unknown }>;
+  uploadConsumerIdFile(principal: Principal, purposeRaw: unknown, fileName: unknown, contentType: unknown, bytes: Uint8Array, idempotencyKeyRaw: unknown, consentHeaderRaw?: unknown): Promise<{ readonly replayed: boolean; readonly item: unknown }>;
   readConsumerIdFile(principal: Principal, fileIdRaw: string): Promise<BinaryImage>;
   submitRealName(principal: Principal, bodyRaw: unknown): Promise<unknown>;
+  supplementRealNameEvidence?(principal: Principal, bodyRaw: unknown): Promise<unknown>;
   submitCreatorCertification(principal: Principal, bodyRaw: unknown): Promise<unknown>;
   uploadStoreLicense(principal: Principal, fileName: unknown, contentType: unknown, bytes: Uint8Array, idempotencyKeyRaw: unknown): Promise<{ readonly replayed: boolean; readonly item: unknown }>;
   readStoreLicense(principal: Principal, fileIdRaw: string): Promise<BinaryImage>;
@@ -122,10 +123,14 @@ export function createTrustGovernanceRoutes({ service, authenticate, readJsonBod
     }
     if (path === "/api/account/real-name/files" && method === "POST") {
       const principal = await authenticate(req);
+      const consentHeader = req.headers["x-trust-consent"];
+      if (String(Array.isArray(consentHeader) ? consentHeader[0] : consentHeader ?? "").trim().toLowerCase() !== "accepted") {
+        throw routeError("请先阅读并勾选同意实名认证隐私保护协议后再上传证件照片", 400, "REAL_NAME_CONSENT_REQUIRED");
+      }
       const bytes = await readBinaryImage(req);
       const fileName = decodeHeaderFileName(req, "id-card.jpg");
       const purpose = req.headers["x-file-purpose"] ?? url.searchParams.get("purpose");
-      const result = await service.uploadConsumerIdFile(principal, purpose, fileName, req.headers["content-type"] ?? "", bytes, req.headers["idempotency-key"]);
+      const result = await service.uploadConsumerIdFile(principal, purpose, fileName, req.headers["content-type"] ?? "", bytes, req.headers["idempotency-key"], consentHeader);
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("X-Idempotency-Replayed", result.replayed ? "true" : "false");
       send(res, result.replayed ? 200 : 201, result.item);
@@ -141,6 +146,15 @@ export function createTrustGovernanceRoutes({ service, authenticate, readJsonBod
       const principal = await authenticate(req);
       res.setHeader("Cache-Control", "no-store");
       send(res, 200, await service.submitRealName(principal, await readJsonBody(req, 65536)));
+      return true;
+    }
+    if (path === "/api/account/real-name/evidence" && method === "PATCH") {
+      const principal = await authenticate(req);
+      if (!service.supplementRealNameEvidence) {
+        throw routeError("实名认证补件服务暂不可用", 503, "TRUST_SERVICE_UNAVAILABLE");
+      }
+      res.setHeader("Cache-Control", "no-store");
+      send(res, 200, await service.supplementRealNameEvidence(principal, await readJsonBody(req, 65536)));
       return true;
     }
     if (path === "/api/account/creator-certification" && method === "POST") {

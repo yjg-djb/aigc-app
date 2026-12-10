@@ -35,7 +35,11 @@ function Rule1OutcomeBanner({ row, action }: { row: AfterSaleRequest; action: Op
   }
   if (row.direct_refund_eligible === false) {
     const limit = row.direct_refund_limit ?? 2000;
-    const reason = row.is_settled ? "该订单已完成结算入账" : `单笔申请金额超过 ¥${limit} 直退限额`;
+    const reason = row.is_settled
+      ? "该订单已完成结算入账"
+      : limit <= 0
+        ? "当前商家自动直退已关闭，全部转人工复核"
+        : `单笔申请金额超过 ¥${limit} 直退限额`;
     return (
       <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs leading-5 text-violet-900">
         <strong>需转平台资金复核（{reason}）：</strong>提交后将保留商家同意与验货结论并转入平台复核队列，由平台核对资金与通道状态后安排退款。

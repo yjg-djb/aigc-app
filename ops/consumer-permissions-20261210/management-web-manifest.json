@@ -1,0 +1,550 @@
+{
+  "format": "ido-management-web-v1",
+  "sourceCommit": "bf56ac2f1a7dd4aa49cabe10bd6a3eb6d142af2c6595e5a79c1c94c524d17d43",
+  "origin": "https://staging.fcztcx.com",
+  "basePath": "/manage/",
+  "environment": {
+    "VITE_STORE_OIDC_URL": "https://staging.fcztcx.com/mobile-candidate/auth",
+    "VITE_STORE_OIDC_REALM": "ido-store",
+    "VITE_STORE_OIDC_CLIENT_ID": "ido-store",
+    "VITE_PLATFORM_OIDC_URL": "https://staging.fcztcx.com/mobile-candidate/auth",
+    "VITE_PLATFORM_OIDC_REALM": "ido-platform",
+    "VITE_PLATFORM_OIDC_CLIENT_ID": "ido-platform",
+    "VITE_API_BASE_URL": "https://staging.fcztcx.com/mobile-candidate/app-api",
+    "VITE_APP_RUNTIME_MODE": "staging"
+  },
+  "files": [
+    {
+      "path": ".vite/manifest.json",
+      "bytes": 23950,
+      "sha256": "c022407d778219ebd71ae542072ec889661f0b0fe960b21c2bff2333d9acc106"
+    },
+    {
+      "path": "assets/AfterSalesOperationsPage-C15htkoI.js",
+      "bytes": 56259,
+      "sha256": "b159ff48b56ce2faebd1161f68453075631369d7e9a5f22d594014f5e56adf59"
+    },
+    {
+      "path": "assets/AfterSalesOperationsSections-B84E-ybN.js",
+      "bytes": 29568,
+      "sha256": "511bca79339015aa441a3e50678fd9d4fc41b8efff12160b5a722b2446453038"
+    },
+    {
+      "path": "assets/AiExperienceSettings-BTMl0wfZ.css",
+      "bytes": 11448,
+      "sha256": "8c996ddaba71aac9e295c28207034433e23b66ffacf494c8f35da39d3986201f"
+    },
+    {
+      "path": "assets/AiExperienceSettings-DBS4EMGh.js",
+      "bytes": 17443,
+      "sha256": "1c1f677c3a69a336abb3e6a62b4a61a666fc4b1a4fbb30c83e55d034db434d62"
+    },
+    {
+      "path": "assets/AiManualTasks-CQniN_re.js",
+      "bytes": 10902,
+      "sha256": "12d298faa9c09c96bb9fdb96099639aa66726611a33fcfc3026eb122f3a79a8f"
+    },
+    {
+      "path": "assets/AiOperationsSettings-Coz_7lTT.js",
+      "bytes": 15290,
+      "sha256": "081cddc744f4626d7cce277497fb1b68f10208d2e8d02c28ad07cfaaca6c2bf8"
+    },
+    {
+      "path": "assets/AiTaskList-CXYW6jLQ.js",
+      "bytes": 11671,
+      "sha256": "76e59778a7598d335a0965f2373cf4b85bb64487f55071434638e73768329808"
+    },
+    {
+      "path": "assets/CatalogImage-Bfh5L_cQ.js",
+      "bytes": 608,
+      "sha256": "cb71e9615d376130314fe3be65c03d8ed6b51c4ccc0e25a4239f2ef818ff4d10"
+    },
+    {
+      "path": "assets/ContentSafetyPanel-Xgrd1Ukp.js",
+      "bytes": 32795,
+      "sha256": "e2e8f8675ef6dccc51a3027644f71ba32cbfff761e15da84161098fe611dbf2d"
+    },
+    {
+      "path": "assets/ManagementAccounts-BDh9P-ES.js",
+      "bytes": 10518,
+      "sha256": "7a161a2552146dec6fe11973cc5ca83b1c6546c046892b9f3336a41a1d523e5e"
+    },
+    {
+      "path": "assets/ManagementAuthPage-C6UAsovp.js",
+      "bytes": 13916,
+      "sha256": "fdd47f04089b547c20f8cd9fb3d5e0b6fdb8e0c29427df9e117246bb7f764cc5"
+    },
+    {
+      "path": "assets/ManagementConsoleFrame-DEmpaCAQ.css",
+      "bytes": 1308,
+      "sha256": "0ac23ce488d126a011a31f83a87d9101954a9092f96c7574e2d883bb28ed4441"
+    },
+    {
+      "path": "assets/ManagementConsoleFrame-DRyTFlDM.js",
+      "bytes": 5247,
+      "sha256": "4e3c7bb15dc0cbcdddf79e4dc7b477adb323bdbbe24282fee78a92818f50d765"
+    },
+    {
+      "path": "assets/ManagementSplitView-B4n69IIi.js",
+      "bytes": 1501,
+      "sha256": "c8fe7349b2307be562141f303070b395afd516eadfb90a8d022d12ebdfca094b"
+    },
+    {
+      "path": "assets/MerchantInventoryCenter-D2nbRHKj.js",
+      "bytes": 8596,
+      "sha256": "c4f188ff54f1445102de79575b3e88f4ecf8ac8f6fefa56cd91c35d44333deff"
+    },
+    {
+      "path": "assets/MerchantManufacturingPanel-CiFM-gG9.js",
+      "bytes": 42250,
+      "sha256": "64f2cdc6a8c79db5c8a5b821e6fa283ca74bcc52d0f92c1e7641c15005ad25c4"
+    },
+    {
+      "path": "assets/MerchantOrderManagementPage-D5lo7dSO.js",
+      "bytes": 52278,
+      "sha256": "ea1dad8bd5b3c39f21cae119d03ae22cee545d7181d2ffd33dd21f4a26440946"
+    },
+    {
+      "path": "assets/MerchantProductCategoryField-ByFjWobY.js",
+      "bytes": 3877,
+      "sha256": "e6a6a11d850607a06c22ddc995e9cda9c1c42df5fa4fed10db852caa3e0fd800"
+    },
+    {
+      "path": "assets/MerchantProductImportPanel-CW8yUlnl.js",
+      "bytes": 11767,
+      "sha256": "820544d860ec4ce1c3a2ddcf18bc8b8ee81a0481df2adc833c77cc1e2b66617c"
+    },
+    {
+      "path": "assets/MerchantProductPolicySection-D00m5lMo.js",
+      "bytes": 5972,
+      "sha256": "d885867097a63a3e7645837b8e15c92111e5a15b87de921f8f5c57ccb8ee07c5"
+    },
+    {
+      "path": "assets/MerchantProductVariantManager-C8PgU4BO.js",
+      "bytes": 27717,
+      "sha256": "534d6273f57930f13776b6c413c4178c83c83336425f52b2ffdb8ca8f1d21247"
+    },
+    {
+      "path": "assets/MerchantSettlementPage-DDs-TkgN.js",
+      "bytes": 16785,
+      "sha256": "ef74a50ea61a84e248284592ffd817ac5dabc3a9ac2b47a172281a5cbcce3192"
+    },
+    {
+      "path": "assets/PlatformAdminCenterPage-_Eu9xmo6.js",
+      "bytes": 43596,
+      "sha256": "4bb8ba37bb6195639df9b1bb3513f2e2863710aae431f810a238e7174a4596d8"
+    },
+    {
+      "path": "assets/PlatformCategoryManager-xxwbV5SG.js",
+      "bytes": 11797,
+      "sha256": "e3f802c5c772f71d0608de26cedaa674436150698796c9b446a1df88dd967d96"
+    },
+    {
+      "path": "assets/PlatformCrowdfundingPages-DplTodIs.js",
+      "bytes": 13412,
+      "sha256": "0c1e8355323c9e6ae8d99d9eceffddccbe7e03eb6744b00199efbcf0d60d99e8"
+    },
+    {
+      "path": "assets/PlatformFinance-DvoLhSCM.js",
+      "bytes": 29704,
+      "sha256": "369337acab3335eddf9342cffbf1289c005eb8dffff1ead8e5b25d79ccb36178"
+    },
+    {
+      "path": "assets/PlatformOrderManagementPage-7Zs36Pnw.js",
+      "bytes": 23575,
+      "sha256": "cc021edee2b295e3857079b17ac771efefb926699dead1c7006533ccf7cb008f"
+    },
+    {
+      "path": "assets/PlatformProductReviewPage-wORB0n2O.js",
+      "bytes": 26645,
+      "sha256": "40e79c81af25ee96ae62ab26ae8c1264a66191677d5f9fb9d618de6d57f50867"
+    },
+    {
+      "path": "assets/PlatformStoreReviewPage-CCb604Wd.js",
+      "bytes": 31645,
+      "sha256": "b4da481794553db9dd90e2b74402f4b6b435e0ecfa09c6c3f0de08d3f8546341"
+    },
+    {
+      "path": "assets/PolicyEditor-B8hr3O64.js",
+      "bytes": 18426,
+      "sha256": "f91936189753a637e2d2d5ea3e61f220bef2ac9d2b1bfd51134c75f34cb27fbd"
+    },
+    {
+      "path": "assets/PrivateRecoveryPanel-BeAo0rzZ.js",
+      "bytes": 19593,
+      "sha256": "b7f0bc27093a99abc279491961cb09c4ced116e49b7e28d280d374271bc0f36b"
+    },
+    {
+      "path": "assets/PrivateTrustImage-DUcOhF0y.js",
+      "bytes": 3008,
+      "sha256": "bef1a3f66bf7c6b9cfc931e55938f0ed56ea00994b96074ddc81dbd1fd57cc71"
+    },
+    {
+      "path": "assets/PublicationMedia-piOPeyPn.js",
+      "bytes": 840,
+      "sha256": "b3a23cadbb45d2e13bd5cb204649037b655673000143c57688c4239a2d7ae038"
+    },
+    {
+      "path": "assets/PublicationReview-B427Bfrb.js",
+      "bytes": 12973,
+      "sha256": "e49b841219c8c721191566444e140666eac9f9535efee95b08452ef2172cb28b"
+    },
+    {
+      "path": "assets/RefundAllocationPanel-BFmJRyeB.js",
+      "bytes": 23702,
+      "sha256": "6cfdcc1da58a2e4864eae0b29dabbf1865072252800f3758ad1cbba4063afc9e"
+    },
+    {
+      "path": "assets/StoreCrowdfundingPage-CBJvC-JD.js",
+      "bytes": 18127,
+      "sha256": "165d0043a71e56298c78c452bac6c8a40d8db334cc54b175b93d9b98d6b5d194"
+    },
+    {
+      "path": "assets/StoreInboxPage-DXtOWZHL.js",
+      "bytes": 24757,
+      "sha256": "d6b31712cc948870edfc60ac06c6713aba3b41be2132c70df3cd34a822b4d3c0"
+    },
+    {
+      "path": "assets/StoreOnboarding-6o84rCUm.js",
+      "bytes": 11348,
+      "sha256": "55b817b231840f296c9135a2f663b9e7c11857b780e28d4e2d762e25f38b6ed8"
+    },
+    {
+      "path": "assets/StoreProductConsoleView-B3pJvPUH.js",
+      "bytes": 25202,
+      "sha256": "26989c148f258f2c08804e399cb33a67d8b6a0a1c84fb3644e8731fc4fb1073b"
+    },
+    {
+      "path": "assets/StoreProductLinkGovernance-DvFjSAD7.js",
+      "bytes": 25702,
+      "sha256": "b71573e80028ef647f09b8ffe7d9c78aab9d6b84977c88e0d6e0783b552bd9d1"
+    },
+    {
+      "path": "assets/StoreProductManagerPage-j3TkIX8A.js",
+      "bytes": 40602,
+      "sha256": "fbb8c62d6cb38a2beb0f94dcffb880a6dcd564fb5738b51fbccdddff5ae7f763"
+    },
+    {
+      "path": "assets/StoreProfile-C37Hpldh.js",
+      "bytes": 20751,
+      "sha256": "17368ef94f4c12658d3ffe44680556fe0889f2fa8eb174e0adf2f353ce1839f4"
+    },
+    {
+      "path": "assets/UserManagement-CsP-mBMc.js",
+      "bytes": 40654,
+      "sha256": "9abde89bb43873eee4bc713f0354b3b05dbd10347017c4d36493d099d2c43aca"
+    },
+    {
+      "path": "assets/api-7bfI-9wX.js",
+      "bytes": 6635,
+      "sha256": "4c4f68002f3713823420cb4e58b786de6f2ca9aa33ccf8f67fc7284959e583ec"
+    },
+    {
+      "path": "assets/api-BBn-2ABl.js",
+      "bytes": 1556,
+      "sha256": "542a615f530c74e39b27268bc24e451a73c713c0881d40d1426a81220f1d5c18"
+    },
+    {
+      "path": "assets/categoryApi-8om7lU9U.js",
+      "bytes": 513,
+      "sha256": "92f94510ac8a2e757a825eb8fdd604cf5be5cfd27d2a4adc6b2dec1f3f47ee92"
+    },
+    {
+      "path": "assets/icons-D795lXyH.js",
+      "bytes": 39460,
+      "sha256": "06e1b0b7f36f2993b34bdddccf6f0adf98b1a868fd5908d77314cab6958016d4"
+    },
+    {
+      "path": "assets/inventoryClient-DH7hOoyq.js",
+      "bytes": 2918,
+      "sha256": "102b9e765aba20e27ad98d009574cd1666f990ca0935a618c4e09b2f974a6d1a"
+    },
+    {
+      "path": "assets/inventoryContract-DsKaJY1r.js",
+      "bytes": 14683,
+      "sha256": "935a722fdbb46f0e2f04908a1aac51478c8363352a70c1638e5001380f8d776a"
+    },
+    {
+      "path": "assets/inventoryController-BGj0N0UG.js",
+      "bytes": 6844,
+      "sha256": "a16f7bb3692d31071e0882ad95120923349729d02c3edfed792edf852ab1ccde"
+    },
+    {
+      "path": "assets/management-BwjNo3Sv.css",
+      "bytes": 75575,
+      "sha256": "f0fdb6071288cbe32baab9f26d1ea09d1eb9195ad86ce2c4358b1c5faf5528a5"
+    },
+    {
+      "path": "assets/management-DPubla8e.js",
+      "bytes": 63728,
+      "sha256": "f4823238bc874a670bbf952e1a4fe744c41be84f397ea7558656e2b2db1c2d6b"
+    },
+    {
+      "path": "assets/management-auth-BGRGeoYr.css",
+      "bytes": 7752,
+      "sha256": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea"
+    },
+    {
+      "path": "assets/operationsClient-Cpz2534i.js",
+      "bytes": 2332,
+      "sha256": "5a1841a77f9c7e6106bb2c7cd23e845b4f08422341f951c2759930ce629f7e3c"
+    },
+    {
+      "path": "assets/operationsController-4uMI9c2x.js",
+      "bytes": 5066,
+      "sha256": "6389e6fc9c59d41b9b16ae5761ea68a65d4c98eecf6540637773f6661984f40c"
+    },
+    {
+      "path": "assets/react-vendor-Cppnd_Tb.js",
+      "bytes": 177237,
+      "sha256": "26fbd85b4df24e785e726e8bfb538fe31319dc0db6146d1b4085e84fc9942ee1"
+    },
+    {
+      "path": "assets/trustApi-dmt7JA_j.js",
+      "bytes": 2473,
+      "sha256": "160b206c3f5291e6490402d06fde51fd1b688a3a71adfda034356f842391d541"
+    },
+    {
+      "path": "assets/useManagementPage-DEaSrXG0.js",
+      "bytes": 921,
+      "sha256": "5ffbd3f5792ae5d7236d89dd91d369a85dc484e14f3bb710b5042f323a5eb8de"
+    },
+    {
+      "path": "assets/useOrderQueue-C8T_9vMp.js",
+      "bytes": 3106,
+      "sha256": "a644a546d8455d3e25b2eba145c099366757da291051af3cc8451106db7f9036"
+    },
+    {
+      "path": "assets/vendor-CeReGQmr.js",
+      "bytes": 29767,
+      "sha256": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259"
+    },
+    {
+      "path": "index.html",
+      "bytes": 785,
+      "sha256": "4fe4aba161b5eaed9528b7ebdcb8d7beb829aa0b5354d78ae989c475dc5acae4"
+    }
+  ],
+  "budget": {
+    "entryJs": {
+      "raw": 63728,
+      "gzip": 19604
+    },
+    "initialJs": {
+      "raw": 310192,
+      "gzip": 94782
+    },
+    "initialCss": {
+      "raw": 75575,
+      "gzip": 14710
+    },
+    "dynamicEntries": [
+      {
+        "file": "assets/AfterSalesOperationsPage-C15htkoI.js",
+        "raw": 56259,
+        "gzip": 16404
+      },
+      {
+        "file": "assets/StoreProductManagerPage-j3TkIX8A.js",
+        "raw": 40602,
+        "gzip": 12583
+      },
+      {
+        "file": "assets/MerchantOrderManagementPage-D5lo7dSO.js",
+        "raw": 52278,
+        "gzip": 14808
+      },
+      {
+        "file": "assets/PlatformOrderManagementPage-7Zs36Pnw.js",
+        "raw": 23575,
+        "gzip": 6956
+      },
+      {
+        "file": "assets/PlatformProductReviewPage-wORB0n2O.js",
+        "raw": 26645,
+        "gzip": 8188
+      },
+      {
+        "file": "assets/PlatformStoreReviewPage-CCb604Wd.js",
+        "raw": 31645,
+        "gzip": 8560
+      },
+      {
+        "file": "assets/StoreProductConsoleView-B3pJvPUH.js",
+        "raw": 25202,
+        "gzip": 7173
+      },
+      {
+        "file": "assets/PlatformAdminCenterPage-_Eu9xmo6.js",
+        "raw": 43596,
+        "gzip": 13083
+      },
+      {
+        "file": "assets/PrivateRecoveryPanel-BeAo0rzZ.js",
+        "raw": 19593,
+        "gzip": 6874
+      },
+      {
+        "file": "assets/RefundAllocationPanel-BFmJRyeB.js",
+        "raw": 23702,
+        "gzip": 8411
+      },
+      {
+        "file": "assets/AfterSalesOperationsSections-B84E-ybN.js",
+        "raw": 29568,
+        "gzip": 7970
+      },
+      {
+        "file": "assets/MerchantSettlementPage-DDs-TkgN.js",
+        "raw": 16785,
+        "gzip": 4927
+      },
+      {
+        "file": "assets/inventoryClient-DH7hOoyq.js",
+        "raw": 2918,
+        "gzip": 1322
+      },
+      {
+        "file": "assets/inventoryController-BGj0N0UG.js",
+        "raw": 6844,
+        "gzip": 2667
+      },
+      {
+        "file": "assets/operationsClient-Cpz2534i.js",
+        "raw": 2332,
+        "gzip": 1206
+      },
+      {
+        "file": "assets/operationsController-4uMI9c2x.js",
+        "raw": 5066,
+        "gzip": 2238
+      },
+      {
+        "file": "assets/MerchantProductCategoryField-ByFjWobY.js",
+        "raw": 3877,
+        "gzip": 1669
+      },
+      {
+        "file": "assets/MerchantProductImportPanel-CW8yUlnl.js",
+        "raw": 11767,
+        "gzip": 4405
+      },
+      {
+        "file": "assets/MerchantProductPolicySection-D00m5lMo.js",
+        "raw": 5972,
+        "gzip": 2217
+      },
+      {
+        "file": "assets/MerchantProductVariantManager-C8PgU4BO.js",
+        "raw": 27717,
+        "gzip": 8591
+      },
+      {
+        "file": "assets/ContentSafetyPanel-Xgrd1Ukp.js",
+        "raw": 32795,
+        "gzip": 8917
+      },
+      {
+        "file": "assets/PlatformCrowdfundingPages-DplTodIs.js",
+        "raw": 13412,
+        "gzip": 4604
+      },
+      {
+        "file": "assets/StoreCrowdfundingPage-CBJvC-JD.js",
+        "raw": 18127,
+        "gzip": 6040
+      },
+      {
+        "file": "assets/StoreInboxPage-DXtOWZHL.js",
+        "raw": 24757,
+        "gzip": 7663
+      },
+      {
+        "file": "assets/AiExperienceSettings-DBS4EMGh.js",
+        "raw": 17443,
+        "gzip": 6255
+      },
+      {
+        "file": "assets/AiManualTasks-CQniN_re.js",
+        "raw": 10902,
+        "gzip": 3558
+      },
+      {
+        "file": "assets/AiOperationsSettings-Coz_7lTT.js",
+        "raw": 15290,
+        "gzip": 5153
+      },
+      {
+        "file": "assets/AiTaskList-CXYW6jLQ.js",
+        "raw": 11671,
+        "gzip": 3764
+      },
+      {
+        "file": "assets/ManagementAccounts-BDh9P-ES.js",
+        "raw": 10518,
+        "gzip": 3647
+      },
+      {
+        "file": "assets/ManagementAuthPage-C6UAsovp.js",
+        "raw": 13916,
+        "gzip": 5632
+      },
+      {
+        "file": "assets/ManagementConsoleFrame-DRyTFlDM.js",
+        "raw": 5247,
+        "gzip": 2152
+      },
+      {
+        "file": "assets/PlatformCategoryManager-xxwbV5SG.js",
+        "raw": 11797,
+        "gzip": 3897
+      },
+      {
+        "file": "assets/PlatformFinance-DvoLhSCM.js",
+        "raw": 29704,
+        "gzip": 7677
+      },
+      {
+        "file": "assets/PolicyEditor-B8hr3O64.js",
+        "raw": 18426,
+        "gzip": 5875
+      },
+      {
+        "file": "assets/PublicationReview-B427Bfrb.js",
+        "raw": 12973,
+        "gzip": 4357
+      },
+      {
+        "file": "assets/StoreOnboarding-6o84rCUm.js",
+        "raw": 11348,
+        "gzip": 4414
+      },
+      {
+        "file": "assets/StoreProductLinkGovernance-DvFjSAD7.js",
+        "raw": 25702,
+        "gzip": 7096
+      },
+      {
+        "file": "assets/StoreProfile-C37Hpldh.js",
+        "raw": 20751,
+        "gzip": 6309
+      },
+      {
+        "file": "assets/UserManagement-CsP-mBMc.js",
+        "raw": 40654,
+        "gzip": 10098
+      },
+      {
+        "file": "assets/MerchantInventoryCenter-D2nbRHKj.js",
+        "raw": 8596,
+        "gzip": 2996
+      },
+      {
+        "file": "assets/MerchantManufacturingPanel-CiFM-gG9.js",
+        "raw": 42250,
+        "gzip": 14697
+      }
+    ]
+  },
+  "deploymentReady": false
+}

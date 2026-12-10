@@ -11,6 +11,8 @@ export interface ForegroundResumeInput {
   readonly thresholdMs?: number;
   readonly activeEntry: ProductEntryKey;
   readonly activeRoute: ConsumerRoute | undefined;
+  readonly routeStack?: readonly ConsumerRoute[];
+  readonly hasUnsavedFormDraft?: boolean;
   readonly hasPendingProtectedLink: boolean;
   readonly hasActiveAiWork: boolean;
   readonly signingOut: boolean;
@@ -21,6 +23,7 @@ export type ForegroundResumeReason =
   | "within-threshold"
   | "pending-protected-link"
   | "protected-route"
+  | "unsaved-form-draft"
   | "active-ai-work"
   | "already-discover-refresh"
   | "away-threshold-exceeded";
@@ -44,9 +47,10 @@ const PROTECTED_RESUME_ROUTES: ReadonlySet<ConsumerRoute> = new Set<ConsumerRout
 /**
  * Pure foreground resume policy:
  * - Away < 15 min: stay on exact page/tab/stack (protects Alipay return, photo picker, copy/paste).
- * - Away >= 15 min: return to main Discover tab and refresh feed, EXCEPT protected flows
- *   (checkout, payment return on order-detail, login, active form/chat routes, pending protected deep links,
- *   or an in-flight AI creation/display job).
+ * - Away >= 15 min: return to main Discover tab and refresh feed, EXCEPT protected flows:
+ *   any route in the full navigation stack is protected (e.g. cart or direct checkout -> address-center),
+ *   unsaved form draft (e.g. address editor), payment return on order-detail, login, active form/chat routes,
+ *   pending protected deep links, or an in-flight AI creation/display job.
  */
 export function shouldResetToDiscoverOnResume(input: ForegroundResumeInput): ForegroundResumeDecision {
   if (input.signingOut) {
@@ -59,8 +63,16 @@ export function shouldResetToDiscoverOnResume(input: ForegroundResumeInput): For
   if (input.hasPendingProtectedLink) {
     return { reset: false, refreshFeed: false, reason: "pending-protected-link" };
   }
-  if (input.activeRoute && PROTECTED_RESUME_ROUTES.has(input.activeRoute)) {
+  const stackRoutes = input.routeStack && input.routeStack.length > 0
+    ? input.routeStack
+    : input.activeRoute
+      ? [input.activeRoute]
+      : [];
+  if (stackRoutes.some((route) => PROTECTED_RESUME_ROUTES.has(route))) {
     return { reset: false, refreshFeed: false, reason: "protected-route" };
+  }
+  if (input.hasUnsavedFormDraft) {
+    return { reset: false, refreshFeed: false, reason: "unsaved-form-draft" };
   }
   if (input.hasActiveAiWork && !input.activeRoute && (input.activeEntry === "create" || input.activeEntry === "studio")) {
     return { reset: false, refreshFeed: false, reason: "active-ai-work" };
@@ -74,6 +86,8 @@ export function shouldResetToDiscoverOnResume(input: ForegroundResumeInput): For
 export interface ForegroundResumeHookOptions {
   readonly activeEntry: ProductEntryKey;
   readonly activeRoute: ConsumerRoute | undefined;
+  readonly routeStack?: readonly ConsumerRoute[];
+  readonly getHasUnsavedFormDraft?: () => boolean;
   readonly getHasPendingProtectedLink: () => boolean;
   readonly getHasActiveAiWork: () => boolean;
   readonly signingOut: boolean;
@@ -107,6 +121,8 @@ export function useForegroundResumeReset(options: ForegroundResumeHookOptions): 
           thresholdMs: current.thresholdMs,
           activeEntry: current.activeEntry,
           activeRoute: current.activeRoute,
+          routeStack: current.routeStack,
+          hasUnsavedFormDraft: current.getHasUnsavedFormDraft?.() ?? false,
           hasPendingProtectedLink: current.getHasPendingProtectedLink(),
           hasActiveAiWork: current.getHasActiveAiWork(),
           signingOut: current.signingOut,

@@ -17,55 +17,80 @@ function normalizedReconciliationImport(row:Row):Readonly<Record<string,unknown>
 function normalizedAdjustment(row:Row):Readonly<Record<string,unknown>>{const source={...row};delete source.cursor_created_at;return normalized(source);}
 function databaseConstraint(error:unknown):string|null{return error&&typeof error==="object"&&"constraint" in error?String(error.constraint):null;}
 async function ensureActor(tx:QueryExecutor,principal:IdentityPrincipal):Promise<void>{await lockIdentityProfile(tx,principal);await tx.query(`insert into profiles(id,identity_issuer,identity_subject,email,display_name,avatar_url) values($1::uuid,$2,$3,$4,$5,$6) on conflict(id) do update set identity_issuer=excluded.identity_issuer,identity_subject=excluded.identity_subject,email=excluded.email,updated_at=now()`,[principal.accountId,principal.issuer,principal.subject,principal.email,principal.displayName,principal.avatarUrl]);await ensureAiCreditAccount(tx,principal.accountId);}
-async function materialize(tx:QueryExecutor,storeId?:string):Promise<void>{await tx.query(`insert into store_settlement_entries(store_id,order_id,fulfillment_id,entry_type,amount,currency,available_at,source_event_key,metadata)
-select f.store_id,f.order_id,f.id,'sale',f.subtotal,o.currency,coalesce(f.completed_at,f.updated_at)+make_interval(days=>s.settlement_delay_days),'sale:'||f.id,jsonb_build_object('commission_rate',s.commission_rate,'settlement_delay_days',s.settlement_delay_days)
-from order_fulfillments f join orders o on o.id=f.order_id join stores s on s.id=f.store_id where f.status='completed' ${storeId?"and f.store_id=$1::uuid":""} on conflict(source_event_key) do nothing`,storeId?[storeId]:[]);await tx.query(`insert into store_settlement_entries(store_id,order_id,fulfillment_id,entry_type,amount,currency,available_at,source_event_key,metadata)
-select f.store_id,f.order_id,f.id,'commission',round(-f.subtotal*s.commission_rate,2),o.currency,coalesce(f.completed_at,f.updated_at)+make_interval(days=>s.settlement_delay_days),'commission:'||f.id,jsonb_build_object('commission_rate',s.commission_rate)
-from order_fulfillments f join orders o on o.id=f.order_id join stores s on s.id=f.store_id where f.status='completed' ${storeId?"and f.store_id=$1::uuid":""} on conflict(source_event_key) do nothing`,storeId?[storeId]:[]);
-const pendingRefunds=(await tx.query<Row>(`select r.id,a.order_id,a.fulfillment_id,f.store_id,r.amount,r.currency,coalesce(r.completed_at,r.updated_at,now()) as available_at
-from payment_refunds r join after_sale_requests a on a.id=r.after_sale_id and a.order_id=r.order_id join order_fulfillments f on f.id=a.fulfillment_id and f.order_id=r.order_id and f.store_id=a.store_id
-where r.status='succeeded' and a.status='refund_confirmed' and (f.status='completed' or f.completed_at is not null)
-  and exists(select 1 from store_settlement_entries e where e.source_event_key='sale:'||f.id)
-  and exists(select 1 from store_settlement_entries e where e.source_event_key='commission:'||f.id)
-  and (not exists(select 1 from store_settlement_entries e where e.source_event_key='refund:'||r.id)
-    or not exists(select 1 from store_settlement_entries e where e.source_event_key='commission-refund:'||r.id))
-  ${storeId?"and f.store_id=$1::uuid":""}
-order by r.updated_at,r.id`,storeId?[storeId]:[])).rows;
-for(const rec of pendingRefunds){
-  await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`refund-settlement:${String(rec.fulfillment_id)}`]);
-  await tx.query(`with base as (
-      select se.amount as orig_sale, abs(ce.amount) as orig_comm,
-        coalesce((se.metadata->>'commission_rate')::numeric, case when se.amount>0 then round(abs(ce.amount)/se.amount,6) else 0 end) as orig_rate
-      from store_settlement_entries se
-      join store_settlement_entries ce on ce.source_event_key='commission:'||($3::uuid)::text
-      where se.source_event_key='sale:'||($3::uuid)::text
-    ),
-    prior as (
-      select
-        coalesce(sum(abs(e.amount)) filter(where e.entry_type='refund'),0) as prev_refunded,
-        coalesce(sum(e.amount) filter(where e.entry_type='commission_refund'),0) as prev_comm_reversed
-      from store_settlement_entries e
-      where e.fulfillment_id=$3::uuid and e.payment_refund_id is distinct from $4::uuid
-    ),
-    calc as (
-      select b.orig_sale, b.orig_comm, b.orig_rate,
-        greatest(0, least(
-          b.orig_comm - p.prev_comm_reversed,
-          (case
-            when p.prev_refunded + $5::numeric >= b.orig_sale then b.orig_comm
-            when b.orig_sale > 0 then least(b.orig_comm, round(b.orig_comm * (p.prev_refunded + $5::numeric) / b.orig_sale, 2))
-            else 0
-          end) - p.prev_comm_reversed
-        )) as comm_refund
-      from base b cross join prior p
-    )
-    insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
-    select $1::uuid,$2::uuid,$3::uuid,$4::uuid,v.kind,v.amount,$6,$7::timestamptz,v.source,
-      jsonb_build_object('commission_rate',c.orig_rate,'basis','original_sale_entry','original_sale_amount',c.orig_sale,'original_commission_amount',c.orig_comm)
-    from calc c
-    cross join lateral (values('refund',round(-$5::numeric,2),'refund:'||($4::uuid)::text),('commission_refund',round(c.comm_refund,2),'commission-refund:'||($4::uuid)::text)) v(kind,amount,source)
-    on conflict(source_event_key) do nothing`,[rec.store_id,rec.order_id,rec.fulfillment_id,rec.id,rec.amount,rec.currency,rec.available_at]);
-}}
+async function materialize(tx:QueryExecutor,storeId?:string):Promise<void>{await tx.query(`with eligible as (
+  select f.store_id,f.order_id,f.id as fulfillment_id,f.subtotal,o.currency,
+    coalesce(f.completed_at,f.updated_at)+make_interval(days=>s.settlement_delay_days) as available_at,
+    s.commission_rate,s.settlement_delay_days
+  from order_fulfillments f join orders o on o.id=f.order_id join stores s on s.id=f.store_id
+  where (f.status='completed' or f.completed_at is not null) ${storeId?"and f.store_id=$1::uuid":""}
+),
+ins_sale as (
+  insert into store_settlement_entries(store_id,order_id,fulfillment_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+  select store_id,order_id,fulfillment_id,'sale',subtotal,currency,available_at,'sale:'||fulfillment_id,
+    jsonb_build_object('commission_rate',commission_rate,'settlement_delay_days',settlement_delay_days)
+  from eligible on conflict(source_event_key) do nothing
+)
+insert into store_settlement_entries(store_id,order_id,fulfillment_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+select store_id,order_id,fulfillment_id,'commission',round(-subtotal*commission_rate,2),currency,available_at,'commission:'||fulfillment_id,
+  jsonb_build_object('commission_rate',commission_rate)
+from eligible on conflict(source_event_key) do nothing`,storeId?[storeId]:[]);
+await tx.query(`with pending as materialized (
+  select r.id as refund_id,a.order_id,a.fulfillment_id,f.store_id,r.amount,r.currency,
+    coalesce(r.completed_at,r.updated_at,now()) as available_at,r.updated_at
+  from payment_refunds r
+  join after_sale_requests a on a.id=r.after_sale_id and a.order_id=r.order_id
+  join order_fulfillments f on f.id=a.fulfillment_id and f.order_id=r.order_id and f.store_id=a.store_id
+  where r.status='succeeded' and a.status='refund_confirmed' and (f.status='completed' or f.completed_at is not null)
+    and exists(select 1 from store_settlement_entries e where e.source_event_key='sale:'||f.id)
+    and exists(select 1 from store_settlement_entries e where e.source_event_key='commission:'||f.id)
+    and (not exists(select 1 from store_settlement_entries e where e.source_event_key='refund:'||r.id)
+      or not exists(select 1 from store_settlement_entries e where e.source_event_key='commission-refund:'||r.id))
+    ${storeId?"and f.store_id=$1::uuid":""}
+),
+locks as materialized (
+  select fulfillment_id,pg_advisory_xact_lock(hashtextextended('refund-settlement:'||fulfillment_id::text,0)) as locked
+  from (select distinct fulfillment_id from pending order by fulfillment_id) d
+),
+base as (
+  select l.fulfillment_id,se.amount as orig_sale,abs(ce.amount) as orig_comm,
+    coalesce((se.metadata->>'commission_rate')::numeric,case when se.amount>0 then round(abs(ce.amount)/se.amount,6) else 0 end) as orig_rate,
+    coalesce((select sum(abs(e.amount)) from store_settlement_entries e where e.fulfillment_id=l.fulfillment_id and e.entry_type='refund' and e.payment_refund_id<>all(array(select p2.refund_id from pending p2 where p2.fulfillment_id=l.fulfillment_id))),0) as prior_refunded,
+    coalesce((select sum(e.amount) from store_settlement_entries e where e.fulfillment_id=l.fulfillment_id and e.entry_type='commission_refund' and e.payment_refund_id<>all(array(select p2.refund_id from pending p2 where p2.fulfillment_id=l.fulfillment_id))),0) as prior_comm_reversed
+  from locks l
+  join store_settlement_entries se on se.source_event_key='sale:'||l.fulfillment_id::text
+  join store_settlement_entries ce on ce.source_event_key='commission:'||l.fulfillment_id::text
+),
+ordered as (
+  select p.*,b.orig_sale,b.orig_comm,b.orig_rate,b.prior_refunded,b.prior_comm_reversed,
+    sum(p.amount) over (partition by p.fulfillment_id order by p.updated_at,p.refund_id rows between unbounded preceding and current row) as cum_pending,
+    coalesce(sum(p.amount) over (partition by p.fulfillment_id order by p.updated_at,p.refund_id rows between unbounded preceding and 1 preceding),0) as prev_pending
+  from pending p join base b on b.fulfillment_id=p.fulfillment_id
+),
+targets as (
+  select o.*,
+    case
+      when o.prior_refunded + o.cum_pending >= o.orig_sale then o.orig_comm
+      when o.orig_sale > 0 then least(o.orig_comm, round(o.orig_comm * (o.prior_refunded + o.cum_pending) / o.orig_sale, 2))
+      else 0
+    end as target_cum_comm,
+    case
+      when o.prev_pending = 0 then o.prior_comm_reversed
+      when o.prior_refunded + o.prev_pending >= o.orig_sale then o.orig_comm
+      when o.orig_sale > 0 then least(o.orig_comm, round(o.orig_comm * (o.prior_refunded + o.prev_pending) / o.orig_sale, 2))
+      else 0
+    end as prev_cum_comm
+  from ordered o
+),
+calc as (
+  select t.*,greatest(0, least(t.orig_comm - t.prev_cum_comm, t.target_cum_comm - t.prev_cum_comm)) as comm_refund
+  from targets t
+)
+insert into store_settlement_entries(store_id,order_id,fulfillment_id,payment_refund_id,entry_type,amount,currency,available_at,source_event_key,metadata)
+select c.store_id,c.order_id,c.fulfillment_id,c.refund_id,v.kind,v.amount,c.currency,c.available_at,v.source,
+  jsonb_build_object('commission_rate',c.orig_rate,'basis','original_sale_entry','original_sale_amount',c.orig_sale,'original_commission_amount',c.orig_comm)
+from calc c
+cross join lateral (values('refund',round(-c.amount,2),'refund:'||c.refund_id::text),('commission_refund',round(c.comm_refund,2),'commission-refund:'||c.refund_id::text)) v(kind,amount,source)
+on conflict(source_event_key) do nothing`,storeId?[storeId]:[]);}
 async function hydrateBatches(tx:QueryExecutor,rows:readonly Row[]):Promise<readonly Readonly<Record<string,unknown>>[]>{if(rows.length===0)return[];const ids=rows.map(row=>String(row.id)),events=(await tx.query<Row>("select * from store_settlement_batch_events where batch_id=any($1::uuid[]) order by batch_id,created_at,id",[ids])).rows,map=new Map<string,Readonly<Record<string,unknown>>[]>();for(const row of events){const id=String(row.batch_id),items=map.get(id)??[];items.push(normalized(row));map.set(id,items);}return rows.map(row=>({...normalizedBatch(row),store_settlement_batch_events:map.get(String(row.id))??[]}));}
 async function batch(tx:QueryExecutor,id:string):Promise<Readonly<Record<string,unknown>>|null>{const row=first(await tx.query<Row>("select * from store_settlement_batches where id=$1::uuid",[id]));if(!row)return null;return(await hydrateBatches(tx,[row]))[0]??null;}
 async function receipt(tx:QueryExecutor,table:string,actorId:string,key:string,fingerprint:string):Promise<Row|null>{const row=first(await tx.query<Row>(`select * from ${table} where ${table==="store_settlement_batches"?"created_by":"imported_by"}=$1::uuid and idempotency_key=$2::uuid`,[actorId,key]));if(row&&row.request_fingerprint!==fingerprint)throw settlementError("同一幂等键不能用于不同内容",409,"SETTLEMENT_IDEMPOTENCY_CONFLICT");return row;}

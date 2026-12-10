@@ -37,8 +37,9 @@ export interface AfterSaleRequest {
   readonly direct_refund_limit?: number;
 }
 export interface AfterSaleEvidence { readonly id:string; readonly request_id:string; readonly file_name:string; readonly content_type:"image/jpeg"|"image/png"|"image/webp"; readonly byte_length:number; readonly sha256:string; readonly created_at:string; }
+export interface AfterSaleStagedEvidence { readonly id:string; readonly fulfillment_id:string; readonly file_name:string; readonly content_type:"image/jpeg"|"image/png"|"image/webp"; readonly byte_length:number; readonly sha256:string; readonly expires_at:string; readonly created_at:string; }
 export interface AfterSaleCreateInput {
-  readonly fulfillmentId: string; readonly requestType: AfterSaleType; readonly reason: string; readonly reasonCode?: string;
+  readonly fulfillmentId: string; readonly requestType: AfterSaleType; readonly reason: string; readonly reasonCode?: string; readonly stagedEvidenceIds?: readonly string[];
 }
 export interface AfterSaleListPage {
   readonly items: readonly AfterSaleRequest[];
@@ -99,6 +100,13 @@ export function decodeAfterSaleEvidence(value: unknown, requestId: string): Afte
     ||typeof r.sha256!=="string"||!/^[a-f0-9]{64}$/u.test(r.sha256))throw invalid();
   return{id:afterSaleId(r.id),request_id:request,file_name:r.file_name,content_type:contentType as AfterSaleEvidence["content_type"],byte_length:Number(r.byte_length),sha256:r.sha256,created_at:date(r.created_at)};
 }
+export function decodeAfterSaleStagedEvidence(value: unknown, fulfillmentId: string): AfterSaleStagedEvidence {
+  const r=record(value), fulfillment=afterSaleId(r.fulfillment_id), contentType=r.content_type;
+  if(fulfillment!==afterSaleId(fulfillmentId)||typeof r.file_name!=="string"||!r.file_name.trim()||r.file_name.length>120
+    ||!["image/jpeg","image/png","image/webp"].includes(String(contentType))||!Number.isSafeInteger(r.byte_length)||Number(r.byte_length)<16||Number(r.byte_length)>8*1024*1024
+    ||typeof r.sha256!=="string"||!/^[a-f0-9]{64}$/u.test(r.sha256))throw invalid();
+  return{id:afterSaleId(r.id),fulfillment_id:fulfillment,file_name:r.file_name,content_type:contentType as AfterSaleStagedEvidence["content_type"],byte_length:Number(r.byte_length),sha256:r.sha256,expires_at:date(r.expires_at),created_at:date(r.created_at)};
+}
 
 export function decodeAfterSaleRefundEligibility(value: unknown, orderId: string, fulfillmentId: string): AfterSaleRefundEligibility {
   const r = record(value), order = afterSaleId(r.order_id), fulfillment = afterSaleId(r.fulfillment_id);
@@ -144,7 +152,22 @@ export function normalizeAfterSaleInput(input: AfterSaleCreateInput) {
   if (!afterSaleTypes.includes(input.requestType) || reason.length < 4 || reason.length > 1000 || typeof reasonCode !== "string" || !reasonCode.trim() || reasonCode.length > 80) {
     throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "请填写完整的售后类型和至少四个字的原因。");
   }
-  return { fulfillmentId: afterSaleId(input.fulfillmentId), requestType: input.requestType, reasonCode: reasonCode.trim(), reason, evidence: {} } as const;
+  const staged = input.stagedEvidenceIds ?? [];
+  if (staged.length > 3) {
+    throw new AfterSaleClientError("AFTER_SALE_EVIDENCE_LIMIT_EXCEEDED", "最多可附带 3 张图片凭证。");
+  }
+  const stagedIds = staged.map(item => afterSaleId(item));
+  if (new Set(stagedIds).size !== stagedIds.length) {
+    throw new AfterSaleClientError("AFTER_SALE_EVIDENCE_INVALID", "请勿重复提交相同的图片凭证。");
+  }
+  return {
+    fulfillmentId: afterSaleId(input.fulfillmentId),
+    requestType: input.requestType,
+    reasonCode: reasonCode.trim(),
+    reason,
+    evidence: {},
+    ...(stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
+  } as const;
 }
 export function assertRefundEligibility(value: AfterSaleRefundEligibility): void {
   const messages: Record<AfterSaleRefundBlockReason, string> = {

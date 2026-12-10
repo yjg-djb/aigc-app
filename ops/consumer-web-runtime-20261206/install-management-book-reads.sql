@@ -59,7 +59,7 @@ SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
      FROM public.store_settlement_entries e
      WHERE e.fulfillment_id=f.id AND e.entry_type='commission_refund'
    ) cr ON true
-   WHERE (f.status='completed' OR (f.completed_at IS NOT NULL AND se.id IS NOT NULL AND ce.id IS NOT NULL))
+   WHERE (f.status='completed' OR f.completed_at IS NOT NULL)
      AND (f.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a)
        OR EXISTS(SELECT FROM ido_management_book.capability('platform.finance.read')))
      AND (
@@ -183,8 +183,12 @@ CREATE OR REPLACE VIEW ido_platform_book.after_sale_cases WITH(security_barrier=
  FROM public.after_sale_requests a
  JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=a.order_id
  JOIN public.orders o ON o.id=a.order_id
- WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'))
-    OR EXISTS (SELECT FROM ido_management_book.capability('platform.orders.read'));
+ WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'));
+CREATE OR REPLACE VIEW ido_platform_book.order_after_sale_summaries WITH(security_barrier=true) AS
+ SELECT a.id,a.order_id,a.fulfillment_id,a.status,a.updated_at
+ FROM public.after_sale_requests a
+ WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.orders.read'))
+    OR EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'));
 CREATE OR REPLACE VIEW ido_platform_book.settlement_reconciliation_export_events WITH(security_barrier=true) AS
  SELECT e.export_id,e.actor_id,e.import_id,e.event_type,e.observed_row_count,e.row_count_complete,e.max_rows,e.source_event_key
  FROM public.settlement_reconciliation_export_events e WHERE e.actor_id IN (SELECT a.actor_id FROM ido_management_book.capability('platform.finance.read') a)
@@ -320,6 +324,8 @@ REVOKE ALL ON ALL FUNCTIONS IN SCHEMA ido_management_book,ido_store_book FROM PU
 GRANT USAGE ON SCHEMA ido_management_book,ido_store_book,ido_platform_book TO :"management_role";
 REVOKE ALL ON ido_platform_book.after_sale_cases FROM PUBLIC;
 GRANT SELECT ON ido_platform_book.after_sale_cases TO :"management_role";
+REVOKE ALL ON ido_platform_book.order_after_sale_summaries FROM PUBLIC;
+GRANT SELECT ON ido_platform_book.order_after_sale_summaries TO :"management_role";
 GRANT EXECUTE ON FUNCTION ido_management_book.capability(text),ido_management_book.sales_current(),ido_management_book.commission_refund_discrepancies(),ido_store_book.management_store_can_access(uuid,uuid) TO :"management_role";
 SELECT set_config('ido.book.web_role', :'web_role', true) \gset
 DO $revoke_review_mod$

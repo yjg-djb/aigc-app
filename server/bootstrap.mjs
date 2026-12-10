@@ -22,6 +22,7 @@ import { createRequestIdentityResolver } from "./api/request-identity.ts";
 import { initializeRequestContext, readJsonBody, send, sendError } from "./api/http.mjs";
 import { createRouter } from "./api/router.mjs";
 import { initializePostgresSchemaGate, readPostgresSchemaGate } from "./storage/postgres/runtime-schema-gate.ts";
+import { installAfterSaleStagedEvidenceSchema } from "./storage/postgres/after-sale-staged-evidence-schema.ts";
 import { installOrderCancelLifecycleOverlay } from "./storage/postgres/order-cancel-lifecycle-schema.ts";
 import { installTrustGovernanceOverlay } from "./storage/postgres/trust-governance-schema.ts";
 import { createPostgresTrustGovernanceRepository } from "./storage/postgres/trust-governance-repository.ts";
@@ -940,7 +941,8 @@ export async function startServer(options = {}) {
       ? companionConfiguration ? { applied: [], current: selectedMigrations.map(item => item.id) }
         : await initializePostgresSchemaGate(postgresRuntime.database, selectedMigrations, APP_SCHEMA_VERSION)
       : { applied:[],current:[] };
-    if (postgresRuntime && !companionConfiguration) {
+    if (postgresRuntime && !companionConfiguration && process.env.WEB_CONSUMER_IDENTITY_SYNC !== "restricted-v1") {
+      await installAfterSaleStagedEvidenceSchema(postgresRuntime.database);
       await installOrderCancelLifecycleOverlay(postgresRuntime.database);
       await installTrustGovernanceOverlay(postgresRuntime.database);
       await installProductLinkGovernanceOverlay(postgresRuntime.database);

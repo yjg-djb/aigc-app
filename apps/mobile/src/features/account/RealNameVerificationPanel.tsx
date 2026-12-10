@@ -6,6 +6,7 @@ import { mobileApi } from "../../shared/api/mobileApi.ts";
 import {
   getConsumerTrust,
   submitRealNameVerification,
+  supplementRealNameEvidence,
   uploadRealNameFile,
   type ConsumerTrustSnapshot,
 } from "../../shared/account/trustRepository.ts";
@@ -66,6 +67,10 @@ export function RealNameVerificationPanel({
   }, [load]);
 
   const uploadDoc = async (purpose: "id_front" | "id_back") => {
+    if (!consent) {
+      setError("请先勾选同意实名认证与个人信息脱敏保护说明，再上传身份证照片。");
+      return;
+    }
     setUploading(purpose);
     setError(null);
     try {
@@ -73,7 +78,7 @@ export function RealNameVerificationPanel({
       if (!file || !mountedRef.current) return;
       const bytes = await readAlbumImageBytes(file);
       if (!mountedRef.current) return;
-      const uploaded = await uploadRealNameFile(mobileApi, sessionBinding, purpose, bytes, file.contentType, file.name);
+      const uploaded = await uploadRealNameFile(mobileApi, sessionBinding, purpose, bytes, file.contentType, file.name, true);
       if (!mountedRef.current) return;
       if (purpose === "id_front") {
         setFrontFileId(uploaded.id);
@@ -107,6 +112,10 @@ export function RealNameVerificationPanel({
       setError("请先勾选同意实名认证与个人信息脱敏保护说明。");
       return;
     }
+    if (!frontFileId || !backFileId) {
+      setError("人工核验须同时上传身份证人像面与国徽面照片。");
+      return;
+    }
     setBusy(true);
     try {
       const next = await submitRealNameVerification(mobileApi, sessionBinding, {
@@ -121,10 +130,50 @@ export function RealNameVerificationPanel({
       onUpdatedRef.current?.(next);
       setRealName("");
       setIdNumber("");
+      setFrontFileId(null);
+      setFrontFileName(null);
+      setBackFileId(null);
+      setBackFileName(null);
       setNotice(next.identity.status === "approved" ? "实名认证已通过，每月免费 AI 额度已即时升级。" : "实名认证资料已提交，平台审核通过后将立即升级额度与权益。");
     } catch (e) {
       if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : "实名认证提交失败，请核对信息后重试。");
+    } finally {
+      if (mountedRef.current) setBusy(false);
+    }
+  };
+
+  const submitSupplement = async () => {
+    setError(null);
+    setNotice(null);
+    if (!consent) {
+      setError("请先勾选同意实名认证与个人信息脱敏保护说明。");
+      return;
+    }
+    const targetFront = frontFileId ?? snapshot?.identity.front_file_id ?? null;
+    const targetBack = backFileId ?? snapshot?.identity.back_file_id ?? null;
+    if (!targetFront || !targetBack) {
+      setError("请补齐身份证人像面与国徽面照片后再提交补件。");
+      return;
+    }
+    setBusy(true);
+    try {
+      const next = await supplementRealNameEvidence(mobileApi, sessionBinding, {
+        front_file_id: targetFront,
+        back_file_id: targetBack,
+        consent_accepted: true,
+      });
+      if (!mountedRef.current) return;
+      setSnapshot(next);
+      onUpdatedRef.current?.(next);
+      setFrontFileId(null);
+      setFrontFileName(null);
+      setBackFileId(null);
+      setBackFileName(null);
+      setNotice("实名证件补件已提交，平台审核员核验后将为您升级 L2 权益。");
+    } catch (e) {
+      if (!mountedRef.current) return;
+      setError(e instanceof Error ? e.message : "实名证件补件提交失败，请重试。");
     } finally {
       if (mountedRef.current) setBusy(false);
     }
@@ -155,6 +204,7 @@ export function RealNameVerificationPanel({
   const quota = snapshot?.ai_quota;
   const status = identity?.status ?? "unverified";
   const canSubmit = status === "unverified" || status === "rejected";
+  const needsEvidenceSupplement = status === "pending" && (!identity?.front_file_id || !identity?.back_file_id);
   const l1Limit = quota?.unverified_monthly_limit ?? 10;
   const l2Limit = quota?.verified_monthly_limit ?? 30;
 
@@ -207,10 +257,63 @@ export function RealNameVerificationPanel({
         </View>
       ) : null}
 
+      {needsEvidenceSupplement ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>补充实名证件原件</Text>
+          <Text style={styles.hint}>您的待审实名申请缺少完整的身份证正反面照片，请先勾选隐私保护同意，再补传照片以完成平台核验。</Text>
+
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: consent }}
+            onPress={() => setConsent(v => !v)}
+            style={styles.consentRow}
+          >
+            <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
+              {consent ? <Text style={styles.checkMark}>✓</Text> : null}
+            </View>
+            <Text style={styles.consentText}>我确认本人自愿补充真实身份证件照片，授权平台用于实名核验与账号安全保护。</Text>
+          </Pressable>
+
+          <Text style={styles.fieldLabel}>补传证件照片（需先勾选上方同意）</Text>
+          <View style={styles.docRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy || uploading !== null || !consent }}
+              disabled={busy || uploading !== null || !consent}
+              onPress={() => void uploadDoc("id_front")}
+              style={({ pressed }) => [styles.docBtn, (frontFileId || identity?.front_file_id) && styles.docBtnDone, !consent && styles.disabled, pressed && consent && styles.pressed]}
+            >
+              <Text style={styles.docBtnTitle}>{uploading === "id_front" ? "上传中…" : frontFileId || identity?.front_file_id ? "已传人像面" : "上传人像面"}</Text>
+              <Text numberOfLines={1} style={styles.docBtnSub}>{frontFileName ?? (identity?.front_file_id ? "已有原件，可重传" : "请先勾选同意")}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy || uploading !== null || !consent }}
+              disabled={busy || uploading !== null || !consent}
+              onPress={() => void uploadDoc("id_back")}
+              style={({ pressed }) => [styles.docBtn, (backFileId || identity?.back_file_id) && styles.docBtnDone, !consent && styles.disabled, pressed && consent && styles.pressed]}
+            >
+              <Text style={styles.docBtnTitle}>{uploading === "id_back" ? "上传中…" : backFileId || identity?.back_file_id ? "已传国徽面" : "上传国徽面"}</Text>
+              <Text numberOfLines={1} style={styles.docBtnSub}>{backFileName ?? (identity?.back_file_id ? "已有原件，可重传" : "请先勾选同意")}</Text>
+            </Pressable>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy || !consent || !(frontFileId || identity?.front_file_id) || !(backFileId || identity?.back_file_id) }}
+            disabled={busy || !consent || !(frontFileId || identity?.front_file_id) || !(backFileId || identity?.back_file_id)}
+            onPress={() => void submitSupplement()}
+            style={({ pressed }) => [styles.primaryBtn, (busy || !consent) && styles.disabled, pressed && !busy && styles.pressed]}
+          >
+            <Text style={styles.primaryBtnText}>{busy ? "正在提交补件…" : "提交证件补件"}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {canSubmit ? (
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>{status === "rejected" ? "修改并重新提交实名资料" : "填写实名资料"}</Text>
-          <Text style={styles.hint}>仅保存脱敏显示信息与不可逆哈希指纹，证件照仅限平台授权审核员加密核验，绝不公开。</Text>
+          <Text style={styles.hint}>仅保存脱敏显示信息与版本化不可逆 HMAC 指纹，证件照仅限平台授权审核员按需核验并记录审计日志，账号注销时立即销毁原图。</Text>
 
           <Text style={styles.fieldLabel}>真实姓名</Text>
           <TextInput
@@ -237,28 +340,6 @@ export function RealNameVerificationPanel({
             style={styles.input}
           />
 
-          <Text style={styles.fieldLabel}>证件照片（选填，用于加速人工核验）</Text>
-          <View style={styles.docRow}>
-            <Pressable
-              accessibilityRole="button"
-              disabled={busy || uploading !== null}
-              onPress={() => void uploadDoc("id_front")}
-              style={({ pressed }) => [styles.docBtn, frontFileId && styles.docBtnDone, pressed && styles.pressed]}
-            >
-              <Text style={styles.docBtnTitle}>{uploading === "id_front" ? "上传中…" : frontFileId ? "已传人像面" : "上传人像面"}</Text>
-              <Text numberOfLines={1} style={styles.docBtnSub}>{frontFileName ?? "仅加密核验"}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              disabled={busy || uploading !== null}
-              onPress={() => void uploadDoc("id_back")}
-              style={({ pressed }) => [styles.docBtn, backFileId && styles.docBtnDone, pressed && styles.pressed]}
-            >
-              <Text style={styles.docBtnTitle}>{uploading === "id_back" ? "上传中…" : backFileId ? "已传国徽面" : "上传国徽面"}</Text>
-              <Text numberOfLines={1} style={styles.docBtnSub}>{backFileName ?? "仅加密核验"}</Text>
-            </Pressable>
-          </View>
-
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: consent }}
@@ -268,15 +349,39 @@ export function RealNameVerificationPanel({
             <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
               {consent ? <Text style={styles.checkMark}>✓</Text> : null}
             </View>
-            <Text style={styles.consentText}>我确认本人自愿提交真实身份信息，授权平台用于实名核验、AI 额度升级及账号安全保护。</Text>
+            <Text style={styles.consentText}>我确认本人自愿提交真实身份信息与证件照片，授权平台用于实名核验、AI 额度升级及账号安全保护（须先勾选同意方可上传照片）。</Text>
           </Pressable>
+
+          <Text style={styles.fieldLabel}>证件照片（必填，须先勾选上方同意）</Text>
+          <View style={styles.docRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy || uploading !== null || !consent }}
+              disabled={busy || uploading !== null || !consent}
+              onPress={() => void uploadDoc("id_front")}
+              style={({ pressed }) => [styles.docBtn, frontFileId && styles.docBtnDone, !consent && styles.disabled, pressed && consent && styles.pressed]}
+            >
+              <Text style={styles.docBtnTitle}>{uploading === "id_front" ? "上传中…" : frontFileId ? "已传人像面" : "上传人像面"}</Text>
+              <Text numberOfLines={1} style={styles.docBtnSub}>{frontFileName ?? (consent ? "仅加密核验" : "请先勾选同意")}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy || uploading !== null || !consent }}
+              disabled={busy || uploading !== null || !consent}
+              onPress={() => void uploadDoc("id_back")}
+              style={({ pressed }) => [styles.docBtn, backFileId && styles.docBtnDone, !consent && styles.disabled, pressed && consent && styles.pressed]}
+            >
+              <Text style={styles.docBtnTitle}>{uploading === "id_back" ? "上传中…" : backFileId ? "已传国徽面" : "上传国徽面"}</Text>
+              <Text numberOfLines={1} style={styles.docBtnSub}>{backFileName ?? (consent ? "仅加密核验" : "请先勾选同意")}</Text>
+            </Pressable>
+          </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: busy }}
-            disabled={busy}
+            accessibilityState={{ disabled: busy || !consent || !frontFileId || !backFileId }}
+            disabled={busy || !consent || !frontFileId || !backFileId}
             onPress={() => void submit()}
-            style={({ pressed }) => [styles.primaryBtn, busy && styles.disabled, pressed && !busy && styles.pressed]}
+            style={({ pressed }) => [styles.primaryBtn, (busy || !consent || !frontFileId || !backFileId) && styles.disabled, pressed && !busy && styles.pressed]}
           >
             <Text style={styles.primaryBtnText}>{busy ? "正在提交…" : "提交实名认证"}</Text>
           </Pressable>

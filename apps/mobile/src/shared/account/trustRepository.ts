@@ -92,7 +92,11 @@ export async function uploadRealNameFile(
   bytes: Uint8Array,
   contentType: string,
   fileName: string,
+  consentAccepted: boolean,
 ): Promise<{ readonly id: string; readonly purpose: string; readonly file_name: string }> {
+  if (!consentAccepted) {
+    throw new Error("请先勾选同意实名认证与个人信息脱敏保护说明后再上传证件照片。");
+  }
   const normalizedType: "image/jpeg" | "image/png" | "image/webp" =
     contentType === "image/png" ? "image/png" : contentType === "image/webp" ? "image/webp" : "image/jpeg";
   const key = createSessionBoundIdempotencyKey(binding, "trust-id-upload");
@@ -104,6 +108,7 @@ export async function uploadRealNameFile(
       replayPolicy: "never",
       expectedSessionBinding: binding,
       idempotencyKey: key,
+      headers: { "X-Trust-Consent": "accepted" },
       binaryUpload: { bytes, contentType: normalizedType, fileName },
     },
   );
@@ -124,6 +129,24 @@ export async function submitRealNameVerification(
   return client.request<ConsumerTrustSnapshot>("/api/account/real-name", {
     auth: "required",
     method: "POST",
+    replayPolicy: "never",
+    expectedSessionBinding: binding,
+    body: input,
+  });
+}
+
+export async function supplementRealNameEvidence(
+  client: MobileApiClient,
+  binding: string,
+  input: {
+    readonly front_file_id: string;
+    readonly back_file_id: string;
+    readonly consent_accepted: boolean;
+  },
+): Promise<ConsumerTrustSnapshot> {
+  return client.request<ConsumerTrustSnapshot>("/api/account/real-name/evidence", {
+    auth: "required",
+    method: "PATCH",
     replayPolicy: "never",
     expectedSessionBinding: binding,
     body: input,

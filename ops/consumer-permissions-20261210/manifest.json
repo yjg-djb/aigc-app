@@ -1,0 +1,448 @@
+{
+  "format": "ido-release-manifest-v2",
+  "hashNormalization": "lf-canonical-for-text-raw-for-web-assets",
+  "releaseId": "consumer-permissions-20261210",
+  "baseline": "b5edd6091255de3cfbbb83a9aa33061f074932ae",
+  "shippedSqlBaseline": "1a3a8b14adc56fae7b5488247819dc134e588a64",
+  "baseImage": {
+    "repository": "ido-consumer-release-node",
+    "tag": "b5edd6091255de3cfbbb83a9aa33061f074932ae",
+    "digest": "sha256:61f674d9d0284df2b97df36eaf2ac6f8186bab308da512a8fca5b3d1ace39a1c"
+  },
+  "pg16Image": {
+    "repository": "pgvector/pgvector",
+    "tag": "pg16",
+    "digest": "sha256:0dd3149a06e4579a0d70d8fef9945636cd514005e7237deb27f9b67886f8dc4f"
+  },
+  "previousRelease": {
+    "manifestPath": "ops/consumer-permissions-20261207/manifest.json",
+    "manifestSha256": "eb1d511976cd34d4453f5c063249852274d3ae01244e3328cf6ccb7e65f29c39",
+    "gatewayPath": "ops/consumer-permissions-20261207/remote-edge.independent.mjs",
+    "gatewaySha256": "7c8eb2073db7d92af487ebdea93e7ae82183e56bc24b86e6b83a258dccc5ad21",
+    "webManifestSha256": "9f7be1742c95c4fe8dc6f584db6859735e170f7c5cce364c20dd190ad0ed3cb6"
+  },
+  "sourceTreeDigest": "a19aec82e6fbb2b5a7db5be78ecd9322368de18f5f05e74ef0ec3f5b12d850a4",
+  "requiredConfigNames": {
+    "api": [
+      "DATABASE_URL",
+      "WEB_CONSUMER_IDENTITY_SYNC",
+      "TRUST_ID_HMAC_KEY",
+      "TRUST_ID_HMAC_KEY_VERSION",
+      "TRUST_ID_HMAC_PREVIOUS_KEYS",
+      "MERCHANT_AUTO_REFUND_MAX_YUAN",
+      "MANAGEMENT_SUPERVISION_ENABLED",
+      "MANAGEMENT_ACCOUNTS_ENABLED",
+      "AGENT_APP_MEDIA_ORIGIN",
+      "AGENT_APP_MEDIA_PATH_PREFIX",
+      "AI_OPERATIONS_ENABLED"
+    ],
+    "management-book": [
+      "DATABASE_URL",
+      "MANAGEMENT_OPERATIONS_DB_ROLE",
+      "MANAGEMENT_OPERATIONS_DATABASE_URL_FILE",
+      "MANAGEMENT_PRODUCT_PHOTO_BASE",
+      "TRUST_ID_HMAC_KEY",
+      "TRUST_ID_HMAC_KEY_VERSION",
+      "TRUST_ID_HMAC_PREVIOUS_KEYS",
+      "MERCHANT_AUTO_REFUND_MAX_YUAN",
+      "AI_OPERATIONS_ENABLED"
+    ],
+    "accounting": [
+      "DATABASE_URL",
+      "MERCHANT_AUTO_REFUND_MAX_YUAN",
+      "ALIPAY_DIRECT_REFUND_MAX_YUAN"
+    ],
+    "edge": [
+      "IDO_EDGE_ADMISSION_EXECUTION_ID"
+    ]
+  },
+  "healthChecks": {
+    "api": [
+      "GET /api/health",
+      "GET /api/health/ready"
+    ],
+    "management-book": [
+      "GET /internal/management/health"
+    ],
+    "edge": [
+      "GET /manage/index.html",
+      "GET /mobile-candidate/app-api/api/health"
+    ]
+  },
+  "bundleFiles": {
+    "compose.permissions.json": "ed08ab21e340a200e4be7332c0010edc6ced348918d7656259bedade6631797d",
+    "management-credential.conf": "eea539d71e1076d58ce2f413241fc13c77daffc1f996060d7c9a4a736cc2abc4",
+    "prepare-management-url.py": "dc390b41dac9b97f3802c32359ed0ff02966383ffd9c8961917c1a099c358138",
+    "public_photo_base.py": "51d5189169d99fc47956485017a8feab0055a1c0a110958408eb424d8faeb82d",
+    "release-compose.py": "7e6caf15f026742a17749af1b41bd77bd34c3909392f58a2e5669dca4074a15a",
+    "remote-edge.independent.mjs": "45e9fe2b77421f4a8104f262d845d93acb0d7432e569c428dddba1775c0aa455",
+    "management-web-manifest.json": "e2e0c69ddeea33cad20f3ef88e2d279be37c505545fe6e1a51b39d2ae47f5c33"
+  },
+  "sqlUpgradeOrder": [
+    {
+      "step": 1,
+      "path": "ops/consumer-web-runtime-20261206/install-web-read-paths.sql",
+      "variables": [
+        "expected_db",
+        "web_role"
+      ],
+      "purpose": "Public catalog sellable-variant filter and product_reviews merchant_reply projection",
+      "sha256": "bcd7d07e02fa0f1720b562a5b4c60fe36cdb2eb0b461595e085f4b4469a0e434"
+    },
+    {
+      "step": 2,
+      "path": "ops/consumer-web-runtime-20261206/install-web-consumer-checkout.sql",
+      "variables": [
+        "expected_db",
+        "web_role"
+      ],
+      "purpose": "Restricted checkout store qualification, trust risk guards, and buyer cancel_pending",
+      "sha256": "5d0a8f0b3c5548a9a4d875b1f4a312e6723707ac733c2982448eb4bd3a0bb291"
+    },
+    {
+      "step": 3,
+      "path": "ops/consumer-web-runtime-20261206/install-web-drafts-reviews.sql",
+      "variables": [
+        "expected_db",
+        "web_role"
+      ],
+      "purpose": "Order review trust risk routing and product-link governance check",
+      "sha256": "d7cb5870c44e5f82f848381a2251198f63af6b6b31df53c48f28d72a5583af8f"
+    },
+    {
+      "step": 4,
+      "path": "ops/consumer-web-runtime-20261206/install-web-crowdfunding.sql",
+      "variables": [
+        "expected_db",
+        "web_role",
+        "crowdfunding_role"
+      ],
+      "purpose": "Restricted consumer crowdfunding reads and role boundaries",
+      "sha256": "e0ac649d426ab82bbc757ef271608712a29d03fda9d244ca8d9160fdf2c5781b"
+    },
+    {
+      "step": 5,
+      "path": "ops/consumer-web-runtime-20261206/install-web-member-messages.sql",
+      "variables": [
+        "expected_db",
+        "web_role"
+      ],
+      "purpose": "Order and after-sale message context resolution under restricted web role",
+      "sha256": "5bb4cd0e0aa5cd5477b60c45f01d99a9022ac63f27a99479233209d7892c1b71"
+    },
+    {
+      "step": 6,
+      "path": "ops/consumer-web-runtime-20261206/install-finance-materialization.sql",
+      "variables": [
+        "expected_db",
+        "payment_role"
+      ],
+      "purpose": "Order-independent gross+reversal 4-entry settlement materialization for completed-then-refunded fulfillments",
+      "sha256": "d81cbc03e246dbcabd452585f6827be833264a02446cfe83120261cdbbd96182"
+    },
+    {
+      "step": 7,
+      "path": "ops/consumer-web-runtime-20261206/install-management-book-reads.sql",
+      "variables": [
+        "expected_db",
+        "management_role"
+      ],
+      "purpose": "Platform/store book views, strict platform.after_sales.read separation, and minimal order_after_sale_summaries",
+      "sha256": "9937b17423b411abfb23cef65d7402adc0133925240a8bf080bf907d6a307100"
+    },
+    {
+      "step": 8,
+      "path": "ops/consumer-permissions-20261207/install.sql",
+      "variables": [
+        "expected_db",
+        "web_role",
+        "management_role",
+        "operations_role",
+        "operations_verifier"
+      ],
+      "purpose": "ido_trust schema/RLS/RBAC, HMAC key rotation, paginated product-link governance, fail-closed publish_work, and platform ops",
+      "sha256": "21a18fa5a5ab120ed41f63a509307bb60098d4f0c8eb0c10ab5305b9ae59f553"
+    },
+    {
+      "step": 9,
+      "path": "ops/consumer-permissions-20261207/after-sale-loop.sql",
+      "variables": [
+        "expected_db",
+        "web_role",
+        "operations_role",
+        "payment_role"
+      ],
+      "purpose": "Atomic staged after-sale evidence, 8-arg request_refund, fast-refund risk guard, and fail-closed refund thresholds",
+      "sha256": "6b036d42ef654110ae2956852d18a68eb96723d1480577f499e9ae47fb4d171f"
+    },
+    {
+      "step": 10,
+      "path": "ops/consumer-permissions-20261207/store-after-sale-reads.sql",
+      "variables": [
+        "expected_db",
+        "management_role",
+        "operations_role"
+      ],
+      "purpose": "Store/platform after-sale read views with inspection notes and replacement tracking",
+      "sha256": "baa3073ad846aadacacbbee35f63da69bffd1050aa03ed9f95c72442db94a819"
+    },
+    {
+      "step": 11,
+      "path": "ops/consumer-web-runtime-20261206/install-designer-funding.sql",
+      "variables": [
+        "expected_db",
+        "ai_worker_role"
+      ],
+      "purpose": "Free monthly AI quota accounting by daily reservations with Shanghai month boundary and advisory lock",
+      "sha256": "b7d2f4fd0116dafde9a3403f3ccea9e93ffec788371b84000f11d57d5178b028"
+    },
+    {
+      "step": 12,
+      "path": "ops/consumer-web-runtime-20261206/install-designer-consumer-dialogue.sql",
+      "variables": [
+        "expected_db",
+        "web_role"
+      ],
+      "purpose": "Anti-script designer dialogue 15 turns/min rate limit",
+      "sha256": "936d17ca1b88edfa58217123532f1034e6621105e5a29d1213ad3e6bea86bb0a"
+    }
+  ],
+  "sqlRollbackFiles": [
+    {
+      "path": "ops/consumer-web-runtime-20261206/rollback-management-book-reads.sql",
+      "purpose": "Drops ido_platform_book/ido_store_book read views including order_after_sale_summaries during isolated SQL rollback",
+      "sha256": "51688a75c805b904db02fbb027fb133fac9c5ef510dbac17d7d847d2c2b824e7"
+    }
+  ],
+  "files": {
+    "server/api/contracts.ts": "da7a8824e0b4379e3564908a053f828b740dcfc78f79bc8bceed85b2074b663b",
+    "server/api/errors.mjs": "81331bb7b6b8523b68da48640d9dbb7130576a1e85508cf64a737114deeb061e",
+    "server/api/http.mjs": "068562fb7753453d016212957cbf47bf2858815ec286b3d924cb2951472eb379",
+    "server/api/isolated-service-ingress.ts": "df76ec35651d8d4ccfdd984494426bfb32b5ba50621ce2695e75c5790be66e25",
+    "server/api/routes/after-sales-routes.ts": "441d143a759a2d409801653ea64478476018db4e4692fd93962c9c949332bdd6",
+    "server/api/routes/agent-app-candidate-routes.ts": "1f273a603ccbfe0203ccf2a198c32bcc6f79963f1e57f40fcf4586dce4cccef0",
+    "server/api/routes/ai-generation-routes.ts": "2042171aebce56425b046e1acb58b6dfeec6a002d38e2864e8ed8a2916cf5fa5",
+    "server/api/routes/commerce-routes.ts": "90f3f68146ecbdc5ada184ea5d92d4122dc370376a31174abf2445008cab8a2c",
+    "server/api/routes/designer-merchant-delivery-routes.ts": "1a461939ad428812759af01880164d3911457ea298775aa84a753381af2f805f",
+    "server/api/routes/merchant-catalog-routes.ts": "7779dc175d94da10c2f95bdd9a3524c6bb11a8837b9b5c794e76bd93e04d2130",
+    "server/api/routes/observability-routes.ts": "217238ee6775abaebb9453a6f3df67f4ffe89d59a6a19110f6518f701ebe8c48",
+    "server/api/routes/order-reviews-routes.ts": "15d047813176e9ed12e97062c22b732841afbd39349b09f64ba5ebd7a7f5fdeb",
+    "server/api/routes/product-governance-routes.ts": "e8d7bc68b0d94746d3acf0f5a801060098d2e2a4bc5f3a61168846d400dc001e",
+    "server/api/routes/product-link-governance-routes.ts": "86b8637ccd24321c396894bcd80d31e5adb6983582ee882353436c5ca8f33e98",
+    "server/api/routes/store-inbox-routes.ts": "5145f3a26092f25f56a5bf13456d1d23f9894a4e550125aac89df2f8aa2ece9b",
+    "server/api/routes/trust-governance-routes.ts": "2787479b9d7c29d81f6dd8a4d45e0e88e4ca71e4c1632d75089acac04a718ed0",
+    "server/bootstrap.mjs": "7953044239b7e833a6e97c8f4e7c826db65afb443a120ecdd07ff3a953505143",
+    "server/bootstrap.ts": "66960eca58f28b2750db66c3a0e3fda3e632ad8ca9da98818a9f783eb30b2891",
+    "server/candidates/designer-merchant-delivery-service.ts": "17f38ddb8f0e76c9918f318d55dbb77570f40e11a79161a4fc3378d4439010f6",
+    "server/candidates/designer-order-runtime.ts": "1023f454de59281677d757abcf9f6d51e3497914e131fe87936a452936ee3364",
+    "server/candidates/designer-purchase-service.ts": "3a7931d516f145d8193035adcebad5139ca887866bb0626742a6c4c589507808",
+    "server/candidates/management-after-sale-actions.ts": "bd469f218e79ae82a5b19c7452870c50fa6845b469be49ad2cb4582abcce72e4",
+    "server/candidates/management-after-sale-reads.ts": "1687b565c3418df9c4a3945f68c9ac585f432f37ccf2332c1278d3be4d988636",
+    "server/candidates/management-ai-cases.ts": "356f0cb5ef1587ab9ea3ec5b477e0bb789d5cad39abe1b15922887c8df9005b5",
+    "server/candidates/management-ai-operations.ts": "6899f5fdb8e52c690a368413367030a705fb4f3e4ff70098ff00dd4b0aa0d901",
+    "server/candidates/management-book-proxy.ts": "952ebd0b75e0de8b41b17840b26f0f38bc6465db7f60a00cc2cbc7c6585160f8",
+    "server/candidates/management-book-reader.ts": "c33592a2d268748907ef38c795e668322f943ec059ca096d36fbb1409e478ca1",
+    "server/candidates/management-catalog-import.ts": "002b4b6d64225bb1636c7dd6aed9eda5aa3616f29fa477113b4cf9099bb828e8",
+    "server/candidates/management-categories.ts": "a59c31b65d3bf59b7919495d3fc6edf008ac0ea404c5366080ca0ddbb10b1fb1",
+    "server/candidates/management-content-cases.ts": "a4e3445a67382193a485ab8f657d04a48d910e4a6a84180e477691bf0c65db87",
+    "server/candidates/management-crowdfunding.ts": "2b99067f268bf60ea348aee1823de6c481914b644c40e14a960e4a4ff6f461f5",
+    "server/candidates/management-directory-writes.ts": "2b0b1c8fe9e524c10d9d5960a4a3426d466d3b36b2b17eeba4e2a59e56a379f3",
+    "server/candidates/management-experience-policy.ts": "81d2f5f0f4c8afb27ba1d44b01f468e593d9ee06cdbe70651f3b8935c0b31212",
+    "server/candidates/management-fulfillment.ts": "a903c15102764958950c4d3cd4315f01181bc6ae7b809dc4dd5880c204972632",
+    "server/candidates/management-observation.ts": "890b14483756418e698518fb1bfcc29458b95adef8d1baaca988ee91dadda008",
+    "server/candidates/management-onboarding.ts": "59b29afa1085824d3e50e7ad59e584a003282614ac407e170ebe632a2e572b43",
+    "server/candidates/management-operations-runtime.mjs": "35352da978b9117c059d717309ab6104a2af7789e6ae8c3a86e2a89b322fcb5e",
+    "server/candidates/management-order-operations.ts": "41762004f1d3a55f5f63d88c92b2c2577b15238a22b2b78516f4111b0e68b722",
+    "server/candidates/management-policy.ts": "89bf54b31c71504cc4ae8221bbc900d766fee7d4a6ce46bfd5a380f32ea82300",
+    "server/candidates/management-product-changes.ts": "1023050c45ee6b318ca60cadab945a1a90c6ffec2487248b444c26afa754afee",
+    "server/candidates/management-product-creation.ts": "5e6254a2d6d5ec59c55e24ff30049d8596f4f973458ac2cd5fc4fd48ffa622aa",
+    "server/candidates/management-publications.ts": "8776e796990d09bda096a5abf036f97bdef52e94d6bc27002a89bfce29a38c96",
+    "server/candidates/management-refund-inventory.ts": "c687a5c2bd1caf56ff0fbbf16de41cd3f97e37ed9aacf79b78e729b4ca46d6fe",
+    "server/candidates/management-store-operations.ts": "13c76833e0a0da569d0f37312d1e6fd44110fd61f18b3f60f490a92c1708107f",
+    "server/candidates/management-user-limits.ts": "1aae988f2e1393eb059e38e1bf59bfb3891bfe29a43c2dfadf580f211e15609b",
+    "server/candidates/management-variant-operations.ts": "ba9824bbeef8109c6d218330d17e69056aecd09f88990e3c30537848ff7ce877",
+    "server/candidates/private-local-channel.ts": "d2faa880bed1cc9bb0b701a81cb3dc7f332727ae2bb0cb9814856b492e62df36",
+    "server/candidates/store-file-authority.ts": "db48be4d25534061dfcb29508e4573c9d4b68e8a645fc550e10c040e42d7a0a3",
+    "server/context/after-sales.ts": "08c3cdf7f42890050e00749119fa18b8e2c9d02dd921884fa520ebde19734a63",
+    "server/context/ai-generation.ts": "352acda54e329b8c43baf9e5a263c231d564af4b8bd8fb56188e96d9ef93c793",
+    "server/context/alipay-refund-business.ts": "19eacf972832d5f4d239c6c1713cb463ea5954cce547a96231994a04a03183c0",
+    "server/context/commerce.ts": "0f219b54b2966581e1115e7808f0fc04ad16fde889622b5f5d9b32acc4e98870",
+    "server/context/content-community.ts": "3c7870c30bbe3f28b5d8537b345667834d8d06801608fa89b2842c3f5c21f19d",
+    "server/context/designer-generation.ts": "7cf6144435b0d4bd95737543080a441e0db2e8291759afd5ae8b623afc49c804",
+    "server/context/designer-reference.ts": "bdd3b173c68405d0a31927c20834fa30727f4dbafbc96caa9d15908ea43cc3e1",
+    "server/context/merchant-catalog.ts": "57e6edc0685fe3ff7ca974d3e2f69fa0f9cb8296ae0302974fceee248e4ed45d",
+    "server/context/message-center.ts": "18d985590f9980ddef2ff7b79a8ea6cf519197e88112d0c8097a208e01ee6b3b",
+    "server/context/order-reviews.ts": "b66032d846f2e746e971e581296a5bd9c381d8865c37197d2c5ebc240bde83a9",
+    "server/context/platform-governance.ts": "da0aacfe9d183a20a3050237425bbe140beb9435c35e8c0c1c975ecbe6e5c3d5",
+    "server/context/platform-supervision.ts": "13bea1fdaf0e2e27df36d5477f0992799fdc83dc00f0f16267e63722b8be3726",
+    "server/context/product-governance.ts": "03487d2e3702eba8b395e2ccb2849a4c068704ad382cba9da768e6702f8e306e",
+    "server/context/product-link-governance.ts": "c2e3a9fa5e42867c39cf9ed89f8e84dc420961b7d4853b83c436f490986cdabd",
+    "server/context/product-variant-matching.ts": "15a77a2a5e04aa15f9d2062cf082a36d12c1884896d59e8f40ca7b039eba380e",
+    "server/context/public-catalog.ts": "490d26d09e752f8e3e5b1939e939b90fb32d98f3ec1090dc190af5ef3b849a5e",
+    "server/context/store-inbox.ts": "4cfb463ea5ac547c5e8d455076c05be575560187bf6e1f7631e19170c5444ef3",
+    "server/context/trust-governance.ts": "b2a1ec127e43d8aa853acf2e981158ca5537cd2c9ea922eef64f813069ab88d1",
+    "server/context/try-on-person-media.ts": "00f7ae3fbb03808d0b936b5445d844961f812dfce3f75800365c9e0283cdf1ed",
+    "server/integrations/alipay-refund-http.ts": "73f225505d1fb5d2a7ce2237f9daf265f862b35b61f0667affc87193516c3956",
+    "server/integrations/alipay-signing-policy.ts": "a3264c48f132aa84fcb4e94dff5ba0e1909d40dfa5b92a8e34f9a6e26446d6f7",
+    "server/management-book.mjs": "2119ec27903c36fda82499da42a773adb4e841f84f8f02b18f880a3c98c9ebfd",
+    "server/orchestration/after-sales-service.ts": "8be60a25b87635adb360d10ac72044913283df25a4b4ad9db9f2c3fc5d00a6d8",
+    "server/orchestration/agent-draft-submission.ts": "08a0c6d5404a98311603d40c2d8d1cfb01db328aaa908e1e28d4a10a85206e9a",
+    "server/orchestration/ai-generation-service.ts": "1e54ab9a50fe433830adf63ce5ee13ee87520bce721f1d458ce493fdc79dc2cd",
+    "server/orchestration/alipay-refund-business-service.ts": "7e3c3cc6bc454587b7749c2218b10597de1d9d6013e715a2d3bccb336f174f5e",
+    "server/orchestration/alipay-refund-candidate.ts": "b8eae2d1bd77af2c06fc9d6d10902bf960d057ff406a569f6b3ea1a36d869a76",
+    "server/orchestration/commerce-service.ts": "91258e0d4c547959a5a45ae82f196a6e84eb6b8e3367d44cdf5b87e561f64cdb",
+    "server/orchestration/designer-reference-service.ts": "4aeb254354c70b408b31348e11cb1046e7ecbcc4f79a8d50d6be64b272bf605c",
+    "server/orchestration/merchant-catalog-service.ts": "e65fce6351240a3a0d989cd1816d809a445fb2c6f19f858326dc89ae40491cad",
+    "server/orchestration/observability-service.ts": "ab897392439b606843262e57bdf4adc62f09cffbaa95a150106fa7f75292abf1",
+    "server/orchestration/order-reviews-service.ts": "aff1b94a96c502064ba387aadc8d297e45d661f817697739ac73c1940ee2dead",
+    "server/orchestration/person-photo-review-pass.ts": "059b09ed4f598608c839c407ac3ac686d5b2d5dfa9d1700723fb6e41a5d68839",
+    "server/orchestration/platform-supervision-service.ts": "ad9c7dfdb8575dbfb14a6389c123f4999a54399014137d950355cac245122b9b",
+    "server/orchestration/product-asset-service.ts": "8da7be3b8aebb8d851910e3b97bef1084bf36ac1391fd516146e73c99aa9d774",
+    "server/orchestration/product-governance-service.ts": "d2385463950c51cad65135e614cb206f498879fa0553ad16f6673e06ee3c8a8d",
+    "server/orchestration/product-link-governance-service.ts": "cdbf80306d65c6571699da6d0daaeeaf51be135c4bdb9ddddede5dbb6385f31f",
+    "server/orchestration/public-catalog-service.ts": "6b944de7dcd27b266353f7126d4082fc16614a3e92dc3a240c7fac93b395a3a6",
+    "server/orchestration/store-inbox-service.ts": "d32dc613fa230f97c9e07277c2b77f34dcefcfe03fc5d800a9d0088bbe448629",
+    "server/orchestration/store-onboarding-service.ts": "e51759fffa390853f7dc59ed19fd9739fec8e2da5f9b57bf5c6d6729311e0c6c",
+    "server/orchestration/trust-governance-service.ts": "348301847f311049a71011e7a4869cfa2164505a8a1246e3e54dac132c392312",
+    "server/runtime-mode.d.mts": "65d3ebce8dbef9bb9b285bc1ef6d7c01bfc68931bf56df77b8acd610054e385a",
+    "server/storage/memory/commerce-repository.ts": "fa1b683402dca11e0addd0bd0403cb0c9931bb9827683936888a5097573fc3d6",
+    "server/storage/memory/product-governance-repository.ts": "1e2329cba334517a5fa974cec0695349179f6871290faf02fb1648289489f493",
+    "server/storage/postgres/account-deletion-execution.ts": "d4e1e85e08814e4723cacfa912d6048e7bba7041a4d736801be89cea6e899a3a",
+    "server/storage/postgres/account-repository.ts": "6807b962544f1a5a31360c7f3e87a0059032f431db705823fdee47ef578b77df",
+    "server/storage/postgres/after-sale-action-receipt.ts": "b15ffc9aa53f76729aee6b734d98ea29dc4a45c4440dbc2db16c859aa1544b9f",
+    "server/storage/postgres/after-sale-notifications.ts": "2be9e78bea9356ea03c666e39847c688a8ecbc139d88b8ca074eac73009b1ac3",
+    "server/storage/postgres/after-sale-refund-eligibility.ts": "aca2351c4e0b670bf81a0ea974387084a19187a5b5c13138422c7ee5f9496162",
+    "server/storage/postgres/after-sale-staged-evidence-schema.ts": "9fc116c0a997b99414a87547bf1afa0921177e7199e791e166fe30066fb40329",
+    "server/storage/postgres/after-sales-repository.ts": "02525a9070be3b44492727ee04f4ec2b6d0e35becee92f70d4b703bb4dfb57c1",
+    "server/storage/postgres/agent-app-task-repository.ts": "391196b21ee00255f69d49475eeaea8c59a73a62aec058e0be79322c9ea7fbe2",
+    "server/storage/postgres/agent-specialist-admission.ts": "c796f2c274576a01bfa9e36b1d203ff55087bc129b86c63079aaf68bdca24e35",
+    "server/storage/postgres/ai-experience-runtime.ts": "bac79c663f738639802c1986153e6ae5e45299e5d2f18c564bbd85a43cf86575",
+    "server/storage/postgres/ai-generation-repository.ts": "54b9e8f5aea1db62fb0289fc27642ba75b6b7abf6bb7dd95f1b12260c25b8397",
+    "server/storage/postgres/alipay-refund-actor.ts": "9c7d67b29d50f13a6ff4b209ebb449778ad6fcb019b3476caaae9d69043f72d8",
+    "server/storage/postgres/alipay-refund-business-repository.ts": "0daae9d19addf14a005a220769586c100b4bb236dbc66ae0e049e89676856f78",
+    "server/storage/postgres/alipay-refund-command-repository.ts": "810c5ac410e0d3f1ebd89d6b1185fa817ee5d5f17fe9f68217cef1e5e199d448",
+    "server/storage/postgres/buyer-after-sale-loop.ts": "841d8438db573e5bbfa381360c1281d15a0ea0d6f8650282375b597884be6176",
+    "server/storage/postgres/catalog-read-repository.ts": "0d88b09bc6c97b7bdb64ef3774c2c970973783b0a60e9081fda618f6c3376707",
+    "server/storage/postgres/commerce-repository.ts": "2f59d77ce91560663f9b88802704f4ee0b91dd740fca98fe5e373b264dcb23a7",
+    "server/storage/postgres/confirmed-design-repository.ts": "0e173f95e5e9c23feae4f431b244bd407c591ef71adbfc74704492ce270ba3c4",
+    "server/storage/postgres/consumer-community-write.ts": "1b601dbbf14de7adad6e86fdceccb511f87d672ec7889e86ab54ffdaa6bb140a",
+    "server/storage/postgres/consumer-notification-preferences.ts": "692c4b7574b4b62e312f01178e5344ced090323f6bbcead6151ea01c5a18275d",
+    "server/storage/postgres/consumer-publication-write.ts": "ff5d89a8a8da583353f6a298d7d2adb503759547c72be595f6eb753e902fdce6",
+    "server/storage/postgres/content-community-repository.ts": "64544fa3b0da9c4e8910951a86b63f1232866e965b5748ad8e7d76b3c8215795",
+    "server/storage/postgres/creative-material-repository.ts": "5719332e384f383c7c04fbf118441e97f720e75f2de418939aa53686c13fac16",
+    "server/storage/postgres/crowdfunding-repository.ts": "1c2bb22d31f70bec85dc4b4c53fbe2efbb3d0ce4c65b0b763fc1d2ee9ecc9939",
+    "server/storage/postgres/designer-consumer-dialogue.ts": "3fb9794870d766bd01a5c4abfe5d3d6a88d3029d24e3a0b5c000be42b59300c3",
+    "server/storage/postgres/designer-consumer-generation.ts": "1fcce34725fcaf95bfe8692a1540b7d897dceac1291e260a15ad2f4bfb52cd8a",
+    "server/storage/postgres/designer-consumer-purchase.ts": "32d6c41d62685cbb3bb14c38c55c838e9e74bf8b9574636b7b50f7c9453d34d8",
+    "server/storage/postgres/designer-continuation-input.ts": "ccdbb352f07d14ee112ff46b11ce44c3a969889fad48ccfaad2e70d3691d1ab8",
+    "server/storage/postgres/designer-purchase-checkout.ts": "9e356cf854d28f1f0b8c92a59fe11d65d93743053492e6463a25ba8449c783a2",
+    "server/storage/postgres/designer-purchase-quote.ts": "0d054616ff5ad81eed04108dd1f71ba83b8352b28580dacdcbe3b0358a84e873",
+    "server/storage/postgres/designer-purchase-selection.ts": "0cd474ecc78676610bc2f477c12bd32ec46cdaeb9fc8a39bfdca86e2ecfe192f",
+    "server/storage/postgres/designer-purchase-source.ts": "38f3b12951a52099772fddf114cf3aebf7c7a6c3d203198b6cc6b0261f9e0dcb",
+    "server/storage/postgres/designer-purchase-summary.ts": "bc6fdaf364c212becd7a1ebed69b32ded3cad9d566382f3a894bff5b1af3e393",
+    "server/storage/postgres/designer-purchase-version-repository.ts": "1a17c4fa8250eeb3b4de8853dfffb40c3599c8e0693eb10edf086f6a5b546252",
+    "server/storage/postgres/designer-reference-repository.ts": "b75cde507a613a967badf2b1a29b94cb8418d0d414af6cabb47ca58f47e29170",
+    "server/storage/postgres/designer-session-repository.ts": "137e3d5dcda532a68898b1336229db1944333c3460c4f0a2d0c57c2a9b781b4b",
+    "server/storage/postgres/designer-worker-admission.ts": "d2a764d8f9d7b3d3af9cc4a7bae67510cd61133d0661b4e5f12b3fbdbaf90674",
+    "server/storage/postgres/designer-workspace-repository.ts": "00d4151c104788c4843778617c7d59ab12149820a5da6faf19264d6a12562c84",
+    "server/storage/postgres/management-dashboard-repository.ts": "a155245daa73b6db477871f6c7a59cb6ebce9987ba746974cb6cbd89033fd9bc",
+    "server/storage/postgres/market-following-repository.ts": "951d6a9ae37b8ea353af3369a52a24ae2d4d8041b664d2944f7991a76e8d3b9f",
+    "server/storage/postgres/merchant-catalog-repository.ts": "4001654d8c5619aa84a26e09dc87023666f0a80a00ad05de67718c6fdc66370a",
+    "server/storage/postgres/message-center-context.ts": "1af9e390b4b5a87da00bfe40295e66ec9dfbf76e0bcc056c72e4c9833985fe4a",
+    "server/storage/postgres/message-center-repository.ts": "6125899c69fb13c0a2aa9ee1786470986fc5d9fe67e3b033920d5382d2c6da36",
+    "server/storage/postgres/message-member-runtime.ts": "67dadf9450ffafb3b78bae94c1bf2277107c3b839be632579f9c9ef24633872e",
+    "server/storage/postgres/observability-repository.ts": "af710bece297082cf48bdf85fda983f0b4472d417ae4500cc6265f41cd091671",
+    "server/storage/postgres/order-cancel-lifecycle-schema.ts": "c3c24c83ce271838dcdb7fc240e28be680a26fc35a8cd9bf7fd47599b6b4edf6",
+    "server/storage/postgres/order-reviews-repository.ts": "3e776d4e1941d88052461e955c619021173496ce443eb02578517f0e2cbd93f5",
+    "server/storage/postgres/order-reviews-schema.ts": "0dd335d0fdd465716f52f24613f07822dad1d7062bdfbe19781ffd869d376889",
+    "server/storage/postgres/person-photo-runtime.ts": "e9828c9191c4ffcd8fb3b652359d8d28c8003cd5f8e781c6e4017c874435ae82",
+    "server/storage/postgres/platform-governance-repository.ts": "94e6fbbdf13ddb05f81b845b7b63ce35cdbe507320172eeb825e997b7ed62661",
+    "server/storage/postgres/platform-supervision-repository.ts": "932452e93d40feab9a74bb64e4a6cbd10ba35c374edd380d22a8add8a3fd3350",
+    "server/storage/postgres/product-governance-repository.ts": "cc05bab29e7fb7a6194b74a1e7a6c5f9e10e76d0aced1d99231dd1bf7901e116",
+    "server/storage/postgres/product-link-governance-guards.ts": "f3efe1715e035ff17ba57cf49255bce16d12f669fdb007c702b96718ce08c923",
+    "server/storage/postgres/product-link-governance-repository.ts": "cf146189e7dcfefaeffb68ed95d03a51f6b31691f9b0bd2af1f48716560d2f52",
+    "server/storage/postgres/product-link-governance-schema.ts": "f65ba914f1d3c41707192771cbde13dca18ed846c8b4e6425d5601ab745991f2",
+    "server/storage/postgres/public-catalog-runtime-schema.ts": "3f821c8372155830145d259a8cdb10de23dc124e655ed1a60ab8dbfe072d5bf7",
+    "server/storage/postgres/public-content-entity-repository.ts": "85adf75c0bf583ab8ed1d365887feaf0c5c85b5f0762c22e1edb5731d6c25523",
+    "server/storage/postgres/refund-inventory-compensation-repository.ts": "d6870d1eb38a9e22e1fa6513c37f6150cc3410ebb5a54d4da4084529737fcf08",
+    "server/storage/postgres/settlement-repository.ts": "900daa44c9fa12732169842b6f0a6c32f0c496111eee2f27dcd01916d34e93dc",
+    "server/storage/postgres/store-inbox-repository.ts": "a77ca3e39ffb1b4900dd83605465d50fd24b18a157332362a0e0df4ac79c2197",
+    "server/storage/postgres/trust-governance-guards.ts": "b52cde872a7f6f66aa78ba7fc8e799c435604322f6b395c62c09c974d9213808",
+    "server/storage/postgres/trust-governance-repository.ts": "aa7ce1bcc95620615a56195500e5c8743785a2af973711e5de4eb4a0a4b6aa00",
+    "server/storage/postgres/trust-governance-schema.ts": "789ec5524f87944ca44aaf189d36e3fa3b60dded641bf0db5b647b43f16664e7",
+    "server/storage/postgres/viewing-history-repository.ts": "274596dccda5026e8a2ea4c647296a67a4d4d523914831f18d251bec33a3b6ff",
+    "server/storage/postgres/wechatpay-refund-business-repository.ts": "d0edf3624c436ac03ca09ec55ebc463b02fca3048651ed44682074e68664b500"
+  },
+  "managementWeb": {
+    "origin": "https://staging.fcztcx.com",
+    "basePath": "/manage/",
+    "sourceDigest": "bf56ac2f1a7dd4aa49cabe10bd6a3eb6d142af2c6595e5a79c1c94c524d17d43",
+    "manifestPath": "ops/consumer-permissions-20261210/management-web-manifest.json",
+    "manifestSha256": "e2e0c69ddeea33cad20f3ef88e2d279be37c505545fe6e1a51b39d2ae47f5c33",
+    "assetCount": 62,
+    "files": {
+      ".vite/manifest.json": "c022407d778219ebd71ae542072ec889661f0b0fe960b21c2bff2333d9acc106",
+      "assets/AfterSalesOperationsPage-C15htkoI.js": "b159ff48b56ce2faebd1161f68453075631369d7e9a5f22d594014f5e56adf59",
+      "assets/AfterSalesOperationsSections-B84E-ybN.js": "511bca79339015aa441a3e50678fd9d4fc41b8efff12160b5a722b2446453038",
+      "assets/AiExperienceSettings-BTMl0wfZ.css": "8c996ddaba71aac9e295c28207034433e23b66ffacf494c8f35da39d3986201f",
+      "assets/AiExperienceSettings-DBS4EMGh.js": "1c1f677c3a69a336abb3e6a62b4a61a666fc4b1a4fbb30c83e55d034db434d62",
+      "assets/AiManualTasks-CQniN_re.js": "12d298faa9c09c96bb9fdb96099639aa66726611a33fcfc3026eb122f3a79a8f",
+      "assets/AiOperationsSettings-Coz_7lTT.js": "081cddc744f4626d7cce277497fb1b68f10208d2e8d02c28ad07cfaaca6c2bf8",
+      "assets/AiTaskList-CXYW6jLQ.js": "76e59778a7598d335a0965f2373cf4b85bb64487f55071434638e73768329808",
+      "assets/CatalogImage-Bfh5L_cQ.js": "cb71e9615d376130314fe3be65c03d8ed6b51c4ccc0e25a4239f2ef818ff4d10",
+      "assets/ContentSafetyPanel-Xgrd1Ukp.js": "e2e8f8675ef6dccc51a3027644f71ba32cbfff761e15da84161098fe611dbf2d",
+      "assets/ManagementAccounts-BDh9P-ES.js": "7a161a2552146dec6fe11973cc5ca83b1c6546c046892b9f3336a41a1d523e5e",
+      "assets/ManagementAuthPage-C6UAsovp.js": "fdd47f04089b547c20f8cd9fb3d5e0b6fdb8e0c29427df9e117246bb7f764cc5",
+      "assets/ManagementConsoleFrame-DEmpaCAQ.css": "0ac23ce488d126a011a31f83a87d9101954a9092f96c7574e2d883bb28ed4441",
+      "assets/ManagementConsoleFrame-DRyTFlDM.js": "4e3c7bb15dc0cbcdddf79e4dc7b477adb323bdbbe24282fee78a92818f50d765",
+      "assets/ManagementSplitView-B4n69IIi.js": "c8fe7349b2307be562141f303070b395afd516eadfb90a8d022d12ebdfca094b",
+      "assets/MerchantInventoryCenter-D2nbRHKj.js": "c4f188ff54f1445102de79575b3e88f4ecf8ac8f6fefa56cd91c35d44333deff",
+      "assets/MerchantManufacturingPanel-CiFM-gG9.js": "64f2cdc6a8c79db5c8a5b821e6fa283ca74bcc52d0f92c1e7641c15005ad25c4",
+      "assets/MerchantOrderManagementPage-D5lo7dSO.js": "ea1dad8bd5b3c39f21cae119d03ae22cee545d7181d2ffd33dd21f4a26440946",
+      "assets/MerchantProductCategoryField-ByFjWobY.js": "e6a6a11d850607a06c22ddc995e9cda9c1c42df5fa4fed10db852caa3e0fd800",
+      "assets/MerchantProductImportPanel-CW8yUlnl.js": "820544d860ec4ce1c3a2ddcf18bc8b8ee81a0481df2adc833c77cc1e2b66617c",
+      "assets/MerchantProductPolicySection-D00m5lMo.js": "d885867097a63a3e7645837b8e15c92111e5a15b87de921f8f5c57ccb8ee07c5",
+      "assets/MerchantProductVariantManager-C8PgU4BO.js": "534d6273f57930f13776b6c413c4178c83c83336425f52b2ffdb8ca8f1d21247",
+      "assets/MerchantSettlementPage-DDs-TkgN.js": "ef74a50ea61a84e248284592ffd817ac5dabc3a9ac2b47a172281a5cbcce3192",
+      "assets/PlatformAdminCenterPage-_Eu9xmo6.js": "4bb8ba37bb6195639df9b1bb3513f2e2863710aae431f810a238e7174a4596d8",
+      "assets/PlatformCategoryManager-xxwbV5SG.js": "e3f802c5c772f71d0608de26cedaa674436150698796c9b446a1df88dd967d96",
+      "assets/PlatformCrowdfundingPages-DplTodIs.js": "0c1e8355323c9e6ae8d99d9eceffddccbe7e03eb6744b00199efbcf0d60d99e8",
+      "assets/PlatformFinance-DvoLhSCM.js": "369337acab3335eddf9342cffbf1289c005eb8dffff1ead8e5b25d79ccb36178",
+      "assets/PlatformOrderManagementPage-7Zs36Pnw.js": "cc021edee2b295e3857079b17ac771efefb926699dead1c7006533ccf7cb008f",
+      "assets/PlatformProductReviewPage-wORB0n2O.js": "40e79c81af25ee96ae62ab26ae8c1264a66191677d5f9fb9d618de6d57f50867",
+      "assets/PlatformStoreReviewPage-CCb604Wd.js": "b4da481794553db9dd90e2b74402f4b6b435e0ecfa09c6c3f0de08d3f8546341",
+      "assets/PolicyEditor-B8hr3O64.js": "f91936189753a637e2d2d5ea3e61f220bef2ac9d2b1bfd51134c75f34cb27fbd",
+      "assets/PrivateRecoveryPanel-BeAo0rzZ.js": "b7f0bc27093a99abc279491961cb09c4ced116e49b7e28d280d374271bc0f36b",
+      "assets/PrivateTrustImage-DUcOhF0y.js": "bef1a3f66bf7c6b9cfc931e55938f0ed56ea00994b96074ddc81dbd1fd57cc71",
+      "assets/PublicationMedia-piOPeyPn.js": "b3a23cadbb45d2e13bd5cb204649037b655673000143c57688c4239a2d7ae038",
+      "assets/PublicationReview-B427Bfrb.js": "e49b841219c8c721191566444e140666eac9f9535efee95b08452ef2172cb28b",
+      "assets/RefundAllocationPanel-BFmJRyeB.js": "6cfdcc1da58a2e4864eae0b29dabbf1865072252800f3758ad1cbba4063afc9e",
+      "assets/StoreCrowdfundingPage-CBJvC-JD.js": "165d0043a71e56298c78c452bac6c8a40d8db334cc54b175b93d9b98d6b5d194",
+      "assets/StoreInboxPage-DXtOWZHL.js": "d6b31712cc948870edfc60ac06c6713aba3b41be2132c70df3cd34a822b4d3c0",
+      "assets/StoreOnboarding-6o84rCUm.js": "55b817b231840f296c9135a2f663b9e7c11857b780e28d4e2d762e25f38b6ed8",
+      "assets/StoreProductConsoleView-B3pJvPUH.js": "26989c148f258f2c08804e399cb33a67d8b6a0a1c84fb3644e8731fc4fb1073b",
+      "assets/StoreProductLinkGovernance-DvFjSAD7.js": "b71573e80028ef647f09b8ffe7d9c78aab9d6b84977c88e0d6e0783b552bd9d1",
+      "assets/StoreProductManagerPage-j3TkIX8A.js": "fbb8c62d6cb38a2beb0f94dcffb880a6dcd564fb5738b51fbccdddff5ae7f763",
+      "assets/StoreProfile-C37Hpldh.js": "17368ef94f4c12658d3ffe44680556fe0889f2fa8eb174e0adf2f353ce1839f4",
+      "assets/UserManagement-CsP-mBMc.js": "9abde89bb43873eee4bc713f0354b3b05dbd10347017c4d36493d099d2c43aca",
+      "assets/api-7bfI-9wX.js": "4c4f68002f3713823420cb4e58b786de6f2ca9aa33ccf8f67fc7284959e583ec",
+      "assets/api-BBn-2ABl.js": "542a615f530c74e39b27268bc24e451a73c713c0881d40d1426a81220f1d5c18",
+      "assets/categoryApi-8om7lU9U.js": "92f94510ac8a2e757a825eb8fdd604cf5be5cfd27d2a4adc6b2dec1f3f47ee92",
+      "assets/icons-D795lXyH.js": "06e1b0b7f36f2993b34bdddccf6f0adf98b1a868fd5908d77314cab6958016d4",
+      "assets/inventoryClient-DH7hOoyq.js": "102b9e765aba20e27ad98d009574cd1666f990ca0935a618c4e09b2f974a6d1a",
+      "assets/inventoryContract-DsKaJY1r.js": "935a722fdbb46f0e2f04908a1aac51478c8363352a70c1638e5001380f8d776a",
+      "assets/inventoryController-BGj0N0UG.js": "a16f7bb3692d31071e0882ad95120923349729d02c3edfed792edf852ab1ccde",
+      "assets/management-BwjNo3Sv.css": "f0fdb6071288cbe32baab9f26d1ea09d1eb9195ad86ce2c4358b1c5faf5528a5",
+      "assets/management-DPubla8e.js": "f4823238bc874a670bbf952e1a4fe744c41be84f397ea7558656e2b2db1c2d6b",
+      "assets/management-auth-BGRGeoYr.css": "c021a6f935826602631d50cd533a13023325d2e75a6dda5bc2103b4f6c2da0ea",
+      "assets/operationsClient-Cpz2534i.js": "5a1841a77f9c7e6106bb2c7cd23e845b4f08422341f951c2759930ce629f7e3c",
+      "assets/operationsController-4uMI9c2x.js": "6389e6fc9c59d41b9b16ae5761ea68a65d4c98eecf6540637773f6661984f40c",
+      "assets/react-vendor-Cppnd_Tb.js": "26fbd85b4df24e785e726e8bfb538fe31319dc0db6146d1b4085e84fc9942ee1",
+      "assets/trustApi-dmt7JA_j.js": "160b206c3f5291e6490402d06fde51fd1b688a3a71adfda034356f842391d541",
+      "assets/useManagementPage-DEaSrXG0.js": "5ffbd3f5792ae5d7236d89dd91d369a85dc484e14f3bb710b5042f323a5eb8de",
+      "assets/useOrderQueue-C8T_9vMp.js": "a644a546d8455d3e25b2eba145c099366757da291051af3cc8451106db7f9036",
+      "assets/vendor-CeReGQmr.js": "33290a254f0f00abb9f29014b265a0158586dbddc58083a6f7f6c70e2f8d0259",
+      "index.html": "4fe4aba161b5eaed9528b7ebdcb8d7beb829aa0b5354d78ae989c475dc5acae4"
+    }
+  }
+}

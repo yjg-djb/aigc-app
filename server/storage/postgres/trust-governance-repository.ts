@@ -187,7 +187,11 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
       purpose: "id_front" | "id_back",
       image: ValidatedTrustImage,
       idempotencyKey: string,
+      consentAccepted = false,
     ): Promise<{ readonly item: TrustPrivateFileRecord; readonly replayed: boolean }> {
+      if (!consentAccepted) {
+        throw trustError("请先阅读并勾选同意实名认证隐私保护协议后再上传证件照片", 400, "REAL_NAME_CONSENT_REQUIRED");
+      }
       const eventKey = `trust-consumer-file:${principal.accountId}:${idempotencyKey}`;
       return database.run(async tx => {
         await ensureConsumer(tx, principal);
@@ -232,8 +236,8 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
             };
           }
           const created = (await tx.query<Row>(
-            `insert into public.trust_private_files(owner_id,purpose,file_name,content_type,byte_length,sha256,bytes,source_event_key)
-             values($1::uuid,$2,$3,$4,$5,$6,$7,$8)
+            `insert into public.trust_private_files(owner_id,purpose,file_name,content_type,byte_length,sha256,bytes,source_event_key,consent_accepted_at)
+             values($1::uuid,$2,$3,$4,$5,$6,$7,$8,now())
              returning id,purpose,file_name,content_type,byte_length,sha256,created_at`,
             [principal.accountId, purpose, image.fileName, image.contentType, image.byteLength, image.sha256, image.bytes, eventKey],
           )).rows[0];
@@ -285,6 +289,8 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
         readonly maskedRealName: string;
         readonly maskedIdNumber: string;
         readonly idNumberHash: string;
+        readonly idHashKeyVersion: string;
+        readonly compatIdHashes: readonly string[];
         readonly frontFileId: string | null;
         readonly backFileId: string | null;
         readonly provider: string;
@@ -293,30 +299,62 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
         readonly rejectReason: string | null;
       },
     ) {
+      const candidateHashes = [...new Set([input.idNumberHash, ...input.compatIdHashes])].sort();
       return database.run(async tx => {
         await ensureConsumer(tx, principal);
         await tx.query("select set_config('app.account_id',$1,true)", [principal.accountId]);
         try {
           if (restrictedConsumer()) {
-            const row = (await tx.query<{ snapshot: unknown }>(
-              "select ido_trust.consumer_submit_real_name($1,$2,$3,$4::uuid,$5::uuid,$6,$7,$8,$9) as snapshot",
-              [
-                input.maskedRealName,
-                input.maskedIdNumber,
-                input.idNumberHash,
-                input.frontFileId,
-                input.backFileId,
-                input.provider,
-                input.decision,
-                input.providerRef,
-                input.rejectReason,
-              ],
-            )).rows[0];
+            const hasV2 = (await tx.query<{ ok: boolean }>(
+              "select to_regprocedure('ido_trust.consumer_submit_real_name(text,text,text,uuid,uuid,text,text,text,text,text,text[])') is not null as ok",
+            )).rows[0]?.ok === true;
+            const row = hasV2
+              ? (await tx.query<{ snapshot: unknown }>(
+                  "select ido_trust.consumer_submit_real_name($1,$2,$3,$4::uuid,$5::uuid,$6,$7,$8,$9,$10,$11::text[]) as snapshot",
+                  [
+                    input.maskedRealName,
+                    input.maskedIdNumber,
+                    input.idNumberHash,
+                    input.frontFileId,
+                    input.backFileId,
+                    input.provider,
+                    input.decision,
+                    input.providerRef,
+                    input.rejectReason,
+                    input.idHashKeyVersion,
+                    candidateHashes,
+                  ],
+                )).rows[0]
+              : (await tx.query<{ snapshot: unknown }>(
+                  "select ido_trust.consumer_submit_real_name($1,$2,$3,$4::uuid,$5::uuid,$6,$7,$8,$9) as snapshot",
+                  [
+                    input.maskedRealName,
+                    input.maskedIdNumber,
+                    input.idNumberHash,
+                    input.frontFileId,
+                    input.backFileId,
+                    input.provider,
+                    input.decision,
+                    input.providerRef,
+                    input.rejectReason,
+                  ],
+                )).rows[0];
             return row?.snapshot;
           }
+          if (input.provider === "manual_review" && (!input.frontFileId || !input.backFileId)) {
+            throw trustError("人工实名核验须同时上传本人身份证人像面与国徽面照片", 400, "REAL_NAME_EVIDENCE_REQUIRED");
+          }
           await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`trust-real-name:${principal.accountId}`]);
-          await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`trust-id-hash:${input.idNumberHash}`]);
-          const dup = (await tx.query("select 1 from public.user_identity_verifications where id_number_hash=$1 and status='approved' and user_id<>$2::uuid limit 1", [input.idNumberHash, principal.accountId])).rows[0];
+          for (const h of candidateHashes) {
+            await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`trust-id-hash:${h}`]);
+          }
+          const dup = (await tx.query(
+            `select 1 from public.user_identity_verifications
+             where status='approved' and user_id<>$2::uuid
+               and (id_number_hash = any($1::text[]) or compat_id_hashes && $1::text[])
+             limit 1`,
+            [candidateHashes, principal.accountId],
+          )).rows[0];
           if (dup) throw trustError("该身份证号已绑定其他实名账号，同一身份仅支持认证 1 个账号", 409, "TRUST_ID_ALREADY_BOUND");
           if (input.frontFileId) {
             const ok = (await tx.query("select 1 from public.trust_private_files where id=$1::uuid and owner_id=$2::uuid and purpose='id_front'", [input.frontFileId, principal.accountId])).rows[0];
@@ -330,20 +368,61 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
           if (active?.status === "approved") throw trustError("您已完成实名认证，无需重复提交", 409, "REAL_NAME_ALREADY_APPROVED");
           if (active?.status === "pending") throw trustError("您的实名认证正在审核中，请耐心等待", 409, "REAL_NAME_ALREADY_PENDING");
           await tx.query(
-            `insert into public.user_identity_verifications(user_id,status,masked_real_name,masked_id_number,id_number_hash,front_file_id,back_file_id,provider,provider_ref,reviewed_at,reject_reason)
-             values($1::uuid,$2,$3,$4,$5,$6::uuid,$7::uuid,$8,$9,case when $2 in ('approved','rejected') then now() else null end,$10)`,
+            `insert into public.user_identity_verifications(user_id,status,masked_real_name,masked_id_number,id_number_hash,id_hash_key_version,compat_id_hashes,front_file_id,back_file_id,provider,provider_ref,reviewed_at,reject_reason)
+             values($1::uuid,$2,$3,$4,$5,$6,$7::text[],$8::uuid,$9::uuid,$10,$11,case when $2 in ('approved','rejected') then now() else null end,$12)`,
             [
               principal.accountId,
               input.decision,
               input.maskedRealName,
               input.maskedIdNumber,
               input.idNumberHash,
+              input.idHashKeyVersion,
+              candidateHashes,
               input.frontFileId,
               input.backFileId,
               input.provider,
               input.providerRef,
               input.rejectReason,
             ],
+          );
+          return readConsumerSnapshotOrdinary(tx, principal.accountId);
+        } catch (error) {
+          throw mapTrustPgError(error);
+        }
+      });
+    },
+
+    async supplementRealNameEvidence(
+      principal: IdentityPrincipal,
+      frontFileId: string,
+      backFileId: string,
+    ) {
+      return database.run(async tx => {
+        await ensureConsumer(tx, principal);
+        await tx.query("select set_config('app.account_id',$1,true)", [principal.accountId]);
+        try {
+          if (restrictedConsumer()) {
+            const row = (await tx.query<{ snapshot: unknown }>(
+              "select ido_trust.consumer_supplement_real_name_evidence($1::uuid,$2::uuid) as snapshot",
+              [frontFileId, backFileId],
+            )).rows[0];
+            return row?.snapshot;
+          }
+          await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`trust-real-name:${principal.accountId}`]);
+          const pending = (await tx.query<Row>(
+            "select id,status from public.user_identity_verifications where user_id=$1::uuid and status='pending' order by submitted_at desc limit 1 for update",
+            [principal.accountId],
+          )).rows[0];
+          if (!pending) throw trustError("当前没有待审核的实名认证申请可供补件", 404, "REAL_NAME_PENDING_NOT_FOUND");
+          const frontOk = (await tx.query("select 1 from public.trust_private_files where id=$1::uuid and owner_id=$2::uuid and purpose='id_front'", [frontFileId, principal.accountId])).rows[0];
+          if (!frontOk) throw trustError("身份证正面照不存在或无权使用", 404, "TRUST_FILE_NOT_FOUND");
+          const backOk = (await tx.query("select 1 from public.trust_private_files where id=$1::uuid and owner_id=$2::uuid and purpose='id_back'", [backFileId, principal.accountId])).rows[0];
+          if (!backOk) throw trustError("身份证反面照不存在或无权使用", 404, "TRUST_FILE_NOT_FOUND");
+          await tx.query(
+            `update public.user_identity_verifications
+             set front_file_id=$2::uuid, back_file_id=$3::uuid, consent_accepted_at=now(), version=version+1, updated_at=now()
+             where id=$1::uuid`,
+            [pending.id, frontFileId, backFileId],
           );
           return readConsumerSnapshotOrdinary(tx, principal.accountId);
         } catch (error) {
@@ -688,6 +767,7 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
             if (row?.outcome === "missing") throw trustError("实名认证申请不存在", 404, "REAL_NAME_NOT_FOUND");
             if (row?.outcome === "stale") throw trustError("实名认证记录已变化，请刷新后重试", 409, "REAL_NAME_VERSION_CONFLICT");
             if (row?.outcome === "state") throw trustError("该实名申请已审核完成", 409, "REAL_NAME_STATE_CONFLICT");
+            if (row?.outcome === "evidence_missing") throw trustError("该实名申请缺少有效的正反面证件原件或文件归属不符，不能审批通过（可驳回或等待用户补件）", 409, "REAL_NAME_EVIDENCE_MISSING");
             if (row?.outcome === "duplicate_id") throw trustError("该身份证号已绑定其他实名账号", 409, "TRUST_ID_ALREADY_BOUND");
             if (row?.outcome === "conflict") throw trustError("同一幂等键已用于其他审核操作", 409, "TRUST_IDEMPOTENCY_CONFLICT");
             throw trustError("实名认证审核失败", 500, "REAL_NAME_REVIEW_FAILED");
@@ -704,20 +784,74 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
           if (Number(rec.version) !== expectedVersion) throw trustError("实名认证记录已变化，请刷新后重试", 409, "REAL_NAME_VERSION_CONFLICT");
           if (rec.status !== "pending") throw trustError("该实名申请已审核完成", 409, "REAL_NAME_STATE_CONFLICT");
           const nextStatus = decision === "approve" ? "approved" : "rejected";
+          let verificationEvidence: Record<string, unknown> | null = null;
           if (nextStatus === "approved") {
-            await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`trust-id-hash:${String(rec.id_number_hash)}`]);
-            const dup = (await tx.query("select 1 from public.user_identity_verifications where id_number_hash=$1 and status='approved' and user_id<>$2::uuid limit 1", [rec.id_number_hash, rec.user_id])).rows[0];
+            if (!rec.front_file_id || !rec.back_file_id) {
+              throw trustError("该实名申请缺少正反面证件原件，不能审批通过（可驳回或等待用户补件）", 409, "REAL_NAME_EVIDENCE_MISSING");
+            }
+            const frontRow = (await tx.query<{ id: string; sha256: string }>(
+              "select id, sha256 from public.trust_private_files where id=$1::uuid and owner_id=$2::uuid and purpose='id_front'",
+              [rec.front_file_id, rec.user_id],
+            )).rows[0];
+            const backRow = (await tx.query<{ id: string; sha256: string }>(
+              "select id, sha256 from public.trust_private_files where id=$1::uuid and owner_id=$2::uuid and purpose='id_back'",
+              [rec.back_file_id, rec.user_id],
+            )).rows[0];
+            if (!frontRow || !backRow) {
+              throw trustError("该实名申请的证件原件不存在或归属不符，不能审批通过（可驳回或等待用户补件）", 409, "REAL_NAME_EVIDENCE_MISSING");
+            }
+            const allHashes = [
+              ...new Set([
+                String(rec.id_number_hash),
+                ...(Array.isArray(rec.compat_id_hashes) ? rec.compat_id_hashes.map(String) : []),
+              ]),
+            ].sort();
+            for (const h of allHashes) {
+              await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`trust-id-hash:${h}`]);
+            }
+            const dup = (await tx.query(
+              `select 1 from public.user_identity_verifications
+               where status='approved' and user_id<>$2::uuid
+                 and (id_number_hash = any($1::text[]) or compat_id_hashes && $1::text[])
+               limit 1`,
+              [allHashes, rec.user_id],
+            )).rows[0];
             if (dup) throw trustError("该身份证号已绑定其他实名账号", 409, "TRUST_ID_ALREADY_BOUND");
+            verificationEvidence = {
+              provider: String(rec.provider ?? "manual_review"),
+              front_file_id: frontRow.id,
+              front_sha256: frontRow.sha256,
+              back_file_id: backRow.id,
+              back_sha256: backRow.sha256,
+              id_hash_key_version: String(rec.id_hash_key_version ?? "v1"),
+              reviewed_by: actorId,
+            };
           }
           const updated = (await tx.query<Row>(
             `update public.user_identity_verifications set status=$2,reviewed_by=$3::uuid,reviewed_at=now(),reject_reason=case when $2='rejected' then $4 else null end,version=version+1,updated_at=now()
              where id=$1::uuid returning id,user_id,status,masked_real_name,masked_id_number,front_file_id,back_file_id,provider,submitted_at,reviewed_at,reject_reason,version`,
             [id, nextStatus, actorId, reason],
           )).rows[0]!;
+          if (verificationEvidence) {
+            verificationEvidence.reviewed_at = iso(updated.reviewed_at);
+          }
           await tx.query(
             `insert into public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
              values($1::uuid,'platform.trust.review',$2,'user_identity_verification',$3,$4,$5,$6::jsonb,$7::jsonb,$8::jsonb)`,
-            [actorId, `trust.real_name.${decision}`, id, eventKey, reason || "实名认证审核", JSON.stringify({ status: rec.status, version: rec.version }), JSON.stringify(updated), JSON.stringify({ fingerprint: fp, item: updated })],
+            [
+              actorId,
+              `trust.real_name.${decision}`,
+              id,
+              eventKey,
+              reason || "实名认证审核",
+              JSON.stringify({ status: rec.status, version: rec.version }),
+              JSON.stringify(updated),
+              JSON.stringify({
+                fingerprint: fp,
+                item: updated,
+                ...(verificationEvidence ? { verification_evidence: verificationEvidence } : {}),
+              }),
+            ],
           );
           await tx.query(
             `insert into public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
@@ -820,16 +954,51 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
       });
     },
 
-    async adminReadFile(fileId: string, kind: "identity" | "license"): Promise<TrustPrivateFileRecord | null> {
+    async adminReadFile(actorId: string, fileId: string, kind: "identity" | "license"): Promise<TrustPrivateFileRecord | null> {
       return database.run(async tx => {
-        const row = managed
-          ? (await tx.query<Row>("select * from ido_trust.admin_read_file($1::uuid)", [fileId])).rows[0]
-          : (await tx.query<Row>(
-              `select id,purpose,file_name,content_type,byte_length,sha256,bytes from public.trust_private_files
-               where id=$1::uuid and ${kind === "identity" ? "purpose in ('id_front','id_back')" : "purpose='business_license'"}`,
-              [fileId],
-            )).rows[0];
+        if (managed) {
+          const row = (await tx.query<Row>("select * from ido_trust.admin_read_file($1::uuid)", [fileId])).rows[0];
+          if (!row) return null;
+          return {
+            id: String(row.id),
+            purpose: row.purpose as TrustPrivateFilePurpose,
+            file_name: String(row.file_name),
+            content_type: String(row.content_type),
+            byte_length: Number(row.byte_length),
+            sha256: String(row.sha256),
+            bytes: row.bytes instanceof Uint8Array ? row.bytes : Buffer.from(row.bytes as ArrayBuffer),
+          };
+        }
+        const row = (await tx.query<Row>(
+          `select id,owner_id,purpose,file_name,content_type,byte_length,sha256,bytes from public.trust_private_files
+           where id=$1::uuid and ${kind === "identity" ? "purpose in ('id_front','id_back')" : "purpose='business_license'"}`,
+          [fileId],
+        )).rows[0];
         if (!row) return null;
+        if (kind === "identity") {
+          const linked = (await tx.query<{ id: string }>(
+            "select id from public.user_identity_verifications where front_file_id=$1::uuid or back_file_id=$1::uuid order by submitted_at desc limit 1",
+            [fileId],
+          )).rows[0];
+          const viewKey = `trust-id-file-view:${actorId}:${fileId}:${createHash("sha256").update(`${Date.now()}:${Math.random()}`).digest("hex").slice(0, 24)}`;
+          await tx.query(
+            `insert into public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
+             values($1::uuid,'platform.trust.review','trust.identity_file.view','trust_private_file',$2,$3,'平台审核员主动查看实名证件原图','{}'::jsonb,'{}'::jsonb,$4::jsonb)`,
+            [
+              actorId,
+              fileId,
+              viewKey,
+              JSON.stringify({
+                file_id: fileId,
+                owner_id: String(row.owner_id),
+                purpose: String(row.purpose),
+                sha256: String(row.sha256),
+                verification_id: linked?.id ?? null,
+                viewed_at: new Date().toISOString(),
+              }),
+            ],
+          );
+        }
         return {
           id: String(row.id),
           purpose: row.purpose as TrustPrivateFilePurpose,
@@ -840,6 +1009,10 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
           bytes: row.bytes instanceof Uint8Array ? row.bytes : Buffer.from(row.bytes as ArrayBuffer),
         };
       });
+    },
+
+    async cleanupOrphanFiles(olderThanHours = 24): Promise<number> {
+      return cleanupOrphanTrustFiles(database, olderThanHours);
     },
 
     async adminGetUserTrust(userId: string) {
@@ -1052,4 +1225,34 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
       });
     },
   };
+}
+
+/**
+ * Remove expired orphan private credential images that were never bound to any
+ * real-name verification, store qualification renewal, or active store application.
+ * Approved/pending verification files and immutable audit summaries remain untouched.
+ */
+export async function cleanupOrphanTrustFiles(database: Database, olderThanHours = 24): Promise<number> {
+  const safeHours = Math.max(0, Math.min(24 * 365, Math.floor(olderThanHours)));
+  return database.run(async tx => {
+    if (process.env.MANAGEMENT_STORE_RUNTIME === "restricted-v1") {
+      const hasFn = (await tx.query<{ ok: boolean }>(
+        "select to_regprocedure('ido_trust.cleanup_orphan_files(integer)') is not null as ok",
+      )).rows[0]?.ok === true;
+      if (hasFn) {
+        const row = (await tx.query<{ removed: number }>("select ido_trust.cleanup_orphan_files($1::integer) as removed", [safeHours])).rows[0];
+        return Number(row?.removed ?? 0);
+      }
+    }
+    if (!(await trustGovernanceSchemaAvailable(tx))) return 0;
+    const res = await tx.query(
+      `delete from public.trust_private_files f
+       where f.created_at <= now() - make_interval(hours => $1::integer)
+         and not exists (select 1 from public.user_identity_verifications v where v.front_file_id = f.id or v.back_file_id = f.id)
+         and not exists (select 1 from public.store_qualification_renewals r where r.license_file_id = f.id)
+         and not exists (select 1 from public.stores s where s.application->>'license_file_id' = f.id::text)`,
+      [safeHours],
+    );
+    return Number(res.rowCount ?? 0);
+  });
 }

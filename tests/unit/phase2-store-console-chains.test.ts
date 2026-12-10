@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  MERCHANT_AUTO_REFUND_CEILING_FEN,
+  MERCHANT_AUTO_REFUND_DEFAULT_FEN,
   MERCHANT_AUTO_REFUND_MAX_YUAN,
+  amountToExactFen,
   assertAfterSaleAction,
   decideMerchantRefundRoute,
   publicAfterSaleRequest,
   resolveMerchantAutoRefundLimit,
+  resolveMerchantAutoRefundLimitFen,
+  resolveMerchantAutoRefundPolicy,
+  resolvePaymentDirectRefundLimitFen,
 } from "../../server/context/after-sales";
 import {
   PRODUCT_EXEMPT_PRICE_CHANGE_RATIO,
@@ -37,14 +43,65 @@ const UUID_2 = "22222222-2222-4222-8222-222222222222";
 const UUID_3 = "33333333-3333-4333-8333-333333333333";
 
 describe("Phase 2 Rule 1: merchant direct auto-refund routing and state machine", () => {
-  it("defaults direct refund limit to ¥2,000 and clamps invalid env values safely", () => {
+  it("resolves direct refund limit in exact integer fen and fails closed on 0, negative, invalid, or out-of-range values", () => {
     expect(MERCHANT_AUTO_REFUND_MAX_YUAN).toBe(2000);
+    expect(MERCHANT_AUTO_REFUND_DEFAULT_FEN).toBe(200_000);
+    expect(MERCHANT_AUTO_REFUND_CEILING_FEN).toBe(5_000_000);
+    expect(amountToExactFen("0.10")).toBe(10);
+    expect(amountToExactFen("250.00")).toBe(25_000);
+    expect(amountToExactFen("0.105")).toBeNull();
+
+    // Confirmed default when unset / empty
+    expect(resolveMerchantAutoRefundPolicy(undefined)).toEqual({ enabled: true, maxFen: 200_000, maxYuan: 2000, source: "default" });
+    expect(resolveMerchantAutoRefundPolicy("")).toEqual({ enabled: true, maxFen: 200_000, maxYuan: 2000, source: "default" });
+    expect(resolveMerchantAutoRefundPolicy("   ")).toEqual({ enabled: true, maxFen: 200_000, maxYuan: 2000, source: "default" });
     expect(resolveMerchantAutoRefundLimit(undefined)).toBe(2000);
-    expect(resolveMerchantAutoRefundLimit("")).toBe(2000);
-    expect(resolveMerchantAutoRefundLimit("1500.5")).toBe(1500.5);
-    expect(resolveMerchantAutoRefundLimit("0")).toBe(2000);
-    expect(resolveMerchantAutoRefundLimit("999999")).toBe(2000);
-    expect(resolveMerchantAutoRefundLimit("not-a-number")).toBe(2000);
+
+    // Valid sub-yuan and yuan configurations (exact integer fen)
+    expect(resolveMerchantAutoRefundPolicy("0.10")).toEqual({ enabled: true, maxFen: 10, maxYuan: 0.1, source: "configured" });
+    expect(resolveMerchantAutoRefundPolicy("250.00")).toEqual({ enabled: true, maxFen: 25_000, maxYuan: 250, source: "configured" });
+    expect(resolveMerchantAutoRefundPolicy("1500.5")).toEqual({ enabled: true, maxFen: 150_050, maxYuan: 1500.5, source: "configured" });
+    expect(resolveMerchantAutoRefundLimitFen("0.10")).toBe(10);
+
+    // Explicit zero disables direct refund
+    expect(resolveMerchantAutoRefundPolicy("0")).toEqual({ enabled: false, maxFen: 0, maxYuan: 0, source: "disabled" });
+    expect(resolveMerchantAutoRefundPolicy("0.00")).toEqual({ enabled: false, maxFen: 0, maxYuan: 0, source: "disabled" });
+    expect(resolveMerchantAutoRefundLimit("0")).toBe(0);
+
+    // Negative, invalid text, precision overflow, and out-of-range values fail closed to 0
+    for (const invalid of ["-1", "-0.10", "not-a-number", "1e2", "0.105", "50000.01", "999999", Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(resolveMerchantAutoRefundPolicy(invalid)).toEqual({ enabled: false, maxFen: 0, maxYuan: 0, source: "invalid_fail_closed" });
+      expect(resolveMerchantAutoRefundLimit(invalid)).toBe(0);
+    }
+
+    // 10 fen boundary: 10 fen direct, 11 fen manual; disabled/invalid -> manual
+    expect(decideMerchantRefundRoute({ requestType: "refund_only", action: "accept", requestedAmount: 0.1, isSettled: false, maxFen: 10 })).toEqual({
+      nextStatus: "approved_pending_refund",
+      directRefund: true,
+      routeReason: "merchant_direct_auto_refund",
+    });
+    expect(decideMerchantRefundRoute({ requestType: "refund_only", action: "accept", requestedAmount: 0.11, isSettled: false, maxFen: 10 })).toEqual({
+      nextStatus: "pending_platform",
+      directRefund: false,
+      routeReason: "amount_exceeds_limit",
+    });
+    expect(decideMerchantRefundRoute({ requestType: "refund_only", action: "accept", requestedAmount: 0.1, isSettled: false, maxYuan: 0 })).toEqual({
+      nextStatus: "pending_platform",
+      directRefund: false,
+      routeReason: "direct_refund_disabled",
+    });
+    expect(decideMerchantRefundRoute({ requestType: "refund_only", action: "accept", requestedAmount: 0.1, isSettled: false, maxYuan: -5 })).toEqual({
+      nextStatus: "pending_platform",
+      directRefund: false,
+      routeReason: "direct_refund_disabled",
+    });
+
+    // Payment-side independent stricter ceiling
+    expect(resolvePaymentDirectRefundLimitFen("0.10", undefined)).toBe(10);
+    expect(resolvePaymentDirectRefundLimitFen("250.00", "100.00")).toBe(10_000);
+    expect(resolvePaymentDirectRefundLimitFen("250.00", "0")).toBe(0);
+    expect(resolvePaymentDirectRefundLimitFen("250.00", "invalid")).toBe(0);
+    expect(resolvePaymentDirectRefundLimitFen("invalid", "100.00")).toBe(0);
   });
 
   it("routes unsettled refund_only and cancel_refund <= ¥2,000 directly to approved_pending_refund", () => {

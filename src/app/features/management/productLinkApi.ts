@@ -84,14 +84,42 @@ export function updateStoreProductLinkOverride(
   );
 }
 
+export interface StoreProductLinkPage<T> {
+  items: T[];
+  next_cursor: string | null;
+  has_more: boolean;
+}
+
 export async function listStoreLinkAuthorizations(
-  status: "pending" | "approved" | "rejected" | "revoked" | "all" = "pending",
-): Promise<StoreProductLinkAuthItem[]> {
-  const res = await apiRequest<{ items: StoreProductLinkAuthItem[] }>(
-    `/api/merchant/store/product-links/authorizations?status=${encodeURIComponent(status)}`,
-    { method: "GET" },
-  );
-  return res.items ?? [];
+  params:
+    | "pending"
+    | "approved"
+    | "rejected"
+    | "revoked"
+    | "all"
+    | {
+        status?: "pending" | "approved" | "rejected" | "revoked" | "all";
+        q?: string;
+        limit?: number;
+        cursor?: string | null;
+      } = "pending",
+): Promise<StoreProductLinkPage<StoreProductLinkAuthItem>> {
+  const normalized = typeof params === "string" ? { status: params } : params;
+  const search = new URLSearchParams();
+  search.set("status", normalized.status ?? "pending");
+  if (normalized.q && normalized.q.trim()) search.set("q", normalized.q.trim());
+  if (normalized.limit) search.set("limit", String(normalized.limit));
+  if (normalized.cursor) search.set("cursor", normalized.cursor);
+  const res = await apiRequest<{
+    items?: StoreProductLinkAuthItem[];
+    next_cursor?: string | null;
+    has_more?: boolean;
+  }>(`/api/merchant/store/product-links/authorizations?${search.toString()}`, { method: "GET" });
+  return {
+    items: res.items ?? [],
+    next_cursor: res.next_cursor ?? null,
+    has_more: Boolean(res.has_more && res.next_cursor),
+  };
 }
 
 export function reviewStoreLinkAuthorization(
@@ -115,12 +143,30 @@ export function reviewStoreLinkAuthorization(
   );
 }
 
-export async function listStoreLinkedCreations(limit = 50): Promise<StoreLinkedCreationItem[]> {
-  const res = await apiRequest<{ items: StoreLinkedCreationItem[] }>(
-    `/api/merchant/store/product-links/creations?limit=${limit}`,
-    { method: "GET" },
-  );
-  return res.items ?? [];
+export async function listStoreLinkedCreations(
+  params:
+    | number
+    | {
+        q?: string;
+        limit?: number;
+        cursor?: string | null;
+      } = 50,
+): Promise<StoreProductLinkPage<StoreLinkedCreationItem>> {
+  const normalized = typeof params === "number" ? { limit: params } : params;
+  const search = new URLSearchParams();
+  search.set("limit", String(normalized.limit ?? 50));
+  if (normalized.q && normalized.q.trim()) search.set("q", normalized.q.trim());
+  if (normalized.cursor) search.set("cursor", normalized.cursor);
+  const res = await apiRequest<{
+    items?: StoreLinkedCreationItem[];
+    next_cursor?: string | null;
+    has_more?: boolean;
+  }>(`/api/merchant/store/product-links/creations?${search.toString()}`, { method: "GET" });
+  return {
+    items: res.items ?? [],
+    next_cursor: res.next_cursor ?? null,
+    has_more: Boolean(res.has_more && res.next_cursor),
+  };
 }
 
 export function unlinkStoreCreationProducts(

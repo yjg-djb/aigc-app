@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { afterSaleFingerprint, type AfterSaleType } from "../../server/context/after-sales.ts";
 import { createPostgresAfterSalesRepository } from "../../server/storage/postgres/after-sales-repository.ts";
+import { installAfterSaleStagedEvidenceSchema } from "../../server/storage/postgres/after-sale-staged-evidence-schema.ts";
 import { createAfterSalesService } from "../../server/orchestration/after-sales-service.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
 import { applyPostgresMigrations } from "../../server/storage/postgres/migrations.ts";
@@ -106,7 +107,7 @@ suite.sequential("consumer refund eligibility and authoritative application amou
     if (!["localhost", "127.0.0.1", "[::1]"].includes(connection.hostname)) throw Error("Eligibility tests require loopback PostgreSQL");
     root = createPostgresDatabase({ connectionString: connection.toString() }); await root.query(`create database ${databaseName}`); created = true;
     connection.pathname = `/${databaseName}`; db = createPostgresDatabase({ connectionString: connection.toString() });
-    await applyPostgresMigrations(db, postgresSchemaMigrations); sales = createPostgresAfterSalesRepository(db);
+    await applyPostgresMigrations(db, postgresSchemaMigrations); await installAfterSaleStagedEvidenceSchema(db); sales = createPostgresAfterSalesRepository(db);
     service = createAfterSalesService(sales, { provider: "stripe", configured: false, requestRefund: async () => { throw Error("No provider calls allowed"); }, verifyWebhook: () => { throw Error("No provider calls allowed"); } });
     for (const actor of [buyer, otherBuyer, merchant, otherMerchant]) await sales.ensurePrincipal(actor);
     for (const [id, owner] of [[storeId, merchant.accountId], [otherStoreId, otherMerchant.accountId]]) await db.query("insert into stores(id,owner_id,name,slug,store_type,status) values($1,$2,'Synthetic store',$3,'merchant','active')", [id, owner, `store-${id}`]);
@@ -124,8 +125,19 @@ suite.sequential("consumer refund eligibility and authoritative application amou
       available_amount: 15, refunded_amount: 30, pending_refund_amount: 5, active_request_id: null, as_of: expect.any(String) });
     expect(Number.isFinite(Date.parse(read.as_of))).toBe(true); expect(await facts(s)).toEqual(before);
   });
+  const stageProof = async (fulfillmentId: string) => {
+    const jpeg = Uint8Array.from([255, 216, 255, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 255, 217]);
+    const key = randomUUID();
+    return (await sales.stageEvidence!(buyer.accountId, fulfillmentId, { idempotencyKey: key, fileName: "proof.jpg", contentType: "image/jpeg", byteLength: jpeg.byteLength, sha256: "1".repeat(64), bytes: jpeg }, afterSaleFingerprint({ fulfillmentId, key }))).item.id;
+  };
   it.each(["cancel_refund", "refund_only", "return_refund"] as const)("ignores caller-supplied amount and currency for %s", async type => {
-    const s = await fixture(); await refund(s, 40); const body = { ...input(s.fulfillmentId, type), requested_amount: 900, approved_amount: 900, currency: "USD" };
+    const s = await fixture(); await refund(s, 40);
+    let stagedEvidenceIds: string[] = [];
+    if (type === "return_refund") {
+      await db.query("update order_fulfillments set status='shipped' where id=$1", [s.fulfillmentId]);
+      stagedEvidenceIds = [await stageProof(s.fulfillmentId)];
+    }
+    const body = { ...input(s.fulfillmentId, type), ...(stagedEvidenceIds.length > 0 ? { stagedEvidenceIds } : {}), requested_amount: 900, approved_amount: 900, currency: "USD" };
     const result = await service.create(buyer, body, body.idempotencyKey);
     expect(result.item).toMatchObject({ requested_amount: 10, approved_amount: type === "cancel_refund" ? 10 : null });
     if (type === "cancel_refund") expect(result.item.status).toBe("approved_pending_refund");
@@ -150,10 +162,15 @@ suite.sequential("consumer refund eligibility and authoritative application amou
   });
   it("blocks exhausted refund applications but preserves exchange and reship requests", async () => {
     for (const type of ["refund_only", "exchange", "reship"] as const) {
-      const s = await fixture(); await refund(s, 50); const before = await facts(s);
+      const s = await fixture(); await refund(s, 50);
+      if (type !== "refund_only") await db.query("update order_fulfillments set status='shipped' where id=$1", [s.fulfillmentId]);
+      const before = await facts(s);
       expect(await sales.refundEligibility(buyer.accountId, s.fulfillmentId)).toMatchObject({ eligible: false, reason: "AFTER_SALE_NO_REFUNDABLE_AMOUNT", available_amount: 0 });
       if (type === "refund_only") { await expect(create(s, type)).rejects.toMatchObject({ code: "AFTER_SALE_NO_REFUNDABLE_AMOUNT" }); expect(await facts(s)).toEqual(before); }
-      else expect((await create(s, type)).item.request_type).toBe(type);
+      else {
+        const body = { ...input(s.fulfillmentId, type), stagedEvidenceIds: [await stageProof(s.fulfillmentId)] };
+        expect((await sales.create(buyer.accountId, body, afterSaleFingerprint(body))).item.request_type).toBe(type);
+      }
     }
   });
   it.each(["missing", "pending", "failed"])("does not trust paid fulfillment status without a successful payment (%s)", async status => {

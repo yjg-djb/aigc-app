@@ -326,6 +326,76 @@ export interface StoreLinkedCreationItem {
   readonly link_source: "store_member" | "authorized" | "verified_buyer" | "open_or_legacy";
 }
 
+export interface ProductLinkCursorPayload {
+  readonly at: string | null;
+  readonly id: string;
+}
+
+export interface StoreLinkAuthorizationsPageQuery {
+  readonly status: "pending" | "approved" | "rejected" | "revoked" | "all";
+  readonly q: string;
+  readonly limit: number;
+  readonly cursor: { readonly at: string; readonly id: string } | null;
+}
+
+export interface StoreLinkedCreationsPageQuery {
+  readonly q: string;
+  readonly limit: number;
+  readonly cursor: ProductLinkCursorPayload | null;
+}
+
+export interface StoreLinkAuthorizationsPageResult {
+  readonly items: readonly StoreProductLinkAuthItem[];
+  readonly next_cursor: string | null;
+  readonly has_more: boolean;
+}
+
+export interface StoreLinkedCreationsPageResult {
+  readonly items: readonly StoreLinkedCreationItem[];
+  readonly next_cursor: string | null;
+  readonly has_more: boolean;
+}
+
+export function encodeProductLinkCursor(payload: ProductLinkCursorPayload): string {
+  return Buffer.from(JSON.stringify({ at: payload.at, id: payload.id }), "utf8").toString("base64url");
+}
+
+export function decodeProductLinkCursor(
+  raw: string | null | undefined,
+  options?: { readonly allowNullAt?: boolean },
+): ProductLinkCursorPayload | null {
+  const trimmed = String(raw ?? "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(trimmed, "base64url").toString("utf8")) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("invalid");
+    }
+    const id = String(parsed.id ?? "").trim().toLowerCase();
+    if (!isUuid(id)) throw new Error("invalid id");
+    const rawAt = parsed.at;
+    if (rawAt === null || rawAt === undefined) {
+      if (!options?.allowNullAt) throw new Error("null at");
+      return { at: null, id };
+    }
+    const at = String(rawAt).trim();
+    if (!at || Number.isNaN(Date.parse(at))) throw new Error("invalid at");
+    return { at, id };
+  } catch {
+    throw productLinkError("分页游标格式无效，请刷新列表重试", 400, "PRODUCT_LINK_CURSOR_INVALID");
+  }
+}
+
+export function normalizeProductLinkSearchQuery(raw: string | null | undefined): string {
+  return String(raw ?? "").normalize("NFKC").trim().slice(0, 80);
+}
+
+export function clampProductLinkPageLimit(raw: unknown, defaultLimit = 50): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num <= 0) return defaultLimit;
+  return Math.max(1, Math.min(Math.trunc(num), 100));
+}
+
 export interface ProductLinkGovernanceRepository {
   checkConsumerLinkability(principal: IdentityPrincipal, productIds: readonly string[]): Promise<readonly ProductLinkabilityItem[]>;
   listConsumerLinkRequests(principal: IdentityPrincipal): Promise<readonly ConsumerProductLinkRequestItem[]>;
@@ -340,14 +410,17 @@ export interface ProductLinkGovernanceRepository {
   ): Promise<StoreProductLinkSettings>;
   listStoreLinkAuthorizations(
     principal: IdentityPrincipal,
-    status: "pending" | "approved" | "rejected" | "revoked" | "all",
-  ): Promise<readonly StoreProductLinkAuthItem[]>;
+    query: StoreLinkAuthorizationsPageQuery,
+  ): Promise<StoreLinkAuthorizationsPageResult>;
   reviewStoreLinkAuthorization(
     principal: IdentityPrincipal,
     authId: string,
     input: StoreLinkReviewInput,
   ): Promise<{ readonly item: StoreProductLinkAuthItem; readonly replayed: boolean }>;
-  listStoreLinkedCreations(principal: IdentityPrincipal, limit?: number): Promise<readonly StoreLinkedCreationItem[]>;
+  listStoreLinkedCreations(
+    principal: IdentityPrincipal,
+    query: StoreLinkedCreationsPageQuery,
+  ): Promise<StoreLinkedCreationsPageResult>;
   unlinkStoreCreationProducts(
     principal: IdentityPrincipal,
     creationId: string,

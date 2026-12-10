@@ -1,7 +1,8 @@
 import type { IdentityPrincipal } from "../context/account.ts";
 import type { PlatformGovernanceRepository } from "../context/platform-governance.ts";
 import {
-  hashChineseIdNumber,
+  assertTrustConsentHeader,
+  computeChineseIdHashBundle,
   normalizeCreatorCertificationInput,
   normalizeStoreRenewalInput,
   normalizeTrustAiQuotaUpdate,
@@ -72,15 +73,17 @@ export function createTrustGovernanceService(
       contentType: unknown,
       bytes: Uint8Array,
       idempotencyKeyRaw: unknown,
+      consentHeaderRaw?: unknown,
     ) {
       assertConsumer(principal);
+      assertTrustConsentHeader(consentHeaderRaw);
       const purpose = validateTrustPrivateFilePurpose(purposeRaw);
       if (purpose !== "id_front" && purpose !== "id_back") {
         throw trustError("实名证件上传仅支持身份证人像面或国徽面", 400, "TRUST_FILE_PURPOSE_INVALID");
       }
       const key = requireTrustUuid(Array.isArray(idempotencyKeyRaw) ? idempotencyKeyRaw[0] : idempotencyKeyRaw, "幂等键");
       const image = validateTrustPrivateImage(fileName, contentType, bytes);
-      return repository.uploadConsumerFile(principal, purpose, image, key);
+      return repository.uploadConsumerFile(principal, purpose, image, key, true);
     },
 
     async readConsumerIdFile(principal: IdentityPrincipal, fileIdRaw: string) {
@@ -100,15 +103,21 @@ export function createTrustGovernanceService(
       const idNum = validateChineseIdNumber(body.id_number);
       const frontFileId = body.front_file_id ? requireTrustUuid(body.front_file_id, "身份证正面照") : null;
       const backFileId = body.back_file_id ? requireTrustUuid(body.back_file_id, "身份证反面照") : null;
+      const hashBundle = computeChineseIdHashBundle(idNum.normalized);
       const outcome = await provider.verify({
         userId: principal.accountId,
         realName: realName.normalized,
         idNumber: idNum.normalized,
       });
+      if ((provider.mode === "manual_review" || outcome.provider === "manual_review") && (!frontFileId || !backFileId)) {
+        throw trustError("人工实名核验须同时上传本人身份证人像面与国徽面照片", 400, "REAL_NAME_EVIDENCE_REQUIRED");
+      }
       return repository.submitRealName(principal, {
         maskedRealName: realName.masked,
         maskedIdNumber: idNum.masked,
-        idNumberHash: hashChineseIdNumber(idNum.normalized),
+        idNumberHash: hashBundle.currentHash,
+        idHashKeyVersion: hashBundle.keyVersion,
+        compatIdHashes: hashBundle.candidateHashes,
         frontFileId,
         backFileId,
         provider: outcome.provider,
@@ -116,6 +125,20 @@ export function createTrustGovernanceService(
         providerRef: outcome.providerRef,
         rejectReason: outcome.reason,
       });
+    },
+
+    async supplementRealNameEvidence(principal: IdentityPrincipal, bodyRaw: unknown) {
+      assertConsumer(principal);
+      const body = objectBody(bodyRaw);
+      if (body.consent_accepted !== true) {
+        throw trustError("请先阅读并同意实名认证隐私保护协议", 400, "REAL_NAME_CONSENT_REQUIRED");
+      }
+      if (!body.front_file_id || !body.back_file_id) {
+        throw trustError("补件须同时提供本人身份证人像面与国徽面照片", 400, "REAL_NAME_EVIDENCE_REQUIRED");
+      }
+      const frontFileId = requireTrustUuid(body.front_file_id, "身份证正面照");
+      const backFileId = requireTrustUuid(body.back_file_id, "身份证反面照");
+      return repository.supplementRealNameEvidence(principal, frontFileId, backFileId);
     },
 
     async submitCreatorCertification(principal: IdentityPrincipal, bodyRaw: unknown) {
@@ -215,7 +238,7 @@ export function createTrustGovernanceService(
 
     async adminReadFile(principal: IdentityPrincipal, fileIdRaw: string, kind: "identity" | "license") {
       await requireAdmin(principal, kind === "identity" ? "platform.trust.review" : "platform.merchant.read");
-      const file = await repository.adminReadFile(requireTrustUuid(fileIdRaw, "证件文件"), kind);
+      const file = await repository.adminReadFile(principal.accountId, requireTrustUuid(fileIdRaw, "证件文件"), kind);
       if (!file) throw trustError("证件文件不存在或无权查看", 404, "TRUST_FILE_NOT_FOUND");
       return file;
     },

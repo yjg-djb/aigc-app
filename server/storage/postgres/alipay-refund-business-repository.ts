@@ -1,5 +1,5 @@
 import { lockRefundActor } from "./alipay-refund-actor.ts";
-import { publicAfterSaleRequest,afterSaleError, afterSaleFingerprint, assertAfterSaleAction, assertAfterSaleApprovedAmount, normalizeAfterSaleAction, type AfterSaleActionInput, type AfterSaleRequest, type AfterSaleProjectionRow, type AfterSaleStatus } from "../../context/after-sales.ts";
+import { publicAfterSaleRequest,afterSaleError, afterSaleFingerprint, assertAfterSaleAction, assertAfterSaleApprovedAmount, normalizeAfterSaleAction, resolvePaymentDirectRefundLimitFen, type AfterSaleActionInput, type AfterSaleRequest, type AfterSaleProjectionRow, type AfterSaleStatus } from "../../context/after-sales.ts";
 import type { AlipayRefundBusinessRepository, AlipayRefundProjection } from "../../context/alipay-refund-business.ts";
 import type { AlipayRefundPolicy, AlipayRefundPrepared } from "../../context/alipay-refund-command.ts";
 import type { AlipayRefundObservation } from "../../integrations/alipay-refund.ts";
@@ -162,7 +162,9 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
       return authorize(actorId, afterSaleId, input.idempotencyKey, policy, input);
     },
     async authorizeNextDirectMerchantRefund(policyInput, maxYuan) {
-      const policy = structuredClone(policyInput), limit = Math.max(1, Math.min(50_000, Math.round(maxYuan * 100) / 100));
+      const policy = structuredClone(policyInput), maxFen = resolvePaymentDirectRefundLimitFen(maxYuan);
+      if (maxFen <= 0) return null;
+      const limitYuan = maxFen / 100;
       let selectedAfterSaleId: string | null = null;
       let previousFailureCount = 0;
       const excludedIds = activeFallbackExclusions(Date.now());
@@ -191,8 +193,8 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
             where a.status = 'approved_pending_refund'
               and a.request_type in ('cancel_refund', 'refund_only', 'return_refund')
               and a.approved_amount is not null
-              and a.approved_amount > 0
-              and a.approved_amount <= $1::numeric
+              and round(a.approved_amount * 100)::bigint > 0
+              and round(a.approved_amount * 100)::bigint <= $1::bigint
               and not (a.id = any($2::uuid[]))
               and not exists(select 1 from payment_refunds r where r.after_sale_id = a.id)
               and not exists(
@@ -211,7 +213,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
             order by a.updated_at asc, a.id asc
             limit 1
             for update of a skip locked
-          `, [limit, excludedIds])).rows[0];
+          `, [maxFen, excludedIds])).rows[0];
           if (!candidate) return null;
           const afterSaleId = String(candidate.id), amount = Number(candidate.approved_amount);
           selectedAfterSaleId = afterSaleId;
@@ -233,7 +235,7 @@ export function createPostgresAlipayRefundBusinessRepository(database: Database,
           await tx.query(`insert into after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
             values($1::uuid,$2::uuid,'system','auto_prepare_refund','approved_pending_refund','refund_processing',$3,$4::jsonb,$5) on conflict(source_event_key) do nothing`,
           [afterSaleId, candidate.approved_actor_id ?? null, "符合商家直退规则（未结算且单笔不超限额），系统已自动发起支付宝原路退款",
-            JSON.stringify({ rule: "merchant_direct_le_limit_unsettled", max_yuan: limit }), `alipay-direct-refund-authorized:${refundId}`]);
+            JSON.stringify({ rule: "merchant_direct_le_limit_unsettled", max_yuan: limitYuan, max_fen: maxFen }), `alipay-direct-refund-authorized:${refundId}`]);
           await prepareAlipayRefundCommandTx(tx, refundId, policy, isolated);
           await notify(tx, candidate, `alipay-direct-refund-authorized:${refundId}`, "refund_processing");
           fallbackCooldowns.delete(afterSaleId);

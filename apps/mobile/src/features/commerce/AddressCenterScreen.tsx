@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps, type Ref, type RefObject } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type Ref, type RefObject } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -73,7 +73,13 @@ function normalizedDraft(draft: CommerceAddressInput): CommerceAddressInput {
   };
 }
 
-export function AddressCenterScreen({ onBack }: { readonly onBack: () => void }) {
+export function AddressCenterScreen({
+  onBack,
+  onDraftStateChange,
+}: {
+  readonly onBack: () => void;
+  readonly onDraftStateChange?: (hasUnsavedDraft: boolean) => void;
+}) {
   const session = useMobileSession();
   const toast = useToast();
   const addresses = useCommerceAddresses();
@@ -85,6 +91,16 @@ export function AddressCenterScreen({ onBack }: { readonly onBack: () => void })
   if (editorBinding !== session.sessionBinding) {
     setEditorBinding(session.sessionBinding); setEditor(null); setErrors({}); setConfirmDeleteId(null);
   }
+  const onDraftStateChangeRef = useRef(onDraftStateChange);
+  useEffect(() => {
+    onDraftStateChangeRef.current = onDraftStateChange;
+  }, [onDraftStateChange]);
+  useEffect(() => {
+    onDraftStateChangeRef.current?.(editor !== null);
+  }, [editor]);
+  useEffect(() => () => {
+    onDraftStateChangeRef.current?.(false);
+  }, []);
   const firstInput = useRef<TextInput>(null);
   const phoneInput = useRef<TextInput>(null);
   const detailInput = useRef<TextInput>(null);

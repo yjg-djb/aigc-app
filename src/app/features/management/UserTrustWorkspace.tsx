@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Award, CheckCircle2, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
+import { Award, CheckCircle2, Eye, EyeOff, RefreshCw, ShieldAlert, ShieldCheck, XCircle } from "lucide-react";
 import {
   getAdminUserTrust,
   listCreatorCertifications,
@@ -42,6 +42,7 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmApproveId, setConfirmApproveId] = useState<string | null>(null);
+  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const reqRef = useRef(0);
   const intentRef = useRef<{ signature: string; key: string } | null>(null);
 
@@ -51,7 +52,10 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
     setError("");
     try {
       const next = await listRealNameVerifications(target);
-      if (req === reqRef.current) setItems(next);
+      if (req === reqRef.current) {
+        setItems(next);
+        setRevealedIds({});
+      }
     } catch (e) {
       if (req === reqRef.current) setError(e instanceof Error ? e.message : "实名认证队列读取失败");
     } finally {
@@ -167,19 +171,37 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
                 </div>
               </div>
 
+              {(!item.front_file_id || !item.back_file_id) && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  缺少完整的身份证正反面核验原件（暂不可通过 L2，可驳回或等待用户通过补件入口上传）。
+                </p>
+              )}
+
               {(item.front_file_id || item.back_file_id) && (
                 canManage ? (
-                  <div className="flex flex-wrap gap-3">
-                    {item.front_file_id && (
-                      <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.front_file_id}/content`} label="身份证人像面" />
-                    )}
-                    {item.back_file_id && (
-                      <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.back_file_id}/content`} label="身份证国徽面" />
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setRevealedIds(cur => ({ ...cur, [item.id]: !cur[item.id] }))}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                    >
+                      {revealedIds[item.id] ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
+                      {revealedIds[item.id] ? "收起证件原图" : "查看证件原图（将写入审计日志）"}
+                    </button>
+                    {revealedIds[item.id] && (
+                      <div className="flex flex-wrap gap-3">
+                        {item.front_file_id && (
+                          <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.front_file_id}/content`} label="身份证人像面" />
+                        )}
+                        {item.back_file_id && (
+                          <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.back_file_id}/content`} label="身份证国徽面" />
+                        )}
+                      </div>
                     )}
                   </div>
                 ) : (
                   <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                    已上传身份证正反面原件（仅具备实名审核权限的管理员可查阅证件原图）。
+                    已上传身份证正反面原件（仅具备实名审核权限的管理员可按需查阅证件原图）。
                   </p>
                 )
               )}
@@ -203,7 +225,7 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
                       <>
                         <button
                           type="button"
-                          disabled={Boolean(busyId)}
+                          disabled={Boolean(busyId) || !item.front_file_id || !item.back_file_id}
                           onClick={() => void decide(item, "approve")}
                           className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-40"
                         >
@@ -222,7 +244,7 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
                     ) : (
                       <button
                         type="button"
-                        disabled={Boolean(busyId)}
+                        disabled={Boolean(busyId) || !item.front_file_id || !item.back_file_id}
                         onClick={() => setConfirmApproveId(item.id)}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-40"
                       >
@@ -466,6 +488,7 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showIdentityImages, setShowIdentityImages] = useState(false);
   const riskIntentRef = useRef<{ signature: string; key: string } | null>(null);
 
   const applySummary = (summary: AdminUserTrustSummary | null) => {
@@ -494,6 +517,7 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
 
   useEffect(() => {
     riskIntentRef.current = null;
+    setShowIdentityImages(false);
     void loadTrust();
   }, [loadTrust]);
 
@@ -578,17 +602,29 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
 
       {(trust.identity.front_file_id || trust.identity.back_file_id) && (
         canManage ? (
-          <div className="flex flex-wrap gap-3">
-            {trust.identity.front_file_id && (
-              <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.front_file_id}/content`} label="身份证人像面" />
-            )}
-            {trust.identity.back_file_id && (
-              <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.back_file_id}/content`} label="身份证国徽面" />
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setShowIdentityImages(v => !v)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              {showIdentityImages ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
+              {showIdentityImages ? "收起证件原图" : "查看证件原图（将写入审计日志）"}
+            </button>
+            {showIdentityImages && (
+              <div className="flex flex-wrap gap-3">
+                {trust.identity.front_file_id && (
+                  <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.front_file_id}/content`} label="身份证人像面" />
+                )}
+                {trust.identity.back_file_id && (
+                  <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.back_file_id}/content`} label="身份证国徽面" />
+                )}
+              </div>
             )}
           </div>
         ) : (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-            已上传身份证件照片（仅具备实名审核权限的管理员可查阅原件）。
+            已上传身份证件照片（仅具备实名审核权限的管理员可按需查阅原件）。
           </p>
         )
       )}

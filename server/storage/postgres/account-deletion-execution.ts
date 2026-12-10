@@ -166,6 +166,60 @@ export async function eraseAccountData(database: Database, requestId: string, us
         [userId],
       )).rowCount;
     }
+    const overlayTables = (await tx.query<{
+      staged_evidence: boolean;
+      identity_verifications: boolean;
+      trust_files: boolean;
+      creator_certs: boolean;
+      risk_controls: boolean;
+      link_auths: boolean;
+    }>(`
+      select
+        to_regclass('public.after_sale_staged_evidence') is not null staged_evidence,
+        to_regclass('public.user_identity_verifications') is not null identity_verifications,
+        to_regclass('public.trust_private_files') is not null trust_files,
+        to_regclass('public.creator_certifications') is not null creator_certs,
+        to_regclass('public.user_risk_controls') is not null risk_controls,
+        to_regclass('public.store_product_link_authorizations') is not null link_auths
+    `)).rows[0];
+    if (overlayTables?.staged_evidence) {
+      counts["public.after_sale_staged_evidence"] = (await tx.query(
+        "delete from public.after_sale_staged_evidence where owner_id=$1::uuid",
+        [userId],
+      )).rowCount;
+    }
+    if (overlayTables?.identity_verifications) {
+      // Remove personal verification records (redacted compliance summaries remain in platform_admin_audit_events).
+      counts["public.user_identity_verifications"] = (await tx.query(
+        "delete from public.user_identity_verifications where user_id=$1::uuid",
+        [userId],
+      )).rowCount;
+    }
+    if (overlayTables?.trust_files) {
+      // Immediately erase raw personal ID document images upon account deletion.
+      counts["public.trust_private_files"] = (await tx.query(
+        "delete from public.trust_private_files where owner_id=$1::uuid and purpose in ('id_front','id_back')",
+        [userId],
+      )).rowCount;
+    }
+    if (overlayTables?.creator_certs) {
+      counts["public.creator_certifications"] = (await tx.query(
+        "delete from public.creator_certifications where user_id=$1::uuid",
+        [userId],
+      )).rowCount;
+    }
+    if (overlayTables?.risk_controls) {
+      counts["public.user_risk_controls"] = (await tx.query(
+        "delete from public.user_risk_controls where user_id=$1::uuid",
+        [userId],
+      )).rowCount;
+    }
+    if (overlayTables?.link_auths) {
+      counts["public.store_product_link_authorizations"] = (await tx.query(
+        "delete from public.store_product_link_authorizations where creator_user_id=$1::uuid",
+        [userId],
+      )).rowCount;
+    }
     await tx.query(`update profiles set display_name=$2,bio=null,avatar_url=null,email=null,identity_issuer=null,identity_subject=null,
       account_status='deleted',profile_version=profile_version+1,updated_at=now() where id=$1::uuid`, [userId, ACCOUNT_DELETION_EXECUTION.anonymousName]);
     await tx.query("update account_deletion_requests set status='completed',version=version+1,updated_at=now() where id=$1", [requestId]);

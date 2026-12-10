@@ -46,13 +46,41 @@ BEGIN
    trust_month_start:=date_trunc('month',instant AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai';
    trust_next_month_start:=(date_trunc('month',instant AT TIME ZONE 'Asia/Shanghai') + interval '1 month') AT TIME ZONE 'Asia/Shanghai';
    trust_month_label:=to_char(instant AT TIME ZONE 'Asia/Shanghai','YYYY-MM');
-   IF trust_is_l2 THEN
-     SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
-       WHERE j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed')
-         AND (j.user_id=actor OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_id_hash AND v.status='approved'));
+   -- Serialize concurrent last-slot admissions per L2 identity hash (or per L1 account).
+   IF trust_is_l2 AND trust_id_hash IS NOT NULL THEN
+     PERFORM pg_advisory_xact_lock(hashtextextended('ai-monthly-quota:id:'||trust_id_hash, 0));
    ELSE
-     SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
-       WHERE j.user_id=actor AND j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed');
+     PERFORM pg_advisory_xact_lock(hashtextextended('ai-monthly-quota:user:'||actor::text, 0));
+   END IF;
+   -- Count ONLY active/consumed free ('daily') reservations in Asia/Shanghai calendar month.
+   -- Purchase bonus grants ('purchase') and paid credits ('credits') never consume free monthly allowance.
+   -- Legacy pre-experience-runtime jobs lacking reservation rows are excluded so historical paid jobs are never misclassified as free.
+   IF to_regclass('ai_experience_runtime.reservations') IS NOT NULL THEN
+     IF trust_is_l2 THEN
+       SELECT count(DISTINCT r.generation_id)::integer INTO trust_monthly_used
+         FROM ai_experience_runtime.reservations r
+         WHERE r.source='daily' AND r.state<>'released' AND r.admitted_at>=trust_month_start
+           AND NOT EXISTS (SELECT 1 FROM public.ai_generation_jobs j WHERE j.id=r.generation_id AND j.status IN ('cancelled','failed'))
+           AND (r.user_id=actor OR r.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_id_hash AND v.status='approved'));
+     ELSE
+       SELECT count(DISTINCT r.generation_id)::integer INTO trust_monthly_used
+         FROM ai_experience_runtime.reservations r
+         WHERE r.user_id=actor AND r.source='daily' AND r.state<>'released' AND r.admitted_at>=trust_month_start
+           AND NOT EXISTS (SELECT 1 FROM public.ai_generation_jobs j WHERE j.id=r.generation_id AND j.status IN ('cancelled','failed'));
+     END IF;
+   ELSE
+     IF trust_is_l2 THEN
+       SELECT count(*)::integer INTO trust_monthly_used
+         FROM public.ai_generation_jobs j
+         JOIN public.ai_credit_accounts a ON a.user_id=j.user_id AND coalesce(a.plan_key,'')<>'paid'
+         WHERE j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed')
+           AND (j.user_id=actor OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_id_hash AND v.status='approved'));
+     ELSE
+       SELECT count(*)::integer INTO trust_monthly_used
+         FROM public.ai_generation_jobs j
+         JOIN public.ai_credit_accounts a ON a.user_id=j.user_id AND coalesce(a.plan_key,'')<>'paid'
+         WHERE j.user_id=actor AND j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed');
+     END IF;
    END IF;
    trust_monthly_remaining:=greatest(0,trust_monthly_limit-trust_monthly_used);
  END IF;

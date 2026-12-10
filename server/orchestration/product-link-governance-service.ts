@@ -1,6 +1,9 @@
 import type { IdentityPrincipal } from "../context/account.ts";
 import {
+  clampProductLinkPageLimit,
+  decodeProductLinkCursor,
   isUuid,
+  normalizeProductLinkSearchQuery,
   parseConsumerLinkRequestInput,
   parseProductIdsList,
   parseProductLinkOverride,
@@ -69,7 +72,15 @@ export function createProductLinkGovernanceService(repository: ProductLinkGovern
       return repository.setStoreProductLinkOverride(principal, productId, policy);
     },
 
-    async listStoreLinkAuthorizations(principal: IdentityPrincipal, statusRaw: string | null) {
+    async listStoreLinkAuthorizations(
+      principal: IdentityPrincipal,
+      statusRaw: string | null,
+      options?: {
+        readonly q?: string | null;
+        readonly limit?: string | number | null;
+        readonly cursor?: string | null;
+      },
+    ) {
       assertStore(principal);
       const allowed = new Set(["pending", "approved", "rejected", "revoked", "all"]);
       const status = (statusRaw && allowed.has(statusRaw) ? statusRaw : "pending") as
@@ -78,8 +89,11 @@ export function createProductLinkGovernanceService(repository: ProductLinkGovern
         | "rejected"
         | "revoked"
         | "all";
-      const items = await repository.listStoreLinkAuthorizations(principal, status);
-      return { items };
+      const q = normalizeProductLinkSearchQuery(options?.q);
+      const limit = clampProductLinkPageLimit(options?.limit, 50);
+      const decoded = decodeProductLinkCursor(options?.cursor, { allowNullAt: false });
+      const cursor = decoded && decoded.at ? { at: decoded.at, id: decoded.id } : null;
+      return repository.listStoreLinkAuthorizations(principal, { status, q, limit, cursor });
     },
 
     async reviewStoreLinkAuthorization(
@@ -95,11 +109,19 @@ export function createProductLinkGovernanceService(repository: ProductLinkGovern
       return repository.reviewStoreLinkAuthorization(principal, authId, input);
     },
 
-    async listStoreLinkedCreations(principal: IdentityPrincipal, limitRaw: string | null) {
+    async listStoreLinkedCreations(
+      principal: IdentityPrincipal,
+      limitRaw: string | null,
+      options?: {
+        readonly q?: string | null;
+        readonly cursor?: string | null;
+      },
+    ) {
       assertStore(principal);
-      const limit = limitRaw ? Number(limitRaw) : 50;
-      const items = await repository.listStoreLinkedCreations(principal, Number.isFinite(limit) ? limit : 50);
-      return { items };
+      const limit = clampProductLinkPageLimit(limitRaw, 50);
+      const q = normalizeProductLinkSearchQuery(options?.q);
+      const cursor = decodeProductLinkCursor(options?.cursor, { allowNullAt: true });
+      return repository.listStoreLinkedCreations(principal, { q, limit, cursor });
     },
 
     async unlinkStoreCreationProducts(

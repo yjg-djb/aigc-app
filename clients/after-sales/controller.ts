@@ -52,6 +52,10 @@ export function createAfterSaleApplicationController(client: AfterSaleClient, op
       try { const requestId = afterSaleId(id); return mutate("after-sale-evidence:" + requestId + ":" + fileName + ":" + bytes.byteLength, fileName + ":" + contentType + ":" + bytes.byteLength, key => client.uploadEvidence(requestId, bytes, contentType, fileName, key)); }
       catch (error) { return Promise.reject(error); }
     },
+    stageEvidence(fulfillmentId: string, bytes: Uint8Array, contentType: "image/jpeg" | "image/png" | "image/webp", fileName: string) {
+      try { const targetId = afterSaleId(fulfillmentId); return mutate("after-sale-staged-evidence:" + targetId + ":" + fileName + ":" + bytes.byteLength, fileName + ":" + contentType + ":" + bytes.byteLength, key => client.stageEvidence(targetId, bytes, contentType, fileName, key)); }
+      catch (error) { return Promise.reject(error); }
+    },
     act(id: string, input: AfterSaleActionInput) {
       try {
         const requestId = afterSaleId(id), normalized = normalizeConsumerAction(input);

@@ -78,13 +78,37 @@ function isAuthorizationExpired(item: StoreProductLinkAuthItem): boolean {
   return Number.isFinite(ts) && ts <= Date.now();
 }
 
+function dedupeByKey<T>(existing: readonly T[], incoming: readonly T[], keyOf: (item: T) => string): T[] {
+  const seen = new Set(existing.map(keyOf));
+  const merged = [...existing];
+  for (const item of incoming) {
+    const key = keyOf(item);
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
 export function StoreProductLinkGovernance() {
   const [tab, setTab] = useState<Tab>("policy");
   const [settings, setSettings] = useState<StoreProductLinkSettings | null>(null);
   const [authFilter, setAuthFilter] = useState<AuthStatusFilter>("pending");
+  const [authQueryInput, setAuthQueryInput] = useState("");
+  const [authQuery, setAuthQuery] = useState("");
   const [auths, setAuths] = useState<StoreProductLinkAuthItem[]>([]);
+  const [authCursor, setAuthCursor] = useState<string | null>(null);
+  const [authHasMore, setAuthHasMore] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
+  const [authLoadingMore, setAuthLoadingMore] = useState(false);
+  const [creationQueryInput, setCreationQueryInput] = useState("");
+  const [creationQuery, setCreationQuery] = useState("");
   const [creations, setCreations] = useState<StoreLinkedCreationItem[]>([]);
+  const [creationCursor, setCreationCursor] = useState<string | null>(null);
+  const [creationHasMore, setCreationHasMore] = useState(false);
+  const [creationLoading, setCreationLoading] = useState(false);
+  const [creationLoadingMore, setCreationLoadingMore] = useState(false);
   const [productQuery, setProductQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -99,40 +123,114 @@ export function StoreProductLinkGovernance() {
   } | null>(null);
   const [unlinkDraft, setUnlinkDraft] = useState<{ creationId: string; title: string; reason: string } | null>(null);
   const authFilterRef = useRef<AuthStatusFilter>(authFilter);
+  const authQueryRef = useRef(authQuery);
+  const creationQueryRef = useRef(creationQuery);
+  const storeIdRef = useRef<string | null>(null);
   const authReqRef = useRef(0);
+  const creationReqRef = useRef(0);
   const reviewIntentRef = useRef<{ signature: string; key: string } | null>(null);
   const unlinkIntentRef = useRef<{ signature: string; key: string } | null>(null);
 
   useEffect(() => {
     authFilterRef.current = authFilter;
   }, [authFilter]);
+  useEffect(() => {
+    authQueryRef.current = authQuery;
+  }, [authQuery]);
+  useEffect(() => {
+    creationQueryRef.current = creationQuery;
+  }, [creationQuery]);
 
   const loadSettings = useCallback(async () => {
     const data = await getStoreProductLinkSettings();
+    const prevStoreId = storeIdRef.current;
+    storeIdRef.current = data.store_id;
+    if (prevStoreId && prevStoreId !== data.store_id) {
+      setAuths([]);
+      setAuthCursor(null);
+      setAuthHasMore(false);
+      setCreations([]);
+      setCreationCursor(null);
+      setCreationHasMore(false);
+      setReviewDraft(null);
+      setUnlinkDraft(null);
+    }
     setSettings(data);
   }, []);
 
-  const loadAuths = useCallback(async (filter: AuthStatusFilter) => {
+  const loadAuths = useCallback(async (
+    filter: AuthStatusFilter,
+    q: string,
+    options?: { cursor?: string | null; append?: boolean },
+  ) => {
     const req = ++authReqRef.current;
-    setAuthLoading(true);
+    const append = options?.append === true;
+    if (append) setAuthLoadingMore(true);
+    else {
+      setAuthLoading(true);
+      setAuthCursor(null);
+      setAuthHasMore(false);
+    }
     try {
-      const list = await listStoreLinkAuthorizations(filter);
-      if (req === authReqRef.current) setAuths(list);
+      const page = await listStoreLinkAuthorizations({
+        status: filter,
+        q,
+        limit: 50,
+        cursor: append ? options?.cursor ?? null : null,
+      });
+      if (req === authReqRef.current) {
+        setAuths((prev) => (append ? dedupeByKey(prev, page.items, (item) => item.id) : page.items));
+        setAuthCursor(page.next_cursor);
+        setAuthHasMore(page.has_more);
+      }
     } finally {
-      if (req === authReqRef.current) setAuthLoading(false);
+      if (req === authReqRef.current) {
+        setAuthLoading(false);
+        setAuthLoadingMore(false);
+      }
     }
   }, []);
 
-  const loadCreations = useCallback(async () => {
-    const list = await listStoreLinkedCreations(50);
-    setCreations(list);
+  const loadCreations = useCallback(async (
+    q: string,
+    options?: { cursor?: string | null; append?: boolean },
+  ) => {
+    const req = ++creationReqRef.current;
+    const append = options?.append === true;
+    if (append) setCreationLoadingMore(true);
+    else {
+      setCreationLoading(true);
+      setCreationCursor(null);
+      setCreationHasMore(false);
+    }
+    try {
+      const page = await listStoreLinkedCreations({
+        q,
+        limit: 50,
+        cursor: append ? options?.cursor ?? null : null,
+      });
+      if (req === creationReqRef.current) {
+        setCreations((prev) => (append ? dedupeByKey(prev, page.items, (item) => item.creation_id) : page.items));
+        setCreationCursor(page.next_cursor);
+        setCreationHasMore(page.has_more);
+      }
+    } finally {
+      if (req === creationReqRef.current) {
+        setCreationLoading(false);
+        setCreationLoadingMore(false);
+      }
+    }
   }, []);
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      await Promise.all([loadSettings(), loadAuths(authFilterRef.current), loadCreations()]);
+      await Promise.all([
+        loadSettings(),
+        loadAuths(authFilterRef.current, authQueryRef.current),
+        loadCreations(creationQueryRef.current),
+      ]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "加载商品关联授权数据失败");
     } finally {
@@ -140,21 +238,33 @@ export function StoreProductLinkGovernance() {
     }
   }, [loadAuths, loadCreations, loadSettings]);
 
-  const mountedRef = useRef(false);
+  const mountedAuthRef = useRef(false);
+  const mountedCreationRef = useRef(false);
   useEffect(() => {
     void refreshAll();
   }, [refreshAll]);
 
   useEffect(() => {
-    if (!mountedRef.current) {
-      mountedRef.current = true;
+    if (!mountedAuthRef.current) {
+      mountedAuthRef.current = true;
       return;
     }
     setError(null);
-    void loadAuths(authFilter).catch(e => {
+    void loadAuths(authFilter, authQuery).catch(e => {
       setError(e instanceof Error ? e.message : "加载授权申请列表失败");
     });
-  }, [authFilter, loadAuths]);
+  }, [authFilter, authQuery, loadAuths]);
+
+  useEffect(() => {
+    if (!mountedCreationRef.current) {
+      mountedCreationRef.current = true;
+      return;
+    }
+    setError(null);
+    void loadCreations(creationQuery).catch(e => {
+      setError(e instanceof Error ? e.message : "加载已关联作品列表失败");
+    });
+  }, [creationQuery, loadCreations]);
 
   const filteredProducts = useMemo(() => {
     const list = settings?.products ?? [];
@@ -244,7 +354,7 @@ export function StoreProductLinkGovernance() {
             ? "已驳回该授权申请并通知对方"
             : "已撤销该创作者的商品关联授权",
       );
-      await Promise.all([loadSettings(), loadAuths(authFilter)]);
+      await Promise.all([loadSettings(), loadAuths(authFilter, authQuery)]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "提交授权审核失败");
     } finally {
@@ -271,7 +381,7 @@ export function StoreProductLinkGovernance() {
       unlinkIntentRef.current = null;
       setUnlinkDraft(null);
       setNotice(`已从该作品解除 ${res.removed_product_ids.length} 件本店商品关联，并已通知作品作者（不影响原作品内容）。`);
-      await Promise.all([loadSettings(), loadCreations()]);
+      await Promise.all([loadSettings(), loadCreations(creationQuery)]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "解除商品关联失败");
     } finally {
@@ -476,21 +586,58 @@ export function StoreProductLinkGovernance() {
 
       {tab === "authorizations" && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {(["pending", "approved", "rejected", "revoked", "all"] as const).map((status) => (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {(["pending", "approved", "rejected", "revoked", "all"] as const).map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  onClick={() => setAuthFilter(status)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium ${
+                    authFilter === status
+                      ? "bg-slate-900 text-white"
+                      : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  {status === "all" ? "全部记录" : AUTH_STATUS_LABELS[status]}
+                </button>
+              ))}
+            </div>
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setAuthQuery(authQueryInput.trim());
+              }}
+            >
+              <input
+                type="search"
+                value={authQueryInput}
+                onChange={(e) => setAuthQueryInput(e.target.value)}
+                placeholder="检索创作者、商品或说明…"
+                aria-label="检索授权申请"
+                className="h-9 w-56 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-800 outline-none focus:border-slate-500"
+              />
               <button
-                key={status}
-                type="button"
-                onClick={() => setAuthFilter(status)}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${
-                  authFilter === status
-                    ? "bg-slate-900 text-white"
-                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
+                type="submit"
+                disabled={authLoading}
+                className="h-9 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
               >
-                {status === "all" ? "全部记录" : AUTH_STATUS_LABELS[status]}
+                检索
               </button>
-            ))}
+              {(authQuery || authQueryInput) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthQueryInput("");
+                    setAuthQuery("");
+                  }}
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-700 hover:bg-slate-50"
+                >
+                  重置
+                </button>
+              )}
+            </form>
           </div>
 
           {authLoading ? (
@@ -670,6 +817,23 @@ export function StoreProductLinkGovernance() {
                 </div>
                 );
               })}
+              {authHasMore && authCursor && (
+                <div className="flex justify-center pt-2">
+                  <button
+                    type="button"
+                    disabled={authLoadingMore}
+                    onClick={() => {
+                      setError(null);
+                      void loadAuths(authFilter, authQuery, { cursor: authCursor, append: true }).catch(e => {
+                        setError(e instanceof Error ? e.message : "加载更多授权申请失败");
+                      });
+                    }}
+                    className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    {authLoadingMore ? "正在加载更多…" : "加载更多授权申请"}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -677,88 +841,148 @@ export function StoreProductLinkGovernance() {
 
       {tab === "creations" && (
         <div className="space-y-3">
-          {settings && settings.linked_creation_count > creations.length && (
-            <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
-              当前展示最新 {creations.length} 篇已关联本店商品的公开作品（全店共 {settings.linked_creation_count} 篇）。
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-slate-600">
+              当前已加载 {creations.length} 篇关联作品
+              {!creationQuery && settings ? `（全店共 ${settings.linked_creation_count} 篇）` : ""}
+              {creationQuery ? ` · 检索词：「${creationQuery}」` : ""}
             </p>
-          )}
-          {creations.length === 0 ? (
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setCreationQuery(creationQueryInput.trim());
+              }}
+            >
+              <input
+                type="search"
+                value={creationQueryInput}
+                onChange={(e) => setCreationQueryInput(e.target.value)}
+                placeholder="检索作品标题、作者或商品…"
+                aria-label="检索已关联作品"
+                className="h-9 w-56 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-800 outline-none focus:border-slate-500"
+              />
+              <button
+                type="submit"
+                disabled={creationLoading}
+                className="h-9 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              >
+                检索
+              </button>
+              {(creationQuery || creationQueryInput) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCreationQueryInput("");
+                    setCreationQuery("");
+                  }}
+                  className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-700 hover:bg-slate-50"
+                >
+                  重置
+                </button>
+              )}
+            </form>
+          </div>
+          {creationLoading ? (
+            <div role="status" className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+              正在读取已关联本店商品的作品…
+            </div>
+          ) : creations.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              当前暂无公开作品关联本店商品。
+              {creationQuery ? `未找到匹配「${creationQuery}」的已关联作品。` : "当前暂无公开作品关联本店商品。"}
             </div>
           ) : (
-            creations.map((work) => (
-              <div key={work.creation_id} className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-slate-900">{work.title}</span>
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                        {SOURCE_LABELS[work.link_source]}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600">
-                      作者：{work.author_name} · 发布时间：{formatDate(work.published_at)}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {work.store_products.map((prod) => (
-                        <span
-                          key={prod.id}
-                          className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
-                        >
-                          {prod.name}
+            <>
+              {creations.map((work) => (
+                <div key={work.creation_id} className="rounded-xl border border-slate-200 bg-white p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-slate-900">{work.title}</span>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                          {SOURCE_LABELS[work.link_source]}
                         </span>
-                      ))}
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        作者：{work.author_name} · 发布时间：{formatDate(work.published_at)}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {work.store_products.map((prod) => (
+                          <span
+                            key={prod.id}
+                            className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
+                          >
+                            {prod.name}
+                          </span>
+                        ))}
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setUnlinkDraft({
+                          creationId: work.creation_id,
+                          title: work.title,
+                          reason: "",
+                        })
+                      }
+                      className="h-8 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                    >
+                      解除本店商品关联
+                    </button>
                   </div>
+
+                  {unlinkDraft && unlinkDraft.creationId === work.creation_id && (
+                    <div className="mt-3 space-y-2.5 rounded-lg border border-rose-200 bg-rose-50/50 p-3">
+                      <p className="text-xs text-slate-700">
+                        解除关联仅移除该作品中指向本店的商品卡片，不会删除作者的作品正文，且系统会自动通知作者。
+                      </p>
+                      <input
+                        type="text"
+                        value={unlinkDraft.reason}
+                        onChange={(e) => setUnlinkDraft({ ...unlinkDraft, reason: e.target.value })}
+                        placeholder="请填写解除关联原因（至少 2 个字，如：商品信息描述不符 / 合作授权已到期）"
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={busyId === `unlink:${work.creation_id}` || unlinkDraft.reason.trim().length < 2}
+                          onClick={() => void submitUnlink()}
+                          className="h-8 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                        >
+                          {busyId === `unlink:${work.creation_id}` ? "处理中…" : "确认解除关联"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setUnlinkDraft(null)}
+                          className="h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700"
+                        >
+                          取消
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+              {creationHasMore && creationCursor && (
+                <div className="flex justify-center pt-2">
                   <button
                     type="button"
-                    onClick={() =>
-                      setUnlinkDraft({
-                        creationId: work.creation_id,
-                        title: work.title,
-                        reason: "",
-                      })
-                    }
-                    className="h-8 rounded-lg border border-rose-300 bg-white px-3 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                    disabled={creationLoadingMore}
+                    onClick={() => {
+                      setError(null);
+                      void loadCreations(creationQuery, { cursor: creationCursor, append: true }).catch(e => {
+                        setError(e instanceof Error ? e.message : "加载更多已关联作品失败");
+                      });
+                    }}
+                    className="h-9 rounded-lg border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                   >
-                    解除本店商品关联
+                    {creationLoadingMore ? "正在加载更多…" : "加载更多关联作品"}
                   </button>
                 </div>
-
-                {unlinkDraft && unlinkDraft.creationId === work.creation_id && (
-                  <div className="mt-3 space-y-2.5 rounded-lg border border-rose-200 bg-rose-50/50 p-3">
-                    <p className="text-xs text-slate-700">
-                      解除关联仅移除该作品中指向本店的商品卡片，不会删除作者的作品正文，且系统会自动通知作者。
-                    </p>
-                    <input
-                      type="text"
-                      value={unlinkDraft.reason}
-                      onChange={(e) => setUnlinkDraft({ ...unlinkDraft, reason: e.target.value })}
-                      placeholder="请填写解除关联原因（至少 2 个字，如：商品信息描述不符 / 合作授权已到期）"
-                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-900"
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        disabled={busyId === `unlink:${work.creation_id}` || unlinkDraft.reason.trim().length < 2}
-                        onClick={() => void submitUnlink()}
-                        className="h-8 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
-                      >
-                        {busyId === `unlink:${work.creation_id}` ? "处理中…" : "确认解除关联"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setUnlinkDraft(null)}
-                        className="h-8 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700"
-                      >
-                        取消
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))
+              )}
+            </>
           )}
         </div>
       )}

@@ -31,8 +31,10 @@ CREATE TABLE IF NOT EXISTS public.trust_private_files (
   sha256 text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
   bytes bytea NOT NULL CHECK (octet_length(bytes) = byte_length),
   source_event_key text NOT NULL UNIQUE,
+  consent_accepted_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.trust_private_files ADD COLUMN IF NOT EXISTS consent_accepted_at timestamptz;
 CREATE INDEX IF NOT EXISTS trust_private_files_owner_idx ON public.trust_private_files(owner_id, created_at DESC);
 ALTER TABLE public.trust_private_files ENABLE ROW LEVEL SECURITY;
 DO $pol$
@@ -51,6 +53,8 @@ CREATE TABLE IF NOT EXISTS public.user_identity_verifications (
   masked_real_name text NOT NULL,
   masked_id_number text NOT NULL,
   id_number_hash text NOT NULL CHECK (id_number_hash ~ '^[0-9a-f]{64}$'),
+  id_hash_key_version text NOT NULL DEFAULT 'v1',
+  compat_id_hashes text[] NOT NULL DEFAULT '{}'::text[],
   front_file_id uuid REFERENCES public.trust_private_files(id) ON DELETE SET NULL,
   back_file_id uuid REFERENCES public.trust_private_files(id) ON DELETE SET NULL,
   provider text NOT NULL DEFAULT 'manual_review',
@@ -64,6 +68,10 @@ CREATE TABLE IF NOT EXISTS public.user_identity_verifications (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE public.user_identity_verifications ADD COLUMN IF NOT EXISTS id_hash_key_version text NOT NULL DEFAULT 'v1';
+ALTER TABLE public.user_identity_verifications ADD COLUMN IF NOT EXISTS compat_id_hashes text[] NOT NULL DEFAULT '{}'::text[];
+CREATE INDEX IF NOT EXISTS idx_user_identity_compat_hashes
+  ON public.user_identity_verifications USING gin(compat_id_hashes);
 CREATE UNIQUE INDEX IF NOT EXISTS ux_user_identity_approved_hash
   ON public.user_identity_verifications(id_number_hash) WHERE status = 'approved';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_user_identity_active_user
@@ -174,6 +182,12 @@ export async function installTrustGovernanceOverlay(db: Database): Promise<"inst
   return db.run(async tx => {
     await tx.query("SELECT pg_advisory_xact_lock($1)", [1_912_100_301]);
     if (await trustGovernanceSchemaAvailable(tx)) {
+      await tx.query(`
+        ALTER TABLE public.trust_private_files ADD COLUMN IF NOT EXISTS consent_accepted_at timestamptz;
+        ALTER TABLE public.user_identity_verifications ADD COLUMN IF NOT EXISTS id_hash_key_version text NOT NULL DEFAULT 'v1';
+        ALTER TABLE public.user_identity_verifications ADD COLUMN IF NOT EXISTS compat_id_hashes text[] NOT NULL DEFAULT '{}'::text[];
+        CREATE INDEX IF NOT EXISTS idx_user_identity_compat_hashes ON public.user_identity_verifications USING gin(compat_id_hashes);
+      `);
       await tx.query(
         "INSERT INTO public.trust_ai_quota_settings(singleton, unverified_monthly_limit, verified_monthly_limit) VALUES (true, 10, 30) ON CONFLICT (singleton) DO NOTHING",
       );

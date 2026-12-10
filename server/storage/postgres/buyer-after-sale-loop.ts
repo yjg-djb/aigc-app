@@ -1,9 +1,9 @@
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import {
-  afterSaleError, encodeAfterSaleListCursor, encodeAfterSaleMessageListCursor, resolveMerchantAutoRefundLimit,
+  afterSaleError, encodeAfterSaleListCursor, encodeAfterSaleMessageListCursor, resolveMerchantAutoRefundPolicy,
   type AfterSaleActionInput, type AfterSaleCreateInput, type AfterSaleEvidence, type AfterSaleEvidenceUpload,
   type AfterSaleListQuery, type AfterSaleMessage, type AfterSaleMessageInput, type AfterSaleMessageListQuery,
-  type AfterSaleMessageReadInput, type AfterSaleMessageReadState, type AfterSaleRequest,
+  type AfterSaleMessageReadInput, type AfterSaleMessageReadState, type AfterSaleRequest, type AfterSaleStagedEvidence,
 } from "../../context/after-sales.ts";
 import { readAfterSaleRefundEligibility } from "./after-sale-refund-eligibility.ts";
 
@@ -19,6 +19,18 @@ function mapEvidence(row: Row): AfterSaleEvidence {
     content_type: String(row.content_type) as AfterSaleEvidence["content_type"],
     byte_length: Number(row.byte_length ?? 0),
     sha256: String(row.sha256),
+    created_at: iso(row.created_at),
+  };
+}
+function mapStagedEvidence(row: Row): AfterSaleStagedEvidence {
+  return {
+    id: String(row.id),
+    fulfillment_id: String(row.fulfillment_id),
+    file_name: String(row.file_name),
+    content_type: String(row.content_type) as AfterSaleStagedEvidence["content_type"],
+    byte_length: Number(row.byte_length ?? 0),
+    sha256: String(row.sha256),
+    expires_at: iso(row.expires_at),
     created_at: iso(row.created_at),
   };
 }
@@ -62,13 +74,33 @@ export function buyerAfterSaleLoop(db: Database, normalize: (row: Row) => AfterS
         ? encodeAfterSaleListCursor(last.at,last.id,buyer,"consumer",q.status,q.orderId,q.reasonCode??null) : null};
     }),
     create: (buyer: string, input: AfterSaleCreateInput, fp: string) => scoped(buyer, async tx => {
-      await tx.query("select set_config('ido.merchant_auto_refund_max',$1,true)", [String(resolveMerchantAutoRefundLimit())]);
+      const autoPolicy = resolveMerchantAutoRefundPolicy();
+      await tx.query(
+        "select set_config('ido.merchant_auto_refund_max_fen',$1,true), set_config('ido.merchant_auto_refund_max',$2,true)",
+        [String(autoPolicy.maxFen), String(autoPolicy.maxYuan)],
+      );
       const {rows} = await tx.query<{case_id:string|null; outcome:string}>(
-        "select * from ido_after_sale.request_refund($1,$2,$3,$4,$5,$6,$7)",[input.fulfillmentId,input.reasonCode,input.reason,input.evidence,input.idempotencyKey,fp,input.requestType]);
+        "select * from ido_after_sale.request_refund($1,$2,$3,$4,$5,$6,$7,$8::uuid[])",
+        [input.fulfillmentId,input.reasonCode,input.reason,input.evidence,input.idempotencyKey,fp,input.requestType,input.stagedEvidenceIds ?? []],
+      );
       const result = rows[0];
       if (!result?.case_id) {
         const code=result?.outcome??"AFTER_SALE_CREATE_FAILED";
-        throw afterSaleError("当前申请未能提交，请核对履约单及可退金额",code==="AFTER_SALE_NOT_FOUND"?404:409,code);
+        const statusCode =
+          code === "AFTER_SALE_NOT_FOUND" || code === "AFTER_SALE_STAGED_EVIDENCE_INVALID" ? 404
+          : code === "AFTER_SALE_STAGED_EVIDENCE_EXPIRED" ? 410
+          : code === "AFTER_SALE_EVIDENCE_UNAVAILABLE" ? 503
+          : code === "AFTER_SALE_EVIDENCE_REQUIRED" || code === "AFTER_SALE_EVIDENCE_LIMIT_EXCEEDED" || code === "AFTER_SALE_EVIDENCE_INVALID" ? 400
+          : 409;
+        const message =
+          code === "AFTER_SALE_EVIDENCE_REQUIRED" ? "已发货订单申请售后请至少上传 1 张商品或包装图片凭证"
+          : code === "AFTER_SALE_EVIDENCE_LIMIT_EXCEEDED" ? "最多可附带 3 张图片凭证"
+          : code === "AFTER_SALE_EVIDENCE_INVALID" ? "图片凭证列表无效或包含重复附件"
+          : code === "AFTER_SALE_STAGED_EVIDENCE_EXPIRED" ? "暂存图片凭证已过期，请重新上传后再提交"
+          : code === "AFTER_SALE_STAGED_EVIDENCE_INVALID" ? "图片凭证不存在、已使用或不属于当前订单，请重新上传"
+          : code === "AFTER_SALE_EVIDENCE_UNAVAILABLE" ? "售后凭证服务尚未就绪"
+          : "当前申请未能提交，请核对履约单及可退金额";
+        throw afterSaleError(message, statusCode, code);
       }
       const item=await detail(tx,result.case_id);
       if(!item) throw afterSaleError("售后申请无法读取",500,"AFTER_SALE_READ_FAILED");
@@ -156,6 +188,31 @@ export function buyerAfterSaleLoop(db: Database, normalize: (row: Row) => AfterS
         throw afterSaleError("售后申请不存在或无权访问", 404, "AFTER_SALE_NOT_FOUND");
       }
       return { item: mapEvidence(row.item), replayed: row.outcome === "replayed" };
+    }),
+    listStagedEvidence: (buyer: string, fulfillmentId: string) => scoped(buyer, async tx => {
+      try {
+        const rows = (await tx.query<Row>("select * from ido_after_sale.buyer_list_staged_evidence($1::uuid)", [fulfillmentId])).rows;
+        return rows.map(mapStagedEvidence);
+      } catch (error) {
+        if (pgCode(error) === "P4304") throw afterSaleError("履约单不存在或无权访问", 404, "AFTER_SALE_NOT_FOUND");
+        if (pgCode(error) === "P4353") throw afterSaleError("售后凭证服务尚未就绪", 503, "AFTER_SALE_EVIDENCE_UNAVAILABLE");
+        throw error;
+      }
+    }),
+    stageEvidence: (buyer: string, fulfillmentId: string, input: AfterSaleEvidenceUpload, fp: string) => scoped(buyer, async tx => {
+      const row = (await tx.query<{ outcome: string; item: Row | null }>(
+        "select * from ido_after_sale.buyer_stage_evidence($1::uuid,$2,$3,$4::integer,$5,$6,$7::uuid,$8)",
+        [fulfillmentId, input.fileName, input.contentType, input.byteLength, input.sha256, Buffer.from(input.bytes), input.idempotencyKey, fp],
+      )).rows[0];
+      if (!row?.item) {
+        if (row?.outcome === "unavailable") throw afterSaleError("售后暂存凭证服务尚未就绪", 503, "AFTER_SALE_EVIDENCE_UNAVAILABLE");
+        if (row?.outcome === "ineligible") throw afterSaleError("当前履约状态暂不可上传售后凭证", 409, "AFTER_SALE_INELIGIBLE");
+        if (row?.outcome === "conflict") throw afterSaleError("同一幂等键不能用于不同凭证", 409, "AFTER_SALE_IDEMPOTENCY_CONFLICT");
+        if (row?.outcome === "expired") throw afterSaleError("该暂存凭证已使用或已过期，请重新上传", 410, "AFTER_SALE_STAGED_EVIDENCE_EXPIRED");
+        if (row?.outcome === "quota") throw afterSaleError("当前订单暂存凭证过多，请先提交或稍后再试", 429, "AFTER_SALE_STAGED_EVIDENCE_QUOTA");
+        throw afterSaleError("履约单不存在或无权访问", 404, "AFTER_SALE_NOT_FOUND");
+      }
+      return { item: mapStagedEvidence(row.item), replayed: row.outcome === "replayed" };
     }),
     getReadState: (buyer: string, requestId: string) => scoped(buyer, async tx => {
       try {

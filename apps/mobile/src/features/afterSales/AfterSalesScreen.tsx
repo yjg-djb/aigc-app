@@ -117,7 +117,7 @@ function AfterSalesOrderScreen({
   const [reasonCode, setReasonCode] = useState<string | null>(null);
   const reason = reasonOptions.find(option => option.value === reasonCode)?.label ?? "";
   const [description, setDescription] = useState("");
-  const [evidenceFiles, setEvidenceFiles] = useState<readonly AlbumFile[]>([]);
+  const [evidenceItems, setEvidenceItems] = useState<readonly { readonly file: AlbumFile; readonly stagedId: string | null; readonly stagedFulfillmentId: string | null }[]>([]);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [eligibility, setEligibility] = useState<{ eligible: boolean; available: number | null; currency: string; message: string | null } | null>(null);
   const [existing, setExisting] = useState<readonly AfterSaleRequest[]>([]);
@@ -249,18 +249,20 @@ function AfterSalesOrderScreen({
   };
 
   async function pickEvidencePhoto() {
-    if (busy || evidenceBusy || evidenceFiles.length >= MAX_EVIDENCE_PHOTOS) return;
+    if (busy || evidenceBusy || evidenceItems.length >= MAX_EVIDENCE_PHOTOS) return;
     try {
       const value = await pickAlbumFile(true);
-      if (mounted.current && value) setEvidenceFiles(current => [...current, value].slice(0, MAX_EVIDENCE_PHOTOS));
+      if (mounted.current && value) {
+        setEvidenceItems(current => [...current, { file: value, stagedId: null, stagedFulfillmentId: null }].slice(0, MAX_EVIDENCE_PHOTOS));
+      }
     } catch (error) {
       if (mounted.current) setFeedback({ kind: "error", message: error instanceof Error ? error.message : afterSalesLifecycle.evidenceUploadFailed });
     }
   }
 
   const submit = async () => {
-    if (!controller || !selectedFulfillment || !reasonCode || busy) return;
-    if (photoRequired && evidenceFiles.length === 0) {
+    if (!controller || !selectedFulfillment || !reasonCode || busy || evidenceBusy) return;
+    if (photoRequired && evidenceItems.length === 0) {
       setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
       return;
     }
@@ -269,36 +271,67 @@ function AfterSalesOrderScreen({
       return;
     }
     setBusy(true); setFeedback(null);
+    const fulfillmentId = selectedFulfillment.id;
+    const workingItems = [...evidenceItems];
+    const stagedIds: string[] = [];
     try {
-      const value = await controller.submit({
-        fulfillmentId: selectedFulfillment.id,
-        requestType: type,
-        reason: reason + (description.trim() ? "：" + description.trim() : ""),
-        reasonCode: reasonCode ?? "other",
-      });
-      if (!mounted.current) return;
-      setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
-      if (evidenceFiles.length > 0) {
+      if (workingItems.length > 0) {
         setEvidenceBusy(true);
         try {
-          for (const file of evidenceFiles) {
-            const bytes = await readAlbumImageBytes(file);
-            await controller.uploadEvidence(value.id, bytes, file.contentType as "image/jpeg" | "image/png" | "image/webp", file.name);
-            bytes.fill(0);
+          for (let index = 0; index < workingItems.length; index += 1) {
+            const entry = workingItems[index]!;
+            if (entry.stagedId && entry.stagedFulfillmentId === fulfillmentId) {
+              if (!stagedIds.includes(entry.stagedId)) stagedIds.push(entry.stagedId);
+              continue;
+            }
+            const bytes = await readAlbumImageBytes(entry.file);
+            try {
+              const staged = await controller.stageEvidence(
+                fulfillmentId,
+                bytes,
+                entry.file.contentType as "image/jpeg" | "image/png" | "image/webp",
+                entry.file.name,
+              );
+              workingItems[index] = { file: entry.file, stagedId: staged.id, stagedFulfillmentId: fulfillmentId };
+              if (!stagedIds.includes(staged.id)) stagedIds.push(staged.id);
+              if (mounted.current) setEvidenceItems([...workingItems]);
+            } finally {
+              bytes.fill(0);
+            }
           }
-          setEvidenceFiles([]);
-          setFeedback({ kind: "success", message: copy.submitSuccess });
-        } catch {
-          setFeedback({ kind: "error", message: afterSalesLifecycle.evidenceUploadFailed });
+        } catch (stageError) {
+          if (!mounted.current) return;
+          const stageMessage = isMobileApiError(stageError) || stageError instanceof Error
+            ? stageError.message
+            : afterSalesLifecycle.evidenceUploadFailed;
+          setFeedback({ kind: "error", message: `${stageMessage}（已保留已选凭证，请点击重新提交）` });
+          return;
         } finally {
           if (mounted.current) setEvidenceBusy(false);
         }
-      } else {
-        setFeedback({ kind: "success", message: copy.submitSuccess });
       }
+      if (photoRequired && stagedIds.length === 0) {
+        setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
+        return;
+      }
+      const value = await controller.submit({
+        fulfillmentId,
+        requestType: type,
+        reason: reason + (description.trim() ? "：" + description.trim() : ""),
+        reasonCode: reasonCode ?? "other",
+        ...(stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
+      });
+      if (!mounted.current) return;
+      setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
+      setEvidenceItems([]);
+      setFeedback({ kind: "success", message: copy.submitSuccess });
       setReasonCode(null); setDescription(""); setFocusedRequestId(value.id);
     } catch (error) {
       if (!mounted.current) return;
+      const errCode = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+      if (errCode === "AFTER_SALE_STAGED_EVIDENCE_EXPIRED" || errCode === "AFTER_SALE_STAGED_EVIDENCE_INVALID") {
+        setEvidenceItems(current => current.map(entry => ({ file: entry.file, stagedId: null, stagedFulfillmentId: null })));
+      }
       let message = isMobileApiError(error) || error instanceof Error ? error.message : copy.submitFailure;
       if (controller) {
         setReading(true);
@@ -350,12 +383,12 @@ function AfterSalesOrderScreen({
     );
   }
 
-  const submitDisabled = busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode || (photoRequired && evidenceFiles.length === 0) || (!hasLoadedList && reading);
+  const submitDisabled = busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode || (photoRequired && evidenceItems.length === 0) || (!hasLoadedList && reading);
   const submitLabel = busy ? copy.submitting
     : evidenceBusy ? afterSalesLifecycle.uploadingEvidence
       : !controller || !selectedFulfillment ? "暂不可提交"
         : !reasonCode ? "请先选择申请原因"
-          : photoRequired && evidenceFiles.length === 0 ? "请先上传图片凭证"
+          : photoRequired && evidenceItems.length === 0 ? "请先上传图片凭证"
             : !hasLoadedList && reading ? "正在同步售后记录…"
               : copy.submitUnavailable;
   const capText = eligibility?.available != null
@@ -529,21 +562,21 @@ function AfterSalesOrderScreen({
                     {photoRequired ? `清晰拍摄商品问题、吊牌或包装，最多 ${MAX_EVIDENCE_PHOTOS} 张` : "未发货前取消退款可免传图片凭证"}
                   </Text>
                   <View style={styles.photoGrid}>
-                    {evidenceFiles.map((file, index) => (
-                      <View key={`${file.uri}:${index}`} style={styles.photoTile}>
+                    {evidenceItems.map((entry, index) => (
+                      <View key={`${entry.file.uri}:${index}`} style={styles.photoTile}>
                         <OutlineIcon name="image" size={18} color={colors.ink} />
-                        <Text numberOfLines={1} style={styles.photoName}>{file.name}</Text>
+                        <Text numberOfLines={1} style={styles.photoName}>{entry.file.name}</Text>
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`移除图片 ${file.name}`}
-                          onPress={() => setEvidenceFiles(current => current.filter((_, i) => i !== index))}
+                          accessibilityLabel={`移除图片 ${entry.file.name}`}
+                          onPress={() => setEvidenceItems(current => current.filter((_, i) => i !== index))}
                           style={styles.removePhoto}
                         >
                           <Text style={styles.removePhotoText}>×</Text>
                         </Pressable>
                       </View>
                     ))}
-                    {evidenceFiles.length < MAX_EVIDENCE_PHOTOS ? (
+                    {evidenceItems.length < MAX_EVIDENCE_PHOTOS ? (
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="添加图片凭证"
@@ -552,7 +585,7 @@ function AfterSalesOrderScreen({
                         style={({ pressed }) => [styles.addPhotoTile, pressed && styles.pressed]}
                       >
                         <OutlineIcon name="image" size={20} color={colors.muted} />
-                        <Text style={styles.addPhotoLabel}>添加照片 ({evidenceFiles.length}/{MAX_EVIDENCE_PHOTOS})</Text>
+                        <Text style={styles.addPhotoLabel}>添加照片 ({evidenceItems.length}/{MAX_EVIDENCE_PHOTOS})</Text>
                       </Pressable>
                     ) : null}
                   </View>

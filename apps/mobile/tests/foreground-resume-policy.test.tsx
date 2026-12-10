@@ -141,6 +141,69 @@ describe("mobile foreground resume policy (15-minute threshold)", () => {
     }
   });
 
+  it("Item 09: protects cart-checkout -> address-center, direct-checkout -> address-center, and unsaved standalone address drafts across 14m59s / 15m00s / >15m", () => {
+    const durations = [14 * 60 * 1000 + 59_000, 15 * 60 * 1000, 25 * 60 * 1000];
+    // Cart checkout -> address-center
+    for (const awayDurationMs of durations) {
+      const expectedReason = awayDurationMs < 15 * 60 * 1000 ? "within-threshold" : "protected-route";
+      expect(
+        shouldResetToDiscoverOnResume({
+          awayDurationMs,
+          activeEntry: "market",
+          activeRoute: "address-center",
+          routeStack: ["cart", "checkout", "address-center"],
+          hasUnsavedFormDraft: true,
+          hasPendingProtectedLink: false,
+          hasActiveAiWork: false,
+          signingOut: false,
+        }),
+      ).toEqual({ reset: false, refreshFeed: false, reason: expectedReason });
+    }
+    // Direct buy-now checkout -> address-center
+    for (const awayDurationMs of durations) {
+      const expectedReason = awayDurationMs < 15 * 60 * 1000 ? "within-threshold" : "protected-route";
+      expect(
+        shouldResetToDiscoverOnResume({
+          awayDurationMs,
+          activeEntry: "market",
+          activeRoute: "address-center",
+          routeStack: ["public-product-detail", "checkout", "address-center"],
+          hasUnsavedFormDraft: false,
+          hasPendingProtectedLink: false,
+          hasActiveAiWork: false,
+          signingOut: false,
+        }),
+      ).toEqual({ reset: false, refreshFeed: false, reason: expectedReason });
+    }
+    // Standalone profile -> address-center WITH unsaved editor draft stays protected
+    expect(
+      shouldResetToDiscoverOnResume({
+        awayDurationMs: 20 * 60 * 1000,
+        activeEntry: "profile",
+        activeRoute: "address-center",
+        routeStack: ["address-center"],
+        hasUnsavedFormDraft: true,
+        hasPendingProtectedLink: false,
+        hasActiveAiWork: false,
+        signingOut: false,
+      }),
+    ).toEqual({ reset: false, refreshFeed: false, reason: "unsaved-form-draft" });
+
+    // Standalone profile -> address-center WITHOUT checkout or unsaved draft resets after >= 15m
+    expect(
+      shouldResetToDiscoverOnResume({
+        awayDurationMs: 15 * 60 * 1000,
+        activeEntry: "profile",
+        activeRoute: "address-center",
+        routeStack: ["address-center"],
+        hasUnsavedFormDraft: false,
+        hasPendingProtectedLink: false,
+        hasActiveAiWork: false,
+        signingOut: false,
+      }),
+    ).toEqual({ reset: true, refreshFeed: true, reason: "away-threshold-exceeded" });
+  });
+
   it("formats L1/L2 monthly quota and dialogue rate limit messages cleanly", () => {
     const l1QuotaErr = {
       code: "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED",

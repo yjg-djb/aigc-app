@@ -91,9 +91,11 @@ function RouteBadge({ item, role }: { item: AfterSaleRequest; role: OperationRol
       const limit = item.direct_refund_limit ?? 2000;
       const reason = item.is_settled
         ? "已结算·平台复核"
-        : ["cancel_refund", "refund_only", "return_refund"].includes(item.request_type) && item.requested_amount > limit
-          ? `超 ¥${limit.toLocaleString("zh-CN")}·平台复核`
-          : "待平台裁决";
+        : ["cancel_refund", "refund_only", "return_refund"].includes(item.request_type) && limit <= 0
+          ? "直退关闭·平台复核"
+          : ["cancel_refund", "refund_only", "return_refund"].includes(item.request_type) && item.requested_amount > limit
+            ? `超 ¥${limit.toLocaleString("zh-CN")}·平台复核`
+            : "待平台裁决";
       return (
         <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
           <ShieldCheck size={11} aria-hidden="true" />
@@ -121,10 +123,11 @@ function RouteBadge({ item, role }: { item: AfterSaleRequest; role: OperationRol
     );
   }
   if (item.direct_refund_eligible === false) {
+    const limit = item.direct_refund_limit ?? 2000;
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
         <ShieldCheck size={11} aria-hidden="true" />
-        {item.is_settled ? "已结算·转平台复核" : "超直退限额·转平台复核"}
+        {item.is_settled ? "已结算·转平台复核" : limit <= 0 ? "直退关闭·转平台复核" : "超直退限额·转平台复核"}
       </span>
     );
   }
@@ -540,7 +543,12 @@ export function AfterSalesQueueSection({
           <p className="mt-1 text-xs text-slate-500">
             第 {queue.history.length + 1} 页，本页 {queue.items.length} 条
             {role === "merchant"
-              ? ` · 未结算且 ≤ ¥${(queue.items.find(i => typeof i.direct_refund_limit === "number")?.direct_refund_limit ?? 2000).toLocaleString("zh-CN")} 同意后自动进入原路直退队列，无需平台人工初审`
+              ? (() => {
+                  const limit = queue.items.find(i => typeof i.direct_refund_limit === "number")?.direct_refund_limit ?? 2000;
+                  return limit <= 0
+                    ? " · 当前商家直退已关闭，商家同意后将统一转平台人工复核"
+                    : ` · 未结算且 ≤ ¥${limit.toLocaleString("zh-CN")} 同意后自动进入原路直退队列，无需平台人工初审`;
+                })()
               : ""}
           </p>
         </div>

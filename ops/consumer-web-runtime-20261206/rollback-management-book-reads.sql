@@ -14,7 +14,8 @@ BEGIN
  IF EXISTS (SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND usename=current_setting('ido.book.role') AND state IS DISTINCT FROM 'idle')
  THEN RAISE EXCEPTION 'Drain the management service before rollback'; END IF;
 END $check$;
-DROP VIEW IF EXISTS ido_platform_book.after_sale_cases;
+DROP VIEW IF EXISTS ido_store_book.after_sale_cases,ido_platform_book.after_sale_cases,ido_platform_book.order_after_sale_summaries;
+DROP FUNCTION IF EXISTS ido_store_book.dashboard(uuid,uuid),ido_platform_book.dashboard(),ido_management_book.dashboard_actor(text),ido_management_book.commission_refund_discrepancies();
 DROP VIEW ido_store_book.stores,ido_store_book.order_fulfillments,ido_store_book.orders,ido_store_book.order_items,ido_store_book.product_variants,
  ido_store_book.store_settlement_entries,ido_store_book.store_settlement_batches,ido_store_book.store_settlement_batch_entries,ido_store_book.store_settlement_batch_events,
  ido_platform_book.orders,ido_platform_book.order_fulfillments,ido_platform_book.order_items,ido_platform_book.product_variants,

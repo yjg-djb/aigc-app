@@ -1,6 +1,6 @@
 import { createRefundFinanceAuthorizer, type RefundFinanceRepository } from "./refund-finance-authorizer.ts";
 import { requirePlatformAdmin, type IdentityPrincipal } from "../context/account.ts";
-import { requireAfterSaleUuid, resolveMerchantAutoRefundLimit } from "../context/after-sales.ts";
+import { requireAfterSaleUuid, resolvePaymentDirectRefundLimitFen } from "../context/after-sales.ts";
 import type { AlipayRefundBusinessRepository, AlipayRefundRunner } from "../context/alipay-refund-business.ts";
 import { captureAlipayRefundPolicy, type AlipayRefundPolicyOptions } from "./alipay-refund-policy.ts";
 
@@ -16,7 +16,9 @@ export function createAlipayRefundBusinessService(repository: AlipayRefundBusine
     },
     prepareNextDirectRefund() {
       if (!repository.authorizeNextDirectMerchantRefund) return Promise.resolve(null);
-      return repository.authorizeNextDirectMerchantRefund(policy, resolveMerchantAutoRefundLimit());
+      const maxFen = resolvePaymentDirectRefundLimitFen();
+      if (maxFen <= 0) return Promise.resolve(null);
+      return repository.authorizeNextDirectMerchantRefund(policy, maxFen / 100);
     },
     async reconcile(refundId: string, signal?: AbortSignal) {
       const id = requireAfterSaleUuid(refundId, "退款单");

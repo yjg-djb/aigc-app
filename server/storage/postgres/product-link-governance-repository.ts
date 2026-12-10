@@ -3,6 +3,7 @@ import type { Database, QueryExecutor } from "../../core/database.ts";
 import type { IdentityPrincipal } from "../../context/account.ts";
 import {
   DEFAULT_STORE_LINK_POLICY,
+  encodeProductLinkCursor,
   productLinkError,
   resolveEffectiveProductLinkPolicy,
   type ConsumerLinkRequestInput,
@@ -10,9 +11,13 @@ import {
   type ProductLinkGovernanceRepository,
   type ProductLinkOverride,
   type ProductLinkabilityItem,
+  type StoreLinkAuthorizationsPageQuery,
+  type StoreLinkAuthorizationsPageResult,
   type StoreLinkPolicy,
   type StoreLinkReviewInput,
   type StoreLinkedCreationItem,
+  type StoreLinkedCreationsPageQuery,
+  type StoreLinkedCreationsPageResult,
   type StoreProductLinkAuthItem,
   type StoreProductLinkSettings,
   type StoreUnlinkInput,
@@ -391,18 +396,54 @@ export function createPostgresProductLinkGovernanceRepository(
 
     async listStoreLinkAuthorizations(
       principal: IdentityPrincipal,
-      status: "pending" | "approved" | "rejected" | "revoked" | "all",
-    ): Promise<readonly StoreProductLinkAuthItem[]> {
+      query: StoreLinkAuthorizationsPageQuery,
+    ): Promise<StoreLinkAuthorizationsPageResult> {
+      const limit = Math.max(1, Math.min(Math.trunc(query.limit) || 50, 100));
+      const qNorm = query.q.trim().toLowerCase();
       return database.run(async (tx) => {
         if (managed) {
-          const row = (await tx.query<{ items: StoreProductLinkAuthItem[] | null }>(
-            "select ido_trust.store_list_link_authorizations($1) as items",
-            [status],
+          const row = (await tx.query<{
+            page: {
+              items?: StoreProductLinkAuthItem[];
+              has_more?: boolean;
+              next_cursor_at?: string | null;
+              next_cursor_id?: string | null;
+            } | null;
+          }>(
+            "select ido_trust.store_list_link_authorizations_page($1,$2,$3::timestamptz,$4::uuid,$5) as page",
+            [query.status, qNorm, query.cursor?.at ?? null, query.cursor?.id ?? null, limit],
           )).rows[0];
-          return Array.isArray(row?.items) ? row.items : [];
+          const items = Array.isArray(row?.page?.items) ? row!.page!.items! : [];
+          const hasMore = row?.page?.has_more === true && Boolean(row?.page?.next_cursor_at && row?.page?.next_cursor_id);
+          return {
+            items,
+            has_more: hasMore,
+            next_cursor: hasMore
+              ? encodeProductLinkCursor({ at: String(row!.page!.next_cursor_at), id: String(row!.page!.next_cursor_id) })
+              : null,
+          };
         }
         const store = await resolveOwnedStoreOrdinary(tx, principal);
-        if (!(await productLinkGovernanceSchemaAvailable(tx))) return [];
+        if (!(await productLinkGovernanceSchemaAvailable(tx))) return { items: [], has_more: false, next_cursor: null };
+        const params: unknown[] = [store.id, query.status];
+        const where: string[] = ["a.store_id = $1::uuid", "($2 = 'all' or a.status = $2)"];
+        if (qNorm) {
+          params.push(qNorm);
+          const idx = params.length;
+          where.push(
+            `(strpos(lower(coalesce(pf.display_name, '')), $${idx}) > 0`
+            + ` or strpos(lower(coalesce(pr.name, '')), $${idx}) > 0`
+            + ` or strpos(lower(coalesce(cc.display_title, '')), $${idx}) > 0`
+            + ` or strpos(lower(coalesce(a.note, '')), $${idx}) > 0`
+            + ` or strpos(lower(a.id::text), $${idx}) > 0`
+            + ` or strpos(lower(a.creator_user_id::text), $${idx}) > 0)`,
+          );
+        }
+        if (query.cursor) {
+          params.push(query.cursor.at, query.cursor.id);
+          where.push(`(a.created_at, a.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
+        }
+        params.push(limit + 1);
         const rows = (await tx.query<Row>(
           `select
             a.id::text, a.store_id::text, a.product_id::text, pr.name as product_name, a.scope,
@@ -413,7 +454,8 @@ export function createPostgresProductLinkGovernanceRepository(
             exists(select 1 from public.user_identity_verifications v where v.user_id = a.creator_user_id and v.status = 'approved') as creator_real_name_verified,
             (cc.id is not null) as creator_certified,
             (select count(*)::integer from public.creation_projects c where c.user_id = a.creator_user_id and c.publication_status = 'published') as creator_published_works,
-            a.status, a.note, a.expires_at, a.reviewed_at, a.review_reason, a.version, a.created_at, a.updated_at
+            a.status, a.note, a.expires_at, a.reviewed_at, a.review_reason, a.version, a.created_at, a.updated_at,
+            to_char(a.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at_iso
            from public.store_product_link_authorizations a
            join public.profiles pf on pf.id = a.creator_user_id
            left join public.products pr on pr.id = a.product_id
@@ -423,33 +465,42 @@ export function createPostgresProductLinkGovernanceRepository(
              where c.user_id = a.creator_user_id and c.status = 'approved'
              order by c.reviewed_at desc nulls last limit 1
            ) cc on true
-           where a.store_id = $1::uuid and ($2 = 'all' or a.status = $2)
-           order by a.created_at desc, a.id desc limit 100`,
-          [store.id, status],
+           where ${where.join(" and ")}
+           order by a.created_at desc, a.id desc limit $${params.length}`,
+          params,
         )).rows;
-        return rows.map((r) => ({
-          id: String(r.id),
-          store_id: String(r.store_id),
-          product_id: r.product_id ? String(r.product_id) : null,
-          product_name: r.product_name ? String(r.product_name) : null,
-          scope: r.scope as "store" | "product",
-          creator_user_id: String(r.creator_user_id),
-          creator_display_name: String(r.creator_display_name),
-          creator_avatar_url: r.creator_avatar_url ? String(r.creator_avatar_url) : null,
-          creator_title: r.creator_title ? String(r.creator_title) : null,
-          creator_specialties: Array.isArray(r.creator_specialties) ? r.creator_specialties.map(String) : [],
-          creator_real_name_verified: r.creator_real_name_verified === true,
-          creator_certified: r.creator_certified === true,
-          creator_published_works: Number(r.creator_published_works ?? 0),
-          status: r.status as "pending" | "approved" | "rejected" | "revoked",
-          note: String(r.note ?? ""),
-          expires_at: nullableIso(r.expires_at),
-          reviewed_at: nullableIso(r.reviewed_at),
-          review_reason: r.review_reason ? String(r.review_reason) : null,
-          version: Number(r.version ?? 1),
-          created_at: iso(r.created_at),
-          updated_at: iso(r.updated_at),
-        }));
+        const hasMore = rows.length > limit;
+        const pageRows = rows.slice(0, limit);
+        const last = pageRows.at(-1);
+        return {
+          items: pageRows.map((r) => ({
+            id: String(r.id),
+            store_id: String(r.store_id),
+            product_id: r.product_id ? String(r.product_id) : null,
+            product_name: r.product_name ? String(r.product_name) : null,
+            scope: r.scope as "store" | "product",
+            creator_user_id: String(r.creator_user_id),
+            creator_display_name: String(r.creator_display_name),
+            creator_avatar_url: r.creator_avatar_url ? String(r.creator_avatar_url) : null,
+            creator_title: r.creator_title ? String(r.creator_title) : null,
+            creator_specialties: Array.isArray(r.creator_specialties) ? r.creator_specialties.map(String) : [],
+            creator_real_name_verified: r.creator_real_name_verified === true,
+            creator_certified: r.creator_certified === true,
+            creator_published_works: Number(r.creator_published_works ?? 0),
+            status: r.status as "pending" | "approved" | "rejected" | "revoked",
+            note: String(r.note ?? ""),
+            expires_at: nullableIso(r.expires_at),
+            reviewed_at: nullableIso(r.reviewed_at),
+            review_reason: r.review_reason ? String(r.review_reason) : null,
+            version: Number(r.version ?? 1),
+            created_at: iso(r.created_at),
+            updated_at: iso(r.updated_at),
+          })),
+          has_more: hasMore,
+          next_cursor: hasMore && last
+            ? encodeProductLinkCursor({ at: String(last.cursor_at_iso), id: String(last.id) })
+            : null,
+        };
       });
     },
 
@@ -602,19 +653,70 @@ export function createPostgresProductLinkGovernanceRepository(
 
     async listStoreLinkedCreations(
       principal: IdentityPrincipal,
-      limit = 50,
-    ): Promise<readonly StoreLinkedCreationItem[]> {
-      const clamped = Math.max(1, Math.min(Math.trunc(limit) || 50, 100));
+      query: StoreLinkedCreationsPageQuery,
+    ): Promise<StoreLinkedCreationsPageResult> {
+      const clamped = Math.max(1, Math.min(Math.trunc(query.limit) || 50, 100));
+      const qNorm = query.q.trim().toLowerCase();
       return database.run(async (tx) => {
         if (managed) {
-          const row = (await tx.query<{ items: StoreLinkedCreationItem[] | null }>(
-            "select ido_trust.store_list_linked_creations($1) as items",
-            [clamped],
+          const row = (await tx.query<{
+            page: {
+              items?: StoreLinkedCreationItem[];
+              has_more?: boolean;
+              next_cursor_at?: string | null;
+              next_cursor_id?: string | null;
+            } | null;
+          }>(
+            "select ido_trust.store_list_linked_creations_page($1,$2::timestamptz,$3::uuid,$4,$5) as page",
+            [
+              qNorm,
+              query.cursor?.at ?? null,
+              query.cursor?.id ?? null,
+              Boolean(query.cursor && query.cursor.at === null),
+              clamped,
+            ],
           )).rows[0];
-          return Array.isArray(row?.items) ? row.items : [];
+          const items = Array.isArray(row?.page?.items) ? row!.page!.items! : [];
+          const hasMore = row?.page?.has_more === true && Boolean(row?.page?.next_cursor_id);
+          return {
+            items,
+            has_more: hasMore,
+            next_cursor: hasMore
+              ? encodeProductLinkCursor({
+                  at: row?.page?.next_cursor_at ? String(row.page.next_cursor_at) : null,
+                  id: String(row!.page!.next_cursor_id),
+                })
+              : null,
+          };
         }
         const store = await resolveOwnedStoreOrdinary(tx, principal);
         const hasMgmt = (await tx.query<{ ok: boolean }>("select to_regclass('public.management_accounts') is not null as ok")).rows[0]?.ok === true;
+        const params: unknown[] = [store.id, store.ownerId];
+        const where: string[] = [
+          "c.publication_status in ('published', 'pending_review')",
+          "exists(select 1 from public.products p where p.store_id = $1::uuid and p.id = any(c.related_product_ids))",
+        ];
+        if (qNorm) {
+          params.push(qNorm);
+          const idx = params.length;
+          where.push(
+            `(strpos(lower(coalesce(c.public_title, '')), $${idx}) > 0`
+            + ` or strpos(lower(coalesce(c.title, '')), $${idx}) > 0`
+            + ` or strpos(lower(coalesce(pf.display_name, '')), $${idx}) > 0`
+            + ` or strpos(lower(c.id::text), $${idx}) > 0`
+            + ` or exists(select 1 from public.products p2 where p2.store_id = $1::uuid and p2.id = any(c.related_product_ids) and strpos(lower(coalesce(p2.name, '')), $${idx}) > 0))`,
+          );
+        }
+        if (query.cursor) {
+          if (query.cursor.at === null) {
+            params.push(query.cursor.id);
+            where.push(`(c.published_at is null and c.id < $${params.length}::uuid)`);
+          } else {
+            params.push(query.cursor.at, query.cursor.id);
+            where.push(`(c.published_at is null or (c.published_at, c.id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid))`);
+          }
+        }
+        params.push(clamped + 1);
         const rows = (await tx.query<Row>(
           `select
             c.id::text as creation_id,
@@ -623,6 +725,7 @@ export function createPostgresProductLinkGovernanceRepository(
             c.user_id::text as author_id,
             coalesce(pf.display_name, 'IDO 创作者') as author_name,
             c.published_at,
+            case when c.published_at is not null then to_char(c.published_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') else null end as cursor_at_iso,
             (
               select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) order by p.name), '[]'::jsonb)
               from public.products p
@@ -645,24 +748,35 @@ export function createPostgresProductLinkGovernanceRepository(
             end as link_source
            from public.creation_projects c
            left join public.profiles pf on pf.id = c.user_id
-           where c.publication_status in ('published', 'pending_review')
-             and exists(select 1 from public.products p where p.store_id = $1::uuid and p.id = any(c.related_product_ids))
+           where ${where.join(" and ")}
            order by c.published_at desc nulls last, c.id desc
-           limit $3`,
-          [store.id, store.ownerId, clamped],
+           limit $${params.length}`,
+          params,
         )).rows;
-        return rows.map((r) => ({
-          creation_id: String(r.creation_id),
-          title: String(r.title),
-          cover_url: r.cover_url ? String(r.cover_url) : null,
-          author_id: String(r.author_id),
-          author_name: String(r.author_name),
-          published_at: nullableIso(r.published_at),
-          store_products: Array.isArray(r.store_products)
-            ? (r.store_products as Array<{ id: string; name: string }>).map((p) => ({ id: String(p.id), name: String(p.name) }))
-            : [],
-          link_source: r.link_source as StoreLinkedCreationItem["link_source"],
-        }));
+        const hasMore = rows.length > clamped;
+        const pageRows = rows.slice(0, clamped);
+        const last = pageRows.at(-1);
+        return {
+          items: pageRows.map((r) => ({
+            creation_id: String(r.creation_id),
+            title: String(r.title),
+            cover_url: r.cover_url ? String(r.cover_url) : null,
+            author_id: String(r.author_id),
+            author_name: String(r.author_name),
+            published_at: nullableIso(r.published_at),
+            store_products: Array.isArray(r.store_products)
+              ? (r.store_products as Array<{ id: string; name: string }>).map((p) => ({ id: String(p.id), name: String(p.name) }))
+              : [],
+            link_source: r.link_source as StoreLinkedCreationItem["link_source"],
+          })),
+          has_more: hasMore,
+          next_cursor: hasMore && last
+            ? encodeProductLinkCursor({
+                at: last.cursor_at_iso ? String(last.cursor_at_iso) : null,
+                id: String(last.creation_id),
+              })
+            : null,
+        };
       });
     },
 

@@ -27,7 +27,7 @@ BEGIN
    SELECT f.id, f.store_id, f.order_id, f.subtotal, o.currency, s.commission_rate, s.settlement_delay_days,
           coalesce(f.completed_at,f.updated_at)+make_interval(days=>s.settlement_delay_days) available_at
    FROM public.order_fulfillments f JOIN public.orders o ON o.id=f.order_id JOIN public.stores s ON s.id=f.store_id
-   WHERE f.status='completed' AND (NOT EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='sale:'||f.id)
+   WHERE (f.status='completed' OR f.completed_at IS NOT NULL) AND (NOT EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='sale:'||f.id)
      OR NOT EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='commission:'||f.id))
    ORDER BY f.updated_at,f.id LIMIT 500
  )

@@ -1,0 +1,21 @@
+{
+  "services": {
+    "management-book": {
+      "environment": {
+        "MANAGEMENT_OPERATIONS_DB_ROLE": "ido_management_operations",
+        "MANAGEMENT_OPERATIONS_DATABASE_URL_FILE": "/run/ido-private/management-operations.url"
+      },
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/run/ido-independent-b5edd609-runtime/management-operations.url",
+          "target": "/run/ido-private/management-operations.url",
+          "read_only": true,
+          "bind": {
+            "create_host_path": false
+          }
+        }
+      ]
+    }
+  }
+}

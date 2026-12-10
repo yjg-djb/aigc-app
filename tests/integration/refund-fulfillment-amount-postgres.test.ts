@@ -43,7 +43,14 @@ async function approved(fulfillmentId: string, amount: number, legacyAmount = fa
   // Existing applications created before remaining-amount validation still require authorization-time protection.
   if (legacyAmount) await db.query("update after_sale_requests set requested_amount=$2 where id=$1", [id, amount]);
   const accept = action("accept"), approve = action("approve", amount);
-  await sales.transition(merchant.accountId, "merchant", id, accept, afterSaleFingerprint(accept));
+  const prevLimit = process.env.MERCHANT_AUTO_REFUND_MAX_YUAN;
+  process.env.MERCHANT_AUTO_REFUND_MAX_YUAN = "0";
+  try {
+    await sales.transition(merchant.accountId, "merchant", id, accept, afterSaleFingerprint(accept));
+  } finally {
+    if (prevLimit === undefined) delete process.env.MERCHANT_AUTO_REFUND_MAX_YUAN;
+    else process.env.MERCHANT_AUTO_REFUND_MAX_YUAN = prevLimit;
+  }
   await sales.transition(admin.accountId, "platform", id, approve, afterSaleFingerprint(approve));
   return id;
 }

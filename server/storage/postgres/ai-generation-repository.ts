@@ -86,7 +86,7 @@ async function admitInTransaction(tx:QueryExecutor,userId:string,input:Generatio
   if(!funding.enabled && Number(active?.count||0)>=Number(credits.active_limit ?? 3))throw aiGenerationError("同时进行的 AI 任务过多",429,"AI_ACTIVE_LIMIT_EXCEEDED");
   if(!funding.enabled && Number(daily?.count||0)>=Number(credits.daily_limit ?? 20))throw aiGenerationError("今日 AI 生成次数已达上限",429,"AI_DAILY_QUOTA_EXCEEDED");
   if(!funding.enabled){
-    const identityQuota=await readConsumerIdentityAiQuota(tx,userId);
+    const identityQuota=await readConsumerIdentityAiQuota(tx,userId,{lockForAdmission:true});
     if(identityQuota&&identityQuota.monthly_remaining<=0&&String(credits.plan_key??"")!=="paid"){
       const msg=identityQuota.can_upgrade_by_real_name
         ?`本月免费 AI 次数（${identityQuota.monthly_limit} 次）已用完，完成实名认证可立即提升至 ${identityQuota.verified_monthly_limit} 次/月。`

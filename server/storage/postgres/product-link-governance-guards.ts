@@ -62,6 +62,7 @@ export async function evaluateConsumerProductLinkability(
   tx: QueryExecutor,
   userId: string,
   productIds: readonly string[],
+  options?: { readonly failClosedOnMissing?: boolean },
 ): Promise<ProductLinkabilityItem[]> {
   const uniqueIds = [...new Set(productIds.map((id) => String(id).trim().toLowerCase()).filter(Boolean))];
   if (!uniqueIds.length) return [];
@@ -70,7 +71,12 @@ export async function evaluateConsumerProductLinkability(
     const exists = (await tx.query<{ ok: boolean }>(
       "select to_regprocedure('ido_trust.consumer_linkability(uuid[])') is not null as ok",
     )).rows[0]?.ok;
-    if (!exists) return [];
+    if (!exists) {
+      if (options?.failClosedOnMissing) {
+        throw productLinkError("商品关联授权校验服务暂不可用，已保留您的草稿与所选商品，请稍后重试", 503, "PRODUCT_LINK_GOVERNANCE_UNAVAILABLE");
+      }
+      return [];
+    }
     await tx.query("select set_config('app.account_id',$1,true)", [userId]);
     const row = (await tx.query<{ items: ProductLinkabilityItem[] | null }>(
       "select ido_trust.consumer_linkability($1::uuid[]) as items",
@@ -80,6 +86,9 @@ export async function evaluateConsumerProductLinkability(
   }
 
   const hasOverlay = await productLinkGovernanceSchemaAvailable(tx);
+  if (!hasOverlay && options?.failClosedOnMissing) {
+    throw productLinkError("商品关联授权校验服务暂不可用，已保留您的草稿与所选商品，请稍后重试", 503, "PRODUCT_LINK_GOVERNANCE_UNAVAILABLE");
+  }
   const hasMgmt = (await tx.query<{ ok: boolean }>(
     "select to_regclass('public.management_accounts') is not null as ok",
   )).rows[0]?.ok === true;
@@ -203,17 +212,30 @@ export async function evaluateConsumerProductLinkability(
   });
 }
 
-/** Enforce that the consumer is allowed to link every product in `productIds` onto a work or draft. */
+/** Enforce strictly fail-closed per-product link authorization for every deduplicated ID in `productIds`. */
 export async function assertConsumerCanLinkProducts(
   tx: QueryExecutor,
   userId: string,
   productIds: readonly string[],
 ): Promise<void> {
-  if (!productIds.length) return;
-  if (!restrictedConsumer() && !(await productLinkGovernanceSchemaAvailable(tx))) return;
-  const items = await evaluateConsumerProductLinkability(tx, userId, productIds);
-  if (!items.length) return;
-  const blocked = items.filter((item) => !item.can_link);
+  const uniqueIds = [...new Set(productIds.map((id) => String(id).trim().toLowerCase()).filter(Boolean))];
+  if (!uniqueIds.length) return;
+  const items = await evaluateConsumerProductLinkability(tx, userId, uniqueIds, { failClosedOnMissing: true });
+  const byId = new Map<string, ProductLinkabilityItem>();
+  for (const item of items) {
+    if (item && typeof item.product_id === "string") {
+      byId.set(item.product_id.toLowerCase(), item);
+    }
+  }
+  const missingIds = uniqueIds.filter((pid) => !byId.has(pid));
+  if (missingIds.length > 0) {
+    throw productLinkError("部分关联商品的授权校验结果缺失，已保留您的草稿与所选商品，请稍后重试", 503, "PRODUCT_LINK_GOVERNANCE_UNAVAILABLE", {
+      missing_product_ids: missingIds,
+    });
+  }
+  const blocked = uniqueIds
+    .map((pid) => byId.get(pid)!)
+    .filter((item) => item.can_link !== true);
   if (!blocked.length) return;
   const allDisabled = blocked.every((item) => item.reason === "product_disabled");
   const message = allDisabled

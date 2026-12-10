@@ -332,7 +332,8 @@ export function createMobileApiClient(options: CreateMobileApiClientOptions): Mo
     const privateImage = requestOptions.responseType === "private-image";
     const upload = requestOptions.photoUpload ?? requestOptions.binaryUpload;
     const binaryUpload = requestOptions.binaryUpload;
-    const isAfterSaleEvidencePath = /^\/api\/after-sales\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/evidence$/u.test(path);
+    const isAfterSaleEvidencePath = /^\/api\/after-sales\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/evidence$/u.test(path)
+      || /^\/api\/after-sales\/fulfillments\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/staged-evidence$/u.test(path);
     const isRealNameFilePath = /^\/api\/account\/real-name\/files\?purpose=(?:id_front|id_back)$/u.test(path);
     if (binaryUpload && (method !== "POST" || auth !== "required" || requestOptions.body !== undefined || privateImage
       || requestOptions.replayPolicy !== "never" || !requestOptions.idempotencyKey

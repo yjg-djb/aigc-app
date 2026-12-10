@@ -35,6 +35,8 @@ export function mapTrustPgError(error: unknown): unknown {
   if (code === "P4247") return trustError("您已是平台认证创作者，无需重复申请", 409, "CREATOR_ALREADY_APPROVED");
   if (code === "P4248") return trustError("您的创作者认证申请正在审核中，请耐心等待", 409, "CREATOR_ALREADY_PENDING");
   if (code === "P4249") return trustError("当前已有待审核的资质续期申请，请等待平台处理", 409, "STORE_RENEWAL_ALREADY_PENDING");
+  if (code === "P4250") return trustError("人工实名核验须同时上传本人身份证人像面与国徽面照片", 400, "REAL_NAME_EVIDENCE_REQUIRED");
+  if (code === "P4251") return trustError("当前没有待审核的实名认证申请可供补件", 404, "REAL_NAME_PENDING_NOT_FOUND");
   if (code === "23505") {
     const constraint = String((error as { constraint?: unknown }).constraint ?? "");
     if (constraint.includes("approved_hash")) return trustError("该身份证号已绑定其他实名账号", 409, "TRUST_ID_ALREADY_BOUND");
@@ -55,10 +57,11 @@ export interface ConsumerIdentityAiQuotaStatus {
   readonly can_upgrade_by_real_name: boolean;
 }
 
-/** Read current user's L1/L2 monthly AI allowance; returns null gracefully when overlay tables are not installed. */
+/** Read current user's L1/L2 monthly free AI allowance based on actual free ('daily') reservations; returns null gracefully when overlay tables are not installed. */
 export async function readConsumerIdentityAiQuota(
   tx: QueryExecutor,
   userId: string,
+  options?: { readonly lockForAdmission?: boolean; readonly asOf?: Date },
 ): Promise<ConsumerIdentityAiQuotaStatus | null> {
   if (restrictedConsumer()) {
     const exists = (await tx.query<{ ok: boolean }>("select to_regprocedure('ido_trust.consumer_ai_quota_status()') is not null as ok")).rows[0]?.ok;
@@ -79,22 +82,59 @@ export async function readConsumerIdentityAiQuota(
   )).rows[0];
   const isL2 = Boolean(idRow);
   const monthlyLimit = isL2 ? verifiedLimit : unverifiedLimit;
-  const clockRow = (await tx.query<{ month_start: Date; month_label: string }>(
-    "select date_trunc('month', statement_timestamp() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai' as month_start, to_char(statement_timestamp() at time zone 'Asia/Shanghai', 'YYYY-MM') as month_label",
-  )).rows[0];
+  if (options?.lockForAdmission) {
+    const lockKey = isL2 && idRow?.id_number_hash
+      ? `ai-monthly-quota:id:${idRow.id_number_hash}`
+      : `ai-monthly-quota:user:${userId}`;
+    await tx.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [lockKey]);
+  }
+  const clockRow = options?.asOf
+    ? (await tx.query<{ month_start: Date; month_label: string }>(
+        "select date_trunc('month', $1::timestamptz at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai' as month_start, to_char($1::timestamptz at time zone 'Asia/Shanghai', 'YYYY-MM') as month_label",
+        [options.asOf.toISOString()],
+      )).rows[0]
+    : (await tx.query<{ month_start: Date; month_label: string }>(
+        "select date_trunc('month', clock_timestamp() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai' as month_start, to_char(clock_timestamp() at time zone 'Asia/Shanghai', 'YYYY-MM') as month_label",
+      )).rows[0];
   const monthStart = clockRow?.month_start ?? new Date();
   const monthLabel = clockRow?.month_label ?? new Date().toISOString().slice(0, 7);
-  const usedRow = isL2
-    ? (await tx.query<{ n: number }>(
-        `select count(*)::integer as n from public.ai_generation_jobs j
-         where j.created_at >= $2::timestamptz and j.status not in ('cancelled', 'failed')
-           and (j.user_id = $1::uuid or j.user_id in (select v.user_id from public.user_identity_verifications v where v.id_number_hash = $3 and v.status = 'approved'))`,
-        [userId, monthStart, idRow!.id_number_hash],
-      )).rows[0]
-    : (await tx.query<{ n: number }>(
-        "select count(*)::integer as n from public.ai_generation_jobs j where j.user_id=$1::uuid and j.created_at >= $2::timestamptz and j.status not in ('cancelled', 'failed')",
-        [userId, monthStart],
-      )).rows[0];
+  const hasReservations = (await tx.query<{ ok: boolean }>(
+    "select to_regclass('ai_experience_runtime.reservations') is not null as ok",
+  )).rows[0]?.ok === true;
+  // Count ONLY active/consumed free ('daily') reservations in Asia/Shanghai calendar month.
+  // Purchase bonus grants ('purchase') and paid credits ('credits') never consume free monthly allowance.
+  // Historical pre-experience-runtime jobs lacking reservation rows are excluded so upgraded paid jobs are never misclassified as free.
+  const usedRow = hasReservations
+    ? (isL2
+      ? (await tx.query<{ n: number }>(
+          `select count(distinct r.generation_id)::integer as n
+           from ai_experience_runtime.reservations r
+           where r.source = 'daily' and r.state <> 'released' and r.admitted_at >= $2::timestamptz
+             and not exists (select 1 from public.ai_generation_jobs j where j.id = r.generation_id and j.status in ('cancelled', 'failed'))
+             and (r.user_id = $1::uuid or r.user_id in (select v.user_id from public.user_identity_verifications v where v.id_number_hash = $3 and v.status = 'approved'))`,
+          [userId, monthStart, idRow!.id_number_hash],
+        )).rows[0]
+      : (await tx.query<{ n: number }>(
+          `select count(distinct r.generation_id)::integer as n
+           from ai_experience_runtime.reservations r
+           where r.user_id = $1::uuid and r.source = 'daily' and r.state <> 'released' and r.admitted_at >= $2::timestamptz
+             and not exists (select 1 from public.ai_generation_jobs j where j.id = r.generation_id and j.status in ('cancelled', 'failed'))`,
+          [userId, monthStart],
+        )).rows[0])
+    : (isL2
+      ? (await tx.query<{ n: number }>(
+          `select count(*)::integer as n from public.ai_generation_jobs j
+           join public.ai_credit_accounts a on a.user_id = j.user_id and coalesce(a.plan_key, '') <> 'paid'
+           where j.created_at >= $2::timestamptz and j.status not in ('cancelled', 'failed')
+             and (j.user_id = $1::uuid or j.user_id in (select v.user_id from public.user_identity_verifications v where v.id_number_hash = $3 and v.status = 'approved'))`,
+          [userId, monthStart, idRow!.id_number_hash],
+        )).rows[0]
+      : (await tx.query<{ n: number }>(
+          `select count(*)::integer as n from public.ai_generation_jobs j
+           join public.ai_credit_accounts a on a.user_id = j.user_id and coalesce(a.plan_key, '') <> 'paid'
+           where j.user_id = $1::uuid and j.created_at >= $2::timestamptz and j.status not in ('cancelled', 'failed')`,
+          [userId, monthStart],
+        )).rows[0]);
   const monthlyUsed = Number(usedRow?.n ?? 0);
   return {
     level: isL2 ? "L2" : "L1",
@@ -135,12 +175,16 @@ export async function assertCheckoutTrustRisk(
       throw trustError("当前账号已被风控限制下单，请联系平台客服核实", 403, "CHECKOUT_RISK_RESTRICTED");
     }
   }
-  const buyerHash = hasTrust
-    ? (await tx.query<{ id_number_hash: string }>(
-        "select id_number_hash from public.user_identity_verifications where user_id=$1::uuid and status='approved' limit 1",
+  const buyerIdentity = hasTrust
+    ? (await tx.query<{ id_number_hash: string; compat_id_hashes: string[] | null }>(
+        "select id_number_hash, compat_id_hashes from public.user_identity_verifications where user_id=$1::uuid and status='approved' limit 1",
         [userId],
-      )).rows[0]?.id_number_hash ?? null
+      )).rows[0] ?? null
     : null;
+  const buyerHash = buyerIdentity?.id_number_hash ?? null;
+  const buyerHashes = buyerIdentity
+    ? [...new Set([buyerIdentity.id_number_hash, ...(buyerIdentity.compat_id_hashes ?? [])])]
+    : [];
   const hasMgmt = (await tx.query<{ ok: boolean }>("select to_regclass('public.management_accounts') is not null as ok")).rows[0]?.ok === true;
   const selfDealing = (await tx.query<{ hit: boolean }>(
     `select exists(
@@ -148,10 +192,10 @@ export async function assertCheckoutTrustRisk(
       where p.id = any($2::uuid[]) and (
         s.owner_id = $1::uuid
         ${hasMgmt ? "or exists(select 1 from public.management_accounts ma where ma.id = $1::uuid and ma.store_id = s.id and ma.status = 'active')" : ""}
-        ${hasTrust && buyerHash ? "or (s.owner_id is not null and exists(select 1 from public.user_identity_verifications ov where ov.user_id = s.owner_id and ov.status = 'approved' and ov.id_number_hash = $3))" : ""}
+        ${hasTrust && buyerHashes.length > 0 ? "or (s.owner_id is not null and exists(select 1 from public.user_identity_verifications ov where ov.user_id = s.owner_id and ov.status = 'approved' and (ov.id_number_hash = any($3::text[]) or ov.compat_id_hashes && $3::text[])))" : ""}
       )
     ) as hit`,
-    hasTrust && buyerHash ? [userId, productIds, buyerHash] : [userId, productIds],
+    hasTrust && buyerHashes.length > 0 ? [userId, productIds, buyerHashes] : [userId, productIds],
   )).rows[0]?.hit === true;
   if (selfDealing) {
     throw trustError("不可购买自己经营店铺的商品", 403, "CHECKOUT_SELF_DEALING_FORBIDDEN");
@@ -223,12 +267,16 @@ export async function evaluateOrderReviewTrustRisk(
     [orderItemId, orderId, userId],
   )).rows[0];
   if (!itemRow) return { requireModeration: false, reasons: [] };
-  const buyerHash = hasTrust
-    ? (await tx.query<{ id_number_hash: string }>(
-        "select id_number_hash from public.user_identity_verifications where user_id=$1::uuid and status='approved' limit 1",
+  const buyerIdentity = hasTrust
+    ? (await tx.query<{ id_number_hash: string; compat_id_hashes: string[] | null }>(
+        "select id_number_hash, compat_id_hashes from public.user_identity_verifications where user_id=$1::uuid and status='approved' limit 1",
         [userId],
-      )).rows[0]?.id_number_hash ?? null
+      )).rows[0] ?? null
     : null;
+  const buyerHash = buyerIdentity?.id_number_hash ?? null;
+  const buyerHashes = buyerIdentity
+    ? [...new Set([buyerIdentity.id_number_hash, ...(buyerIdentity.compat_id_hashes ?? [])])]
+    : [];
   const hasMgmt = (await tx.query<{ ok: boolean }>("select to_regclass('public.management_accounts') is not null as ok")).rows[0]?.ok === true;
   let isSelfDealing = itemRow.owner_id === userId;
   if (!isSelfDealing && hasMgmt && itemRow.store_id) {
@@ -237,10 +285,10 @@ export async function evaluateOrderReviewTrustRisk(
       [userId, itemRow.store_id],
     )).rows[0]?.hit === true;
   }
-  if (!isSelfDealing && hasTrust && buyerHash && itemRow.owner_id) {
+  if (!isSelfDealing && hasTrust && buyerHashes.length > 0 && itemRow.owner_id) {
     isSelfDealing = (await tx.query<{ hit: boolean }>(
-      "select exists(select 1 from public.user_identity_verifications where user_id=$1::uuid and status='approved' and id_number_hash=$2) as hit",
-      [itemRow.owner_id, buyerHash],
+      "select exists(select 1 from public.user_identity_verifications where user_id=$1::uuid and status='approved' and (id_number_hash = any($2::text[]) or compat_id_hashes && $2::text[])) as hit",
+      [itemRow.owner_id, buyerHashes],
     )).rows[0]?.hit === true;
   }
   if (isSelfDealing) {

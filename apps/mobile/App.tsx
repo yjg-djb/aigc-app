@@ -149,8 +149,10 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const protectedLinkStatePresent = useRef(false);
   const createBusyRef = useRef(false);
   const studioBusyRef = useRef(false);
+  const addressDraftDirtyRef = useRef(false);
   const handleCreateActivityChange = useCallback((busy: boolean) => { createBusyRef.current = busy; }, []);
   const handleStudioActivityChange = useCallback((busy: boolean) => { studioBusyRef.current = busy; }, []);
+  const handleAddressDraftChange = useCallback((dirty: boolean) => { addressDraftDirtyRef.current = dirty; }, []);
   const activeRouteEntry = routeStack.at(-1);
   const activeRoute = activeRouteEntry?.route;
   const selectedProductId = activeRouteEntry?.route === "product-detail" ? activeRouteEntry.productId : "lava";
@@ -452,6 +454,8 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   useForegroundResumeReset({
     activeEntry,
     activeRoute,
+    routeStack: routeStack.map((entry) => entry.route),
+    getHasUnsavedFormDraft: () => addressDraftDirtyRef.current,
     getHasPendingProtectedLink: () => Boolean(pendingProtectedLink || protectedLinkStatePresent.current),
     getHasActiveAiWork: () => createBusyRef.current || studioBusyRef.current,
     signingOut,
@@ -546,7 +550,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"
-      ? <AddressCenterScreen onBack={popRoute} />
+      ? <AddressCenterScreen onBack={popRoute} onDraftStateChange={handleAddressDraftChange} />
       : activeRouteEntry?.route === "confirmed-product" && activeRouteEntry.generationId && session.sessionBinding
         ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} onOpenProduct={openProduct} onOpenContent={openContent} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
             onCart={() => setRouteStack(current => pushConsumerRoute(current, { route: "cart", section: "designs" }))} />

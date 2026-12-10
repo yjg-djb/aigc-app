@@ -1,9 +1,12 @@
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import type { IdentityPrincipal } from "./account.ts";
 
 export const TRUST_DEFAULT_UNVERIFIED_AI_MONTHLY_LIMIT = 10;
 export const TRUST_DEFAULT_VERIFIED_AI_MONTHLY_LIMIT = 30;
 export const TRUST_MAX_AI_MONTHLY_LIMIT = 10_000;
+export const TRUST_ID_HMAC_MIN_KEY_LENGTH = 32;
+export const TRUST_ID_LEGACY_DEFAULT_SALT = "ido-trust-identity-v1-salt";
+const TRUST_ID_KEY_VERSION_PATTERN = /^[a-zA-Z0-9_-]{1,16}$/u;
 
 /** Generous anti-abuse thresholds calibrated to protect merchants & platform without harming normal shoppers. */
 export const TRUST_RISK_LIMITS = Object.freeze({
@@ -140,9 +143,151 @@ export function maskChineseName(name: string): string {
   return `${chars[0]}${"*".repeat(chars.length - 2)}${chars[chars.length - 1]}`;
 }
 
-export function hashChineseIdNumber(normalizedId: string, salt?: string): string {
-  const effectiveSalt = String(salt ?? process.env.TRUST_ID_HASH_SALT ?? "ido-trust-identity-v1-salt").trim() || "ido-trust-identity-v1-salt";
-  return createHash("sha256").update(`${effectiveSalt}:${normalizedId.trim().toUpperCase()}`).digest("hex");
+export interface TrustIdPreviousKeySpec {
+  readonly version: string;
+  readonly kind: "hmac" | "legacy_sha256";
+  readonly secret: string;
+}
+
+export interface ResolvedTrustIdHashConfig {
+  readonly activeKey: string;
+  readonly activeVersion: string;
+  readonly previousKeys: readonly TrustIdPreviousKeySpec[];
+}
+
+export interface ChineseIdHashBundle {
+  readonly currentHash: string;
+  readonly keyVersion: string;
+  readonly candidateHashes: readonly string[];
+}
+
+function assertValidHmacKey(rawKey: string, label = "TRUST_ID_HMAC_KEY"): string {
+  const key = rawKey.trim();
+  if (key.length < TRUST_ID_HMAC_MIN_KEY_LENGTH || key === TRUST_ID_LEGACY_DEFAULT_SALT) {
+    throw trustError(
+      `实名认证服务密钥未正确配置（${label} 须为至少 ${TRUST_ID_HMAC_MIN_KEY_LENGTH} 位部署密钥），实名认证功能当前暂停，不影响普通浏览与购物`,
+      503,
+      "REAL_NAME_SERVICE_UNCONFIGURED",
+    );
+  }
+  return key;
+}
+
+function assertValidKeyVersion(rawVersion: string | undefined): string {
+  const version = String(rawVersion ?? "v1").trim() || "v1";
+  if (!TRUST_ID_KEY_VERSION_PATTERN.test(version)) {
+    throw trustError(
+      "实名认证密钥版本配置无效，实名认证功能当前暂停",
+      503,
+      "REAL_NAME_SERVICE_UNCONFIGURED",
+    );
+  }
+  return version;
+}
+
+/**
+ * Resolve deployment-injected versioned HMAC configuration for real-name ID deduplication.
+ * Fails closed (503 REAL_NAME_SERVICE_UNCONFIGURED) whenever TRUST_ID_HMAC_KEY is missing,
+ * shorter than 32 characters, or uses the removed hardcoded fallback salt.
+ *
+ * Key rotation format via TRUST_ID_HMAC_PREVIOUS_KEYS (comma-separated):
+ * - `<version>:<32+ char secret>` -> versioned HMAC-SHA256 key kept for 1-ID-1-account overlap
+ * - `legacy_sha256:<old_salt>` -> explicit opt-in compatibility digest for pre-HMAC rows
+ */
+export function resolveTrustIdHashConfig(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ResolvedTrustIdHashConfig {
+  const activeKey = assertValidHmacKey(String(env.TRUST_ID_HMAC_KEY ?? ""));
+  const activeVersion = assertValidKeyVersion(env.TRUST_ID_HMAC_KEY_VERSION);
+  const previousKeys: TrustIdPreviousKeySpec[] = [];
+  const rawPrev = String(env.TRUST_ID_HMAC_PREVIOUS_KEYS ?? "").trim();
+  if (rawPrev) {
+    for (const rawEntry of rawPrev.split(",")) {
+      const entry = rawEntry.trim();
+      if (!entry) continue;
+      const sep = entry.indexOf(":");
+      if (sep <= 0 || sep >= entry.length - 1) {
+        throw trustError(
+          "实名认证轮换历史密钥格式无效，实名认证功能当前暂停",
+          503,
+          "REAL_NAME_SERVICE_UNCONFIGURED",
+        );
+      }
+      const ver = entry.slice(0, sep).trim();
+      const secret = entry.slice(sep + 1).trim();
+      if (ver === "legacy_sha256") {
+        if (!secret) {
+          throw trustError("实名认证兼容盐配置无效", 503, "REAL_NAME_SERVICE_UNCONFIGURED");
+        }
+        previousKeys.push({ version: ver, kind: "legacy_sha256", secret });
+      } else {
+        assertValidKeyVersion(ver);
+        assertValidHmacKey(secret, `TRUST_ID_HMAC_PREVIOUS_KEYS(${ver})`);
+        previousKeys.push({ version: ver, kind: "hmac", secret });
+      }
+    }
+  }
+  const legacySalt = String(env.TRUST_ID_LEGACY_HASH_SALT ?? "").trim();
+  if (legacySalt) {
+    previousKeys.push({ version: "legacy_sha256", kind: "legacy_sha256", secret: legacySalt });
+  }
+  return { activeKey, activeVersion, previousKeys };
+}
+
+export function computeVersionedChineseIdHmac(normalizedId: string, key: string, version = "v1"): string {
+  const validKey = assertValidHmacKey(key);
+  const validVersion = assertValidKeyVersion(version);
+  return createHmac("sha256", validKey)
+    .update(`${validVersion}:${normalizedId.trim().toUpperCase()}`)
+    .digest("hex");
+}
+
+export function hashChineseIdNumber(
+  normalizedId: string,
+  options?: {
+    readonly key?: string;
+    readonly version?: string;
+    readonly env?: Readonly<Record<string, string | undefined>>;
+  },
+): string {
+  if (options?.key !== undefined) {
+    return computeVersionedChineseIdHmac(normalizedId, options.key, options.version ?? "v1");
+  }
+  const cfg = resolveTrustIdHashConfig(options?.env ?? process.env);
+  return computeVersionedChineseIdHmac(normalizedId, cfg.activeKey, cfg.activeVersion);
+}
+
+/**
+ * Compute active versioned HMAC digest plus all previous/legacy candidate hashes for rotation-safe
+ * 1-ID-1-account uniqueness and self-dealing checks.
+ */
+export function computeChineseIdHashBundle(
+  normalizedId: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ChineseIdHashBundle {
+  const clean = normalizedId.trim().toUpperCase();
+  const cfg = resolveTrustIdHashConfig(env);
+  const currentHash = computeVersionedChineseIdHmac(clean, cfg.activeKey, cfg.activeVersion);
+  const candidates = new Set<string>([currentHash]);
+  for (const prev of cfg.previousKeys) {
+    if (prev.kind === "legacy_sha256") {
+      candidates.add(createHash("sha256").update(`${prev.secret}:${clean}`).digest("hex"));
+    } else {
+      candidates.add(computeVersionedChineseIdHmac(clean, prev.secret, prev.version));
+    }
+  }
+  return {
+    currentHash,
+    keyVersion: cfg.activeVersion,
+    candidateHashes: [...candidates],
+  };
+}
+
+export function assertTrustConsentHeader(headerValue: unknown): void {
+  const raw = Array.isArray(headerValue) ? headerValue[0] : headerValue;
+  if (String(raw ?? "").trim().toLowerCase() !== "accepted") {
+    throw trustError("请先阅读并勾选同意实名认证隐私保护协议后再上传证件照片", 400, "REAL_NAME_CONSENT_REQUIRED");
+  }
 }
 
 const GB32100_CHARSET = "0123456789ABCDEFGHJKLMNPQRTUWXY";
@@ -505,7 +650,13 @@ export interface TrustGovernanceRepository {
   getPublicStoreCompliance(storeId: string): Promise<unknown>;
   getPublicCreatorBadge(userId: string): Promise<unknown>;
   getConsumerSnapshot(principal: IdentityPrincipal): Promise<unknown>;
-  uploadConsumerFile(principal: IdentityPrincipal, purpose: TrustPrivateFilePurpose, image: ValidatedTrustImage, idempotencyKey: string): Promise<{ readonly replayed: boolean; readonly item: TrustPrivateFileRecord }>;
+  uploadConsumerFile(
+    principal: IdentityPrincipal,
+    purpose: TrustPrivateFilePurpose,
+    image: ValidatedTrustImage,
+    idempotencyKey: string,
+    consentAccepted?: boolean,
+  ): Promise<{ readonly replayed: boolean; readonly item: TrustPrivateFileRecord }>;
   readConsumerFile(principal: IdentityPrincipal, fileId: string): Promise<TrustPrivateFileRecord | null>;
   submitRealName(
     principal: IdentityPrincipal,
@@ -513,6 +664,8 @@ export interface TrustGovernanceRepository {
       readonly maskedRealName: string;
       readonly maskedIdNumber: string;
       readonly idNumberHash: string;
+      readonly idHashKeyVersion: string;
+      readonly compatIdHashes: readonly string[];
       readonly frontFileId: string | null;
       readonly backFileId: string | null;
       readonly provider: string;
@@ -520,6 +673,11 @@ export interface TrustGovernanceRepository {
       readonly providerRef: string | null;
       readonly rejectReason: string | null;
     },
+  ): Promise<unknown>;
+  supplementRealNameEvidence(
+    principal: IdentityPrincipal,
+    frontFileId: string,
+    backFileId: string,
   ): Promise<unknown>;
   submitCreatorCertification(principal: IdentityPrincipal, input: CreatorCertificationInput): Promise<unknown>;
   uploadStoreLicense(principal: IdentityPrincipal, image: ValidatedTrustImage, idempotencyKey: string): Promise<{ readonly replayed: boolean; readonly item: TrustPrivateFileRecord }>;
@@ -532,7 +690,8 @@ export interface TrustGovernanceRepository {
   adminReviewRealName(actorId: string, id: string, decision: "approve" | "reject", reason: string, expectedVersion: number, idempotencyKey: string): Promise<{ readonly replayed: boolean; readonly item: unknown }>;
   adminListCreatorCerts(status: string, limit: number): Promise<unknown>;
   adminReviewCreatorCert(actorId: string, id: string, decision: "approve" | "reject", reason: string, expectedVersion: number, idempotencyKey: string): Promise<{ readonly replayed: boolean; readonly item: unknown }>;
-  adminReadFile(fileId: string, kind: "identity" | "license"): Promise<TrustPrivateFileRecord | null>;
+  adminReadFile(actorId: string, fileId: string, kind: "identity" | "license"): Promise<TrustPrivateFileRecord | null>;
+  cleanupOrphanFiles?(olderThanHours?: number): Promise<number>;
   adminGetUserTrust(userId: string): Promise<unknown>;
   adminSetUserRiskControls(actorId: string, userId: string, input: UserRiskControlInput): Promise<{ readonly replayed: boolean; readonly risk_controls: unknown }>;
   adminListStoreRenewals(storeId: string): Promise<unknown>;

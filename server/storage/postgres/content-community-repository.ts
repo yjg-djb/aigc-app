@@ -383,7 +383,6 @@ export function createPostgresContentRepository(database:Database,options:{publi
         if (new Set(input.relatedProductIds).size > MAX_RELATED_PRODUCTS) throw contentError(`最多关联 ${MAX_RELATED_PRODUCTS} 件商品`, 422, "CONTENT_RELATED_PRODUCT_LIMIT");
         const products = await tx.query<Row>(publiclyOnSale(), [input.relatedProductIds]);
         if (products.rows.length !== new Set(input.relatedProductIds).size) throw contentError("关联商品不存在或已不可用", 409, "CONTENT_RELATED_PRODUCT_CONFLICT");
-        await assertConsumerCanLinkProducts(tx, userId, input.relatedProductIds);
       }
       const nextVersion = version + 1;
       const timestamp = now();

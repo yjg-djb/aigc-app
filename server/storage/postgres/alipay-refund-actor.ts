@@ -1,5 +1,5 @@
 import type { QueryExecutor } from "../../core/database.ts";
-import { resolveMerchantAutoRefundLimit } from "../../context/after-sales.ts";
+import { resolvePaymentDirectRefundLimitFen } from "../../context/after-sales.ts";
 
 export async function lockRefundActor(tx: QueryExecutor, actorId: string, isolated: boolean, manage = true): Promise<boolean> {
   if (isolated) {
@@ -41,8 +41,8 @@ export async function lockRefundApprovalAuthority(
   if (!["cancel_refund", "refund_only", "return_refund"].includes(target.requestType)) {
     return false;
   }
-  const maxMinor = Math.round(resolveMerchantAutoRefundLimit() * 100);
-  if (!Number.isSafeInteger(target.refundMinor) || target.refundMinor <= 0 || target.refundMinor > maxMinor) {
+  const maxMinor = resolvePaymentDirectRefundLimitFen();
+  if (maxMinor <= 0 || !Number.isSafeInteger(target.refundMinor) || target.refundMinor <= 0 || target.refundMinor > maxMinor) {
     return false;
   }
   const unsettledClause = isolated

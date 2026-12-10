@@ -10,16 +10,83 @@ export type AfterSaleProjectionRow = Pick<AfterSaleRequest,"id"|"request_no"|"or
   "status"|"requested_amount"|"approved_amount"> & {readonly version:number|string} & Readonly<Record<string,unknown>>;
 
 export const MERCHANT_AUTO_REFUND_MAX_YUAN = 2000;
-export function resolveMerchantAutoRefundLimit(value: unknown = process.env.MERCHANT_AUTO_REFUND_MAX_YUAN): number {
-  if (value === undefined || value === null || value === "") return MERCHANT_AUTO_REFUND_MAX_YUAN;
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 1 || parsed > 50_000) return MERCHANT_AUTO_REFUND_MAX_YUAN;
-  return Math.round(parsed * 100) / 100;
+export const MERCHANT_AUTO_REFUND_DEFAULT_FEN = 200_000;
+export const MERCHANT_AUTO_REFUND_CEILING_FEN = 5_000_000;
+
+export type MerchantAutoRefundPolicySource = "default" | "configured" | "disabled" | "invalid_fail_closed";
+export interface MerchantAutoRefundPolicy {
+  readonly enabled: boolean;
+  readonly maxFen: number;
+  readonly maxYuan: number;
+  readonly source: MerchantAutoRefundPolicySource;
 }
+
+const STRICT_YUAN_PATTERN = /^(0|[1-9]\d*)(?:\.(\d{1,2}))?$/u;
+
+export function amountToExactFen(value: unknown): number | null {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    const match = STRICT_YUAN_PATTERN.exec(trimmed);
+    if (!match) return null;
+    const whole = Number(match[1]);
+    const frac = (match[2] ?? "").padEnd(2, "0");
+    const fen = whole * 100 + Number(frac);
+    return Number.isSafeInteger(fen) && fen >= 0 ? fen : null;
+  }
+  if (typeof value === "number") {
+    if (!Number.isFinite(value) || value < 0) return null;
+    const fen = Math.round(value * 100);
+    if (!Number.isSafeInteger(fen) || Math.abs(fen / 100 - value) > 1e-9) return null;
+    return fen;
+  }
+  return null;
+}
+
+export function resolveMerchantAutoRefundPolicy(
+  value: unknown = process.env.MERCHANT_AUTO_REFUND_MAX_YUAN,
+  options?: { readonly defaultFen?: number; readonly ceilingFen?: number },
+): MerchantAutoRefundPolicy {
+  const ceilingFen = options?.ceilingFen ?? MERCHANT_AUTO_REFUND_CEILING_FEN;
+  const defaultFen = options?.defaultFen ?? MERCHANT_AUTO_REFUND_DEFAULT_FEN;
+  if (value === undefined || value === null) {
+    return { enabled: defaultFen > 0, maxFen: defaultFen, maxYuan: defaultFen / 100, source: defaultFen > 0 ? "default" : "disabled" };
+  }
+  if (typeof value === "string" && value.trim() === "") {
+    return { enabled: defaultFen > 0, maxFen: defaultFen, maxYuan: defaultFen / 100, source: defaultFen > 0 ? "default" : "disabled" };
+  }
+  const fen = amountToExactFen(value);
+  if (fen === null || fen < 0 || fen > ceilingFen) {
+    return { enabled: false, maxFen: 0, maxYuan: 0, source: "invalid_fail_closed" };
+  }
+  if (fen === 0) {
+    return { enabled: false, maxFen: 0, maxYuan: 0, source: "disabled" };
+  }
+  return { enabled: true, maxFen: fen, maxYuan: fen / 100, source: "configured" };
+}
+
+export function resolveMerchantAutoRefundLimitFen(value: unknown = process.env.MERCHANT_AUTO_REFUND_MAX_YUAN): number {
+  return resolveMerchantAutoRefundPolicy(value).maxFen;
+}
+
+export function resolveMerchantAutoRefundLimit(value: unknown = process.env.MERCHANT_AUTO_REFUND_MAX_YUAN): number {
+  return resolveMerchantAutoRefundPolicy(value).maxYuan;
+}
+
+/** Payment-side independent direct-refund cap: takes the stricter of business limit and payment-service ceiling, fail-closed on any invalid value. */
+export function resolvePaymentDirectRefundLimitFen(
+  businessValue: unknown = process.env.MERCHANT_AUTO_REFUND_MAX_YUAN,
+  paymentCeilingValue: unknown = process.env.ALIPAY_DIRECT_REFUND_MAX_YUAN,
+): number {
+  const business = resolveMerchantAutoRefundPolicy(businessValue);
+  const paymentCeiling = resolveMerchantAutoRefundPolicy(paymentCeilingValue, { defaultFen: MERCHANT_AUTO_REFUND_CEILING_FEN });
+  if (!business.enabled || !paymentCeiling.enabled) return 0;
+  return Math.min(business.maxFen, paymentCeiling.maxFen);
+}
+
 export interface MerchantRefundRouteDecision {
   readonly nextStatus: AfterSaleStatus;
   readonly directRefund: boolean;
-  readonly routeReason: "merchant_direct_auto_refund" | "return_required" | "amount_exceeds_limit" | "order_already_settled" | "replacement_flow";
+  readonly routeReason: "merchant_direct_auto_refund" | "return_required" | "amount_exceeds_limit" | "direct_refund_disabled" | "order_already_settled" | "replacement_flow";
 }
 export function decideMerchantRefundRoute(input: {
   readonly requestType: AfterSaleType;
@@ -27,8 +94,15 @@ export function decideMerchantRefundRoute(input: {
   readonly requestedAmount: number;
   readonly isSettled: boolean;
   readonly maxYuan?: number;
+  readonly maxFen?: number;
 }): MerchantRefundRouteDecision {
-  const limit = input.maxYuan ?? resolveMerchantAutoRefundLimit();
+  const policy: MerchantAutoRefundPolicy = input.maxFen !== undefined
+    ? (Number.isSafeInteger(input.maxFen) && input.maxFen >= 0 && input.maxFen <= MERCHANT_AUTO_REFUND_CEILING_FEN
+      ? { enabled: input.maxFen > 0, maxFen: input.maxFen, maxYuan: input.maxFen / 100, source: input.maxFen > 0 ? "configured" : "disabled" }
+      : { enabled: false, maxFen: 0, maxYuan: 0, source: "invalid_fail_closed" })
+    : input.maxYuan !== undefined
+      ? resolveMerchantAutoRefundPolicy(input.maxYuan)
+      : resolveMerchantAutoRefundPolicy();
   if (input.action === "accept" && (input.requestType === "exchange" || input.requestType === "reship")) {
     return { nextStatus: "replacement_pending", directRefund: false, routeReason: "replacement_flow" };
   }
@@ -38,7 +112,11 @@ export function decideMerchantRefundRoute(input: {
   if (input.isSettled) {
     return { nextStatus: "pending_platform", directRefund: false, routeReason: "order_already_settled" };
   }
-  if (!Number.isFinite(input.requestedAmount) || input.requestedAmount <= 0 || input.requestedAmount > limit) {
+  if (!policy.enabled || policy.maxFen <= 0) {
+    return { nextStatus: "pending_platform", directRefund: false, routeReason: "direct_refund_disabled" };
+  }
+  const amountFen = amountToExactFen(input.requestedAmount);
+  if (amountFen === null || amountFen <= 0 || amountFen > policy.maxFen) {
     return { nextStatus: "pending_platform", directRefund: false, routeReason: "amount_exceeds_limit" };
   }
   return { nextStatus: "approved_pending_refund", directRefund: true, routeReason: "merchant_direct_auto_refund" };
@@ -49,12 +127,14 @@ export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Rec
   const version=Number(item.version);
   if(!Number.isSafeInteger(version)||version<1)throw afterSaleError("售后版本无效",500,"AFTER_SALE_VERSION_INVALID");
   const isSettled = typeof item.is_settled === "boolean" ? item.is_settled : undefined;
-  const limit = resolveMerchantAutoRefundLimit();
+  const policy = resolveMerchantAutoRefundPolicy();
+  const limit = policy.maxYuan;
+  const amountFen = amountToExactFen(item.requested_amount);
   const isRefundType = ["cancel_refund", "refund_only", "return_refund"].includes(String(item.request_type));
   const isTerminal = ["refund_confirmed", "resolved", "rejected", "withdrawn"].includes(String(item.status));
   const directRefundEligible = isSettled === undefined || !isRefundType || isTerminal
     ? undefined
-    : !isSettled && Number(item.requested_amount) > 0 && Number(item.requested_amount) <= limit;
+    : policy.enabled && !isSettled && amountFen !== null && amountFen > 0 && amountFen <= policy.maxFen;
   // Keep the consumer projection explicit. It includes the dates needed to render
   // the lifecycle without exposing actor IDs, provider IDs, event payloads, or
   // internal platform notes.
@@ -87,9 +167,12 @@ export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Rec
 export interface AfterSaleRequest extends Readonly<Record<string,unknown>>{readonly id:string;readonly request_no:string;readonly order_id:string;readonly fulfillment_id:string;readonly user_id:string;readonly store_id:string;readonly request_type:AfterSaleType;readonly status:AfterSaleStatus;readonly requested_amount:number;readonly approved_amount:number|null;readonly version:number;}
 export const afterSaleEvidenceTypes={"image/jpeg":"jpg","image/png":"png","image/webp":"webp"} as const;
 export type AfterSaleEvidenceContentType=keyof typeof afterSaleEvidenceTypes;
+export const AFTER_SALE_EVIDENCE_MIN_SHIPPED=1;
+export const AFTER_SALE_EVIDENCE_MAX_COUNT=3;
 export interface AfterSaleEvidence{readonly id:string;readonly request_id:string;readonly file_name:string;readonly content_type:AfterSaleEvidenceContentType;readonly byte_length:number;readonly sha256:string;readonly created_at:string;}
+export interface AfterSaleStagedEvidence{readonly id:string;readonly fulfillment_id:string;readonly file_name:string;readonly content_type:AfterSaleEvidenceContentType;readonly byte_length:number;readonly sha256:string;readonly expires_at:string;readonly created_at:string;}
 export interface AfterSaleEvidenceUpload{readonly idempotencyKey:string;readonly fileName:string;readonly contentType:AfterSaleEvidenceContentType;readonly byteLength:number;readonly sha256:string;readonly bytes:Uint8Array;}
-export interface AfterSaleCreateInput{readonly fulfillmentId:string;readonly requestType:AfterSaleType;readonly reasonCode:string;readonly reason:string;readonly evidence:Readonly<Record<string,unknown>>;readonly idempotencyKey:string;}
+export interface AfterSaleCreateInput{readonly fulfillmentId:string;readonly requestType:AfterSaleType;readonly reasonCode:string;readonly reason:string;readonly evidence:Readonly<Record<string,unknown>>;readonly stagedEvidenceIds?:readonly string[];readonly idempotencyKey:string;}
 export interface AfterSaleActionInput{readonly action:string;readonly note:string;readonly evidence:Readonly<Record<string,unknown>>;readonly logistics:Readonly<Record<string,unknown>>;readonly approvedAmount:number|null;readonly idempotencyKey:string;}
 export interface AfterSaleMessageInput{readonly body:string;readonly audience:"participants"|"merchant_platform"|"platform_internal";readonly attachments:readonly Readonly<Record<string,unknown>>[];readonly idempotencyKey:string;}
 export interface AfterSaleMessage extends Readonly<Record<string,unknown>>{readonly id:string;readonly request_id:string;readonly sender_role:AfterSaleRole;readonly audience:"participants"|"merchant_platform"|"platform_internal";readonly body:string;readonly attachments:readonly never[];readonly created_at:string;}
@@ -152,6 +235,8 @@ export interface AfterSalesRepository{
   listEvidence?(actorId:string,role:AfterSaleRole,requestId:string):Promise<readonly AfterSaleEvidence[]>;
   readEvidence?(actorId:string,role:AfterSaleRole,requestId:string,evidenceId:string):Promise<{readonly item:AfterSaleEvidence;readonly bytes:Uint8Array}|null>;
   uploadEvidence?(actorId:string,role:AfterSaleRole,requestId:string,input:AfterSaleEvidenceUpload,fingerprint:string):Promise<{readonly item:AfterSaleEvidence;readonly replayed:boolean}>;
+  listStagedEvidence?(actorId:string,fulfillmentId:string):Promise<readonly AfterSaleStagedEvidence[]>;
+  stageEvidence?(actorId:string,fulfillmentId:string,input:AfterSaleEvidenceUpload,fingerprint:string):Promise<{readonly item:AfterSaleStagedEvidence;readonly replayed:boolean}>;
   markRead(actorId:string,role:AfterSaleRole,requestId:string,input:AfterSaleMessageReadInput,fingerprint:string):Promise<AfterSaleMessageReadMutationResult>;
   refundInventorySummary(windowDays:number,pendingSlaMinutes:number):Promise<RefundInventoryOperationsSummary>;
   listRefundInventoryEffects(query:RefundInventoryOperationsQuery):Promise<RefundInventoryOperationsPage>;
@@ -221,7 +306,15 @@ export function normalizeRefundInventoryWindowDays(value:unknown):number{if(valu
 export function normalizeRefundInventoryCompensation(value:unknown):RefundInventoryCompensationInput{const body=object(value),source=body.orderItemIds??body.order_item_ids,reason=text(body.reason,500);if(!Array.isArray(source)||source.length<1||source.length>REFUND_INVENTORY_MAX_ITEMS||reason.length<8)throw afterSaleError("库存补偿必须选择 1 至 50 个订单项并填写至少 8 个字符的核对原因",400,"REFUND_INVENTORY_COMPENSATION_INPUT_INVALID");const orderItemIds=source.map(item=>requireAfterSaleUuid(item,"订单项")).sort(),unique=[...new Set(orderItemIds)];if(unique.length!==orderItemIds.length)throw afterSaleError("库存补偿订单项不能重复",400,"REFUND_INVENTORY_COMPENSATION_INPUT_INVALID");return{orderItemIds:unique,reason,idempotencyKey:requireAfterSaleUuid(body.idempotencyKey??body.idempotency_key,"幂等键")};}
 export function normalizeRefundInventoryCompensationAction(value:unknown):RefundInventoryCompensationActionInput{const body=object(value),action=String(body.action??"") as RefundInventoryCompensationActionInput["action"],note=text(body.note,500);if(!["approve","reject"].includes(action)||note.length<8)throw afterSaleError("库存补偿复核动作无效或说明少于 8 个字符",400,"REFUND_INVENTORY_COMPENSATION_ACTION_INVALID");return{action,note,idempotencyKey:requireAfterSaleUuid(body.idempotencyKey??body.idempotency_key,"幂等键")};}
 function afterSaleMutationKey(body:Readonly<Record<string,unknown>>,headerValue:unknown):string{const bodyKey=String(body.idempotencyKey??body.idempotency_key??"").trim().toLowerCase(),rawHeader=Array.isArray(headerValue)?headerValue[0]:headerValue,headerKey=String(rawHeader??"").trim().toLowerCase();if(!UUID.test(bodyKey)||bodyKey!==headerKey)throw afterSaleError("售后请求头与请求体的幂等键无效或不一致",400,"AFTER_SALE_IDEMPOTENCY_KEY_MISMATCH");return bodyKey;}
-export function normalizeAfterSaleCreate(value:unknown,headerValue:unknown):AfterSaleCreateInput{const body=object(value),requestType=String((body.requestType??body.request_type)||"") as AfterSaleType,reason=text(body.reason,1000),reasonCode=text(body.reasonCode??body.reason_code,80);if(!TYPES.has(requestType)||reason.length<4||!reasonCode)throw afterSaleError("售后类型、原因分类和说明必须完整",400,"AFTER_SALE_INPUT_INVALID");return{fulfillmentId:requireAfterSaleUuid(body.fulfillmentId??body.fulfillment_id,"履约单"),requestType,reasonCode,reason,evidence:object(body.evidence),idempotencyKey:afterSaleMutationKey(body,headerValue)};}
+function normalizeStagedEvidenceIds(value:unknown):readonly string[]{
+  if(value===undefined||value===null)return [];
+  if(!Array.isArray(value))throw afterSaleError("图片凭证列表格式无效",400,"AFTER_SALE_EVIDENCE_INVALID");
+  if(value.length>AFTER_SALE_EVIDENCE_MAX_COUNT)throw afterSaleError(`最多可附带 ${AFTER_SALE_EVIDENCE_MAX_COUNT} 张图片凭证`,400,"AFTER_SALE_EVIDENCE_LIMIT_EXCEEDED");
+  const ids=value.map(item=>requireAfterSaleUuid(item,"图片凭证"));
+  if(new Set(ids).size!==ids.length)throw afterSaleError("请勿重复提交相同的图片凭证",400,"AFTER_SALE_EVIDENCE_INVALID");
+  return ids;
+}
+export function normalizeAfterSaleCreate(value:unknown,headerValue:unknown):AfterSaleCreateInput{const body=object(value),requestType=String((body.requestType??body.request_type)||"") as AfterSaleType,reason=text(body.reason,1000),reasonCode=text(body.reasonCode??body.reason_code,80);if(!TYPES.has(requestType)||reason.length<4||!reasonCode)throw afterSaleError("售后类型、原因分类和说明必须完整",400,"AFTER_SALE_INPUT_INVALID");const stagedEvidenceIds=normalizeStagedEvidenceIds(body.stagedEvidenceIds??body.staged_evidence_ids);return{fulfillmentId:requireAfterSaleUuid(body.fulfillmentId??body.fulfillment_id,"履约单"),requestType,reasonCode,reason,evidence:object(body.evidence),...(stagedEvidenceIds.length>0?{stagedEvidenceIds}:{}),idempotencyKey:afterSaleMutationKey(body,headerValue)};}
 function validApprovedAmount(value: unknown): value is number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return false;
   const minor = Math.round(value * 100);

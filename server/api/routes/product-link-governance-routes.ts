@@ -20,14 +20,22 @@ interface ProductLinkRouteService {
   getStoreLinkSettings(principal: Principal): Promise<unknown>;
   setStoreLinkPolicy(principal: Principal, bodyRaw: unknown): Promise<unknown>;
   setStoreProductLinkOverride(principal: Principal, productIdRaw: string, bodyRaw: unknown): Promise<unknown>;
-  listStoreLinkAuthorizations(principal: Principal, statusRaw: string | null): Promise<unknown>;
+  listStoreLinkAuthorizations(
+    principal: Principal,
+    statusRaw: string | null,
+    options?: { readonly q?: string | null; readonly limit?: string | null; readonly cursor?: string | null },
+  ): Promise<unknown>;
   reviewStoreLinkAuthorization(
     principal: Principal,
     authIdRaw: string,
     bodyRaw: unknown,
     headerKey: unknown,
   ): Promise<{ readonly item: unknown; readonly replayed: boolean }>;
-  listStoreLinkedCreations(principal: Principal, limitRaw: string | null): Promise<unknown>;
+  listStoreLinkedCreations(
+    principal: Principal,
+    limitRaw: string | null,
+    options?: { readonly q?: string | null; readonly cursor?: string | null },
+  ): Promise<unknown>;
   unlinkStoreCreationProducts(
     principal: Principal,
     creationIdRaw: string,
@@ -112,7 +120,15 @@ export function createProductLinkGovernanceRoutes({ service, authenticate, readJ
     }
     if (path === "/api/merchant/store/product-links/authorizations" && method === "GET") {
       res.setHeader("Cache-Control", "no-store");
-      send(res, 200, await service.listStoreLinkAuthorizations(await authenticate(req), url.searchParams.get("status")));
+      send(
+        res,
+        200,
+        await service.listStoreLinkAuthorizations(await authenticate(req), url.searchParams.get("status"), {
+          q: url.searchParams.get("q"),
+          limit: url.searchParams.get("limit"),
+          cursor: url.searchParams.get("cursor"),
+        }),
+      );
       return true;
     }
     const authReview = path.match(/^\/api\/merchant\/store\/product-links\/authorizations\/([^/]+)$/u);
@@ -130,7 +146,14 @@ export function createProductLinkGovernanceRoutes({ service, authenticate, readJ
     }
     if (path === "/api/merchant/store/product-links/creations" && method === "GET") {
       res.setHeader("Cache-Control", "no-store");
-      send(res, 200, await service.listStoreLinkedCreations(await authenticate(req), url.searchParams.get("limit")));
+      send(
+        res,
+        200,
+        await service.listStoreLinkedCreations(await authenticate(req), url.searchParams.get("limit"), {
+          q: url.searchParams.get("q"),
+          cursor: url.searchParams.get("cursor"),
+        }),
+      );
       return true;
     }
     const unlinkMatch = path.match(/^\/api\/merchant\/store\/product-links\/creations\/([^/]+)\/unlink$/u);

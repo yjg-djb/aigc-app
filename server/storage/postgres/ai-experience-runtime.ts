@@ -31,10 +31,11 @@ export async function hasExperienceReservation(tx: QueryExecutor, id: string, at
   return await experienceRuntimeInstalled(tx) && (await tx.query("select 1 from ai_experience_runtime.reservations where generation_id=$1 and attempt=$2", [id, attempt])).rows.length === 1;
 }
 
-async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind) {
+async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind, lockForAdmission = false) {
   const revision = await current(tx); if (!revision) return null;
   const { policy, version } = revision, feature: ExperienceFeature = kind === "product" ? "creation" : "display";
   const clock = experienceWindow(revision.at, policy);
+  const identityQuota = await readConsumerIdentityAiQuota(tx, user, { lockForAdmission, asOf: clock.at });
   const cycle = (await tx.query<{ starts_at: Date; ends_at: Date }>("select * from ai_experience_runtime.cycles where user_id=$1", [user])).rows[0];
   // A reset-time edit never mints a second daily grant in the existing cycle.
   if (cycle && cycle.ends_at > clock.at) { clock.starts = cycle.starts_at; clock.ends = cycle.ends_at; }
@@ -62,7 +63,6 @@ async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind) {
     blockedReason = "AI_EXPERIENCE_RATE_LIMIT";
     retryAt = new Date(Math.max(cooldownUntil, usage.recent >= policy.protection.requestsPerMinute && usage.oldest_at ? usage.oldest_at.getTime() + 60000 : 0)).toISOString();
   }
-  const identityQuota = await readConsumerIdentityAiQuota(tx, user);
   const rawDailyRemaining = Math.max(0, policy.daily.total - used);
   const effectiveDailyRemaining = identityQuota ? Math.min(rawDailyRemaining, identityQuota.monthly_remaining) : rawDailyRemaining;
   const availability: ExperienceAvailability = { version, feature, dailyLimit: policy.daily.total, dailyRemaining: effectiveDailyRemaining,
@@ -71,13 +71,13 @@ async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind) {
   return { availability, grants, clock, identityQuota };
 }
 export async function readExperienceAvailability(tx: QueryExecutor, user: string, kind: GenerationKind) {
-  return (await inspect(tx, user, kind))?.availability ?? null;
+  return (await inspect(tx, user, kind, false))?.availability ?? null;
 }
 /** Caller holds the user's credit account row lock, serializing all generation admissions.
  * The same transaction also inserts the job, escrow reservation and source evidence. */
 export async function reserveExperience(tx: QueryExecutor, user: string, id: string, kind: GenerationKind, attempt: number, credits: number) {
   if (attempt > 1 && (!await experienceRuntimeInstalled(tx) || !(await tx.query("select 1 from ai_experience_runtime.reservations where generation_id=$1 limit 1", [id])).rows.length)) return {enabled:false,sponsored:false};
-  const inspected = await inspect(tx, user, kind); if (!inspected) return { enabled: false, sponsored: false };
+  const inspected = await inspect(tx, user, kind, true); if (!inspected) return { enabled: false, sponsored: false };
   if (!(await tx.query("select id from profiles where id=$1 and account_status='active' for share", [user])).rows.length) throw aiGenerationError("账号当前不可生成", 403, "ACCOUNT_ACCESS_DISABLED");
   const { availability: a, grants, clock, identityQuota } = inspected;
   const reject = (code: string, retryAt: string | null) => {

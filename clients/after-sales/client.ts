@@ -1,4 +1,4 @@
-import { afterSaleId, decodeAfterSaleEvidence, decodeAfterSaleRefundEligibility, decodeAfterSaleRequest, normalizeAfterSaleInput, AfterSaleClientError, type AfterSaleCreateInput, type AfterSaleListPage, normalizeConsumerAction, decodeAfterSaleMessage, type AfterSaleActionInput } from "./contract.ts";
+import { afterSaleId, decodeAfterSaleEvidence, decodeAfterSaleRefundEligibility, decodeAfterSaleRequest, decodeAfterSaleStagedEvidence, normalizeAfterSaleInput, AfterSaleClientError, type AfterSaleCreateInput, type AfterSaleListPage, normalizeConsumerAction, decodeAfterSaleMessage, type AfterSaleActionInput } from "./contract.ts";
 
 export interface AfterSaleTransport {
   read(path: string): Promise<unknown>;
@@ -32,6 +32,7 @@ export function createAfterSaleClient(transport: AfterSaleTransport, orderId: st
     },
     async evidence(id:string){check();const requestId=afterSaleId(id),value=await transport.read(`/api/after-sales/${requestId}/evidence`);check();if(!Array.isArray(value))throw new AfterSaleClientError("AFTER_SALE_RESPONSE_INVALID","售后凭证列表响应无效。");return value.map(item=>decodeAfterSaleEvidence(item,requestId));},
     async uploadEvidence(id:string,bytes:Uint8Array,contentType:"image/jpeg"|"image/png"|"image/webp",fileName:string,idempotencyKey:string){check();const requestId=afterSaleId(id),key=afterSaleId(idempotencyKey);if(!transport.upload)throw new AfterSaleClientError("AFTER_SALE_EVIDENCE_UPLOAD_UNAVAILABLE","当前客户端不支持售后凭证上传。");const receipt=await transport.upload(`/api/after-sales/${requestId}/evidence`,bytes,contentType,fileName,key);try{check();if(![200,201].includes(receipt.status)||receipt.idempotencyKey!==key||typeof receipt.idempotencyReplayed!=="boolean")throw new Error("售后凭证缺少可验证的幂等回执。");const accepted=decodeAfterSaleEvidence(receipt.data,requestId);const authority=(await transport.read(`/api/after-sales/${requestId}/evidence`)) as unknown;if(!Array.isArray(authority)||!authority.some(item=>{try{const decoded=decodeAfterSaleEvidence(item,requestId);return decoded.id===accepted.id&&decoded.sha256===accepted.sha256;}catch{return false;}}))throw new Error("售后凭证尚未确认。");return accepted;}catch(cause){throw new AfterSaleClientError("AFTER_SALE_EVIDENCE_CONFIRMATION_PENDING","售后凭证结果尚未确认，请保留原图片重试。",true,{cause});}},
+    async stageEvidence(fulfillmentId:string,bytes:Uint8Array,contentType:"image/jpeg"|"image/png"|"image/webp",fileName:string,idempotencyKey:string){check();const targetId=afterSaleId(fulfillmentId),key=afterSaleId(idempotencyKey);if(!transport.upload)throw new AfterSaleClientError("AFTER_SALE_EVIDENCE_UPLOAD_UNAVAILABLE","当前客户端不支持售后凭证上传。");const receipt=await transport.upload(`/api/after-sales/fulfillments/${targetId}/staged-evidence`,bytes,contentType,fileName,key);try{check();if(![200,201].includes(receipt.status)||receipt.idempotencyKey!==key||typeof receipt.idempotencyReplayed!=="boolean")throw new Error("暂存凭证缺少可验证的幂等回执。");const accepted=decodeAfterSaleStagedEvidence(receipt.data,targetId);const authority=(await transport.read(`/api/after-sales/fulfillments/${targetId}/staged-evidence`)) as unknown;if(!Array.isArray(authority)||!authority.some(item=>{try{const decoded=decodeAfterSaleStagedEvidence(item,targetId);return decoded.id===accepted.id&&decoded.sha256===accepted.sha256;}catch{return false;}}))throw new Error("暂存凭证尚未确认。");return accepted;}catch(cause){throw new AfterSaleClientError("AFTER_SALE_EVIDENCE_CONFIRMATION_PENDING","图片凭证上传结果尚未确认，请保留原图片重试。",true,{cause});}},
     async act(id: string, input: AfterSaleActionInput, idempotencyKey: string) {
       check(); const requestId = afterSaleId(id), key = afterSaleId(idempotencyKey), normalized = normalizeConsumerAction(input);
       const receipt = await transport.write("/api/after-sales/" + requestId + "/actions", { ...normalized, idempotency_key: key }, key);
@@ -74,7 +75,16 @@ export function createAfterSaleClient(transport: AfterSaleTransport, orderId: st
     async create(input: AfterSaleCreateInput, idempotencyKey: string) {
       check(); const normalized = normalizeAfterSaleInput(input), key = afterSaleId(idempotencyKey);
       // Only these whitelisted fields are sent; neither cached nor caller-supplied money authorizes a refund.
-      const receipt = await transport.write("/api/after-sales", { ...normalized, idempotency_key: key }, key);
+      const payload: Record<string, unknown> = {
+        fulfillmentId: normalized.fulfillmentId,
+        requestType: normalized.requestType,
+        reasonCode: normalized.reasonCode,
+        reason: normalized.reason,
+        evidence: normalized.evidence,
+        ...(normalized.stagedEvidenceIds?.length ? { staged_evidence_ids: normalized.stagedEvidenceIds } : {}),
+        idempotency_key: key,
+      };
+      const receipt = await transport.write("/api/after-sales", payload, key);
       try {
         check();
         if (![200, 201].includes(receipt.status) || receipt.idempotencyKey !== key || typeof receipt.idempotencyReplayed !== "boolean") throw new Error("售后申请缺少可验证的幂等回执。");

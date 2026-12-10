@@ -4,6 +4,7 @@ import type { IdentityPrincipal } from "../../server/context/account.ts";
 import { contentFingerprint } from "../../server/context/content-community.ts";
 import type { Database } from "../../server/core/database.ts";
 import { installContentMutationReceiptSchema } from "../../server/storage/postgres/content-mutation-receipt-schema.ts";
+import { installProductLinkGovernanceOverlay } from "../../server/storage/postgres/product-link-governance-schema.ts";
 import { createPostgresContentRepository } from "../../server/storage/postgres/content-community-repository.ts";
 import { createContentCommunityService } from "../../server/orchestration/content-community-service.ts";
 import { createPostgresDatabase } from "../../server/storage/postgres/database.ts";
@@ -22,7 +23,7 @@ suite.sequential("publishing with linked products", () => {
   let database: Database, repository: ReturnType<typeof createPostgresContentRepository>;
   beforeAll(async () => {
     database = createPostgresDatabase({ connectionString: databaseUrl || "", applicationName: "content-related-products", maxConnections: 4 });
-    await applyPostgresMigrations(database, postgresSchemaMigrations); await installContentMutationReceiptSchema(database);
+    await applyPostgresMigrations(database, postgresSchemaMigrations); await installContentMutationReceiptSchema(database); await installProductLinkGovernanceOverlay(database);
     repository = createPostgresContentRepository(database); await repository.ensurePrincipal(author);
     const closedOwner = "91000000-0000-4000-8000-000000000002";
     await database.query("insert into profiles(id,display_name) values($1::uuid,'停业店主') on conflict(id) do nothing", [closedOwner]);

@@ -41,10 +41,10 @@ suite.sequential("management dashboard PostgreSQL isolation", () => {
   it("counts only owned products and variants, with no cross-store totals", async () => {
     for (const [id, count] of [[store, 2], [otherStore, 5]] as const) for (let n = 0; n < count; n++) {
       const product = randomUUID();
-      await database.query("insert into products(id,store_id,name,base_price,status) values($1,$2,'Dashboard product',10,'draft')", [product, id]);
+      await database.query("insert into products(id,store_id,name,base_price,status) values($1,$2,'Dashboard product',10,'active')", [product, id]);
       await database.query("insert into product_variants(id,product_id,name,price,stock,low_stock_threshold) values($1,$2,'S',10,1,2)", [randomUUID(), product]);
     }
-    expect(values(await service.merchant(principal, store))).toMatchObject({ products: 2, active_products: 0, low_stock: 2 });
+    expect(values(await service.merchant(principal, store))).toMatchObject({ products: 2, active_products: 2, low_stock: 2 });
     expect(values(await service.merchant({ ...principal, accountId: otherAccount }, otherStore))).toMatchObject({ products: 5, low_stock: 5 });
   });
   it("rejects a foreign store even for a caller with the admin identity role", async () => {
@@ -56,7 +56,22 @@ suite.sequential("management dashboard PostgreSQL isolation", () => {
     const platform = createPlatformGovernanceService(createPostgresPlatformGovernanceRepository(database));
     await expect(platform.overview(principal)).rejects.toMatchObject({ code: "PLATFORM_PERMISSION_DENIED" });
     const overview = await createPostgresPlatformGovernanceRepository(database).overview() as { queues: Record<string, number>; today: Record<string, unknown> };
-    expect(Object.keys(overview.queues)).toEqual(["stores", "products", "publications", "orders", "after_sales", "content", "ai", "finance"]);
+    expect(Object.keys(overview.queues)).toEqual([
+      "stores",
+      "store_renewals",
+      "real_name_verifications",
+      "creator_certifications",
+      "products",
+      "crowdfunding",
+      "publications",
+      "order_reviews",
+      "orders",
+      "after_sales",
+      "platform_after_sales",
+      "content",
+      "ai",
+      "finance",
+    ]);
     expect(Object.keys(overview.today).sort()).toEqual(["ai_failures", "ai_generations", "currency", "new_users", "orders", "sales"]);
     for (const key of ["orders", "new_users", "ai_generations", "ai_failures"]) expect(Number.isInteger(overview.today[key])).toBe(true);
     expect(typeof overview.today.sales).toBe("number");
