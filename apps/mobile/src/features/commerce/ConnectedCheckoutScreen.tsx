@@ -37,10 +37,25 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
   const cart = useCommerceCart();
   const retryAddresses = addresses.retry;
   const retryCart = cart.retry;
+  const [autoRefreshedVersion, setAutoRefreshedVersion] = useState<string | null>(null);
   const refreshAuthority = useCallback(() => { retryAddresses(); retryCart(); }, [retryAddresses, retryCart]);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
   const selectedIdSet = useMemo(() => selectedItemIds && selectedItemIds.length > 0 ? new Set(selectedItemIds) : null, [selectedItemIds]);
   const boundary = resolveBoundary(addresses.state, cart.state);
+  const addressData = addresses.state.status === "content" ? addresses.state.data : [];
+  const rawCart = cart.state.status === "content" ? cart.state.data : null;
+  const cartData: CommerceCartSnapshot | null = rawCart
+    ? (selectedIdSet ? { ...rawCart, items: rawCart.items.filter((item) => selectedIdSet.has(item.id)) } : rawCart)
+    : null;
+  const authorityVersion = JSON.stringify({
+    addresses: addressData.map((item) => [item.id, item.updatedAt]).sort(([left], [right]) => String(left).localeCompare(String(right))),
+    cartVersion: cartData?.version ?? null,
+    cart: (cartData?.items ?? []).map((item) => [item.id, item.updatedAt, item.product?.priceVersion ?? null]).sort(([left], [right]) => String(left).localeCompare(String(right))),
+  });
+  const handleRefreshAuthority = useCallback((reasonCode?: string) => {
+    setAutoRefreshedVersion(reasonCode ? authorityVersion : null);
+    refreshAuthority();
+  }, [authorityVersion, refreshAuthority]);
   if (boundary && boundary.kind !== "cart-empty") {
     const action = boundary.failure?.status === "authentication-required"
       ? { label: session.status === "unverified" ? "重新验号" : "安全登录", run: () => void authenticate() }
@@ -61,40 +76,32 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
       </View>
     );
   }
-  const addressData = addresses.state.status === "content" ? addresses.state.data : [];
-  const rawCart = cart.state.status === "content" ? cart.state.data : null;
-  const cartData: CommerceCartSnapshot | null = rawCart
-    ? (selectedIdSet ? { ...rawCart, items: rawCart.items.filter((item) => selectedIdSet.has(item.id)) } : rawCart)
-    : null;
   const emptyCartState = !rawCart
     ? { title: "购物车为空", body: "先去市场挑选喜欢的商品。", actionLabel: "浏览市场", onAction: onMarket }
     : !cartData?.items.length
       ? { title: "已选商品已不在购物车", body: "请返回购物车重新选择需要结算的商品。", actionLabel: "返回购物车", onAction: onBack }
       : undefined;
-  const authorityVersion = JSON.stringify({
-    addresses: addressData.map((item) => [item.id, item.updatedAt]).sort(([left], [right]) => String(left).localeCompare(String(right))),
-    cartVersion: cartData?.version ?? null,
-    cart: (cartData?.items ?? []).map((item) => [item.id, item.updatedAt, item.product?.priceVersion ?? null]).sort(([left], [right]) => String(left).localeCompare(String(right))),
-  });
   return (
     <CheckoutSessionContent
       key={`${session.sessionBinding ?? "missing-session"}:${authorityVersion}`}
       addresses={addressData}
       authenticate={authenticate}
+      autoRefreshOnPreflightConflict={autoRefreshedVersion !== authorityVersion}
       cart={cartData && cartData.items.length > 0 ? cartData : null}
       emptyCartState={emptyCartState}
       onBack={onBack}
       onOpenOrder={onOpenOrder}
       onOpenAddresses={onOpenAddresses}
-      onRefreshAuthority={refreshAuthority}
+      onRefreshAuthority={handleRefreshAuthority}
       sessionBinding={session.sessionBinding}
     />
   );
 }
 
-export function CheckoutSessionContent({ addresses, authenticate, cart, purchase, emptyCartState, onBack, onOpenOrder, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
+export function CheckoutSessionContent({ addresses, authenticate, autoRefreshOnPreflightConflict = true, cart, purchase, emptyCartState, onBack, onOpenOrder, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
   readonly addresses: readonly CommerceAddress[];
   readonly authenticate: () => void | Promise<unknown>;
+  readonly autoRefreshOnPreflightConflict?: boolean;
   readonly cart: CommerceCartSnapshot | null;
   readonly purchase?: DirectPurchaseSelection;
   readonly emptyCartState?: { readonly title: string; readonly body: string; readonly actionLabel: string; readonly onAction: () => void };
@@ -106,7 +113,7 @@ export function CheckoutSessionContent({ addresses, authenticate, cart, purchase
 }) {
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(() => addresses.find(item => item.isDefault)?.id ?? addresses[0]?.id ?? null);
   const recoveryScope = purchase ? `direct:${purchase.productId}:${purchase.variantId ?? "base"}` : "cart";
-  const checkout = useCheckoutController(sessionBinding, onRefreshAuthority, recoveryScope);
+  const checkout = useCheckoutController(sessionBinding, onRefreshAuthority, recoveryScope, autoRefreshOnPreflightConflict);
   const backLabel = purchase ? checkoutCopy.backProduct : checkoutCopy.backCart;
   const selectedAddress = addresses.find(item => item.id === selectedAddressId) ?? null;
   const snapshot = useMemo(() => !selectedAddress ? null : purchase ? createDirectCheckoutSnapshot(purchase, selectedAddress)

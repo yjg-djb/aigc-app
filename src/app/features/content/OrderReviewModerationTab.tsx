@@ -92,12 +92,11 @@ export function OrderReviewModerationTab({ canModerate }: { canModerate: boolean
       if (nextCursor) params.set("cursor", nextCursor);
       const page = await apiRequest<OrderReviewModerationPage>(`/api/admin/order-reviews?${params.toString()}`);
       if (rev !== revisionRef.current) return;
-      const merged = append ? dedupeReviews(items, page.items) : page.items;
-      setItems(merged);
+      setItems(current => (append ? dedupeReviews(current, page.items) : page.items));
       setCursor(page.next_cursor ?? null);
       setHasMore(Boolean(page.has_more && page.next_cursor));
       if (!append) {
-        setSelectedId(current => (current && merged.some(row => row.id === current) ? current : merged[0]?.id ?? null));
+        setSelectedId(current => (current && page.items.some(row => row.id === current) ? current : page.items[0]?.id ?? null));
       }
     } catch (e) {
       if (rev !== revisionRef.current) return;
@@ -140,8 +139,9 @@ export function OrderReviewModerationTab({ canModerate }: { canModerate: boolean
       intentRef.current = { signature, key: crypto.randomUUID() };
     }
     const key = intentRef.current.key;
+    const isTakedown = action === "reject" && selected.status === "active";
     setBusy(true);
-    setNotice({ kind: "status", message: action === "approve" ? "正在提交通过发布决定…" : "正在提交驳回评价决定…" });
+    setNotice({ kind: "status", message: action === "approve" ? "正在提交通过发布决定…" : isTakedown ? "正在下架并隐藏该已发布评价…" : "正在提交驳回评价决定…" });
     try {
       await apiRequest(`/api/admin/order-reviews/${encodeURIComponent(selected.id)}`, {
         method: "PATCH",
@@ -151,7 +151,7 @@ export function OrderReviewModerationTab({ canModerate }: { canModerate: boolean
       intentRef.current = null;
       setReason("");
       await loadQueue(null, false);
-      setNotice({ kind: "status", message: action === "approve" ? "已通过并公开发布该评价，权威队列已重读" : "已驳回该买家评价，权威队列已重读" });
+      setNotice({ kind: "status", message: action === "approve" ? "已通过并公开发布该评价，权威队列已重读" : isTakedown ? "已下架隐藏该买家评价，权威队列已重读" : "已驳回该买家评价，权威队列已重读" });
     } catch (e) {
       setNotice({ kind: "error", message: e instanceof Error ? e.message : "评价审核提交失败；重试将复用原幂等键" });
     } finally {
@@ -387,9 +387,34 @@ export function OrderReviewModerationTab({ canModerate }: { canModerate: boolean
                     当前账号仅可查看买家评价队列，无审核操作权限。
                   </p>
                 )
+              ) : selected.status === "active" && canModerate ? (
+                <div className="space-y-3 border-t border-slate-100 pt-4">
+                  <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                    事后下架原因（必填，至少 4 字；下架后该评价将对公开用户隐藏）
+                    <textarea
+                      value={reason}
+                      maxLength={500}
+                      onChange={event => {
+                        setReason(event.target.value);
+                        intentRef.current = null;
+                      }}
+                      placeholder="如：经核实含刷单引流、辱骂或隐私泄露内容，予以隐藏下架"
+                      className="h-20 w-full resize-none rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500 focus:bg-white"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    disabled={busy || reason.trim().length < 4}
+                    onClick={() => void submitModeration("reject")}
+                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-4 text-sm font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+                  >
+                    <XCircle size={15} aria-hidden="true" />
+                    下架隐藏该评价
+                  </button>
+                </div>
               ) : (
                 <p className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
-                  该评价已完成审核，当前不可重复变更状态。
+                  {selected.status === "active" ? "当前账号仅可查看已发布评价，无下架权限。" : "该评价已驳回隐藏，当前无需重复操作。"}
                 </p>
               )}
             </section>

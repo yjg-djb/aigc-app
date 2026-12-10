@@ -14,6 +14,15 @@ export async function listAfterSaleCollabEvidence(role: OperationRole, requestId
   throw new Error("售后凭证响应格式无效，请刷新重试");
 }
 
+export async function loadAfterSalePrivateImage(
+  path: string,
+  scope: ApiRequestScope,
+  signal: AbortSignal,
+): Promise<string> {
+  const { blob } = await requestPrivateImage(path, scope, signal);
+  return URL.createObjectURL(blob);
+}
+
 export async function loadAfterSaleEvidenceImage(
   role: OperationRole,
   requestId: string,
@@ -23,10 +32,10 @@ export async function loadAfterSaleEvidenceImage(
 ): Promise<string> {
   const rid = encodeURIComponent(requestId);
   const eid = encodeURIComponent(evidenceId);
-  const { blob } = role === "merchant"
-    ? await requestPrivateImage(`/api/merchant/after-sales/${rid}/evidence/${eid}/content`, scope, signal)
-    : await requestPrivateImage(`/api/admin/after-sales/${rid}/evidence/${eid}/content`, scope, signal);
-  return URL.createObjectURL(blob);
+  const path = role === "merchant"
+    ? `/api/merchant/after-sales/${rid}/evidence/${eid}/content`
+    : `/api/admin/after-sales/${rid}/evidence/${eid}/content`;
+  return loadAfterSalePrivateImage(path, scope, signal);
 }
 
 export interface AfterSaleCollabMessagePage {
@@ -62,23 +71,27 @@ export async function listAfterSaleCollabMessages(role: OperationRole, requestId
   return page.items;
 }
 
+export type AfterSaleCollabAudience = "participants" | "merchant_platform" | "platform_internal";
+
 export async function postAfterSaleCollabMessage(
   role: OperationRole,
   requestId: string,
   body: string,
   idempotencyKey: string,
-): Promise<AfterSaleMessage> {
+  audience?: AfterSaleCollabAudience,
+): Promise<AfterSaleMessage & { readonly audience?: AfterSaleCollabAudience }> {
   const id = encodeURIComponent(requestId);
+  const payload = { body, idempotency_key: idempotencyKey, ...(audience ? { audience } : {}) };
   if (role === "merchant") {
-    return apiRequest<AfterSaleMessage>(`/api/merchant/after-sales/${id}/messages`, {
+    return apiRequest<AfterSaleMessage & { readonly audience?: AfterSaleCollabAudience }>(`/api/merchant/after-sales/${id}/messages`, {
       method: "POST",
       headers: { "Idempotency-Key": idempotencyKey },
-      body: JSON.stringify({ body, idempotency_key: idempotencyKey }),
+      body: JSON.stringify(payload),
     });
   }
-  return apiRequest<AfterSaleMessage>(`/api/admin/after-sales/${id}/messages`, {
+  return apiRequest<AfterSaleMessage & { readonly audience?: AfterSaleCollabAudience }>(`/api/admin/after-sales/${id}/messages`, {
     method: "POST",
     headers: { "Idempotency-Key": idempotencyKey },
-    body: JSON.stringify({ body, idempotency_key: idempotencyKey }),
+    body: JSON.stringify(payload),
   });
 }

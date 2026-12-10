@@ -5,7 +5,7 @@ import type { IdentityPrincipal } from "../../context/account.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import type { ViewingHistoryCursor, ViewingHistoryItem, ViewingHistoryRepository, ViewingResourceType } from "../../context/viewing-history.ts";
-import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
+import { productHasSellableVariantPredicate, productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { VIEWING_HISTORY_MAX_ROWS, VIEWING_HISTORY_RETENTION_DAYS } from "./viewing-history-schema.ts";
 
 /** Same public visibility as the market and the store page. */
@@ -13,7 +13,8 @@ const visibleProducts = `
   select product.id,product.name,product.cover_url,product.base_price,product.currency from products product join stores store on store.id=product.store_id
   where product.status='active' and product.brand_rights_current and product.ip_rights_current
     and store.status='active' and store.qualification_expires_at>statement_timestamp()
-    ${productPolicyAuthorityPredicate}`;
+    ${productPolicyAuthorityPredicate}
+    ${productHasSellableVariantPredicate}`;
 /** Same public visibility as the content feed. */
 const visibleContent = `
   select creation.id,coalesce(nullif(creation.public_title,''),nullif(creation.title,''),'未命名作品') title,creation.cover_asset_ref,

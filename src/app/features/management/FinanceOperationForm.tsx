@@ -99,7 +99,13 @@ export function FinanceOperationForm({
     } catch (e) {
       const status = e && typeof e === "object" && "status" in e ? e.status : null;
       const message = e instanceof Error ? e.message : "操作失败";
-      setError(status === 403 ? `当前账号无权执行此操作，请联系平台管理员核对财务权限和双重验证。${message}` : message);
+      if (status === 404 || status === 503) {
+        intentRef.current = null;
+        setIntent(null);
+        setError("当前受限运营控制台仅开放财务只读核对，结算批次与调账写入需在隔离财务核算通道执行。");
+      } else {
+        setError(status === 403 ? `当前账号无权执行此操作，请联系平台管理员核对财务权限和双重验证。${message}` : message);
+      }
     } finally {
       inFlight.current = false;
       setBusy(false);

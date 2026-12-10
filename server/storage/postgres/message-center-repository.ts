@@ -95,7 +95,8 @@ export function createMessageCenterRepository(database: Database) {
         union all
         select n.id,'n:'||n.id::text,'notification',case when n.type in ${interactions} then 'interaction' else 'notification' end,
           n.title,n.body,n.type,case when n.is_read then 0 else 1 end,n.created_at,null::text as peer_id,
-          n.type as notice_type,n.data as notice_data from ${messageReadTable("notifications")} n where n.user_id=$1::uuid
+          n.type as notice_type,n.data as notice_data from ${messageReadTable("notifications")} n
+        where n.user_id=$1::uuid and (n.type in ${interactions} or ${nonSilentTradeNotice})
       ) select *,to_char(at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at from inbox
         where ($2='all' or category=$2) and ($3::timestamptz is null or (at,key)<($3::timestamptz,$4::text))
         order by at desc,key desc limit $5`, [actor, query.filter, query.cursor?.at ?? null, query.cursor?.key ?? null, query.limit + 1])).rows;

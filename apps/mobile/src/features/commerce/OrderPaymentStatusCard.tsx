@@ -63,6 +63,9 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false 
           {!compact || payment.wechatpayAvailable ? <Action primary stacked={compact || stackActions} disabled={!wechat.canBegin} label={payment.wechatpayAvailable ? copy.payWechat : `${copy.payWechat} · ${copy.channelUnavailable}`} onPress={() => payment.begin("wechatpay")} /> : null}
           {!compact || payment.alipayAvailable || consent?.enabled ? <Action primary={compact} stacked={compact || stackActions} disabled={!alipay.canBegin || Boolean(consent?.enabled && !consent.accepted)} label={payment.alipayAvailable || consent?.enabled ? copy.payAlipay : `${copy.payAlipay} · ${copy.channelUnavailable}`} onPress={() => payment.begin("alipay")} /> : null}
         </> : null}
+        {view.showPay && alipay.canContinuePending ? (
+          <Action primary stacked={compact || stackActions} disabled={Boolean(consent?.enabled && !consent.accepted)} label={copy.continueAlipay} onPress={payment.continuePending} />
+        ) : null}
         {view.canRetry ? <Action stacked={compact || stackActions} label={copy.retryOriginal} onPress={payment.retry} /> : null}
         {!compactPaid && view.canRead && (!compact || (!routine && !view.canObserve)) ? <Action stacked={compact || stackActions} label={copy.read} onPress={payment.read} /> : null}
         {!compactPaid && view.canObserve ? <Action stacked={compact || stackActions} label={copy.observe} onPress={payment.observe} /> : null}

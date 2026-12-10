@@ -26,9 +26,10 @@ import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 import { productVariantCopy } from "../../shared/messages/productVariants.zh-CN.ts";
 
 const money = (value: number) => formatMoneyMinor(value);
-export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onAddresses, onOrder, onCustomize, onOpenAccount = onBack, onContact, cartItem, preview, imageError, onImageError, onRetryImage }: {
+export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onAddresses, onOrder, onCustomize, onOpenAccount = onBack, onContact, onOpenProduct, onOpenContent, cartItem, preview, imageError, onImageError, onRetryImage }: {
   binding: string; confirmed: ConfirmedDesign; onBack: () => void; onCart?: () => void; onAddresses?: () => void; onOrder?: (id: string) => void;
   onCustomize?: (product: PublicProduct) => void; onOpenAccount?: () => void; onContact?: (productId: string) => void;
+  onOpenProduct?: (productId: string) => void; onOpenContent?: (contentId: string) => void;
   cartItem?: DesignerCartItem; preview?: string; imageError?: string | null; onImageError?: () => void; onRetryImage?: () => void;
 }) {
   const largeText = useWindowDimensions().fontScale >= 1.5;
@@ -142,6 +143,12 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
       {product.product && !checkout ? reviews.map(review => <View key={review.id} style={styles.review}>
         <View style={styles.reviewTop}><Text style={styles.reviewName}>{review.reviewerName}</Text><Text accessibilityLabel={`${review.rating} 星`} style={styles.reviewRating}>{"★".repeat(Math.max(0, Math.min(5, Math.round(review.rating))))}</Text></View>
         <Text style={styles.reviewBody}>{review.body || "用户未填写文字评价。"}</Text>
+        {review.merchantReply ? (
+          <View style={styles.merchantReplyBox}>
+            <Text style={styles.merchantReplyLabel}>商家回复</Text>
+            <Text style={styles.merchantReplyBody}>{review.merchantReply}</Text>
+          </View>
+        ) : null}
         <Text style={styles.reviewDate}>{new Date(review.publishedAt).toLocaleDateString("zh-CN")}</Text>
       </View>) : null}
       {original.error && !checkout ? <View style={styles.card}><Text style={styles.meta}>{copy.templateUnavailable}</Text><Action label={copy.retryTemplate} onPress={original.retry} /></View> : null}
@@ -154,7 +161,7 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
     {!checkout ? <>
       <ProductDetailHeaderActions solid={headerSolid} onBack={onBack} onShare={() => setShareVisible(true)} onFavorite={product.product ? favorite.toggle : undefined} saved={favorite.saved} favoriteBusy={favorite.busy} />
       <ProductDetailActions onStore={() => product.product ? setStoreVisible(true) : setNotice(detailCopy.storeUnavailable)} onSupport={() => onContact && product.product ? onContact(product.product.context.productId) : setNotice(detailCopy.supportUnavailable)}
-        onCart={() => setSpecifications("add")} cartDisabled={!product.product}
+        onCart={() => setSpecifications("add")} cartDisabled={!product.product || allVariantsUnavailable}
         onCustomize={() => { if (original.product?.customizable && onCustomize) onCustomize(original.product); else setNotice(detailCopy.customizeUnavailable); }}
         customizeDisabled={disabled || original.product?.customizable !== true || !onCustomize} onBuy={() => setSpecifications("buy")} buyDisabled={disabled || !product.quote}
         cartIconRef={setCartNode} cartPulseKey={cartPulseKey} cartPulseQuantity={cartPulseQuantity} />
@@ -192,7 +199,9 @@ export function DesignerPurchaseScreen({ binding, confirmed, onBack, onCart, onA
     <ConsumerSheet title={detailCopy.unavailableTitle} visible={!!notice} onClose={() => setNotice("")}><Text style={styles.description}>{notice}</Text></ConsumerSheet>
     <AppModal visible={storeVisible} animationType="slide" onRequestClose={() => setStoreVisible(false)}>
       {storeVisible && product.product ? <PublicEntityDetailScreen entity={{ type: "store", id: product.product.context.storeId, title: product.product.product.storeName, subtitle: "", imageUrl: null, badge: "" }}
-        backLabel={copy.backToProduct} onBack={() => setStoreVisible(false)} /> : null}
+        backLabel={copy.backToProduct} onBack={() => setStoreVisible(false)}
+        onOpenProduct={onOpenProduct ? id => { setStoreVisible(false); onOpenProduct(id); } : undefined}
+        onOpenContent={onOpenContent ? id => { setStoreVisible(false); onOpenContent(id); } : undefined} /> : null}
     </AppModal>
   </View>;
 }
@@ -232,6 +241,9 @@ const styles = StyleSheet.create({
   reviewName: { ...typography.label, color: colors.ink, flex: 1 },
   reviewRating: { ...typography.small, color: colors.warning },
   reviewBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
+  merchantReplyBox: { marginTop: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.md, backgroundColor: colors.canvas },
+  merchantReplyLabel: { ...typography.caption, color: colors.ink, fontWeight: "700" },
+  merchantReplyBody: { ...typography.small, color: colors.secondaryInk, marginTop: 2 },
   reviewDate: { ...typography.small, color: colors.muted, marginTop: spacing.xs },
   card: { marginTop: spacing.sm, padding: spacing.md, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.md },
   title: { ...typography.heading, color: colors.ink }, heading: { ...typography.heading, color: colors.ink }, body: { ...typography.body, color: colors.ink },

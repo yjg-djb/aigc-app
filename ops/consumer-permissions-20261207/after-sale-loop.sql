@@ -22,7 +22,8 @@ CREATE OR REPLACE VIEW ido_after_sale.buyer_cases WITH (security_barrier=true) A
  SELECT a.id,a.request_no,a.order_id,a.fulfillment_id,a.store_id,a.user_id,a.request_type,a.status,a.reason_code,a.reason,
    a.requested_amount,a.approved_amount,a.version,a.created_at,a.updated_at,a.response_due_at,a.return_due_at,
    a.refund_due_at,a.refund_confirmed_at,a.resolved_at,f.store_name,f.status fulfillment_status,
-   a.return_tracking_carrier,a.return_tracking_no,a.return_received_at,a.inspected_at,a.merchant_response,a.platform_decision,a.return_address
+   a.return_tracking_carrier,a.return_tracking_no,a.return_received_at,a.inspected_at,a.merchant_response,a.platform_decision,a.return_address,
+   a.inspection_note,a.replacement_tracking_carrier,a.replacement_tracking_no
  FROM public.after_sale_requests a JOIN public.orders o ON o.id=a.order_id AND o.user_id=a.user_id
  JOIN public.order_fulfillments f ON (f.id,f.order_id,f.store_id)=(a.fulfillment_id,a.order_id,a.store_id)
  WHERE a.user_id=(SELECT ido_designer_web.actor());
@@ -245,6 +246,15 @@ BEGIN
    IF next_status='awaiting_consumer_return' THEN
      ret_addr:=CASE WHEN jsonb_typeof(proof->'return_address')='object' AND proof->'return_address'<>'{}'::jsonb THEN proof->'return_address'
        ELSE (SELECT s.application->'return_address' FROM public.stores s WHERE s.id=a.store_id) END;
+     IF domain_name='merchant' AND (
+       ret_addr IS NULL OR jsonb_typeof(ret_addr)<>'object'
+       OR (
+         length(trim(coalesce(ret_addr->>'detail',ret_addr->>'address','')))<3
+         AND length(trim(coalesce(ret_addr->>'recipient',ret_addr->>'name','')))<1
+       )
+     ) THEN
+       RETURN QUERY SELECT 'return_address_required'::text,NULL::jsonb; RETURN;
+     END IF;
    END IF;
    UPDATE public.after_sale_requests SET
      status=next_status, version=version+1, updated_at=now(),
@@ -274,10 +284,10 @@ BEGIN
        'type','after_sale',
        'title',CASE next_status
          WHEN 'awaiting_consumer' THEN '售后需补充信息'
-         WHEN 'awaiting_consumer_return' THEN '商家已同意退货'
+         WHEN 'awaiting_consumer_return' THEN CASE WHEN domain_name='platform' THEN '平台已批准退货' ELSE '商家已同意退货' END
          WHEN 'merchant_rejected' THEN '售后申请未通过'
-         WHEN 'replacement_shipped' THEN '换货/补发商品已寄出'
-         WHEN 'approved_pending_refund' THEN '商家已同意退款'
+         WHEN 'replacement_shipped' THEN CASE WHEN a.request_type='reship' THEN '补发商品已寄出' ELSE '换货商品已寄出' END
+         WHEN 'approved_pending_refund' THEN CASE WHEN domain_name='platform' THEN '平台已批准退款' ELSE '商家已同意退款' END
          WHEN 'refund_processing' THEN '退款处理中'
          WHEN 'refund_confirmed' THEN '退款已到账'
          WHEN 'refund_failed' THEN '退款处理失败'
@@ -290,8 +300,8 @@ BEGIN
          WHEN 'awaiting_consumer' THEN '商家需要您补充照片或说明，请及时处理'
          WHEN 'awaiting_consumer_return' THEN '请按退货地址寄回商品并填写物流单号'
          WHEN 'merchant_rejected' THEN '商家未同意本次售后，可查看原因或申请平台介入'
-         WHEN 'replacement_shipped' THEN '商家已为您寄出商品，请注意查收确认'
-         WHEN 'approved_pending_refund' THEN '商家已同意您的退款申请，正在为您安排退款'
+         WHEN 'replacement_shipped' THEN CASE WHEN a.request_type='reship' THEN '商家已为您寄出补发商品，请注意查收确认' ELSE '商家已为您寄出换货商品，请注意查收确认' END
+         WHEN 'approved_pending_refund' THEN CASE WHEN domain_name='platform' THEN '平台已批准您的退款申请，正在为您安排退款' ELSE '商家已同意您的退款申请，正在为您安排退款' END
          WHEN 'refund_processing' THEN '正在为您办理原路退款，预计 1–3 个工作日到账'
          WHEN 'refund_confirmed' THEN '退款已原路退回您的支付账户，请注意查收'
          WHEN 'refund_failed' THEN '退款未能原路退回，我们正在人工核实处理'
@@ -319,7 +329,8 @@ BEGIN
    'created_at',a.created_at,'updated_at',a.updated_at,'response_due_at',a.response_due_at,'return_due_at',a.return_due_at,'refund_due_at',a.refund_due_at,
    'refund_confirmed_at',a.refund_confirmed_at,'resolved_at',a.resolved_at,'store_name',shop_name,'fulfillment_status',fulfillment_state,
    'buyer_name',buyer_name_text,'return_tracking_carrier',a.return_tracking_carrier,'return_tracking_no',a.return_tracking_no,
-   'return_received_at',a.return_received_at,'inspected_at',a.inspected_at,
+   'return_received_at',a.return_received_at,'inspected_at',a.inspected_at,'inspection_note',a.inspection_note,
+   'replacement_tracking_carrier',a.replacement_tracking_carrier,'replacement_tracking_no',a.replacement_tracking_no,
    'merchant_response',a.merchant_response,'platform_decision',a.platform_decision,'return_address',a.return_address,'is_settled',is_settled);
 END $fn$;
 REVOKE ALL ON FUNCTION ido_after_sale.review_case(uuid,text,text,jsonb,numeric,uuid,text,boolean,jsonb,numeric) FROM PUBLIC;
@@ -333,7 +344,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $
 DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
 BEGIN
  IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
- ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
+ ELSIF permission IN ('platform.orders.manage','platform.after_sales.read') THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
  IF actor IS NULL THEN RAISE EXCEPTION 'AFTER_SALE_FORBIDDEN' USING ERRCODE='P4303'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN
@@ -396,7 +407,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $
 DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
 BEGIN
  IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
- ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
+ ELSIF permission IN ('platform.orders.manage','platform.after_sales.read') THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
  IF actor IS NULL THEN RAISE EXCEPTION 'AFTER_SALE_FORBIDDEN' USING ERRCODE='P4303'; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN
@@ -413,7 +424,7 @@ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $
 DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_setting('ido.book.scope',true);
 BEGIN
  IF permission='store.fulfillment.manage' THEN SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission); domain_name:='merchant';
- ELSIF permission='platform.orders.manage' THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
+ ELSIF permission IN ('platform.orders.manage','platform.after_sales.read') THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
  IF actor IS NULL OR to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
  IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN RETURN; END IF;

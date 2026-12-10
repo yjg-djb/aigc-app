@@ -35,7 +35,8 @@ SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
    AND a.status='active' AND p.account_status='active' AND target=current_setting('ido.book.scope',true)
    AND ((target IN('store.orders','store.finance') AND a.account_domain='store' AND EXISTS(SELECT 1 FROM public.stores s WHERE s.id=a.store_id AND s.status='active'))
    OR (a.account_domain='platform' AND current_setting('ido.book.assurance',true)='aal2' AND (
-      (target IN('platform.orders.read','platform.after_sales.read') AND rights.roles && ARRAY['super_admin','order_operator','auditor']) OR
+      (target='platform.orders.read' AND rights.roles && ARRAY['super_admin','order_operator','auditor']) OR
+      (target='platform.after_sales.read' AND rights.roles && ARRAY['super_admin','order_operator','finance_operator','auditor']) OR
       (target='platform.finance.read' AND rights.roles && ARRAY['super_admin','finance_operator','auditor']) OR
       (target='platform.content.read' AND rights.roles && ARRAY['super_admin','content_moderator','auditor']) OR
       (target='platform.content.moderate' AND rights.roles && ARRAY['super_admin','content_moderator']))))
@@ -58,7 +59,7 @@ SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
      FROM public.store_settlement_entries e
      WHERE e.fulfillment_id=f.id AND e.entry_type='commission_refund'
    ) cr ON true
-   WHERE f.status='completed'
+   WHERE (f.status='completed' OR (f.completed_at IS NOT NULL AND se.id IS NOT NULL AND ce.id IS NOT NULL))
      AND (f.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a)
        OR EXISTS(SELECT FROM ido_management_book.capability('platform.finance.read')))
      AND (
@@ -116,7 +117,7 @@ RETURNS TABLE(
      ELSE 0::numeric
    END AS expected_comm_refund
  ) exp
- WHERE f.status='completed'
+ WHERE (f.status='completed' OR f.completed_at IS NOT NULL)
    AND (f.store_id IN(SELECT a.store_id FROM ido_management_book.capability('store.finance') a)
      OR EXISTS(SELECT FROM ido_management_book.capability('platform.finance.read')))
    AND round(cr.actual_comm_refund, 2) <> exp.expected_comm_refund
@@ -177,7 +178,8 @@ CREATE OR REPLACE VIEW ido_platform_book.after_sale_cases WITH(security_barrier=
         (SELECT item.product_name FROM public.order_items item WHERE item.fulfillment_id=f.id ORDER BY item.created_at,item.id LIMIT 1) AS product_name,
         (SELECT item.product_image FROM public.order_items item WHERE item.fulfillment_id=f.id ORDER BY item.created_at,item.id LIMIT 1) AS product_image,
         a.return_tracking_carrier,a.return_tracking_no,a.merchant_response,a.platform_decision,a.return_address,
-        EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||a.fulfillment_id::text) AS is_settled
+        EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||a.fulfillment_id::text) AS is_settled,
+        a.inspection_note,a.replacement_tracking_carrier,a.replacement_tracking_no
  FROM public.after_sale_requests a
  JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=a.order_id
  JOIN public.orders o ON o.id=a.order_id
@@ -189,6 +191,114 @@ CREATE OR REPLACE VIEW ido_platform_book.settlement_reconciliation_export_events
 DO $moderation$
 DECLARE spec record; proc_oid oid; result_type text; mgmt_role name:=current_setting('ido.book.role');
 BEGIN
+ IF to_regclass('public.order_item_reviews') IS NOT NULL THEN
+   ALTER TABLE public.order_item_reviews
+     ADD COLUMN IF NOT EXISTS merchant_reply text,
+     ADD COLUMN IF NOT EXISTS merchant_replied_at timestamptz;
+ END IF;
+ IF to_regprocedure('public.read_order_review_moderation_queue(uuid,text,timestamptz,uuid,integer)') IS NOT NULL THEN
+   DROP FUNCTION IF EXISTS ido_management_book.read_order_review_moderation_queue(uuid,text,timestamptz,uuid,integer);
+   DROP FUNCTION public.read_order_review_moderation_queue(uuid,text,timestamptz,uuid,integer);
+   CREATE FUNCTION public.read_order_review_moderation_queue(
+     p_actor_id uuid, p_status text, p_cursor_at timestamptz, p_cursor_id uuid, p_limit integer
+   ) RETURNS TABLE (
+     review_id text, order_id text, order_no text, order_item_id text, user_id text,
+     product_id text, product_name text, product_image text, variant_name text, reviewer_name text,
+     rating integer, body text, status text, moderation_status text, moderation_note text,
+     merchant_reply text, merchant_replied_at timestamptz,
+     created_at timestamptz, moderated_at timestamptz, published_at timestamptz, cursor_at text
+   ) LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog, public SET row_security = off AS $rq$
+   DECLARE
+     v_actor_id uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+     v_limit integer := greatest(1, least(coalesce(p_limit, 20), 51));
+   BEGIN
+     IF p_actor_id IS NULL OR v_actor_id IS DISTINCT FROM p_actor_id THEN RETURN; END IF;
+     IF NOT EXISTS (
+       SELECT 1 FROM public.platform_admin_role_assignments a
+       WHERE a.user_id = p_actor_id AND a.status = 'active'
+         AND (a.expires_at IS NULL OR a.expires_at > now())
+         AND a.role IN ('super_admin', 'content_moderator', 'auditor')
+     ) THEN RETURN; END IF;
+     RETURN QUERY
+     SELECT r.review_id::text, r.order_id::text, o.order_no, r.order_item_id::text, r.user_id::text,
+       pr.product_id::text, oi.product_name, oi.product_image, pv.name AS variant_name, pr.reviewer_name,
+       pr.rating::integer, pr.body, pr.status, r.moderation_status, r.moderation_note,
+       r.merchant_reply, r.merchant_replied_at,
+       r.created_at, r.moderated_at, pr.published_at,
+       to_char(r.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_at
+     FROM public.order_item_reviews r
+     JOIN public.product_reviews pr ON pr.id = r.review_id
+     JOIN public.order_items oi ON oi.id = r.order_item_id
+     JOIN public.orders o ON o.id = r.order_id
+     LEFT JOIN public.product_variants pv ON pv.id = oi.variant_id
+     WHERE (p_status IS NULL OR p_status = 'all' OR r.moderation_status = p_status)
+       AND (p_cursor_at IS NULL OR p_cursor_id IS NULL OR (r.created_at, r.review_id) < (p_cursor_at, p_cursor_id))
+     ORDER BY r.created_at DESC, r.review_id DESC LIMIT v_limit;
+   END $rq$;
+   REVOKE ALL ON FUNCTION public.read_order_review_moderation_queue(uuid,text,timestamptz,uuid,integer) FROM PUBLIC;
+ END IF;
+ IF to_regprocedure('public.moderate_order_item_review(uuid,uuid,text,text,text,text)') IS NOT NULL THEN
+   CREATE OR REPLACE FUNCTION public.moderate_order_item_review(
+     p_actor_id uuid, p_review_id uuid, p_action text, p_reason text, p_event_key text, p_fingerprint text
+   ) RETURNS TABLE (
+     replayed boolean, review_id text, order_id text, order_no text, order_item_id text,
+     product_id text, product_name text, product_image text, variant_name text, reviewer_name text,
+     rating integer, body text, status text, moderation_status text, moderation_note text, published_at timestamptz
+   ) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, public SET row_security = off AS $mr$
+   DECLARE
+     v_actor_id uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+     v_audit_resource text; v_audit_fingerprint text; v_current record; v_next_moderation text; v_next_public text;
+   BEGIN
+     IF p_actor_id IS NULL OR v_actor_id IS DISTINCT FROM p_actor_id THEN RAISE EXCEPTION 'ORDER_REVIEW_MODERATION_FORBIDDEN'; END IF;
+     IF NOT EXISTS (
+       SELECT 1 FROM public.platform_admin_role_assignments a
+       WHERE a.user_id = p_actor_id AND a.status = 'active'
+         AND (a.expires_at IS NULL OR a.expires_at > now())
+         AND a.role IN ('super_admin', 'content_moderator')
+     ) THEN RAISE EXCEPTION 'ORDER_REVIEW_MODERATION_FORBIDDEN'; END IF;
+     IF p_action NOT IN ('approve', 'reject') THEN RAISE EXCEPTION 'ORDER_REVIEW_MODERATION_ACTION_INVALID'; END IF;
+     PERFORM pg_advisory_xact_lock(hashtextextended(p_event_key, 0));
+     SELECT a.resource_id::text, a.metadata->>'request_fingerprint' INTO v_audit_resource, v_audit_fingerprint
+     FROM public.platform_admin_audit_events a WHERE a.source_event_key = p_event_key;
+     IF FOUND THEN
+       IF v_audit_resource IS DISTINCT FROM p_review_id::text OR v_audit_fingerprint IS DISTINCT FROM p_fingerprint THEN
+         RAISE EXCEPTION 'ORDER_REVIEW_MODERATION_IDEMPOTENCY_CONFLICT';
+       END IF;
+       RETURN QUERY SELECT true AS replayed, r.review_id::text, r.order_id::text, o.order_no, r.order_item_id::text,
+         pr.product_id::text, oi.product_name, oi.product_image, pv.name AS variant_name, pr.reviewer_name,
+         pr.rating::integer, pr.body, pr.status, r.moderation_status, r.moderation_note, pr.published_at
+       FROM public.order_item_reviews r JOIN public.product_reviews pr ON pr.id = r.review_id
+       JOIN public.order_items oi ON oi.id = r.order_item_id JOIN public.orders o ON o.id = r.order_id
+       LEFT JOIN public.product_variants pv ON pv.id = oi.variant_id WHERE r.review_id = p_review_id;
+       IF NOT FOUND THEN RAISE EXCEPTION 'ORDER_REVIEW_NOT_FOUND'; END IF;
+       RETURN;
+     END IF;
+     SELECT r.review_id::text AS review_id, r.order_id::text AS order_id, o.order_no, r.order_item_id::text AS order_item_id,
+       pr.product_id::text AS product_id, oi.product_name, oi.product_image, pv.name AS variant_name, pr.reviewer_name,
+       pr.rating::integer, pr.body, pr.status, r.moderation_status, r.moderation_note, pr.published_at
+     INTO v_current FROM public.order_item_reviews r JOIN public.product_reviews pr ON pr.id = r.review_id
+     JOIN public.order_items oi ON oi.id = r.order_item_id JOIN public.orders o ON o.id = r.order_id
+     LEFT JOIN public.product_variants pv ON pv.id = oi.variant_id WHERE r.review_id = p_review_id FOR UPDATE OF r, pr;
+     IF NOT FOUND THEN RAISE EXCEPTION 'ORDER_REVIEW_NOT_FOUND'; END IF;
+     IF v_current.moderation_status <> 'pending_review' AND NOT (p_action = 'reject' AND v_current.moderation_status = 'active') THEN
+       RAISE EXCEPTION 'ORDER_REVIEW_MODERATION_STATE_CONFLICT';
+     END IF;
+     v_next_moderation := CASE WHEN p_action = 'approve' THEN 'active' ELSE 'rejected' END;
+     v_next_public := CASE WHEN p_action = 'approve' THEN 'active' ELSE 'hidden' END;
+     UPDATE public.product_reviews SET status = v_next_public WHERE id = p_review_id;
+     UPDATE public.order_item_reviews SET moderation_status = v_next_moderation, moderation_note = p_reason, moderated_by = p_actor_id, moderated_at = now()
+     WHERE public.order_item_reviews.review_id = p_review_id;
+     INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
+     VALUES (p_actor_id, 'platform.content.moderate', 'order_review.' || p_action, 'order_review', p_review_id::text, p_event_key, coalesce(p_reason, ''),
+       jsonb_build_object('moderation_status', v_current.moderation_status, 'public_status', v_current.status),
+       jsonb_build_object('moderation_status', v_next_moderation, 'public_status', v_next_public),
+       jsonb_build_object('request_fingerprint', p_fingerprint, 'order_id', v_current.order_id, 'order_item_id', v_current.order_item_id));
+     RETURN QUERY SELECT false AS replayed, v_current.review_id, v_current.order_id, v_current.order_no, v_current.order_item_id,
+       v_current.product_id, v_current.product_name, v_current.product_image, v_current.variant_name, v_current.reviewer_name,
+       v_current.rating::integer, v_current.body, v_next_public, v_next_moderation, p_reason, v_current.published_at;
+   END $mr$;
+   REVOKE ALL ON FUNCTION public.moderate_order_item_review(uuid,uuid,text,text,text,text) FROM PUBLIC;
+ END IF;
  FOR spec IN SELECT * FROM (VALUES
  ('read_order_review_moderation_queue','actor uuid,state text,after_time timestamptz,after_id uuid,page_size integer','uuid,text,timestamptz,uuid,integer','platform.content.read','actor,state,after_time,after_id,page_size'),
  ('moderate_order_item_review','actor uuid,review uuid,action text,reason text,key text,fingerprint text','uuid,uuid,text,text,text,text','platform.content.moderate','actor,review,action,reason,key,fingerprint')
@@ -196,6 +306,7 @@ BEGIN
    proc_oid:=to_regprocedure('public.'||spec.name||'('||spec.types||')');
    IF proc_oid IS NULL THEN CONTINUE; END IF;
    SELECT pg_get_function_result(proc_oid) INTO STRICT result_type;
+   EXECUTE format('DROP FUNCTION IF EXISTS ido_management_book.%I(%s)',spec.name,spec.types);
    EXECUTE format('CREATE OR REPLACE FUNCTION ido_management_book.%I(%s) RETURNS %s LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $body$
      BEGIN IF NOT EXISTS(SELECT 1 FROM ido_management_book.capability(%L) a WHERE a.actor_id=actor)
         THEN RAISE EXCEPTION ''ORDER_REVIEW_MODERATION_FORBIDDEN''; END IF;

@@ -263,6 +263,11 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const openOrder = (orderId: string) => {
     pushRouteEntry({ route: "order-detail", orderId });
   };
+  const openOrderReplacingCheckout = (orderId: string) => {
+    setRouteStack(current => (current.length > 0 && current[current.length - 1]?.route === "checkout"
+      ? [...current.slice(0, -1), { route: "order-detail", orderId }]
+      : pushConsumerRoute(current, { route: "order-detail", orderId })));
+  };
   const openAfterSales = (orderId = "", requestId?: string, initialChat = false) => {
     pushRouteEntry({
       route: "after-sales",
@@ -472,7 +477,13 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "message-trade"
         ? <TradeNotificationsScreen onBack={popRoute} onOpenOrder={openOrder} onOpenAfterSales={openAfterSales} onOpenNotice={id => pushRouteEntry({ route: "message-notice", id })} />
       : activeRouteEntry?.route === "message-conversation" && activeRouteEntry.id
-        ? <ConversationScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={target => pushRouteEntry({ route: "message-context", target })} />
+        ? <ConversationScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={target => {
+            if (target.kind === "order") openOrder(target.id);
+            else if (target.kind === "product") openProduct(target.id);
+            else if (target.kind === "content") openContent(target.id);
+            else if (target.kind === "generation") pushRouteEntry({ route: "message-generation", id: target.id });
+            else pushRouteEntry({ route: "message-context", target });
+          }} />
       : activeRouteEntry?.route === "message-notice" && activeRouteEntry.id
         ? <MessageNoticeScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={openNoticeTarget} />
       : activeRouteEntry?.route === "message-context" && activeRouteEntry.target
@@ -494,21 +505,21 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "store-detail"
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
-        ? <PublicProductDetailScreen onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} onOpenProduct={openProduct} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onBuyNow={purchase => pushRouteEntry({ route: "checkout", purchase })}
+        ? <PublicProductDetailScreen onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} onOpenProduct={openProduct} onOpenContent={openContent} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onBuyNow={purchase => pushRouteEntry({ route: "checkout", purchase })}
             onCustomize={customizeProduct} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"
       ? <AddressCenterScreen onBack={popRoute} />
       : activeRouteEntry?.route === "confirmed-product" && activeRouteEntry.generationId && session.sessionBinding
-        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
+        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} onOpenProduct={openProduct} onOpenContent={openContent} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
             onCart={() => setRouteStack(current => pushConsumerRoute(current, { route: "cart", section: "designs" }))} />
       : activeRouteEntry?.route === "cart"
         ? <ConnectedCartScreen onBack={popRoute} onCheckout={selectedItemIds => pushRouteEntry({ route: "checkout", selectedItemIds })} onMarket={() => navigateEntry("market")} onOpenProduct={openProduct} onOpenAddresses={() => pushRoute("address-center")} initialDesigner={activeRouteEntry.section === "designs"} onOpenDesign={item => openConfirmedProduct(item.generationId, item)} />
       : activeRouteEntry?.route === "checkout" && activeRouteEntry.purchase
-        ? <DirectCheckoutScreen purchase={activeRouteEntry.purchase} onBack={popRoute} onOpenAddresses={() => pushRoute("address-center")} onOpenOrder={openOrder} />
+        ? <DirectCheckoutScreen purchase={activeRouteEntry.purchase} onBack={popRoute} onOpenAddresses={() => pushRoute("address-center")} onOpenOrder={openOrderReplacingCheckout} />
       : commerceRoutes.includes(activeRoute)
-      ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedCartItemIds={activeRouteEntry?.route === "checkout" ? activeRouteEntry.selectedItemIds : undefined} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={openOrder} onOpenProduct={openProduct} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
+      ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedCartItemIds={activeRouteEntry?.route === "checkout" ? activeRouteEntry.selectedItemIds : undefined} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onContactOrder={id => pushRouteEntry({ route: "message-context", target: { kind: "order", id } })} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={activeRoute === "checkout" ? openOrderReplacingCheckout : openOrder} onOpenProduct={openProduct} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
         : activeRoute === "account-center"
           ? <AccountCenterScreen
               pendingDestination={pendingProtectedLink ? consumerProtectedLinkLabel(pendingProtectedLink.target) : undefined}

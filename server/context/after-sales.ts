@@ -50,9 +50,11 @@ export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Rec
   if(!Number.isSafeInteger(version)||version<1)throw afterSaleError("售后版本无效",500,"AFTER_SALE_VERSION_INVALID");
   const isSettled = typeof item.is_settled === "boolean" ? item.is_settled : undefined;
   const limit = resolveMerchantAutoRefundLimit();
-  const directRefundEligible = isSettled === undefined
+  const isRefundType = ["cancel_refund", "refund_only", "return_refund"].includes(String(item.request_type));
+  const isTerminal = ["refund_confirmed", "resolved", "rejected", "withdrawn"].includes(String(item.status));
+  const directRefundEligible = isSettled === undefined || !isRefundType || isTerminal
     ? undefined
-    : !isSettled && Number(item.requested_amount) > 0 && Number(item.requested_amount) <= limit && ["cancel_refund", "refund_only", "return_refund"].includes(String(item.request_type));
+    : !isSettled && Number(item.requested_amount) > 0 && Number(item.requested_amount) <= limit;
   // Keep the consumer projection explicit. It includes the dates needed to render
   // the lifecycle without exposing actor IDs, provider IDs, event payloads, or
   // internal platform notes.
@@ -72,10 +74,13 @@ export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Rec
     ...(item.return_tracking_no !== undefined ? { return_tracking_no: item.return_tracking_no ? String(item.return_tracking_no) : null } : {}),
     ...(item.return_received_at !== undefined ? { return_received_at: item.return_received_at ? String(item.return_received_at) : null } : {}),
     ...(item.inspected_at !== undefined ? { inspected_at: item.inspected_at ? String(item.inspected_at) : null } : {}),
+    ...(item.inspection_note !== undefined ? { inspection_note: item.inspection_note ? String(item.inspection_note) : null } : {}),
+    ...(item.replacement_tracking_carrier !== undefined ? { replacement_tracking_carrier: item.replacement_tracking_carrier ? String(item.replacement_tracking_carrier) : null } : {}),
+    ...(item.replacement_tracking_no !== undefined ? { replacement_tracking_no: item.replacement_tracking_no ? String(item.replacement_tracking_no) : null } : {}),
     ...(item.merchant_response !== undefined ? { merchant_response: item.merchant_response ? String(item.merchant_response) : null } : {}),
     ...(item.platform_decision !== undefined ? { platform_decision: item.platform_decision ? String(item.platform_decision) : null } : {}),
     ...(item.return_address !== undefined && item.return_address && typeof item.return_address === "object" && Object.keys(item.return_address as object).length > 0 ? { return_address: item.return_address } : {}),
-    ...(isSettled !== undefined ? { is_settled: isSettled, direct_refund_eligible: directRefundEligible, direct_refund_limit: limit } : {}),
+    ...(isSettled !== undefined ? { is_settled: isSettled, ...(directRefundEligible !== undefined ? { direct_refund_eligible: directRefundEligible } : {}), direct_refund_limit: limit } : {}),
   };
 }
 
@@ -164,12 +169,12 @@ function text(value:unknown,max:number):string{const result=String(value??"").tr
 export function afterSaleError(message:string,statusCode=400,code="AFTER_SALE_INPUT_INVALID"):Error{return Object.assign(new Error(message),{statusCode,code,expose:true});}
 export function requireAfterSaleRefundAmount(eligibility: AfterSaleRefundEligibility): number {
   const messages: Record<AfterSaleRefundBlockReason, string> = {
-    AFTER_SALE_INELIGIBLE: "当前履约状态不能申请退款售后",
-    AFTER_SALE_ALREADY_ACTIVE: "该履约单已有处理中售后，请继续处理原申请",
+    AFTER_SALE_INELIGIBLE: "当前订单状态暂不可申请退款售后",
+    AFTER_SALE_ALREADY_ACTIVE: "该订单商品已有处理中的售后，请继续处理原申请",
     PAYMENT_SOURCE_NOT_FOUND: "尚无可核实的成功支付记录，请刷新订单状态",
     REFUND_PAYMENT_AMBIGUOUS: "订单存在多笔成功支付记录，请先核对支付归属",
     REFUND_FULFILLMENT_BINDING_CONFLICT: "退款金额或币种归属异常，请先核对订单",
-    AFTER_SALE_NO_REFUNDABLE_AMOUNT: "当前履约单已无剩余可申请退款金额",
+    AFTER_SALE_NO_REFUNDABLE_AMOUNT: "当前订单商品已无剩余可申请退款金额",
   };
   if (eligibility.reason) throw afterSaleError(messages[eligibility.reason], 409, eligibility.reason);
   if (!eligibility.eligible || eligibility.available_amount == null || eligibility.available_amount <= 0) {

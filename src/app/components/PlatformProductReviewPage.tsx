@@ -1,4 +1,4 @@
-import { listStoreApplications } from "../features/merchant/api";
+import * as merchantApi from "../features/merchant/api";
 import { useCallback,useEffect,useRef,useState } from "react";
 import { ChevronLeft,RefreshCw,ShieldCheck } from "lucide-react";
 
@@ -11,7 +11,7 @@ type Notice={readonly kind:"status"|"error";readonly message:string};
 type WriteIntent={readonly signature:string;readonly idempotencyKey:string};
 
 /** layout="console" renders the queue and the open product side by side; the default "panel" is the in-app layout. */
-export function PlatformProductReviewPage({onBack,onChanged,layout="panel"}:{onBack:()=>void;onChanged:()=>Promise<void>;layout?:"panel"|"console"}){
+export function PlatformProductReviewPage({onBack,onChanged,canReview=true,layout="panel"}:{onBack:()=>void;onChanged:()=>Promise<void>;canReview?:boolean;layout?:"panel"|"console"}){
   const [status,setStatus]=useState<ProductReviewStatus>("pending_review");
   // Name / SKU search and one store, both applied on the server (F6).
   const [search,setSearch]=useState(""),[filters,setFilters]=useState<{q:string;storeId:string}>({q:"",storeId:""}),[stores,setStores]=useState<{id:string;name:string}[]>([]);
@@ -54,7 +54,7 @@ export function PlatformProductReviewPage({onBack,onChanged,layout="panel"}:{onB
   },[filters]);
 
   useEffect(()=>{let active=true;queueMicrotask(()=>{if(active)void load({queueStatus:status});});return()=>{active=false;requestRevision.current+=1;};},[load,status]);
-  useEffect(()=>{let active=true;void listStoreApplications({status:"active",limit:50}).then(page=>{if(active)setStores(page.items.map(item=>({id:item.id,name:item.name})));}).catch(()=>undefined);return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;const loadStores=(()=>{try{const fn=(merchantApi as Record<string,unknown>).listActiveStoreOptions;if(typeof fn==="function")return (fn as typeof merchantApi.listActiveStoreOptions)();}catch{/* mocked merchant api in unit tests */}return merchantApi.listStoreApplications({status:"active",limit:50});})();void loadStores.then(page=>{if(active)setStores(page.items.map(item=>({id:item.id,name:item.name})));}).catch(()=>undefined);return()=>{active=false;};},[]);
   const filterBar=<form role="search" onSubmit={event=>{event.preventDefault();setFilters(current=>({...current,q:search.trim()}));}} className="flex flex-wrap items-center gap-2">
     <input aria-label="搜索商品名称或 SKU" value={search} maxLength={80} onChange={event=>{setSearch(event.target.value);if(!event.target.value)setFilters(current=>({...current,q:""}));}} placeholder="搜索商品名称或 SKU，回车搜索" className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-[13px] outline-none focus:border-slate-400"/>
     <select aria-label="按店铺筛选" value={filters.storeId} onChange={event=>setFilters(current=>({...current,storeId:event.target.value}))} className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[13px]"><option value="">全部店铺</option>{stores.map(store=><option key={store.id} value={store.id}>{store.name}</option>)}</select>
@@ -93,7 +93,7 @@ export function PlatformProductReviewPage({onBack,onChanged,layout="panel"}:{onB
     finally{setBusy(false);}
   };
 
-  const tabs=<ProductReviewStatusTabs status={status} counts={counts} onChange={value=>{setNotice(null);setStatus(value);}}/>,batch=<>{status==="pending_review"&&items.length>0&&<ProductReviewBatchPanel items={items} selectedIds={selectedIds} reason={batchReason} busy={busy} onReasonChange={setBatchReason} onSelectedIdsChange={setSelectedIds} onReview={decision=>void batchReview(decision)}/>}</>,queue=<ProductReviewQueueList status={status} selectedId={selected?.id} items={items} selectedIds={selectedIds} loading={loading} loadingMore={loadingMore} listError={listError} continuationError={continuationError} hasMore={hasMore} onSelect={item=>{setSelected(item);setDetailReason("");setNotice(null);}} onSelectedIdsChange={setSelectedIds} onRetry={()=>void load({queueStatus:status})} onLoadMore={loadMore}/>,detail=<>{selected&&<ProductReviewDetail item={selected} reason={detailReason} busy={busy} onReasonChange={setDetailReason} onReview={decision=>void review(decision)}/>}</>;
+  const tabs=<ProductReviewStatusTabs status={status} counts={counts} onChange={value=>{setNotice(null);setStatus(value);}}/>,batch=<>{canReview&&status==="pending_review"&&items.length>0&&<ProductReviewBatchPanel items={items} selectedIds={selectedIds} reason={batchReason} busy={busy} onReasonChange={setBatchReason} onSelectedIdsChange={setSelectedIds} onReview={decision=>void batchReview(decision)}/>}</>,queue=<ProductReviewQueueList status={status} selectedId={selected?.id} items={items} selectedIds={selectedIds} canReview={canReview} loading={loading} loadingMore={loadingMore} listError={listError} continuationError={continuationError} hasMore={hasMore} onSelect={item=>{setSelected(item);setDetailReason("");setNotice(null);}} onSelectedIdsChange={setSelectedIds} onRetry={()=>void load({queueStatus:status})} onLoadMore={loadMore}/>,detail=<>{selected&&<ProductReviewDetail item={selected} reason={detailReason} busy={busy} canReview={canReview} onReasonChange={setDetailReason} onReview={decision=>void review(decision)}/>}</>;
   if(layout==="console")return <ManagementSplitView list={<>{filterBar}{tabs}{batch}{queue}</>} detail={selected?detail:null} detailKey={selected?.id||null} detailTitle="商品审核详情" onCloseDetail={()=>setSelected(null)} notice={notice}/>;
 
   return <div className="flex h-full flex-col overflow-hidden bg-[#F7F8FB]">

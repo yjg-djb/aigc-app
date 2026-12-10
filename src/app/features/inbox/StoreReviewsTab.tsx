@@ -222,23 +222,26 @@ export function StoreReviewsTab() {
                       placeholder="请输入面向买家的公开回复（2–500 字）…"
                       className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-[13px] text-slate-900 outline-none focus:border-slate-400"
                     />
-                    <div className="flex justify-end gap-2">
-                      <button
-                        type="button"
-                        disabled={submitting}
-                        onClick={() => { setActiveReplyId(null); setReplyDraft(""); }}
-                        className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-[12px] font-semibold text-slate-700"
-                      >
-                        取消
-                      </button>
-                      <button
-                        type="button"
-                        disabled={submitting || replyDraft.trim().length < 2}
-                        onClick={() => void submitReply(item)}
-                        className="h-8 rounded-lg bg-slate-900 px-3.5 text-[12px] font-semibold text-white disabled:opacity-50"
-                      >
-                        {submitting ? "正在发布…" : "发布回复"}
-                      </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[11px] text-amber-700">提示：回复发布后将公开展示且不可修改，请核对内容后再发布。</p>
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => { setActiveReplyId(null); setReplyDraft(""); }}
+                          className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-[12px] font-semibold text-slate-700"
+                        >
+                          取消
+                        </button>
+                        <button
+                          type="button"
+                          disabled={submitting || replyDraft.trim().length < 2}
+                          onClick={() => void submitReply(item)}
+                          className="h-8 rounded-lg bg-slate-900 px-3.5 text-[12px] font-semibold text-white disabled:opacity-50"
+                        >
+                          {submitting ? "正在发布…" : "发布回复"}
+                        </button>
+                      </div>
                     </div>
                   </div>
                 )}

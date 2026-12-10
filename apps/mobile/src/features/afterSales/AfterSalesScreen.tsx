@@ -46,6 +46,18 @@ const reasonOptions: readonly { readonly value: string; readonly label: string }
 const typeLabels: Readonly<Record<AfterSaleType, string>> = {
   cancel_refund: "取消退款", refund_only: copy.refund, return_refund: copy.returnRefund, exchange: copy.exchange, reship: copy.replace,
 };
+const eligibilityReasonLabels: Readonly<Record<string, string>> = {
+  AFTER_SALE_INELIGIBLE: "当前订单状态暂不可申请售后",
+  AFTER_SALE_ALREADY_ACTIVE: "该商品已有处理中的售后，请先查看原申请",
+  PAYMENT_SOURCE_NOT_FOUND: "未找到对应的支付记录，请刷新订单后重试",
+  REFUND_PAYMENT_AMBIGUOUS: "订单支付记录需人工核对，请联系客服协助",
+  REFUND_FULFILLMENT_BINDING_CONFLICT: "订单金额核对异常，请联系客服协助",
+  AFTER_SALE_NO_REFUNDABLE_AMOUNT: "该订单已无剩余可退金额",
+};
+function formatEligibilityReason(reason: string | null): string | null {
+  if (!reason) return null;
+  return eligibilityReasonLabels[reason] ?? reason;
+}
 
 type Props = { readonly orderId: string; readonly requestId?: string; readonly initialChat?: boolean; readonly onBack: () => void };
 
@@ -143,8 +155,8 @@ function AfterSalesOrderScreen({
   const type: AfterSaleType = typeChoice && typeChoice.fulfillmentId === currentFulfillmentKey && availableTypeOptions.some(opt => opt.value === typeChoice.value)
     ? typeChoice.value : defaultType;
   const setType = (value: AfterSaleType) => setTypeChoice({ fulfillmentId: currentFulfillmentKey, value });
-  // Photo proof is required for shipped/delivered orders and optional (auto-exempt) for unshipped cancel_refund.
-  const photoRequired = !(isUnshipped && type === "cancel_refund");
+  // Photo proof is required for shipped/delivered orders and optional for unshipped orders.
+  const photoRequired = !isUnshipped;
 
   useEffect(() => { setSelectedOrderId(orderId); setFocusedRequestId(requestId); }, [orderId, requestId]);
   useEffect(() => { setSelectedFulfillmentId(fulfillments[0]?.id ?? null); }, [activeOrderId, order?.fulfillments]);
@@ -194,7 +206,7 @@ function AfterSalesOrderScreen({
     let active = true;
     setEligibility(null);
     void controller.readEligibility(selectedFulfillment.id).then(value => {
-      if (active) setEligibility({ eligible: value.eligible, available: value.available_amount, currency: value.currency, message: value.reason });
+      if (active) setEligibility({ eligible: value.eligible, available: value.available_amount, currency: value.currency, message: formatEligibilityReason(value.reason) });
     }).catch(error => {
       if (active) setEligibility({ eligible: false, available: null, currency: order?.currency ?? "CNY", message: isMobileApiError(error) ? error.message : copy.eligibilityUnavailable });
     });
@@ -295,8 +307,9 @@ function AfterSalesOrderScreen({
 
   const focusedItem = focusedRequestId ? existing.find(item => item.id === focusedRequestId) ?? null : null;
   const isDetailMode = Boolean(selectedOrderId && focusedRequestId);
-  const activeExisting = existing.find(item => !terminalStatuses.includes(item.status)) ?? null;
-  const orderFullyClosed = Boolean(existing.length > 0 && (order?.status === "refunded" || eligibility?.available === 0));
+  const scopedExisting = selectedFulfillment ? existing.filter(item => item.fulfillment_id === selectedFulfillment.id) : existing;
+  const activeExisting = scopedExisting.find(item => !terminalStatuses.includes(item.status)) ?? null;
+  const orderFullyClosed = Boolean(scopedExisting.length > 0 && (order?.status === "refunded" || eligibility?.available === 0));
   const hideNewApplyForm = Boolean(activeExisting || orderFullyClosed);
   const eligibleOrders = useMemo(() => (orders.state.status === "content" ? orders.state.data.items.filter(afterSaleApplyEligible) : []), [orders.state]);
   const nextOrdersCursor = orders.state.status === "content" ? orders.state.data.nextCursor : null;
@@ -378,6 +391,7 @@ function AfterSalesOrderScreen({
           refreshControl={<RefreshControl refreshing={reading} onRefresh={() => void refresh()} accessibilityLabel="刷新售后进度" />}
           showsVerticalScrollIndicator={false}
         >
+          {feedback ? <View accessibilityRole="alert" style={[styles.feedback, feedback.kind === "error" ? styles.error : styles.success]}><Text style={styles.feedbackText}>{feedback.message}</Text></View> : null}
           {listError ? <View accessibilityRole="alert" style={[styles.feedback, styles.error]}><Text style={styles.feedbackText}>{listError}</Text></View> : null}
           {reading && !focusedItem ? <Text style={styles.info}>{copy.loadingOrder}</Text> : null}
           {focusedItem && controller ? (

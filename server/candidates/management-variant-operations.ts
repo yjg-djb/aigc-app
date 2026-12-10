@@ -21,8 +21,8 @@ export function variantOperations(db: Database): Pick<ProductGovernanceRepositor
       conflict: ["该操作标识已用于其他内容，请刷新后重试", 409, "PRODUCT_MUTATION_IDEMPOTENCY_CONFLICT"],
       duplicate: ["SKU、条码或规格属性组合已存在", 409, "PRODUCT_UNIQUE_CONFLICT"],
       limit: ["单个商品最多保留 500 个规格", 409, "PRODUCT_VARIANT_LIMIT_EXCEEDED"],
-      has_history: ["该规格已有库存流水或订单记录，不能删除。如需停止销售，可将库存设为 0。", 409, "PRODUCT_VARIANT_HAS_HISTORY"],
-      retained: ["当前保留已有规格。如需停止销售，可将库存设为 0。", 409, "PRODUCT_VARIANT_RETAINED"],
+      has_history: ["该规格已有库存流水或订单记录，不能删除。如需停止销售，请点击「停用规格」或将库存调为 0。", 409, "PRODUCT_VARIANT_HAS_HISTORY"],
+      retained: ["已上架商品保留规格记录以保护历史交易。如需停止销售，请点击「停用规格」。", 409, "PRODUCT_VARIANT_RETAINED"],
     };
     const details = errors[row?.outcome ?? ""];
     if (details) throw productGovernanceError(...details);

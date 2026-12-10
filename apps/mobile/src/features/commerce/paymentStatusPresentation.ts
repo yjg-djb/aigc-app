@@ -52,13 +52,24 @@ export function presentOrderPayment(order: CommerceOrder, state: PaymentConfirma
   const launchableOrder = !needsAttention && payment?.status === "pending_payment" && status === "unpaid" && payment.currency === "CNY"
     && payment.paymentDueAt !== null && Number.isFinite(now) && Date.parse(payment.paymentDueAt) > now
     && authority?.gateway.configured && authority.gateway.providers.includes(provider);
+  const activePendingAttempt = authority?.attempts.find(attempt =>
+    attempt.status === "pending"
+    && attempt.provider === provider
+    && attempt.providerPaymentId !== null
+    && (attempt.providerExpiresAt === null || Date.parse(attempt.providerExpiresAt) > now),
+  ) ?? null;
+  const canContinuePending = Boolean(
+    launch.available && launchableOrder && !busy && !state.failure
+    && !state.creationUnconfirmed && state.reference?.provider === provider
+    && provider === "alipay" && activePendingAttempt !== null,
+  );
   const canOfferConsent = Boolean(launchableOrder && !busy && !state.failure && !state.reference
     && !state.creationUnconfirmed && !authority?.hasMoreAttempts && !unresolvedAttempt);
   const canBegin = launch.available && canOfferConsent;
   const canRetry = Boolean(launch.available && launchableOrder && !busy && state.reference?.provider === provider
     && state.creationUnconfirmed && state.canRetryUnconfirmed && state.failure?.recovery !== "sign-in");
   return {
-    title, body, tone, busy, canBegin, canOfferConsent, canRetry,
+    title, body, tone, busy, canBegin, canOfferConsent, canRetry, canContinuePending,
     showPay: order.status === "pending_payment" && order.paymentStatus === "unpaid" && (!payment || (payment.status === "pending_payment" && status === "unpaid")),
     launchBody: !launch.available ? copy.unavailableBody : state.creationUnconfirmed ? copy.creationUnknownBody : state.reference ? copy.returnBody : canBegin ? provider === "alipay" ? copy.launchAlipayBody : copy.launchBody : copy.notReadyBody,
     activity: state.phase === "reading" ? copy.reading : state.phase === "creating" ? copy.creating : state.phase === "launching" ? (state.reference?.provider ?? provider) === "alipay" ? copy.launchingAlipay : copy.launching : state.phase === "confirming" ? copy.observing : null,

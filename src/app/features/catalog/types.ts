@@ -24,10 +24,21 @@ export type ProductReviewChangeDiffItem = {
   after: string;
   price_delta_pct?: number;
 };
+export type ProductReviewVariantSummary = {
+  id?: string;
+  name: string;
+  sku: string | null;
+  price: number;
+  stock?: number;
+  image_url?: string | null;
+  attributes?: Record<string, string>;
+  sale_paused?: boolean;
+};
 export type ProductReviewQueueItem = {
   commerce_review?: import("./productReviewCommerce").ProductReviewCommerce;
-  id:string;store_id:string;store_name:string;sku:string|null;name:string;category:string;description:string|null;cover_url:string|null;base_price:number;
+  id:string;store_id:string;store_name:string;sku:string|null;name:string;category:string;description:string|null;cover_url:string|null;live_cover_url?:string|null;gallery?:string[];base_price:number;
   customizable:boolean;status:ProductReviewStatus;submitted_at:string|null;reviewed_at:string|null;review_reason:string|null;current_review_version_id:string|null;updated_at:string;
+  variants?:ProductReviewVariantSummary[];
   /** A change to a live product: the approved version keeps selling until this review is decided. */
   change_request?:boolean;
   change_diff?:ProductReviewChangeDiffItem[];
@@ -128,6 +139,7 @@ export type MarketApiProduct = {
   } | null;
   product_variants?: ProductVariant[];
   variant_count?: number;
+  active_variant_count?: number;
   // Sum of variant stock; null when the product has no variant.
   stock_total?: number | null;
   has_variants?: boolean;

@@ -11,7 +11,8 @@ SELECT a.id, a.request_no, a.order_id, a.fulfillment_id, a.request_type, a.statu
        (SELECT oi.product_name FROM public.order_items oi WHERE oi.fulfillment_id = f.id ORDER BY oi.id LIMIT 1) AS product_name,
        (SELECT oi.product_image FROM public.order_items oi WHERE oi.fulfillment_id = f.id ORDER BY oi.id LIMIT 1) AS product_image,
        a.return_tracking_carrier, a.return_tracking_no, a.merchant_response, a.platform_decision, a.return_address,
-       EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key = 'sale:' || a.fulfillment_id::text) AS is_settled
+       EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key = 'sale:' || a.fulfillment_id::text) AS is_settled,
+       a.inspection_note, a.replacement_tracking_carrier, a.replacement_tracking_no
 FROM public.after_sale_requests a
 JOIN ido_store_book.order_fulfillments f
   ON f.id = a.fulfillment_id AND f.order_id = a.order_id AND f.store_id = a.store_id

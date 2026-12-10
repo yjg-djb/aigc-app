@@ -1,5 +1,6 @@
 import { AlertTriangle, Clock3, FileWarning, Loader2, MessageSquare, RefreshCw, ShieldAlert } from "lucide-react";
 
+import { PublicationMedia } from "../management/PublicationMedia";
 import type { ContentCaseItem, ContentCaseQueue, ContentCaseResourceFilter, ContentModerationAction, ContentModerationEvent } from "./types";
 
 const QUEUE_LABELS: Record<ContentCaseQueue, string> = { reported: "待处理", reviewing: "复核中", appealed: "申诉中", hidden: "已隐藏", resolved: "已结案", all: "全部" };
@@ -233,6 +234,13 @@ export function ContentSafetyCaseDetail({
           </div>
         </div>
         <p className="mt-3 whitespace-pre-wrap rounded-lg bg-slate-50 p-3.5 text-sm leading-6 text-slate-700">{item.content_body || "内容正文为空"}</p>
+        {item.resource_type === "creation" && (item.cover_asset_ref || item.video_asset_ref) && (
+          <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+            <p className="text-xs font-semibold text-slate-700">被举报作品媒体预览</p>
+            {item.cover_asset_ref && <PublicationMedia key={`cover:${item.id}:${item.cover_asset_ref}`} reference={item.cover_asset_ref} kind="image" />}
+            {item.video_asset_ref && <PublicationMedia key={`video:${item.id}:${item.video_asset_ref}`} reference={item.video_asset_ref} kind="video" />}
+          </div>
+        )}
         <div className="mt-3 space-y-1.5 text-xs leading-5 text-slate-600">
           <p><strong className="text-slate-800">举报说明：</strong>{item.details || "未补充"}</p>
           <p>

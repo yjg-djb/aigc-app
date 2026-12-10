@@ -34,6 +34,7 @@ GRANT SELECT(order_id,order_item_id,fulfillment_id,status) ON public.after_sale_
 GRANT SELECT,INSERT(id,product_id,reviewer_name,rating,body,status) ON public.product_reviews TO ido_consumer_write_owner;
 GRANT SELECT,INSERT(order_item_id,order_id,user_id,review_id,moderation_status,source_event_key,request_fingerprint) ON public.order_item_reviews TO ido_consumer_write_owner;
 GRANT SELECT(id,status,brand_rights_current,ip_rights_current,store_id,category_id,category,brand_id,ip_license_id) ON public.products TO ido_consumer_write_owner;
+GRANT SELECT(product_id,manufacturing_spec) ON public.product_variants TO ido_consumer_write_owner;
 GRANT SELECT(id,status,qualification_expires_at) ON public.stores TO ido_consumer_write_owner;
 GRANT SELECT(id,status,allows_products,name) ON public.product_categories TO ido_consumer_write_owner;
 GRANT SELECT(id,resource_type,status,payload) ON public.policy_governance_resources TO ido_consumer_write_owner;
@@ -92,7 +93,11 @@ CREATE OR REPLACE VIEW ido_consumer_writes.linkable_product_ids WITH(security_ba
         and nullif(license.payload->>'brand_id','')::uuid is not distinct from product.brand_id
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
-    ));
+    ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    );
 CREATE OR REPLACE VIEW ido_consumer_writes.own_creations WITH(security_barrier=true) AS SELECT p.* FROM public.creation_projects p WHERE p.user_id=nullif(current_setting('app.account_id',true),'')::uuid;
 CREATE OR REPLACE VIEW ido_consumer_writes.private_drafts WITH(security_barrier=true) AS
  SELECT p.* FROM public.creation_projects p WHERE p.user_id=nullif(current_setting('app.account_id',true),'')::uuid

@@ -21,11 +21,22 @@ export interface ProductReviewChangeDiffItem {
   readonly after: string;
   readonly price_delta_pct?: number;
 }
+export interface ProductReviewVariantSummary {
+  readonly id?: string;
+  readonly name: string;
+  readonly sku: string | null;
+  readonly price: number;
+  readonly stock?: number;
+  readonly image_url?: string | null;
+  readonly attributes?: Readonly<Record<string, string>>;
+  readonly sale_paused?: boolean;
+}
 export interface ProductReviewQueueItem {
   readonly commerce_review: ProductReviewCommerce;
   readonly id:string;readonly store_id:string;readonly store_name:string;readonly sku:string|null;readonly name:string;readonly category:string;
-  readonly description:string|null;readonly cover_url:string|null;readonly base_price:number;readonly customizable:boolean;readonly status:ProductReviewQueueStatus;
+  readonly description:string|null;readonly cover_url:string|null;readonly live_cover_url?:string|null;readonly gallery?:readonly string[];readonly base_price:number;readonly customizable:boolean;readonly status:ProductReviewQueueStatus;
   readonly submitted_at:string|null;readonly reviewed_at:string|null;readonly review_reason:string|null;readonly current_review_version_id:string|null;readonly updated_at:string;
+  readonly variants?: readonly ProductReviewVariantSummary[];
   /** A reviewed change to a product that stays on sale in its approved version until this decision. */
   readonly change_request:boolean;
   readonly change_diff?: readonly ProductReviewChangeDiffItem[];
@@ -46,7 +57,7 @@ export interface MerchantProduct {
   readonly created_at: string;readonly updated_at: string;readonly product_variants?: readonly ProductVariant[];readonly stores?: Readonly<Record<string,unknown>>|null;
   readonly review_version?: ProductReviewVersion|null;
   /** List rows only: the product's variants and their summed stock. */
-  readonly variant_count?: number;readonly stock_total?: number;
+  readonly variant_count?: number;readonly active_variant_count?: number;readonly stock_total?: number;
 }
 export interface ProductVariant {
   readonly id: string;readonly product_id: string;readonly name: string;readonly sku: string|null;readonly barcode: string|null;readonly image_url: string|null;

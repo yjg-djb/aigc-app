@@ -80,6 +80,11 @@ do $$ begin
   end if;
 end $$;
 
+alter table public.order_item_reviews
+  add column if not exists merchant_reply text,
+  add column if not exists merchant_replied_at timestamptz;
+
+drop function if exists public.read_order_review_moderation_queue(uuid, text, timestamptz, uuid, integer);
 create or replace function public.read_order_review_moderation_queue(
   p_actor_id uuid,
   p_status text,
@@ -103,6 +108,8 @@ returns table (
   status text,
   moderation_status text,
   moderation_note text,
+  merchant_reply text,
+  merchant_replied_at timestamptz,
   created_at timestamptz,
   moderated_at timestamptz,
   published_at timestamptz,
@@ -147,6 +154,8 @@ begin
     pr.status,
     r.moderation_status,
     r.moderation_note,
+    r.merchant_reply,
+    r.merchant_replied_at,
     r.created_at,
     r.moderated_at,
     pr.published_at,
@@ -289,7 +298,8 @@ begin
   if not found then
     raise exception 'ORDER_REVIEW_NOT_FOUND';
   end if;
-  if v_current.moderation_status <> 'pending_review' then
+  if v_current.moderation_status <> 'pending_review'
+     and not (p_action = 'reject' and v_current.moderation_status = 'active') then
     raise exception 'ORDER_REVIEW_MODERATION_STATE_CONFLICT';
   end if;
 

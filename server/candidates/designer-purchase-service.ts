@@ -53,7 +53,7 @@ export function createDesignerPurchaseService(database: Database) {
         if (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1") {
           const catalog = await readConsumerPurchaseCatalog(db, version.designVersionId);
           hasAnyVariants = catalog.variants.length > 0;
-          const activeVariants = catalog.variants.filter(item => item.sale_paused !== true);
+          const activeVariants = catalog.variants.filter(item => item.sale_paused !== true && item.stock > 0);
           variants = activeVariants.map(item => ({ id: item.id, name: item.name }));
           const lockedId = catalog.selectedVariantId ?? null;
           const lockedVariant = lockedId ? catalog.variants.find(item => item.id === lockedId) ?? null : null;
@@ -72,7 +72,7 @@ export function createDesignerPurchaseService(database: Database) {
             [source.productId],
           )).rows;
           hasAnyVariants = rawVariants.length > 0;
-          const activeVariants = rawVariants.filter(item => !item.sale_paused);
+          const activeVariants = rawVariants.filter(item => !item.sale_paused && item.stock > 0);
           variants = activeVariants.map(item => ({ id: item.id, name: item.name }));
           const genRow = (await db.query<{ variant_id: string | null }>(
             "select nullif(snapshot#>>'{referenceCatalog,variantId}','') as variant_id from ai_designer_generations where id=$1::uuid and user_id=$2::uuid",

@@ -93,7 +93,7 @@ function exportOrdersCsv(orders: readonly AdminOrderQueueItem[]) {
 }
 
 /** layout="console" renders an order table with the order detail alongside; the default "panel" is the in-app layout. */
-export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBack: () => void; layout?: "panel" | "console" }) {
+export function PlatformOrderManagementPage({ onBack, canManage = true, layout = "panel" }: { onBack: () => void; canManage?: boolean; layout?: "panel" | "console" }) {
   const [status, setStatus] = useState<AdminOrderStatus>("all");
   // The search runs on the server (all orders, not only the loaded page); counts come with each page.
   const [applied, setApplied] = useState("");
@@ -261,22 +261,28 @@ export function PlatformOrderManagementPage({ onBack, layout = "panel" }: { onBa
     {mainAction && (
       <section className={detailCard}>
         <h3 className="mb-3 text-sm font-bold text-slate-900">处理订单</h3>
-        {selected.status === "processing" && (
-          <div className="mb-2.5 grid grid-cols-2 gap-2">
-            <input value={carrier} onChange={event => setCarrier(event.target.value)} placeholder="物流公司 *" className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-500 focus:bg-white" />
-            <input value={trackingNo} onChange={event => setTrackingNo(event.target.value)} placeholder="运单号 *" className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-500 focus:bg-white" />
-          </div>
+        {!canManage ? (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">当前账号仅可查看平台订单记录，无订单操作权限。</p>
+        ) : (
+          <>
+            {selected.status === "processing" && (
+              <div className="mb-2.5 grid grid-cols-2 gap-2">
+                <input value={carrier} onChange={event => setCarrier(event.target.value)} placeholder="物流公司 *" className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-500 focus:bg-white" />
+                <input value={trackingNo} onChange={event => setTrackingNo(event.target.value)} placeholder="运单号 *" className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-500 focus:bg-white" />
+              </div>
+            )}
+            <textarea value={note} onChange={event => setNote(event.target.value)} placeholder="处理备注；取消时必须填写具体原因" className="h-20 w-full resize-none rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-5 outline-none focus:border-slate-500 focus:bg-white" />
+            <button
+              type="button"
+              disabled={busy || (mainAction.action === "cancel" && note.trim().length < 4) || (mainAction.action === "ship" && (carrier.trim().length < 2 || trackingNo.trim().length < 5))}
+              onClick={() => void runAction(mainAction.action)}
+              className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+            >
+              <MainActionIcon size={15} />
+              {busy ? "正在处理..." : mainAction.label}
+            </button>
+          </>
         )}
-        <textarea value={note} onChange={event => setNote(event.target.value)} placeholder="处理备注；取消时必须填写具体原因" className="h-20 w-full resize-none rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-5 outline-none focus:border-slate-500 focus:bg-white" />
-        <button
-          type="button"
-          disabled={busy || (mainAction.action === "cancel" && note.trim().length < 4) || (mainAction.action === "ship" && (carrier.trim().length < 2 || trackingNo.trim().length < 5))}
-          onClick={() => void runAction(mainAction.action)}
-          className="mt-3 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
-        >
-          <MainActionIcon size={15} />
-          {busy ? "正在处理..." : mainAction.label}
-        </button>
       </section>
     )}
 

@@ -106,12 +106,12 @@ function OrderReviewForm({ target, busy, setBusy, onSubmitted }: {
         }
         if (!cancelled && mountedRef.current) {
           setBusy(false);
-          setError("上次评价在后台中断，未确认是否提交成功，请点击「提交评价」按原请求重试。");
+          setError("上次评价在后台中断，未确认是否提交成功，请点击「发布评价」按原请求重试。");
         }
       } catch {
         if (!cancelled && mountedRef.current) {
           setBusy(false);
-          setError("回到前台后核对评价结果失败，可点击「提交评价」按原请求重试或先关闭。");
+          setError("回到前台后核对评价结果失败，可点击「发布评价」按原请求重试或先关闭。");
         }
       }
     })();

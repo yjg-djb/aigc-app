@@ -160,7 +160,7 @@ const CONVERSATION_SELECT_SQL = `
       from public.after_sale_requests asr
       where asr.store_id = $1::uuid
         and asr.user_id = case when c.a = $2::uuid then c.b else c.a end
-        and asr.status not in ('closed', 'cancelled', 'rejected', 'refund_confirmed', 'completed')
+        and asr.status not in ('refund_confirmed', 'resolved', 'rejected', 'withdrawn')
       order by asr.updated_at desc limit 1
     ) as_active on true
     left join lateral (
@@ -186,8 +186,8 @@ async function readContextSidebar(
   if (orderId) {
     const orderRow = (await tx.query<Row>(
       `select o.id::text as order_id, o.order_no, f.id::text as fulfillment_id, f.status as fulfillment_status,
-              coalesce(f.subtotal_amount, o.total_amount)::numeric as total_amount,
-              f.tracking_company, f.tracking_number, o.created_at
+              coalesce(f.subtotal, o.total)::numeric as total_amount,
+              f.tracking_carrier as tracking_company, f.tracking_no as tracking_number, o.created_at
        from public.orders o
        left join public.order_fulfillments f on f.order_id = o.id and f.store_id = $2::uuid
        where o.id = $1::uuid`,
@@ -196,7 +196,7 @@ async function readContextSidebar(
     if (orderRow) {
       const itemsRows = (await tx.query<Row>(
         `select oi.product_name, oi.product_image, oi.quantity, oi.line_total,
-                (oi.customization_snapshot is not null and oi.customization_snapshot <> '{}'::jsonb) as has_customization
+                (oi.customization is not null and oi.customization <> '{}'::jsonb) as has_customization
          from public.order_items oi
          where oi.order_id = $1::uuid and oi.store_id = $2::uuid
          order by oi.created_at asc`,

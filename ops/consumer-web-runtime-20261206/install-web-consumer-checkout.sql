@@ -41,7 +41,8 @@ BEGIN
     GRANT USAGE ON SCHEMA ai_experience_policy TO ido_consumer_checkout_owner;
   END IF;
 END $exp_policy_usage$;
-GRANT SELECT(id,status,store_id,name,cover_url,sku,base_price,price_version,shipping_fee),UPDATE(id) ON public.products TO ido_consumer_checkout_owner;
+GRANT SELECT(id,status,store_id,name,cover_url,sku,base_price,price_version,shipping_fee,category_id,brand_rights_current,ip_rights_current),UPDATE(id) ON public.products TO ido_consumer_checkout_owner;
+GRANT SELECT(id,status,allows_products) ON public.product_categories TO ido_consumer_checkout_owner;
 GRANT SELECT(id,name,status,qualification_expires_at,owner_id),UPDATE(id) ON public.stores TO ido_consumer_checkout_owner;
 GRANT SELECT(id,product_id,stock,price_version,image_url,sku,price,manufacturing_spec),UPDATE(stock,updated_at) ON public.product_variants TO ido_consumer_checkout_owner;
 GRANT SELECT(user_id,product_id,variant_id,quantity,customization),DELETE ON public.cart_items TO ido_consumer_checkout_owner;
@@ -202,9 +203,11 @@ BEGIN
     IF NOT direct AND NOT EXISTS(SELECT 1 FROM public.cart_items c WHERE c.user_id=actor AND c.product_id=(line->>'product_id')::uuid
       AND c.variant_id IS NOT DISTINCT FROM (line->>'variant_id')::uuid AND c.quantity=(line->>'quantity')::integer AND c.customization=line->'customization') THEN
       RAISE EXCEPTION 'Cart line changed' USING ERRCODE='P4203'; END IF;
-    SELECT p.id,p.store_id,p.name,p.cover_url,p.sku,p.base_price,p.price_version,p.shipping_fee,p.status,s.name store_name,s.status store_status,s.qualification_expires_at
+    SELECT p.id,p.store_id,p.name,p.cover_url,p.sku,p.base_price,p.price_version,p.shipping_fee,p.status,p.category_id,p.brand_rights_current,p.ip_rights_current,s.name store_name,s.status store_status,s.qualification_expires_at
       INTO product FROM public.products p JOIN public.stores s ON s.id=p.store_id WHERE p.id=(line->>'product_id')::uuid FOR UPDATE OF p,s;
-    IF NOT FOUND OR product.status<>'active' OR product.store_status<>'active' OR product.qualification_expires_at<=clock_timestamp() THEN
+    IF NOT FOUND OR product.status<>'active' OR NOT product.brand_rights_current OR NOT product.ip_rights_current
+       OR (product.category_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.product_categories c WHERE c.id=product.category_id AND c.status='active' AND c.allows_products=true))
+       OR product.store_status<>'active' OR product.qualification_expires_at IS NULL OR product.qualification_expires_at<=clock_timestamp() THEN
       RAISE EXCEPTION 'Unavailable product or store' USING ERRCODE='P4204'; END IF;
     cost:=product.base_price; effective_price:=product.price_version; image:=product.cover_url; sku_code:=product.sku;
     IF (line->>'variant_id') IS NULL THEN

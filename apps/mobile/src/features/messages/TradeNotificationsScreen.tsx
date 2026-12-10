@@ -52,14 +52,23 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
   );
   const visibleUnread = useMemo(() => groups.reduce((sum, group) => sum + group.unreadCount, 0), [groups]);
 
-  const markNoticesRead = useCallback(async (ids: readonly string[]) => {
-    if (!active || !ids.length) return;
-    await Promise.allSettled(ids.map(id => (
+  const markNoticesRead = useCallback(async (ids: readonly string[]): Promise<{ readonly failedCount: number }> => {
+    if (!active || !ids.length) return { failedCount: 0 };
+    if (typeof center.markNoticesRead === "function") {
+      const outcome = await center.markNoticesRead(ids);
+      if (query.isCurrent()) {
+        await Promise.allSettled([query.refresh()]);
+      }
+      return outcome;
+    }
+    const results = await Promise.allSettled(ids.map(id => (
       repository.readNotice(id, createSessionBoundFingerprintIdempotencyKey(center.binding, "message-read", `notice:${id}`))
     )));
+    const failedCount = results.filter(entry => entry.status === "rejected").length;
     if (query.isCurrent()) {
       await Promise.allSettled([query.refresh(), center.refresh()]);
     }
+    return { failedCount };
   }, [active, center, query, repository]);
 
   const handleClearUnread = async () => {
@@ -68,7 +77,10 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
     setBusy(true);
     setError(null);
     try {
-      await markNoticesRead(unreadTradeIds);
+      const { failedCount } = await markNoticesRead(unreadTradeIds);
+      if (failedCount > 0 && query.isCurrent()) {
+        setError(copy.readStateFailure);
+      }
     } catch (cause) {
       if (query.isCurrent()) setError(messageFailure(cause, copy.readStateFailure));
     } finally {

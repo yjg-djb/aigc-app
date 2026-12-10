@@ -469,12 +469,22 @@ function CartContent({ groups, invalidItems, invalidSelectable, excludedIds, man
                   </Pressable>
                 ) : null}
                 <View style={styles.soldOutBadge}><Text style={styles.soldOutBadgeText}>{reducibleStock ? "超库存" : copy.soldOutBadge}</Text></View>
-                {item.product?.coverUrl
-                  ? <RemoteImage uri={item.product.coverUrl} label={title} usage="thumbnail" resizeMode="contain" style={styles.invalidThumb} />
-                  : <View style={[styles.invalidThumb, styles.invalidPlaceholder]}><OutlineIcon name="package" size={20} color={colors.muted} /></View>}
-                <View style={styles.invalidCopy}>
-                  <Text numberOfLines={1} style={styles.invalidName}>{title}</Text>
-                  <Text numberOfLines={2} style={styles.invalidHint}>{invalidReasonText(item)}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={item.product ? `查看${title}` : title}
+                  disabled={!item.product || !onOpenProduct}
+                  onPress={() => { if (item.product && onOpenProduct) onOpenProduct(item.productId); }}
+                  style={({ pressed }) => [styles.invalidMain, pressed && item.product && onOpenProduct && styles.pressed]}
+                >
+                  {item.product?.coverUrl
+                    ? <RemoteImage uri={item.product.coverUrl} label={title} usage="thumbnail" resizeMode="contain" style={styles.invalidThumb} />
+                    : <View style={[styles.invalidThumb, styles.invalidPlaceholder]}><OutlineIcon name="package" size={20} color={colors.muted} /></View>}
+                  <View style={styles.invalidCopy}>
+                    <Text numberOfLines={1} style={styles.invalidName}>{title}</Text>
+                    <Text numberOfLines={2} style={styles.invalidHint}>{invalidReasonText(item)}</Text>
+                  </View>
+                </Pressable>
+                <View style={styles.invalidActions}>
                   {reducibleStock ? (
                     <Pressable
                       accessibilityRole="button"
@@ -486,6 +496,15 @@ function CartContent({ groups, invalidItems, invalidSelectable, excludedIds, man
                       <Text style={styles.adjustStockText}>调整为 {reducibleStock} 件</Text>
                     </Pressable>
                   ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`移除${title}`}
+                    disabled={locked}
+                    onPress={() => void remove(item)}
+                    style={({ pressed }) => [styles.invalidRemoveBtn, (pressed || locked) && styles.disabled]}
+                  >
+                    <Text style={styles.invalidRemoveText}>移除</Text>
+                  </Pressable>
                 </View>
               </View>
             </View>
@@ -528,6 +547,10 @@ const styles = StyleSheet.create({
   clearInvalidText: { ...typography.small, color: colors.secondaryInk, fontWeight: "600" },
   invalidDivider: { height: StyleSheet.hairlineWidth, backgroundColor: "#F0F1F4", marginVertical: 6 },
   invalidRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  invalidMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  invalidActions: { alignItems: "flex-end", gap: 6, flexShrink: 0 },
+  invalidRemoveBtn: { minHeight: 28, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
+  invalidRemoveText: { fontSize: 11, lineHeight: 15, fontWeight: "600", color: colors.secondaryInk },
   soldOutBadge: { paddingHorizontal: 5, paddingVertical: 2, borderRadius: 4, backgroundColor: "#E4E4E7" },
   soldOutBadgeText: { fontSize: 10, fontWeight: "700", color: "#52525B" },
   invalidThumb: { width: 52, height: 52, borderRadius: 8, backgroundColor: colors.softFill },

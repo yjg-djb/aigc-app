@@ -142,7 +142,7 @@ function BatchQueue({ status, onStatusChange, canManage }: { status: string; onS
   useEffect(() => {
     if (!create || !canManage || stores.length > 0) return;
     let active = true;
-    void apiRequest<{ items: StoreOption[] }>("/api/admin/store-applications?status=active&limit=50")
+    void apiRequest<{ items: StoreOption[] }>("/api/admin/store-options")
       .then(result => {
         if (active && Array.isArray(result.items)) setStores(result.items);
       })

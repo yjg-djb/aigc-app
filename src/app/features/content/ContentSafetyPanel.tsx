@@ -186,6 +186,18 @@ export function ContentSafetyPanel({ canModerate }: { canModerate: boolean }) {
     }
   };
 
+  const switchWorkspaceTab = (next: "cases" | "reviews") => {
+    setWorkspaceTab(next);
+    if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        if (next === "reviews") url.searchParams.set("tab", "reviews");
+        else url.searchParams.delete("tab");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      } catch { /* ignore history sync failure in non-standard environments */ }
+    }
+  };
+
   return (
     <div data-console-layout="flush" className="space-y-4" aria-busy={workspaceTab === "cases" && (loading || loadingMore || eventsLoading || eventsLoadingMore || busy)}>
       <div role="tablist" aria-label="内容治理工作区" className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
@@ -193,7 +205,7 @@ export function ContentSafetyPanel({ canModerate }: { canModerate: boolean }) {
           type="button"
           role="tab"
           aria-selected={workspaceTab === "cases"}
-          onClick={() => setWorkspaceTab("cases")}
+          onClick={() => switchWorkspaceTab("cases")}
           className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-[13px] transition ${workspaceTab === "cases" ? "bg-slate-900 font-semibold text-white shadow-sm" : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
         >
           <ShieldAlert size={14} aria-hidden="true" />
@@ -203,7 +215,7 @@ export function ContentSafetyPanel({ canModerate }: { canModerate: boolean }) {
           type="button"
           role="tab"
           aria-selected={workspaceTab === "reviews"}
-          onClick={() => setWorkspaceTab("reviews")}
+          onClick={() => switchWorkspaceTab("reviews")}
           className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-4 text-[13px] transition ${workspaceTab === "reviews" ? "bg-slate-900 font-semibold text-white shadow-sm" : "font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
         >
           <MessageSquareText size={14} aria-hidden="true" />

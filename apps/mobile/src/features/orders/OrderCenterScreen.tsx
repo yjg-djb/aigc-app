@@ -118,7 +118,7 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
           );
         })}
       </View>
-      {filter === "pending_review" ? <OrderReviewsSection horizontalPadding={horizontalPadding} onAuthenticate={() => void authenticate()} onOpenOrder={onOpenOrder} />
+      {filter === "pending_review" ? <OrderReviewsSection horizontalPadding={horizontalPadding} query={query} onAuthenticate={() => void authenticate()} onOpenOrder={onOpenOrder} />
         : filter === "after_sales" ? <OrderAfterSalesSection horizontalPadding={horizontalPadding} query={query} onAuthenticate={() => void authenticate()} onOpenApply={orderId => onAfterSales(orderId)} onOpenRecord={(orderId, requestId) => onAfterSales(orderId, requestId)} />
         : blocked ? <OrderReadState state={orders.state} sessionStatus={session.status} onAuthenticate={() => void authenticate()} onRetry={orders.retry} onBack={onBack} />
         : <FlatList

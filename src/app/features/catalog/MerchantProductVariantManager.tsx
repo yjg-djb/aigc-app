@@ -167,6 +167,8 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
       setUploadingImage(false);
     }
   };
+  const canDeleteVariants = product.status === "draft" || product.status === "rejected";
+  const activeSellableCount = useMemo(() => controller.items.filter(item => item.manufacturing_spec?.sale_paused !== true).length, [controller.items]);
   const remove = async (variant: ProductVariant) => { if (window.confirm(`确认删除规格“${variant.name}”吗？`)) await controller.remove(variant); };
   const toggleSalePause = async (variant: ProductVariant) => {
     const paused = variant.manufacturing_spec?.sale_paused === true;
@@ -192,7 +194,7 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
   const preview = axes.reduce<string[]>((names, axis) => names.flatMap(name => axis.values.map(value => name ? `${name} / ${value}` : value)), [""]).slice(0, 12);
   const setAxis = (index: number, patch: Partial<AxisDraft>) => setGeneration(current => ({ ...current, axes: current.axes.map((axis, position) => position === index ? { ...axis, ...patch } : axis) }));
   const generate = async () => { if (!axes.length) { controller.reportError("请至少填写一个属性和它的选项，例如 颜色：黑色，白色"); return; } const succeeded = await controller.generate({ axes, sku_prefix: generation.skuPrefix.trim(), price: Number(generation.price), stock: Number(generation.stock), low_stock_threshold: Number(generation.lowStockThreshold) }); if (succeeded) setGenerationOpen(false); };
-  const validForm = Boolean(form.name.trim()) && Number(form.price) >= 0 && Number.isInteger(Number(form.stock)) && Number(form.stock) >= 0;
+  const validForm = Boolean(form.name.trim()) && form.price.trim() !== "" && Number.isFinite(Number(form.price)) && Number(form.price) >= 0 && form.stock.trim() !== "" && Number.isInteger(Number(form.stock)) && Number(form.stock) >= 0;
 
   return <section aria-label="商品规格与库存" aria-busy={controller.loading || controller.loadingMore || controller.busy || uploadingImage} className="space-y-4">
     <section className="rounded-[22px] bg-slate-950 p-4 text-white shadow-sm">
@@ -200,6 +202,14 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
       <p className="mt-3 text-[10px] leading-4 text-white/75">创作页联动：这里配置的颜色、材质、尺码及自定义规格属性会自动同步到 APP 创作页「属性设置」。为不同颜色/材质上传独立规格图后，用户切换属性即可实时切换画布实拍底图，并锁定给 AI 与下单页。调整库存、预警阈值或停用/恢复规格均免审即时生效。</p>
       <div className="mt-4 grid grid-cols-2 gap-2"><button disabled={locked || controller.busy} onClick={openGeneration} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-950 disabled:opacity-35"><Sparkles aria-hidden="true" size={14} />批量生成组合</button><button disabled={locked || controller.busy} onClick={openCreate} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35"><Plus aria-hidden="true" size={14} />新增单个规格</button></div>
     </section>
+
+    {product.status === "active" && controller.items.length > 0 && activeSellableCount <= 1 && (
+      <p role="status" className="rounded-[16px] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] font-semibold leading-5 text-amber-900">
+        {activeSellableCount === 0
+          ? "当前全部规格已停售，商品已在消费者端市场自动隐藏；点击任一规格的「恢复售卖」即可重新展示。"
+          : "提示：当前仅剩 1 个在售规格，若停用最后在售规格，该商品将在消费者端市场自动隐藏（随时可一键恢复售卖）。"}
+      </p>
+    )}
 
     {generationOpen && <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-cyan-100">
       <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Sparkles aria-hidden="true" size={17} className="text-cyan-600" /><h2 className="text-[15px] font-extrabold">批量生成规格组合</h2></div><button disabled={controller.busy} onClick={() => setGenerationOpen(false)} className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="关闭规格组合生成器"><X aria-hidden="true" size={15} /></button></div>
@@ -315,10 +325,10 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
               </div>}
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2">
+          <div className={`mt-3 grid gap-2 ${canDeleteVariants ? "grid-cols-3" : "grid-cols-2"}`}>
             <button disabled={locked || controller.busy || !variant.updated_at} onClick={() => openEdit(variant)} className="flex h-10 items-center justify-center gap-1 rounded-[12px] bg-slate-50 text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-100 disabled:opacity-35"><Pencil aria-hidden="true" size={12} />编辑规格</button>
             <button disabled={locked || controller.busy || !variant.updated_at} onClick={() => void toggleSalePause(variant)} className={`flex h-10 items-center justify-center gap-1 rounded-[12px] text-[10px] font-extrabold disabled:opacity-35 ${paused ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{paused ? <><PlayCircle aria-hidden="true" size={12} />恢复售卖</> : <><PauseCircle aria-hidden="true" size={12} />停用规格</>}</button>
-            <button disabled={locked || controller.busy || !variant.updated_at} onClick={() => void remove(variant)} className="flex h-10 items-center justify-center gap-1 rounded-[12px] bg-rose-50 text-[10px] font-extrabold text-rose-700 disabled:opacity-40"><Trash2 aria-hidden="true" size={12} />删除</button>
+            {canDeleteVariants && <button disabled={locked || controller.busy || !variant.updated_at} onClick={() => void remove(variant)} className="flex h-10 items-center justify-center gap-1 rounded-[12px] bg-rose-50 text-[10px] font-extrabold text-rose-700 disabled:opacity-40"><Trash2 aria-hidden="true" size={12} />删除</button>}
           </div>
         </article>;
       })}</div>}

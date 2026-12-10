@@ -1,7 +1,7 @@
 import { restrictedConsumerWrites } from "./web-consumer-write-paths.ts";
 import type { QueryExecutor } from "../../core/database.ts";
 import { encodeMarketFollowingCursor, MARKET_FOLLOWING_NEW_DAYS, MARKET_FOLLOWING_SUGGESTIONS, type MarketFollowingQuery } from "../../context/market-following.ts";
-import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
+import { productHasSellableVariantPredicate, productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 import { storeCreatorLinksSql } from "./public-content-entity-repository.ts";
 
 /** A store is followable only through exactly one linked creator, the same rule as its public page's follow target. */
@@ -14,6 +14,7 @@ const followTargets = `${storeCreatorLinksSql}, store_creators as (
   where product.status='active' and product.brand_rights_current and product.ip_rights_current and store.status='active'
     and store.qualification_expires_at>statement_timestamp()
     ${productPolicyAuthorityPredicate}
+    ${productHasSellableVariantPredicate}
 )`;
 const storeCard = `jsonb_build_object('id',store.id,'creator_id',owner.creator_id,'name',store.name,'logo_url',store.logo_url,
   'products',(select count(*) from visible where visible.store_id=store.id),

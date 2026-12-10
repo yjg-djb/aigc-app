@@ -38,7 +38,7 @@ function list(value:unknown): string[] { return Array.isArray(value) ? value.map
 function iso(value:unknown): string { return value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString(); }
 function optionalIso(value:unknown): string|null { return value ? iso(value) : null; }
 function number(value:unknown): number { return Number(value ?? 0); }
-const MERCHANT_PRODUCT_LIST_BASE_PROJECTION=`p.id,p.store_id,p.sku,p.name,p.category,p.category_id,p.brand_id,p.ip_license_id,p.catalog_attributes,p.resource_type,p.description,p.cover_url,p.gallery,p.base_price,p.currency,p.delivery_min_days,p.delivery_max_days,p.after_sales_summary,p.shipping_method,p.shipping_fee,p.price_version,p.price_updated_at,p.customizable,p.customization_schema,p.status,p.metadata,p.submitted_at,p.reviewed_at,p.reviewed_by,p.review_reason,p.current_review_version_id,p.approved_review_version_id,p.created_at,p.updated_at,to_char(p.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at,(select count(*)::integer from product_variants lv where lv.product_id=p.id) variant_count,(select coalesce(sum(lv.stock),0)::integer from product_variants lv where lv.product_id=p.id) stock_total`;
+const MERCHANT_PRODUCT_LIST_BASE_PROJECTION=`p.id,p.store_id,p.sku,p.name,p.category,p.category_id,p.brand_id,p.ip_license_id,p.catalog_attributes,p.resource_type,p.description,p.cover_url,p.gallery,p.base_price,p.currency,p.delivery_min_days,p.delivery_max_days,p.after_sales_summary,p.shipping_method,p.shipping_fee,p.price_version,p.price_updated_at,p.customizable,p.customization_schema,p.status,p.metadata,p.submitted_at,p.reviewed_at,p.reviewed_by,p.review_reason,p.current_review_version_id,p.approved_review_version_id,p.created_at,p.updated_at,to_char(p.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at,(select count(*)::integer from product_variants lv where lv.product_id=p.id) variant_count,(select count(*)::integer from product_variants lv where lv.product_id=p.id and coalesce(lv.manufacturing_spec->>'sale_paused','false')<>'true') active_variant_count,(select coalesce(sum(lv.stock),0)::integer from product_variants lv where lv.product_id=p.id) stock_total`;
 const LATEST_REVIEW_STATUS_SUBQUERY=`(select v.status from product_review_versions v where v.product_id=p.id and v.status in ('approved','rejected') order by v.reviewed_at desc nulls last,v.version desc,v.id desc limit 1) latest_review_status`;
 const PRODUCT_REVIEW_QUEUE_PROJECTION=`p.id,p.store_id,s.name store_name,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,sku}') else p.sku end sku,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,name}') else p.name end name,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,category}') else p.category end category,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,category_id}') else p.category_id::text end category_id,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,brand_id}') else p.brand_id::text end brand_id,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,ip_license_id}') else p.ip_license_id::text end ip_license_id,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,resource_type}') else p.resource_type end resource_type,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,currency}') else p.currency end currency,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,description}') else p.description end description,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,cover_url}') else p.cover_url end cover_url,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,gallery}','[]'::jsonb) else p.gallery end gallery,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,base_price}')::numeric else p.base_price end base_price,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,customizable}')::boolean else p.customizable end customizable,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,customization_schema}','{}'::jsonb) else p.customization_schema end customization_schema,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,catalog_attributes}','{}'::jsonb) else p.catalog_attributes end catalog_attributes,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,metadata}','{}'::jsonb) else p.metadata end metadata,p.sku live_sku,p.name live_name,p.category live_category,p.category_id::text live_category_id,p.brand_id::text live_brand_id,p.ip_license_id::text live_ip_license_id,p.resource_type live_resource_type,p.currency live_currency,p.description live_description,p.cover_url live_cover_url,p.gallery live_gallery,p.base_price live_base_price,p.customizable live_customizable,p.customization_schema live_customization_schema,p.catalog_attributes live_catalog_attributes,p.metadata live_metadata,case when (p.status='active' and r.status='pending') then 'pending_review' else p.status end status,(p.status='active' and r.status='pending') change_request,p.submitted_at,p.reviewed_at,p.review_reason,p.current_review_version_id,p.updated_at,r.id commerce_version_id,r.product_id commerce_product_id,r.store_id commerce_store_id,r.status commerce_status,
 r.snapshot #>> '{product,id}' commerce_snapshot_product_id,r.snapshot #>> '{product,store_id}' commerce_snapshot_store_id,
@@ -46,7 +46,7 @@ jsonb_typeof(r.snapshot #> '{product,customization_schema}') commerce_schema_typ
 coalesce((r.snapshot #> '{product,customization_schema}') ? 'commerce_rules',false) commerce_rules_present,
 r.snapshot #> '{product,customization_schema,commerce_rules}' commerce_rules,
 coalesce(r.snapshot -> 'variants','[]'::jsonb) proposed_variants,
-coalesce((select jsonb_agg(jsonb_build_object('id',lv.id,'name',lv.name,'sku',lv.sku,'price',lv.price) order by lv.created_at,lv.id) from product_variants lv where lv.product_id=p.id),'[]'::jsonb) live_variants,
+coalesce((select jsonb_agg(jsonb_build_object('id',lv.id,'name',lv.name,'sku',lv.sku,'price',lv.price,'stock',lv.stock,'image_url',lv.image_url,'attributes',coalesce(lv.attributes,'{}'::jsonb),'manufacturing_spec',coalesce(lv.manufacturing_spec,'{}'::jsonb)) order by lv.created_at,lv.id) from product_variants lv where lv.product_id=p.id),'[]'::jsonb) live_variants,
 to_char(p.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at`;
 const PRODUCT_VARIANT_PAGE_PROJECTION=`v.id,v.product_id,v.name,v.sku,v.barcode,v.image_url,v.attributes,v.price,v.price_version,v.price_updated_at,v.stock,v.low_stock_threshold,v.weight_grams,v.manufacturing_spec,v.created_at,v.updated_at,to_char(v.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at`;
 
@@ -60,7 +60,7 @@ export function product(row:Row): MerchantProduct {
     : review && (review.status==="approved"||review.status==="rejected")
       ? review.status
       : undefined;
-  return { id:String(row.id),store_id:String(row.store_id),sku:row.sku?String(row.sku):null,name:String(row.name),category:String(row.category),category_id:row.category_id?String(row.category_id):null,brand_id:row.brand_id?String(row.brand_id):null,ip_license_id:row.ip_license_id?String(row.ip_license_id):null,catalog_attributes:object(row.catalog_attributes) as MerchantProduct["catalog_attributes"],resource_type:row.resource_type as MerchantProduct["resource_type"],description:row.description?String(row.description):null,cover_url:row.cover_url?String(row.cover_url):null,gallery:list(row.gallery),base_price:number(row.base_price),currency:String(row.currency),delivery_min_days:number(row.delivery_min_days),delivery_max_days:number(row.delivery_max_days),after_sales_summary:String(row.after_sales_summary),shipping_method:String(row.shipping_method),shipping_fee:number(row.shipping_fee),price_version:String(row.price_version),price_updated_at:iso(row.price_updated_at),customizable:Boolean(row.customizable),customization_schema:object(row.customization_schema),status:row.status as MerchantProduct["status"],metadata:object(row.metadata),submitted_at:optionalIso(row.submitted_at),reviewed_at:optionalIso(row.reviewed_at),reviewed_by:row.reviewed_by?String(row.reviewed_by):null,review_reason:row.review_reason?String(row.review_reason):null,current_review_version_id:row.current_review_version_id?String(row.current_review_version_id):null,approved_review_version_id:row.approved_review_version_id?String(row.approved_review_version_id):null,...(latestReviewStatus?{latest_review_status:latestReviewStatus}:{}),created_at:iso(row.created_at),updated_at:iso(row.updated_at),...(variants ? { product_variants:variants } : {}),...(row.stores ? { stores:object(row.stores) } : {}),...(review ? { review_version:review } : {}),...(row.variant_count==null?{}:{variant_count:Number(row.variant_count),stock_total:Number(row.stock_total??0)}) };
+  return { id:String(row.id),store_id:String(row.store_id),sku:row.sku?String(row.sku):null,name:String(row.name),category:String(row.category),category_id:row.category_id?String(row.category_id):null,brand_id:row.brand_id?String(row.brand_id):null,ip_license_id:row.ip_license_id?String(row.ip_license_id):null,catalog_attributes:object(row.catalog_attributes) as MerchantProduct["catalog_attributes"],resource_type:row.resource_type as MerchantProduct["resource_type"],description:row.description?String(row.description):null,cover_url:row.cover_url?String(row.cover_url):null,gallery:list(row.gallery),base_price:number(row.base_price),currency:String(row.currency),delivery_min_days:number(row.delivery_min_days),delivery_max_days:number(row.delivery_max_days),after_sales_summary:String(row.after_sales_summary),shipping_method:String(row.shipping_method),shipping_fee:number(row.shipping_fee),price_version:String(row.price_version),price_updated_at:iso(row.price_updated_at),customizable:Boolean(row.customizable),customization_schema:object(row.customization_schema),status:row.status as MerchantProduct["status"],metadata:object(row.metadata),submitted_at:optionalIso(row.submitted_at),reviewed_at:optionalIso(row.reviewed_at),reviewed_by:row.reviewed_by?String(row.reviewed_by):null,review_reason:row.review_reason?String(row.review_reason):null,current_review_version_id:row.current_review_version_id?String(row.current_review_version_id):null,approved_review_version_id:row.approved_review_version_id?String(row.approved_review_version_id):null,...(latestReviewStatus?{latest_review_status:latestReviewStatus}:{}),created_at:iso(row.created_at),updated_at:iso(row.updated_at),...(variants ? { product_variants:variants } : {}),...(row.stores ? { stores:object(row.stores) } : {}),...(review ? { review_version:review } : {}),...(row.variant_count==null?{}:{variant_count:Number(row.variant_count),...(row.active_variant_count==null?{}:{active_variant_count:Number(row.active_variant_count)}),stock_total:Number(row.stock_total??0)}) };
 }
 
 async function ensureActor(tx:QueryExecutor,principal:IdentityPrincipal):Promise<void> {
@@ -115,9 +115,32 @@ export function constraintError(error:unknown):never {
   }
   throw error;
 }
+function mapReviewVariants(raw: unknown): NonNullable<ProductReviewQueueItem["variants"]> {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(entry => {
+    const item = object(entry);
+    const attrs = object(item.attributes);
+    const spec = object(item.manufacturing_spec);
+    return {
+      ...(typeof item.id === "string" && item.id ? { id: item.id } : {}),
+      name: String(item.name ?? ""),
+      sku: item.sku ? String(item.sku) : null,
+      price: number(item.price),
+      ...(item.stock !== undefined && item.stock !== null ? { stock: number(item.stock) } : {}),
+      ...(item.image_url !== undefined ? { image_url: item.image_url ? String(item.image_url) : null } : {}),
+      ...(Object.keys(attrs).length > 0 ? { attributes: Object.fromEntries(Object.entries(attrs).map(([k, v]) => [k, String(v)])) } : {}),
+      ...(spec.sale_paused === true || spec.sale_paused === "true" || item.sale_paused === true ? { sale_paused: true } : {}),
+    };
+  });
+}
 function reviewQueueItem(row:Row):ProductReviewQueueItem{
   const isChange = row.change_request===true;
   const proposed = { sku:row.sku?String(row.sku):null, name:String(row.name), category:String(row.category), description:row.description?String(row.description):null, cover_url:row.cover_url?String(row.cover_url):null, base_price:number(row.base_price), customizable:Boolean(row.customizable) };
+  const gallery = list(row.gallery);
+  const proposedVariants = mapReviewVariants(row.proposed_variants);
+  const liveVariants = mapReviewVariants(row.live_variants);
+  const variants = isChange && proposedVariants.length > 0 ? proposedVariants : (liveVariants.length > 0 ? liveVariants : proposedVariants);
+  const liveCoverUrl = row.live_cover_url ? String(row.live_cover_url) : null;
   const changeDiff = isChange ? buildProductReviewChangeDiff(
     {
       sku:row.live_sku?String(row.live_sku):null,
@@ -129,7 +152,7 @@ function reviewQueueItem(row:Row):ProductReviewQueueItem{
       resource_type:row.live_resource_type?String(row.live_resource_type):null,
       currency:row.live_currency?String(row.live_currency):null,
       description:row.live_description?String(row.live_description):null,
-      cover_url:row.live_cover_url?String(row.live_cover_url):null,
+      cover_url:liveCoverUrl,
       gallery:list(row.live_gallery),
       base_price:number(row.live_base_price ?? row.base_price),
       customizable:Boolean(row.live_customizable ?? row.customizable),
@@ -145,7 +168,7 @@ function reviewQueueItem(row:Row):ProductReviewQueueItem{
       ip_license_id:row.ip_license_id?String(row.ip_license_id):null,
       resource_type:row.resource_type?String(row.resource_type):null,
       currency:row.currency?String(row.currency):null,
-      gallery:list(row.gallery),
+      gallery,
       customization_schema:object(row.customization_schema),
       catalog_attributes:object(row.catalog_attributes),
       metadata:object(row.metadata),
@@ -156,6 +179,9 @@ function reviewQueueItem(row:Row):ProductReviewQueueItem{
     commerce_review:buildProductReviewCommerce({id:String(row.id),store_id:String(row.store_id),status:String(row.status),current_review_version_id:row.current_review_version_id?String(row.current_review_version_id):null},
       {id:row.commerce_version_id,product_id:row.commerce_product_id,store_id:row.commerce_store_id,status:row.commerce_status,snapshot_product_id:row.commerce_snapshot_product_id,snapshot_store_id:row.commerce_snapshot_store_id,schema_type:row.commerce_schema_type,rules_present:row.commerce_rules_present,rules:row.commerce_rules}),
     id:String(row.id),store_id:String(row.store_id),store_name:String(row.store_name),...proposed,
+    ...(gallery.length > 0 ? { gallery } : {}),
+    ...(isChange ? { live_cover_url: liveCoverUrl } : {}),
+    ...(variants.length > 0 ? { variants } : {}),
     change_request:isChange,...(changeDiff && changeDiff.length > 0 ? { change_diff: changeDiff } : {}),
     status:row.status as ProductReviewQueueItem["status"],submitted_at:optionalIso(row.submitted_at),reviewed_at:optionalIso(row.reviewed_at),review_reason:row.review_reason?String(row.review_reason):null,current_review_version_id:row.current_review_version_id?String(row.current_review_version_id):null,updated_at:iso(row.updated_at),
   };
@@ -269,8 +295,8 @@ export function createPostgresProductGovernanceRepository(database:Database, ind
     updateVariant(storeId,actorId,productId,variantId,input,expectedUpdatedAt,key){return database.run(async tx=>variantMutation(tx,"variant.update",storeId,actorId,productId,variantId,input,expectedUpdatedAt,key));},
     deleteVariant(storeId,actorId,productId,variantId,expectedUpdatedAt,key){return database.run(async tx=>deleteVariantMutation(tx,storeId,actorId,productId,variantId,expectedUpdatedAt,key));},
     async listInventoryAlerts(actorId,storeId,query){
-      const summaryRow=first(await database.query<Row>(`select count(*)::integer total,count(*) filter(where v.stock=0)::integer out_of_stock,count(*) filter(where v.stock>0 and v.stock<=greatest(1,floor(v.low_stock_threshold/2.0)))::integer critical,count(*) filter(where v.stock>greatest(1,floor(v.low_stock_threshold/2.0)))::integer low from products p join product_variants v on v.product_id=p.id where p.store_id=$1::uuid and p.status='active' and v.stock<=v.low_stock_threshold`,[storeId]));
-      const params:unknown[]=[storeId],where=["p.store_id=$1::uuid","p.status='active'","v.stock<=v.low_stock_threshold"];if(query.cursor){params.push(query.cursor.id);where.push(`v.id>$${params.length}::uuid`);}params.push(query.limit+1);
+      const summaryRow=first(await database.query<Row>(`select count(*)::integer total,count(*) filter(where v.stock=0)::integer out_of_stock,count(*) filter(where v.stock>0 and v.stock<=greatest(1,floor(v.low_stock_threshold/2.0)))::integer critical,count(*) filter(where v.stock>greatest(1,floor(v.low_stock_threshold/2.0)))::integer low from products p join product_variants v on v.product_id=p.id where p.store_id=$1::uuid and p.status='active' and coalesce(v.manufacturing_spec->>'sale_paused','false')<>'true' and v.stock<=v.low_stock_threshold`,[storeId]));
+      const params:unknown[]=[storeId],where=["p.store_id=$1::uuid","p.status='active'","coalesce(v.manufacturing_spec->>'sale_paused','false')<>'true'","v.stock<=v.low_stock_threshold"];if(query.cursor){params.push(query.cursor.id);where.push(`v.id>$${params.length}::uuid`);}params.push(query.limit+1);
       const rows=(await database.query<Row>(`select p.id product_id,p.name product_name,p.sku product_sku,v.id variant_id,v.name variant_name,v.sku variant_sku,v.stock,v.low_stock_threshold,case when v.stock=0 then 'out_of_stock' when v.stock<=greatest(1,floor(v.low_stock_threshold/2.0)) then 'critical' else 'low' end severity from product_variants v join products p on p.id=v.product_id where ${where.join(" and ")} order by v.id limit $${params.length}`,params)).rows,pageRows=rows.slice(0,query.limit),last=pageRows.at(-1);
       return{summary:{total:number(summaryRow?.total),out_of_stock:number(summaryRow?.out_of_stock),critical:number(summaryRow?.critical),low:number(summaryRow?.low)},items:pageRows.map(row=>({product_id:String(row.product_id),product_name:String(row.product_name),product_sku:row.product_sku?String(row.product_sku):null,variant_id:String(row.variant_id),variant_name:String(row.variant_name),variant_sku:row.variant_sku?String(row.variant_sku):null,stock:number(row.stock),low_stock_threshold:number(row.low_stock_threshold),severity:row.severity as "out_of_stock"|"critical"|"low"})),nextCursor:rows.length>query.limit&&last?encodeInventoryAlertCursor(last.variant_id,actorId,storeId):null};
     },

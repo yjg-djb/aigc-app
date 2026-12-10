@@ -63,6 +63,7 @@ export function useCheckoutController(
   sessionBinding: string | null,
   onRefreshAuthority: (reasonCode?: string) => void,
   recoveryScope = "cart",
+  autoRefreshOnPreflightConflict = true,
 ) {
   const [state, setState] = useState<CheckoutControllerState>(sessionBinding ? { status: "recovering" } : { status: "idle" });
   const [hasPendingCreate, setHasPendingCreate] = useState(Boolean(sessionBinding));
@@ -138,12 +139,12 @@ export function useCheckoutController(
     } catch (error) {
       if (!isCurrent()) return;
       const failure = classifyCheckoutPreflightFailure(error, snapshot.input.source === "direct");
-      if (failure.retryPolicy === "refresh") onRefreshAuthority(failure.code);
+      if (failure.retryPolicy === "refresh" && autoRefreshOnPreflightConflict) onRefreshAuthority(failure.code);
       publish({ status: "failure", failure: { ...failure, phase: "preflight" } });
     } finally {
       if (preflightInFlight.current === attempt) preflightInFlight.current = null;
     }
-  }, [onRefreshAuthority, publish, sessionBinding, scope, isCurrent]);
+  }, [autoRefreshOnPreflightConflict, onRefreshAuthority, publish, sessionBinding, scope, isCurrent]);
 
   const executeRecovery = useCallback(async (pending: PendingRecovery) => {
     if (!isCurrent() || !scope || !sessionBinding || actionInFlight.current || preflightInFlight.current) return;

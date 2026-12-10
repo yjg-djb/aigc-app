@@ -59,6 +59,18 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       await prepare(principal);
       return repository.submitStoreApplication(principal.accountId,normalizeStoreApplication(record(body)));
     },
+    async listActiveStoreOptions(principal: IdentityPrincipal) {
+      if (!platform || !platformAuthorizer) throw merchantCatalogError("平台商家授权服务不可用",503,"MERCHANT_PLATFORM_AUTHORIZER_UNAVAILABLE");
+      await platformAuthorizer.prepare(principal);
+      const access=await platform.access(principal.accountId);
+      const allowed=["platform.merchant.read","platform.catalog.read","platform.policy.read","platform.finance.read","platform.orders.read"];
+      if (access.userId!==principal.accountId || (!access.permissions.includes("*") && !allowed.some(perm=>access.permissions.includes(perm)))) {
+        throw merchantCatalogError("当前账号没有读取店铺选项的权限",403,"PLATFORM_PERMISSION_DENIED");
+      }
+      await prepare(principal);
+      const page=await repository.listStoreApplications(principal.accountId,normalizeStoreGovernanceQueueQuery({ status:"active",limit:"50" },principal.accountId));
+      return { items:page.items.map(item=>({ id:item.id,name:item.name })) };
+    },
     async listStoreApplications(principal: IdentityPrincipal,query: { readonly status?: unknown;readonly qualification?: unknown;readonly cursor?: unknown;readonly limit?: unknown }) {
       await admin(principal,"platform.merchant.read");
       const page=await repository.listStoreApplications(principal.accountId,normalizeStoreGovernanceQueueQuery(query,principal.accountId));

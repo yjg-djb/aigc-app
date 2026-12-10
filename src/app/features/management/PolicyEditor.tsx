@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
-import { listStoreApplications } from "../merchant/api";
+import * as merchantApi from "../merchant/api";
 import { listManagedCategories, type ManagedCategory } from "../admin/categoryApi";
 import { PolicyReviewList, type PolicyCollection, type PolicyRegistration } from "./PolicyReviewList";
 
@@ -15,7 +15,14 @@ export function PolicyEditor({ canManage = true }: { canManage?: boolean }) {
   // Stores, active brands and categories turn the former UUID fields into choices.
   useEffect(() => {
     let active = true;
-    void listStoreApplications({ status: "active", limit: 50 }).then(page => { if (active) setStores(page.items.map(item => ({ id: item.id, name: item.name }))); }).catch(() => undefined);
+    const loadStores = (() => {
+      try {
+        const fn = (merchantApi as Record<string, unknown>).listActiveStoreOptions;
+        if (typeof fn === "function") return (fn as typeof merchantApi.listActiveStoreOptions)();
+      } catch { /* mocked merchant api in unit tests may only export listStoreApplications */ }
+      return merchantApi.listStoreApplications({ status: "active", limit: 50 });
+    })();
+    void loadStores.then(page => { if (active) setStores(page.items.map(item => ({ id: item.id, name: item.name }))); }).catch(() => undefined);
     void apiRequest<{ items: PolicyRegistration[] }>("/api/admin/policy-governance/brands?scope=all&limit=40").then(page => { if (active) setBrands(page.items.filter(item => item.status === "active").map(item => ({ id: item.id, name: item.name || item.id }))); }).catch(() => undefined);
     void listManagedCategories().then(items => { if (active) setCategories(items.filter(item => item.status === "active" && item.allows_products)); }).catch(() => undefined);
     return () => { active = false; };

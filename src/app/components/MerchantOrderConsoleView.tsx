@@ -114,6 +114,9 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
   const eligiblePaidCount = checkedOrders.filter(o => o.status === "paid" && !o.open_after_sale_id).length;
   const eligibleProcessingCount = checkedOrders.filter(o => o.status === "processing" && !o.open_after_sale_id).length;
   const canEditTracking = selected?.status === "shipped" && withinTrackingEditWindow(selected.shipped_at);
+  const isUnshippedAfterSaleBlock = (order: { status: string; open_after_sale_id?: string | null; open_after_sale_type?: string | null } | null) =>
+    Boolean(order?.open_after_sale_id && ["paid", "processing"].includes(order.status) && (!order.open_after_sale_type || ["cancel_refund", "refund_only"].includes(order.open_after_sale_type)));
+  const selectedShipmentBlocked = Boolean(selected && isUnshippedAfterSaleBlock(selectedQueueItem));
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -175,8 +178,12 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="font-semibold text-slate-900">{order.order_no}</span>
-                        {order.has_customization && <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700"><Sparkles size={10} aria-hidden="true" />AI 定制</span>}
-                        {order.open_after_sale_id && <span className="inline-flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-200"><AlertTriangle size={10} aria-hidden="true" />售后拦截·禁发</span>}
+                        {order.has_customization && <span className="inline-flex items-center gap-0.5 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700"><Sparkles size={10} aria-hidden="true" />含定制</span>}
+                        {isUnshippedAfterSaleBlock(order)
+                          ? <span className="inline-flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-200"><AlertTriangle size={10} aria-hidden="true" />售后拦截·禁发</span>
+                          : order.open_after_sale_id
+                            ? <span className="inline-flex items-center gap-0.5 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200"><AlertTriangle size={10} aria-hidden="true" />售后处理中</span>
+                            : null}
                       </div>
                       <p className="mt-0.5 truncate text-[12px] text-slate-500">
                         {order.first_product_name ? `${order.first_product_name} · ` : ""}{order.item_count} 件{order.buyer_name ? ` · ${order.buyer_name}` : ""}
@@ -214,8 +221,15 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
               )}
             </div>
             {selectedQueueItem?.open_after_sale_id && (
-              <div role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-800">
-                <strong>⛔ 存在进行中的售后申请：</strong>请先前往左侧「店铺售后」处理该笔售后，处理完结前禁止开始生产或发货。
+              <div role="alert" className={`mt-3 rounded-lg border p-3 text-xs leading-5 ${selectedShipmentBlocked ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-900"}`}>
+                <p>
+                  {selectedShipmentBlocked
+                    ? <><strong>⛔ 存在进行中的取消/退款售后：</strong>请先前往「店铺售后」处理该笔售后，处理完结前禁止开始生产或发货。</>
+                    : <><strong>存在进行中的售后申请：</strong>该订单已有买家售后记录正在处理中。</>}
+                </p>
+                <button type="button" onClick={ctx.openAfterSales} className="mt-2 inline-flex h-7 items-center rounded-md bg-white px-2.5 text-[11px] font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50">
+                  前往处理售后 →
+                </button>
               </div>
             )}
           </section>
@@ -224,7 +238,15 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
             <ul className="divide-y divide-slate-100">{selected.order_items?.map(item => <li key={item.id} className="flex gap-3 py-3 first:pt-0 last:pb-0">
               <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{item.product_image && <CatalogImage src={item.product_image} alt="" className="h-full w-full object-cover" />}</div>
               <div className="min-w-0 flex-1"><p className="truncate text-[14px] font-medium text-slate-900">{item.product_name}</p><p className="mt-0.5 text-[12px] text-slate-500">{[item.variant_name, item.sku || (item.variant_name ? "" : "无 SKU")].filter(Boolean).join(" · ")} · ×{item.quantity}</p>
-                {Boolean(item.customization?.designer_purchase) && <MerchantDesignDownload itemId={item.id} productName={item.product_name} eligible={selected.orders?.payment_status === "paid" && ["paid", "processing", "shipped", "completed"].includes(selected.status) && selected.store_id === ctx.store.id && item.store_id === ctx.store.id && item.fulfillment_id === selected.id} />}</div>
+                {Boolean(item.customization?.designer_purchase) && <MerchantDesignDownload itemId={item.id} productName={item.product_name} eligible={selected.orders?.payment_status === "paid" && ["paid", "processing", "shipped", "completed"].includes(selected.status) && selected.store_id === ctx.store.id && item.store_id === ctx.store.id && item.fulfillment_id === selected.id} />}
+                {item.customization && Object.entries(item.customization).filter(([k, v]) => k !== "designer_purchase" && v !== null && v !== undefined && String(v).trim() !== "").length > 0 && (
+                  <div className="mt-1.5 rounded-md bg-indigo-50/70 px-2 py-1 text-[11px] text-indigo-900">
+                    定制参数：{Object.entries(item.customization)
+                      .filter(([k, v]) => k !== "designer_purchase" && v !== null && v !== undefined && String(v).trim() !== "")
+                      .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : String(v)}`)
+                      .join(" · ")}
+                  </div>
+                )}</div>
               <strong className="text-[14px] tabular-nums text-slate-900">{money(item.line_total)}</strong></li>)}</ul>
           </section>
           <section className={`${card} p-5 text-[14px] leading-7 text-slate-600`}>
@@ -242,7 +264,7 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
               <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-700">物流公司 *<input className={input} value={ctx.carrier} onChange={event => ctx.setCarrier(event.target.value)} placeholder="例如：顺丰速运" /></label>
               <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-700">运单号 *<input className={input} value={ctx.trackingNo} onChange={event => ctx.setTrackingNo(event.target.value)} placeholder="运单号" /></label></div>}
             <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-700">履约备注（选填）<textarea value={ctx.note} onChange={event => ctx.setNote(event.target.value)} placeholder="给平台和买家的履约备注" className={`${input} h-20 resize-none py-2`} /></label>
-            <button type="button" disabled={ctx.busy || (mainAction.action === "ship" && (ctx.carrier.trim().length < 2 || ctx.trackingNo.trim().length < 5))} onClick={() => ctx.runAction(mainAction.action)} className={`${primary} mt-3 w-full`}><MainIcon size={16} aria-hidden="true" />{ctx.busy ? "正在处理..." : mainAction.label}</button>
+            <button type="button" disabled={ctx.busy || selectedShipmentBlocked || (mainAction.action === "ship" && (ctx.carrier.trim().length < 2 || ctx.trackingNo.trim().length < 5))} onClick={() => ctx.runAction(mainAction.action)} className={`${primary} mt-3 w-full`}><MainIcon size={16} aria-hidden="true" />{ctx.busy ? "正在处理..." : selectedShipmentBlocked ? "售后拦截中（暂不可履约）" : mainAction.label}</button>
           </section> : <section className={`${card} p-5 space-y-3`}>
             <div className="flex items-start gap-3 text-[14px] leading-6 text-slate-600">
               <Clock3 size={18} className="mt-0.5 text-slate-400" aria-hidden="true" />

@@ -437,6 +437,10 @@ with all_links as (
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
 
 ), identity as (
   select profile.id,coalesce(nullif(profile.display_name,''),'IDO 创作者') title,coalesce(profile.bio,'') subtitle,profile.avatar_url image_url,'创作者' badge
@@ -538,6 +542,10 @@ with all_links as (
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
 
 )
     select jsonb_build_object('id',store.id,'creator_id',owner.creator_id,'name',store.name,'logo_url',store.logo_url,
@@ -603,6 +611,10 @@ with all_links as (
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
 
 )
     select jsonb_build_object('id',store.id,'creator_id',owner.creator_id,'name',store.name,'logo_url',store.logo_url,
@@ -667,6 +679,10 @@ with all_links as (
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
 
 )
       select jsonb_build_object('id',product.id,'name',product.name,'cover_url',product.cover_url,'category',product.category,
@@ -735,6 +751,10 @@ with all_links as (
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
 
 )
       select jsonb_build_object('id',product.id,'name',product.name,'cover_url',product.cover_url,'category',product.category,
@@ -778,6 +798,10 @@ SELECT q.id::text,q.name::text,q.cover_url::text,q.base_price::numeric,q.currenc
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
 
     group by product.id order by at desc,product.id desc limit $2) q;
 END $reader$;
@@ -813,6 +837,10 @@ SELECT q.id::text,q.name::text,q.cover_url::text,q.base_price::numeric,q.currenc
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
  order by favorite.created_at desc,product.id desc limit $2) q;
 END $reader$;
 REVOKE ALL ON FUNCTION ido_consumer_writes.link_favorites(uuid,integer) FROM PUBLIC;
@@ -930,6 +958,10 @@ BEGIN
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from public.product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from public.product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
 ;
  RETURN result;
 END $f$;
@@ -1348,7 +1380,7 @@ BEGIN
           (select count(*) from public.products where store_id=bound_id::uuid) as products,
           (select count(*) from public.products where store_id=bound_id::uuid and status='active') as active_products,
           (select count(*) from public.products where store_id=bound_id::uuid and status='pending_review') as pending_products,
-          (select count(*) from public.product_variants v join public.products p on p.id=v.product_id where p.store_id=bound_id::uuid and v.stock<=v.low_stock_threshold) as low_stock,
+          (select count(*) from public.product_variants v join public.products p on p.id=v.product_id where p.store_id=bound_id::uuid and p.status='active' and coalesce(v.manufacturing_spec->>'sale_paused','false')<>'true' and v.stock<=v.low_stock_threshold) as low_stock,
           (select count(*) from public.order_fulfillments where store_id=bound_id::uuid and status not in ('completed','cancelled','refunded')) as fulfillments,
           (select count(*) from public.policy_governance_resources where resource_type='ip_license' and payload->>'licensee_store_id'=bound_id::text and status='active' and (payload->>'starts_at')::timestamptz<=now() and (payload->>'expires_at')::timestamptz>now()) as licenses,
           (select count(*) from public.order_fulfillments where store_id=bound_id::uuid and status in ('paid','processing')) as awaiting_shipment,
@@ -1589,6 +1621,8 @@ RETURNS TABLE(actor_id uuid,store_id uuid,roles text[]) LANGUAGE sql STABLE SECU
    OR (scope IN ('platform.ai.read','platform.ai.tickets.read','platform.ai.experience.read') AND rights.roles && ARRAY['super_admin','ai_operator','auditor'])
    OR (scope IN ('platform.ai.manage','platform.ai.tickets.manage','platform.ai.experience.edit') AND rights.roles && ARRAY['super_admin','ai_operator'])
    OR (scope='platform.orders.manage' AND rights.roles && ARRAY['super_admin','order_operator'])
+   OR (scope='platform.after_sales.read' AND rights.roles && ARRAY['super_admin','order_operator','finance_operator','auditor'])
+   OR (scope='platform.store_options.read' AND rights.roles && ARRAY['super_admin','merchant_reviewer','catalog_reviewer','catalog_operator','finance_operator','order_operator','auditor'])
    OR (scope='platform.inventory.effects.manage' AND rights.roles && ARRAY['super_admin','order_operator'])
    OR (scope='platform.inventory.effects.read' AND rights.roles && ARRAY['super_admin','order_operator','auditor'])
    OR (scope='platform.observability.read' AND rights.roles && ARRAY['super_admin','ai_operator','auditor'])
@@ -1671,7 +1705,7 @@ BEGIN
       RETURN QUERY SELECT 'account_conflict',NULL::jsonb,false;RETURN;
     ELSIF NOT FOUND THEN
      IF owner_profile.account_status<>'active' THEN RETURN QUERY SELECT 'account_conflict',NULL::jsonb,false;RETURN; END IF;
-     IF NOT ('super_admin'=ANY(acting.roles)) THEN RETURN QUERY SELECT 'permission',NULL::jsonb,false;RETURN; END IF;
+     IF NOT ('super_admin'=ANY(acting.roles) OR 'merchant_reviewer'=ANY(acting.roles)) THEN RETURN QUERY SELECT 'permission',NULL::jsonb,false;RETURN; END IF;
      identity_bytes:=substring(sha256(convert_to('["ido-account-domain-v1","store",'||to_json(rtrim(owner_profile.identity_issuer,'/'))::text||','||
        to_json(owner_profile.identity_subject)::text||']','UTF8')) from 1 for 16);
      identity_bytes:=set_byte(set_byte(identity_bytes,6,(get_byte(identity_bytes,6)&15)|80),8,(get_byte(identity_bytes,8)&63)|128);
@@ -1679,7 +1713,7 @@ BEGIN
      INSERT INTO public.management_accounts(id,account_domain,identity_issuer,identity_subject,display_name,store_id)
       VALUES(before.owner_id,'store',owner_profile.identity_issuer,owner_profile.identity_subject,owner_profile.display_name,target) RETURNING * INTO account;
      INSERT INTO public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,after_state,metadata)
-      VALUES(acting.actor_id,'platform.roles.manage','management_account.update','management_account',account.id::text,eventkey||':account','店铺入驻审核通过并开通管理权限',
+      VALUES(acting.actor_id,CASE WHEN 'super_admin'=ANY(acting.roles) THEN 'platform.roles.manage' ELSE 'platform.merchant.review' END,'management_account.update','management_account',account.id::text,eventkey||':account','店铺入驻审核通过并开通管理权限',
        to_jsonb(account),jsonb_build_object('fingerprint',encode(sha256(convert_to('["'||account.id||'","'||target||'"]','UTF8')),'hex')));
     END IF;
    END IF;
@@ -1704,8 +1738,14 @@ BEGIN
   public.store_qualification_governance_event_required DEFERRED;
  RETURN QUERY SELECT 'ok',to_jsonb(changed),false;
 END $func$;
-REVOKE ALL ON FUNCTION ido_management_ops.platform_actor(text),ido_management_ops.review_store(text,text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION ido_management_ops.platform_actor(text),ido_management_ops.review_store(text,text) TO :"operations_role";
+CREATE OR REPLACE FUNCTION ido_management_ops.active_store_options()
+RETURNS TABLE(id uuid, name text) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
+ SELECT s.id, s.name FROM public.stores s
+ WHERE s.status='active' AND EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.store_options.read'))
+ ORDER BY s.updated_at DESC, s.id DESC LIMIT 200;
+$sql$;
+REVOKE ALL ON FUNCTION ido_management_ops.platform_actor(text),ido_management_ops.review_store(text,text),ido_management_ops.active_store_options() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION ido_management_ops.platform_actor(text),ido_management_ops.review_store(text,text),ido_management_ops.active_store_options() TO :"operations_role";
 GRANT SELECT ON ido_management_ops.stores,ido_management_ops.products,ido_management_ops.store_governance_events TO :"operations_role";
 -- management-catalog.sql
 SET LOCAL lock_timeout = '5s';
@@ -1762,7 +1802,7 @@ CREATE OR REPLACE VIEW ido_catalog_review.products WITH (security_barrier=true) 
 CREATE OR REPLACE VIEW ido_catalog_review.stores WITH (security_barrier=true) AS
  SELECT s.id,s.name FROM public.stores s WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
 CREATE OR REPLACE VIEW ido_catalog_review.product_variants WITH (security_barrier=true) AS
- SELECT v.id,v.product_id,v.name,v.sku,v.price,v.created_at
+ SELECT v.id,v.product_id,v.name,v.sku,v.price,v.created_at,v.stock,v.attributes,v.image_url,v.manufacturing_spec
  FROM public.product_variants v WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.catalog.read'));
 CREATE OR REPLACE VIEW ido_catalog_review.product_review_versions WITH (security_barrier=true) AS
  SELECT v.id,v.product_id,v.store_id,v.status,jsonb_build_object('product',jsonb_build_object(
@@ -1926,6 +1966,13 @@ BEGIN
    IF command='variant.delete' THEN
      IF EXISTS(SELECT FROM public.inventory_movements m WHERE m.variant_id=old.id) OR EXISTS(SELECT FROM public.order_items i WHERE i.variant_id=old.id)
      THEN RETURN QUERY SELECT 'has_history',NULL::jsonb,false;
+     ELSIF product.status IN ('draft','rejected') THEN
+       DELETE FROM public.cart_items WHERE variant_id=old.id;
+       DELETE FROM public.product_variants WHERE id=old.id AND product_id=product.id;
+       item:=jsonb_build_object('id',old.id);
+       INSERT INTO public.product_mutation_idempotency(actor_id,store_id,action,idempotency_key,request_fingerprint,product_id,response_payload)
+       VALUES(actor.actor_id,actor.store_id,command,idem,fingerprint,product.id,item);
+       outcome:='ok';replayed:=false;RETURN NEXT;RETURN;
      ELSE RETURN QUERY SELECT 'retained',NULL::jsonb,false; END IF;
      RETURN;
    END IF;
@@ -2275,7 +2322,7 @@ BEGIN
   RETURN QUERY SELECT 'ok',payload,false; RETURN;
  END IF;
  next_state:=CASE WHEN command='ship' THEN 'shipped' ELSE 'processing' END;
- UPDATE public.order_fulfillments SET status=next_state,version=version+1,merchant_note=note,status_updated_by=acting.actor_id,updated_at=stamp,
+ UPDATE public.order_fulfillments SET status=next_state,version=version+1,merchant_note=CASE WHEN note<>'' THEN note ELSE merchant_note END,status_updated_by=acting.actor_id,updated_at=stamp,
  processing_at=CASE WHEN next_state='processing' THEN stamp ELSE processing_at END,
  shipped_at=CASE WHEN next_state='shipped' THEN stamp ELSE shipped_at END,
  tracking_carrier=coalesce(carrier,tracking_carrier),tracking_no=coalesce(tracking,tracking_no)
@@ -3542,7 +3589,7 @@ CREATE OR REPLACE VIEW ido_moderation_cases.content_reports WITH(security_barrie
  SELECT id,resource_type,resource_id,category,details,status,resolution,created_at,updated_at,resolved_at FROM public.content_reports
  WHERE EXISTS(SELECT FROM ido_management_ops.platform_actor('platform.cases.read'));
 CREATE OR REPLACE VIEW ido_moderation_cases.creation_projects WITH(security_barrier=true) AS
- SELECT c.id,c.moderation_status,c.user_id,c.public_title,c.title,c.public_body FROM public.creation_projects c
+ SELECT c.id,c.moderation_status,c.user_id,c.public_title,c.title,c.public_body,c.cover_asset_ref,c.video_asset_ref FROM public.creation_projects c
  WHERE EXISTS(SELECT FROM ido_moderation_cases.content_reports r WHERE r.resource_type='creation' AND r.resource_id=c.id);
 CREATE OR REPLACE VIEW ido_moderation_cases.content_comments WITH(security_barrier=true) AS
  SELECT c.id,c.moderation_status,c.user_id,c.body FROM public.content_comments c
@@ -4214,7 +4261,7 @@ BEGIN
   LEFT JOIN LATERAL (
    SELECT asr.id, asr.request_no, asr.status FROM public.after_sale_requests asr
    WHERE asr.store_id=shop AND asr.user_id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END
-     AND asr.status NOT IN ('closed','cancelled','rejected','refund_confirmed','completed')
+     AND asr.status NOT IN ('refund_confirmed','resolved','rejected','withdrawn')
    ORDER BY asr.updated_at DESC LIMIT 1
   ) as_active ON true
   LEFT JOIN LATERAL (SELECT m.body FROM message_center.messages m WHERE m.conversation_id=c.id ORDER BY m.sequence DESC LIMIT 1) last_msg ON true
@@ -4292,7 +4339,7 @@ BEGIN
  LEFT JOIN LATERAL (
   SELECT asr.id, asr.request_no, asr.status FROM public.after_sale_requests asr
   WHERE asr.store_id=shop AND asr.user_id=CASE WHEN c.a=owner_uid THEN c.b ELSE c.a END
-    AND asr.status NOT IN ('closed','cancelled','rejected','refund_confirmed','completed')
+    AND asr.status NOT IN ('refund_confirmed','resolved','rejected','withdrawn')
   ORDER BY asr.updated_at DESC LIMIT 1
  ) as_active ON true
  LEFT JOIN LATERAL (SELECT m.body FROM message_center.messages m WHERE m.conversation_id=c.id ORDER BY m.sequence DESC LIMIT 1) last_msg ON true
@@ -4472,13 +4519,13 @@ BEGIN
  FROM public.order_item_reviews r
  JOIN public.product_reviews pr ON pr.id=r.review_id
  JOIN public.order_items oi ON oi.id=r.order_item_id
- WHERE oi.store_id=shop AND r.moderation_status<>'rejected';
+ WHERE oi.store_id=shop AND r.moderation_status='active' AND pr.status='active';
  SELECT coalesce(jsonb_agg(row_obj), '[]'::jsonb) INTO items_json FROM (
   SELECT jsonb_build_object(
    'id', r.review_id, 'order_id', r.order_id, 'order_no', o.order_no, 'order_item_id', r.order_item_id,
    'product_id', pr.product_id, 'product_name', oi.product_name, 'product_image', oi.product_image,
    'variant_name', pv.name, 'reviewer_name', pr.reviewer_name, 'rating', pr.rating, 'body', coalesce(pr.body,''),
-   'status', CASE WHEN r.moderation_status='pending_review' THEN 'pending_review' WHEN pr.status='hidden' THEN 'hidden' ELSE 'active' END,
+   'status', 'active',
    'moderation_note', r.moderation_note, 'merchant_reply', r.merchant_reply, 'merchant_replied_at', r.merchant_replied_at,
    'published_at', pr.published_at
   ) AS row_obj
@@ -4487,7 +4534,7 @@ BEGIN
   JOIN public.order_items oi ON oi.id=r.order_item_id
   JOIN public.orders o ON o.id=r.order_id
   LEFT JOIN public.product_variants pv ON pv.id=oi.variant_id
-  WHERE oi.store_id=shop AND r.moderation_status<>'rejected'
+  WHERE oi.store_id=shop AND r.moderation_status='active' AND pr.status='active'
     AND (coalesce(filter_name,'all')='all' OR (filter_name='unreplied' AND (r.merchant_reply IS NULL OR btrim(r.merchant_reply)='')) OR (filter_name='low' AND pr.rating<=3))
   ORDER BY pr.published_at DESC, r.review_id DESC
   LIMIT lim
@@ -4517,6 +4564,9 @@ BEGIN
  WHERE r.review_id=target_review AND oi.store_id=shop
  FOR UPDATE OF r;
  IF NOT FOUND THEN RAISE EXCEPTION 'ORDER_REVIEW_NOT_FOUND'; END IF;
+ IF current_row.moderation_status<>'active' OR current_row.status<>'active' THEN
+  RAISE EXCEPTION 'ORDER_REVIEW_NOT_PUBLISHED';
+ END IF;
  IF current_row.merchant_reply IS NOT NULL AND btrim(current_row.merchant_reply)=reply_text THEN
   RETURN QUERY SELECT jsonb_build_object(
    'id', current_row.review_id, 'order_id', current_row.order_id, 'order_no', current_row.order_no,

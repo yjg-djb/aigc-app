@@ -79,7 +79,12 @@ function Metric({ label, value }: { label: string; value: number }) {
 
 export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: () => void; layout?: "panel" | "console" }) {
   const isConsole = layout === "console";
-  const [section, setSection] = useState<Section>("overview");
+  const [section, setSection] = useState<Section>(() => {
+    if (typeof window === "undefined") return "overview";
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    if (tab === "refunds" || tab === "alipay-refunds") return "alipay-refunds";
+    return "overview";
+  });
   const [access, setAccess] = useState<PlatformAccess | null>(null);
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
   const [roles, setRoles] = useState<RoleAssignment[]>([]);
@@ -244,7 +249,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
       (id === "takeover" && can("platform.roles.manage")) ||
       (id === "policies" && can("platform.policy.read")) ||
       (id === "operations" && can("platform.observability.read")) ||
-      (id === "alipay-refunds" && (can("platform.finance.read") || can("platform.after_sales.read"))) ||
+      (id === "alipay-refunds" && can("platform.finance.read")) ||
       (id === "private-recovery" && (can("platform.ai.read") || can("platform.ai.manage"))) ||
       (id === "audit" && can("platform.audit.read")),
   );

@@ -3,6 +3,7 @@ import { Link, useInRouterContext } from "react-router";
 import { AlertTriangle, Banknote, ChevronRight, Headset, MessageCircle, Package, RefreshCw, ShoppingBag, ShieldCheck, Sparkles, TrendingUp, Users } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 import { getPlatformOverview } from "../admin/api";
+import { qualificationStateLabel, storeQualification } from "./storeQualification";
 
 interface Metric { key: string; label: string; value: number; definition: string }
 interface Dashboard { checked_at: string; metrics: Metric[]; today?: { orders: number; sales: number; currency: string }; qualification_expires_at?: string | null }
@@ -65,7 +66,15 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
   const totalTodos = todos.reduce((sum, item) => sum + item.value, 0);
   const qualDate = data?.qualification_expires_at ? new Date(data.qualification_expires_at) : null;
   const referenceNow = data?.checked_at ? Date.parse(data.checked_at) : Number.NaN;
-  const qualDaysLeft = qualDate && Number.isFinite(referenceNow) ? Math.ceil((qualDate.getTime() - referenceNow) / 86_400_000) : null;
+  const qual = storeQualification(
+    { qualification_expires_at: data?.qualification_expires_at ?? null },
+    Number.isFinite(referenceNow) ? referenceNow : Date.now(),
+  );
+  const qualHeadline = qual.state === "current"
+    ? `有效 · 剩 ${qual.daysLeft} 天`
+    : qual.state === "expiring"
+      ? `即将到期 · 剩 ${qual.daysLeft} 天`
+      : qualificationStateLabel[qual.state];
 
   return <section aria-labelledby="management-overview-title" className="space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-4">
@@ -94,9 +103,11 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
           <p className="mt-2"><strong className={`text-3xl font-bold tabular-nums ${totalTodos > 0 ? "text-amber-600" : "text-slate-900"}`}>{totalTodos} 项</strong></p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500"><span>经营资质</span><ShieldCheck size={15} aria-hidden="true" className={qualDaysLeft !== null && qualDaysLeft > 30 ? "text-emerald-500" : "text-amber-500"} /></div>
-          <p className="mt-2 text-lg font-bold text-slate-900">{activeProducts ? `在售 ${activeProducts.value} 件` : (qualDaysLeft !== null && qualDaysLeft > 0 ? `剩余 ${qualDaysLeft} 天` : "正常营业")}</p>
-          {qualDate && <p className="mt-1 text-xs text-slate-500">有效至 {qualDate.toLocaleDateString("zh-CN")}</p>}
+          <div className="flex items-center justify-between text-xs font-medium text-slate-500"><span>经营资质</span><ShieldCheck size={15} aria-hidden="true" className={qual.state === "current" ? "text-emerald-500" : qual.state === "expiring" ? "text-amber-500" : "text-rose-500"} /></div>
+          <p className={`mt-2 text-lg font-bold ${qual.state === "expired" || qual.state === "missing" ? "text-rose-700" : qual.state === "expiring" ? "text-amber-700" : "text-slate-900"}`}>{qualHeadline}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {qualDate ? `有效至 ${qualDate.toLocaleDateString("zh-CN")}` : activeProducts ? `当前在售 ${activeProducts.value} 件` : "请联系平台补充资质"}
+          </p>
         </div>
       </article>}
 
@@ -148,8 +159,15 @@ function PlatformOverview({ base, permissions, refresh }: { base: string; permis
     return () => { active = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const visibleTodos = data ? platformTodos.filter(([key, , , perm]) => key in data.queues && can(perm)) : [];
-  const totalTodos = data ? visibleTodos.reduce((sum, [key]) => sum + Number(data.queues[key] ?? 0), 0) : 0;
+  const queueCount = (key: string) => {
+    if (!data) return 0;
+    if (key === "after_sales" && "platform_after_sales" in data.queues) {
+      return Number(data.queues.platform_after_sales ?? 0);
+    }
+    return Number(data.queues[key] ?? 0);
+  };
+  const visibleTodos = data ? platformTodos.filter(([key, , , perm]) => (key in data.queues || (key === "after_sales" && "platform_after_sales" in data.queues)) && can(perm)) : [];
+  const totalTodos = data ? visibleTodos.reduce((sum, [key]) => sum + queueCount(key), 0) : 0;
   const aiItems = ai?.available && ai.settings
     ? Object.keys(aiLabels).map(key => {
         const used = ai.usage?.find(row => row.capability === key)?.reserved_calls ?? 0;
@@ -200,7 +218,7 @@ function PlatformOverview({ base, permissions, refresh }: { base: string; permis
       </article>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{visibleTodos.map(([key, label, target, , borderAccent, meaning]) => {
-        const count = Number(data.queues[key] ?? 0);
+        const count = queueCount(key);
         return <SafeNavLink key={key} to={`${base}/${target}`}
           className={`group rounded-xl border border-slate-200 border-l-4 ${count > 0 ? borderAccent : "border-l-slate-200"} bg-white p-5 transition hover:border-slate-300 hover:shadow-sm`}>
           <div className="flex items-center justify-between gap-2">

@@ -17,12 +17,22 @@ export function AfterSalesOperationsPage({
   onBack,
   onSignIn,
   onOpenInbox,
+  storeReturnAddress,
+  canManage = true,
+  canFinanceManage = true,
+  canReadInventory = true,
+  onOpenAlipayRefunds,
   layout = "panel",
 }: {
   role: "merchant" | "platform";
   onBack: () => void;
   onSignIn?: () => void;
   onOpenInbox?: (orderId: string) => void;
+  storeReturnAddress?: Readonly<Record<string, unknown>> | null;
+  canManage?: boolean;
+  canFinanceManage?: boolean;
+  canReadInventory?: boolean;
+  onOpenAlipayRefunds?: () => void;
   layout?: "panel" | "console";
 }) {
   const identity = useOperationsConnection(role);
@@ -48,6 +58,11 @@ export function AfterSalesOperationsPage({
       onBack={onBack}
       backLabel={onSignIn ? "返回看板" : undefined}
       onOpenInbox={onOpenInbox}
+      storeReturnAddress={storeReturnAddress}
+      canManage={canManage}
+      canFinanceManage={canFinanceManage}
+      canReadInventory={canReadInventory}
+      onOpenAlipayRefunds={onOpenAlipayRefunds}
       layout={layout}
       connection={identity.connection}
     />
@@ -59,6 +74,11 @@ function AfterSalesOperationsWorkspace({
   onBack,
   backLabel,
   onOpenInbox,
+  storeReturnAddress,
+  canManage,
+  canFinanceManage,
+  canReadInventory,
+  onOpenAlipayRefunds,
   layout,
   connection,
 }: {
@@ -66,6 +86,11 @@ function AfterSalesOperationsWorkspace({
   onBack: () => void;
   backLabel?: string;
   onOpenInbox?: (orderId: string) => void;
+  storeReturnAddress?: Readonly<Record<string, unknown>> | null;
+  canManage: boolean;
+  canFinanceManage: boolean;
+  canReadInventory: boolean;
+  onOpenAlipayRefunds?: () => void;
   layout: "panel" | "console";
   connection: OperationsConnection;
 }) {
@@ -112,23 +137,25 @@ function AfterSalesOperationsWorkspace({
             <ClipboardList size={14} aria-hidden="true" />
             售后队列
           </button>
-          <button
-            type="button"
-            disabled={state.queueLocked}
-            aria-current={view === "inventory" ? "page" : undefined}
-            onClick={() => setView("inventory")}
-            className={`inline-flex items-center justify-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
-              isConsole ? "h-9 rounded-lg px-4 text-[13px] font-semibold" : "min-h-11 rounded-xl px-3 text-xs font-extrabold"
-            } ${view === "inventory" ? "bg-slate-900 text-white shadow-sm" : isConsole ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}
-          >
-            <PackageSearch size={14} aria-hidden="true" />
-            库存对账
-            {state.summary && state.summary.reconciliationEffects > 0 ? (
-              <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-amber-950" aria-label={`${state.summary.reconciliationEffects} 条库存技术异常`}>
-                {state.summary.reconciliationEffects}
-              </span>
-            ) : null}
-          </button>
+          {canReadInventory && (
+            <button
+              type="button"
+              disabled={state.queueLocked}
+              aria-current={view === "inventory" ? "page" : undefined}
+              onClick={() => setView("inventory")}
+              className={`inline-flex items-center justify-center gap-2 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+                isConsole ? "h-9 rounded-lg px-4 text-[13px] font-semibold" : "min-h-11 rounded-xl px-3 text-xs font-extrabold"
+              } ${view === "inventory" ? "bg-slate-900 text-white shadow-sm" : isConsole ? "text-slate-600 hover:bg-slate-100 hover:text-slate-900" : "bg-white text-slate-700 ring-1 ring-slate-200"}`}
+            >
+              <PackageSearch size={14} aria-hidden="true" />
+              库存对账
+              {state.summary && state.summary.reconciliationEffects > 0 ? (
+                <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-amber-950" aria-label={`${state.summary.reconciliationEffects} 条库存技术异常`}>
+                  {state.summary.reconciliationEffects}
+                </span>
+              ) : null}
+            </button>
+          )}
           <button
             type="button"
             disabled={state.queueLocked}
@@ -162,7 +189,16 @@ function AfterSalesOperationsWorkspace({
           />
         </Suspense>
       ) : (
-        <AfterSalesQueueSection role={role} state={state} scope={connection.scope} onOpenInbox={onOpenInbox} />
+        <AfterSalesQueueSection
+          role={role}
+          state={state}
+          scope={connection.scope}
+          onOpenInbox={onOpenInbox}
+          storeReturnAddress={storeReturnAddress}
+          canManage={canManage}
+          canFinanceManage={canFinanceManage}
+          onOpenAlipayRefunds={onOpenAlipayRefunds}
+        />
       )}
     </div>
   );

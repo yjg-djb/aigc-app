@@ -167,6 +167,10 @@ with all_links as (
         and (jsonb_array_length(coalesce(license.payload->'channels','[]'::jsonb))=0 or coalesce(license.payload->'channels','[]'::jsonb)?'marketplace')
         and (jsonb_array_length(coalesce(license.payload->'category_ids','[]'::jsonb))=0 or product.category_id is not null and coalesce(license.payload->'category_ids','[]'::jsonb)?product.category_id::text)
     ))
+    and (
+      not exists(select 1 from product_variants v_any where v_any.product_id=product.id)
+      or exists(select 1 from product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
+    )
 
 ), identity as (
   select profile.id,coalesce(nullif(profile.display_name,''),'IDO 创作者') title,coalesce(profile.bio,'') subtitle,profile.avatar_url image_url,'创作者' badge

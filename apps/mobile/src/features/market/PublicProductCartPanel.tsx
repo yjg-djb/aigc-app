@@ -120,7 +120,7 @@ function resolveAction(controller: Controller, onOpenAccount: () => void, onBuyN
     if (controller.mutation.canRetrySameKey) return { label: "请先确认加购结果", status: "请返回加购页面确认上次结果。", hint: "上次加购尚未确认", disabled: true, secondary: false, onPress: noAction };
     return { label: copy.continuePurchase, status: "", hint: copy.purchaseHint, disabled: controller.mutation.busy, secondary: false, purchase: true, onPress: onBuyNow };
   }
-  if (state.status === "loading") return { label: "正在核对购物车…", status: "正在读取当前账号的权威购物车。", hint: "请等待服务端读取完成", disabled: true, secondary: false, onPress: noAction };
+  if (state.status === "loading") return { label: "正在核对购物车…", status: "正在同步购物车商品信息。", hint: "请等待数据读取完成", disabled: true, secondary: false, onPress: noAction };
   if (state.status === "authentication-required") return { label: "登录并继续", status: state.message, hint: "完成登录后会重新读取购物车，不会自动提交商品", disabled: controller.sessionBusy, secondary: false, onPress: () => void controller.authenticate() };
   if (state.status === "offline") return { label: "恢复网络后重新读取", status: `${state.message}`, hint: "重新读取服务端购物车", disabled: false, secondary: true, onPress: controller.cart.retry };
   if (state.status === "error") return state.retryable

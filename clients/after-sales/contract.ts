@@ -26,6 +26,9 @@ export interface AfterSaleRequest {
   readonly product_image?: string | null;
   readonly return_tracking_carrier?: string | null;
   readonly return_tracking_no?: string | null;
+  readonly inspection_note?: string | null;
+  readonly replacement_tracking_carrier?: string | null;
+  readonly replacement_tracking_no?: string | null;
   readonly merchant_response?: string | null;
   readonly platform_decision?: string | null;
   readonly return_address?: Readonly<Record<string, unknown>> | null;
@@ -126,6 +129,9 @@ export function decodeAfterSaleRequest(value: unknown, orderId: string): AfterSa
     ...(typeof r.product_image === "string" ? { product_image: r.product_image } : {}),
     ...(typeof r.return_tracking_carrier === "string" ? { return_tracking_carrier: r.return_tracking_carrier } : {}),
     ...(typeof r.return_tracking_no === "string" ? { return_tracking_no: r.return_tracking_no } : {}),
+    ...(typeof r.inspection_note === "string" ? { inspection_note: r.inspection_note } : {}),
+    ...(typeof r.replacement_tracking_carrier === "string" ? { replacement_tracking_carrier: r.replacement_tracking_carrier } : {}),
+    ...(typeof r.replacement_tracking_no === "string" ? { replacement_tracking_no: r.replacement_tracking_no } : {}),
     ...(typeof r.merchant_response === "string" ? { merchant_response: r.merchant_response } : {}),
     ...(typeof r.platform_decision === "string" ? { platform_decision: r.platform_decision } : {}),
     ...(r.return_address && typeof r.return_address === "object" && !Array.isArray(r.return_address) ? { return_address: r.return_address as Readonly<Record<string, unknown>> } : {}),

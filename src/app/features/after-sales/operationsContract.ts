@@ -3,8 +3,29 @@ import type { AfterSalePage, AfterSaleRequest } from "./types";
 
 export type OperationRole = "merchant" | "platform";
 export type OperationAction = "accept" | "request_evidence" | "reject" | "receive_return" | "approve_inspection" | "reject_inspection" | "ship_replacement" | "approve" | "prepare_refund" | "retry_refund";
-export interface OperationInput { readonly action: OperationAction; readonly note: string; readonly approvedAmount: string; readonly carrier: string; readonly trackingNo: string; }
-export interface OperationCommand { readonly action: OperationAction; readonly note: string; readonly evidence: Readonly<Record<string, never>>; readonly logistics: Readonly<{ carrier: string; trackingNo: string }> | Readonly<Record<string, never>>; readonly approvedAmount: number | null; }
+export interface OperationReturnAddress {
+  readonly recipient: string;
+  readonly phone: string;
+  readonly province?: string;
+  readonly city?: string;
+  readonly district?: string;
+  readonly detail: string;
+}
+export interface OperationInput {
+  readonly action: OperationAction;
+  readonly note: string;
+  readonly approvedAmount: string;
+  readonly carrier: string;
+  readonly trackingNo: string;
+  readonly returnAddress?: OperationReturnAddress | null;
+}
+export interface OperationCommand {
+  readonly action: OperationAction;
+  readonly note: string;
+  readonly evidence: Readonly<{ return_address?: OperationReturnAddress }> | Readonly<Record<string, never>>;
+  readonly logistics: Readonly<{ carrier: string; trackingNo: string }> | Readonly<Record<string, never>>;
+  readonly approvedAmount: number | null;
+}
 export interface OperationProof { readonly idempotency_key: string; readonly request_id: string; readonly request_fingerprint: string; readonly kind: "transition" | "refund_command"; readonly created_at: string; }
 function invalid(message = "售后操作回执与原操作不一致，请保留原操作后重读。") { return new Error(message); }
 function record(value: unknown): Record<string, unknown> { if (!value || typeof value !== "object" || Array.isArray(value)) throw invalid(); return value as Record<string, unknown>; }
@@ -32,6 +53,29 @@ export function normalizeOperationCommand(role: OperationRole, original: AfterSa
     const carrier = input.carrier.trim(), trackingNo = input.trackingNo.trim();
     if (!carrier || carrier.length > 100 || trackingNo.length < 5 || trackingNo.length > 120) throw invalid("请填写有效的物流公司和 5 至 120 个字符的运单号。");
     return { action: input.action, note, approvedAmount, evidence: {}, logistics: { carrier, trackingNo } };
+  }
+  const shouldUseReturnAddress = original.request_type === "return_refund" && (input.action === "accept" || input.action === "approve") && input.returnAddress;
+  if (shouldUseReturnAddress) {
+    const recipient = input.returnAddress.recipient.trim();
+    const phone = input.returnAddress.phone.trim();
+    const detail = input.returnAddress.detail.trim();
+    const province = (input.returnAddress.province ?? "").trim();
+    const city = (input.returnAddress.city ?? "").trim();
+    const district = (input.returnAddress.district ?? "").trim();
+    if (recipient || phone || detail || province || city || district) {
+      if (!recipient || !phone || detail.length < 3) {
+        throw invalid("请填写完整的退货收件人、联系电话和详细地址。");
+      }
+      const cleanAddr: OperationReturnAddress = {
+        recipient,
+        phone,
+        ...(province ? { province } : {}),
+        ...(city ? { city } : {}),
+        ...(district ? { district } : {}),
+        detail,
+      };
+      return { action: input.action, note, approvedAmount, evidence: { return_address: cleanAddr }, logistics: {} };
+    }
   }
   return { action: input.action, note, approvedAmount, evidence: {}, logistics: {} };
 }

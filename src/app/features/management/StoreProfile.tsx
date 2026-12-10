@@ -224,6 +224,11 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
               <p className="text-xs leading-5 text-slate-500">
                 同意买家的「退货退款 / 换货」售后申请时，系统将自动向买家展示此退货收件地址，无需每次手工填写。
               </p>
+              {!store.return_address && (
+                <p role="note" className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-900">
+                  当前尚未配置默认退货地址。请尽快填写并保存，否则同意买家「退货退款」时需每次手工录入退货地址。
+                </p>
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-medium text-slate-700">
                   退货收件人

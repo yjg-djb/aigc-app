@@ -62,6 +62,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [badgeTick, setBadgeTick] = useState(0);
   const location = useLocation(), navigate = useNavigate();
   const section = location.pathname.split("/")[3] || "overview", base = `/manage/${scope}`;
   const reminder = useStoreOrderReminder(scope === "store" && ready && !onboarding, store?.id ?? null), orderBadge = reminderBadge(reminder);
@@ -95,7 +96,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     void poll();
     const timer = setInterval(() => { if (typeof document === "undefined" || document.visibilityState === "visible") void poll(); }, 60_000);
     return () => { active = false; clearInterval(timer); };
-  }, [scope, ready, revision]);
+  }, [scope, ready, revision, badgeTick]);
   useEffect(() => {
     const plain = document.title.replace(/^\(\d+\+?\) /u, "");
     document.title = orderBadge ? `(${orderBadge}) ${plain}` : plain;
@@ -118,8 +119,8 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ["overview", "平台看板"],
     ...(permitted("platform.roles.read") || permitted("platform.roles.manage") ? [["store-accounts", "店铺管理账号"], ["platform-accounts", "平台管理账号"]] : []),
     ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
-    ...(permitted("platform.content.read") ? [["publications", "作品发布审核"], ["content", "评论 · 举报 · 申诉"]] : []),
-    ...(permitted("platform.after_sales.read") ? [["after-sales", "售后处理与争议"]] : []),
+    ...(permitted("platform.content.read") ? [["publications", "作品发布审核"], ["content", "内容安全 · 买家评价"]] : []),
+    ...(permitted("platform.after_sales.read") || permitted("platform.finance.read") ? [["after-sales", "售后处理与争议"]] : []),
     ...(permitted("platform.merchant.read") ? [["stores", "店铺审核与管理"]] : []),
     ...(permitted("platform.catalog.read") ? [["products", "商品审核"], ["categories", "商品分类"]] : []),
     ...(permitted("platform.orders.read") ? [["orders", "全平台订单"]] : []),
@@ -131,7 +132,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
   ];
   const back = () => navigate(base);
   const reload = () => { setReady(false); setError(""); setStore(null); setOnboarding(null); setAccess(null); setRevision(value => value + 1); };
-  const changed = async () => { reload(); };
+  const changed = async () => { setBadgeTick(value => value + 1); };
   // Store accounts sign in again with their password; the platform console also asks for the one-time code.
   const authenticateAgain = async () => { try { await (scope === "store" ? reauthenticate() : requestMfa()); } catch (e) { setError(e instanceof Error ? e.message : "验证失败"); } };
   const signOutNow = () => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"));
@@ -157,16 +158,16 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} base={base} permissions={access?.permissions} /> : scope === "store" && store ? <>
           {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
-          {section === "after-sales" && <AfterSales role="merchant" onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} layout="console" />}
+          {section === "after-sales" && <AfterSales role="merchant" onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} storeReturnAddress={store.return_address} layout="console" />}
           {section === "inbox" && <StoreInbox />}
           {section === "products" && <Products store={store} onBack={back} onChanged={changed} layout="console" />}
           {section === "orders" && <MerchantOrders store={store} onBack={back} onSignIn={signOutNow} onOpenInbox={openInboxForOrder} layout="console" />}
-          {section === "settlements" && <Settlements onBack={back} backLabel="返回看板" />}
+          {section === "settlements" && <Settlements onBack={back} backLabel="返回看板" layout="console" />}
           {section === "crowdfunding" && <StoreCrowdfunding />}
         </> : scope === "platform" ? <>
-          {section === "stores" && <StoreReview onBack={back} layout="console" />}
-          {section === "products" && <ProductReview onBack={back} onChanged={changed} layout="console" />}
-          {section === "orders" && <PlatformOrders onBack={back} layout="console" />}
+          {section === "stores" && <StoreReview onBack={back} canReview={permitted("platform.merchant.review")} layout="console" />}
+          {section === "products" && <ProductReview onBack={back} onChanged={changed} canReview={permitted("platform.catalog.review")} layout="console" />}
+          {section === "orders" && <PlatformOrders onBack={back} canManage={permitted("platform.orders.manage")} layout="console" />}
           {section === "categories" && <Categories canManage={permitted("platform.catalog.manage")} />}
           {section === "rights" && <PolicyEditor canManage={permitted("platform.policy.manage")} />}
           {section === "ai" && <AiTasks />}
@@ -179,7 +180,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "platform-accounts" && <Accounts key="platform" domain="platform" canManage={permitted("platform.roles.manage")} />}
           {section === "publications" && <Publications canModerate={permitted("platform.content.moderate")} canConfigure={permitted("platform.content.configure")} />}
           {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}
-          {section === "after-sales" && <AfterSales role="platform" onBack={back} layout="console" />}
+          {section === "after-sales" && <AfterSales role="platform" onBack={back} canManage={permitted("platform.orders.manage")} canFinanceManage={permitted("platform.finance.manage")} canReadInventory={permitted("platform.after_sales.read")} onOpenAlipayRefunds={permitted("platform.finance.read") ? () => navigate(`${base}/governance?tab=refunds`) : undefined} layout="console" />}
           {section === "governance" && <Governance onBack={back} layout="console" />}
           {section === "crowdfunding" && <CrowdfundingReview canReview={permitted("platform.market.manage")} />}
           {section === "community-settings" && <CommunitySettings canManage={permitted("platform.market.manage")} />}

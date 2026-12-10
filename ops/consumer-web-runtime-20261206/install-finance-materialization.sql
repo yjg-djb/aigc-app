@@ -44,7 +44,7 @@ BEGIN
           coalesce(r.completed_at,r.updated_at,now()) available_at
    FROM public.payment_refunds r JOIN public.after_sale_requests a ON a.id=r.after_sale_id AND a.order_id=r.order_id
    JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=r.order_id AND f.store_id=a.store_id
-   WHERE r.status='succeeded' AND a.status='refund_confirmed' AND f.status='completed'
+   WHERE r.status='succeeded' AND a.status='refund_confirmed' AND (f.status='completed' OR f.completed_at IS NOT NULL)
      AND EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='sale:'||f.id)
      AND EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='commission:'||f.id)
      AND (NOT EXISTS(SELECT 1 FROM public.store_settlement_entries e WHERE e.source_event_key='refund:'||r.id)

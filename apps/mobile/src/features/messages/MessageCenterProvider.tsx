@@ -1,5 +1,6 @@
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { useScreenActivity, useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createScreenRequestGate } from "../../platform/navigation/screenRequestGate.ts";
 import { mobileApi } from "../../shared/api/mobileApi.ts";
@@ -17,6 +18,7 @@ export type MessageCenterState = {
   rememberInbox(value: { filter: MessageFilter; pages: number }): void;
   readInboxOffset(): number; rememberInboxOffset(value: number): void;
   refresh(): Promise<boolean>; setPending(id: string, value: PendingMessage | null): void;
+  markNoticesRead?(ids: readonly string[]): Promise<{ readonly failedCount: number }>;
 };
 
 /** One account-owned unread source. Route components own only their visible server projections. */
@@ -57,7 +59,17 @@ export function MessageCenterProvider({ children }: { readonly children: ReactNo
   const setPending = useCallback((id: string, value: PendingMessage | null) => setPendingState(previous => {
     const next = { ...previous }; if (value) next[id] = value; else delete next[id]; return next;
   }), []);
-  return <MessageCenterContext.Provider value={{ summary: enabled ? summary : null, summaryError, binding, enabled, disabledReason, pending, inboxMemory, rememberInbox, readInboxOffset, rememberInboxOffset, refresh, setPending }}>{children}</MessageCenterContext.Provider>;
+  const markNoticesRead = useCallback(async (ids: readonly string[]) => {
+    if (!enabled || !binding || !ids.length || !gate.isActive()) return { failedCount: 0 };
+    const unique = [...new Set(ids)];
+    const results = await Promise.allSettled(unique.map(id => (
+      repository.readNotice(id, createSessionBoundFingerprintIdempotencyKey(binding, "message-read", `notice:${id}`))
+    )));
+    const failedCount = results.filter(entry => entry.status === "rejected").length;
+    await refresh();
+    return { failedCount };
+  }, [binding, enabled, gate, refresh, repository]);
+  return <MessageCenterContext.Provider value={{ summary: enabled ? summary : null, summaryError, binding, enabled, disabledReason, pending, inboxMemory, rememberInbox, readInboxOffset, rememberInboxOffset, refresh, setPending, markNoticesRead }}>{children}</MessageCenterContext.Provider>;
 }
 export function useMessageCenter() {
   const value = useContext(MessageCenterContext);

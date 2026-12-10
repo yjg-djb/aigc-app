@@ -39,6 +39,8 @@ export type SubmittedOrderReviewItem = {
   readonly body: string;
   readonly status: SubmittedOrderReviewStatus;
   readonly moderationNote: string | null;
+  readonly merchantReply: string | null;
+  readonly merchantRepliedAt: string | null;
   readonly publishedAt: string;
 };
 
@@ -112,6 +114,8 @@ function decodeSubmittedItem(value: unknown, origin: string | null): SubmittedOr
     body: typeof r.body === "string" ? r.body : "",
     status: r.status === "pending_review" || r.status === "rejected" || r.status === "hidden" ? r.status : "active",
     moderationNote: asNullableText(r.moderation_note),
+    merchantReply: asNullableText(r.merchant_reply),
+    merchantRepliedAt: asNullableText(r.merchant_replied_at),
     publishedAt: asText(r.published_at, "评价时间"),
   };
 }

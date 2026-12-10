@@ -19,7 +19,7 @@ export type ContentCaseQueue="reported"|"reviewing"|"hidden"|"appealed"|"resolve
 export type ContentCaseResourceFilter=ContentResourceType|"all";
 export type ContentCaseItem={
   id:string;resource_type:ContentResourceType;resource_id:string;category:string;details:string;status:"pending"|"under_review"|"resolved"|"dismissed";
-  moderation_status:"active"|"reviewing"|"hidden";owner_id:string;content_title:string|null;content_body:string;resolution:string|null;
+  moderation_status:"active"|"reviewing"|"hidden";owner_id:string;content_title:string|null;content_body:string;cover_asset_ref?:string|null;video_asset_ref?:string|null;resolution:string|null;
   pending_appeal_id:string|null;pending_appeal_reason:string|null;pending_appeal_created_at:string|null;created_at:string;updated_at:string;resolved_at:string|null;
 };
 export type ContentModerationEvent={id:string;resource_type:ContentResourceType;resource_id:string;actor_role:string;action:string;from_status:string|null;to_status:string;reason:string|null;report_id:string|null;appeal_id:string|null;created_at:string};

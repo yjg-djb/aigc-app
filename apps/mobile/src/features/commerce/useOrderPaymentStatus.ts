@@ -40,7 +40,7 @@ export function useOrderPaymentStatus(orderId: string, binding: string | null, r
     };
   }, [orderId, binding, runtime, recovery, owner]);
 
-  const act = useCallback((operation: "load" | "resume" | "pause" | "begin" | "retryUnconfirmed", provider: "wechatpay" | "alipay" = "wechatpay") => {
+  const act = useCallback((operation: "load" | "resume" | "pause" | "begin" | "retryUnconfirmed" | "relaunchExisting", provider: "wechatpay" | "alipay" = "wechatpay") => {
     const value = handle.current;
     if (value && value.binding === target.current.binding && value.orderId === target.current.orderId) {
       if (operation === "begin") void value.controller.begin(provider);
@@ -52,10 +52,11 @@ export function useOrderPaymentStatus(orderId: string, binding: string | null, r
   const pause = useCallback(() => act("pause"), [act]);
   const begin = useCallback((provider: "wechatpay" | "alipay" = "wechatpay") => act("begin", provider), [act]);
   const retry = useCallback(() => act("retryUnconfirmed"), [act]);
+  const continuePending = useCallback(() => act("relaunchExisting"), [act]);
   const getRecoveryReference = useCallback(() => handle.current?.controller.getRecoveryReference() ?? null, []);
   const matches = Boolean(binding && snapshot.orderId === orderId && snapshot.binding === binding && snapshot.runtime === runtime && snapshot.recovery === recovery);
   const state = matches ? snapshot.state : initialPaymentConfirmationState;
   const wechatpayAvailable = matches && snapshot.wechatpayAvailable;
   const alipayAvailable = matches && snapshot.alipayAvailable;
-  return { state, read, observe, pause, begin, retry, getRecoveryReference, wechatpayAvailable, alipayAvailable };
+  return { state, read, observe, pause, begin, retry, continuePending, getRecoveryReference, wechatpayAvailable, alipayAvailable };
 }

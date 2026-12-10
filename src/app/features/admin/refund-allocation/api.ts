@@ -38,7 +38,7 @@ export function allocationErrorMessage(error: unknown): string {
   if (error instanceof ApiRequestError) {
     if (error.code === "REFUND_ALLOCATION_SCHEMA_REQUIRED") return "金额分配服务尚未启用，请联系管理员完成服务配置后重新查询。";
     if (error.status === 401 || error.status === 403) return "当前身份或财务权限已失效，请重新登录并完成双重验证后查询。";
-    if (error.status === 404) return "未找到可访问的退款或方案，请核对编号和服务是否已开放。";
+    if (error.status === 404 || error.status === 503) return "未找到可访问的退款或方案，或当前受限运营控制台未挂载独立财务金额分配服务。";
     if (error.status >= 500) return "服务暂不可用，请稍后重试；尚未确认操作结果。";
   }
   return error instanceof Error ? error.message : "金额分配操作失败，请重新查询。";

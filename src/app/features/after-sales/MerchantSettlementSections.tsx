@@ -95,13 +95,21 @@ export function SettlementSummarySection({ summary, currency }: { summary: Settl
           <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">{money(summary.pending_balance, currency)}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-medium text-slate-500">结算批次中</p>
-          <p className="mt-2 text-2xl font-bold tabular-nums text-blue-700">{money(summary.in_batch_balance, currency)}</p>
+          <p className="text-xs font-medium text-slate-500">结算批次中（待打款）</p>
+          <p className="mt-2 text-2xl font-bold tabular-nums text-blue-700">{money(summary.pending_payout_balance ?? summary.in_batch_balance, currency)}</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-medium text-slate-500">累计已打款</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-700">{money(summary.paid_total, currency)}</p>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-xs text-slate-600">
+        <span>累计销售 <strong className="ml-1 tabular-nums text-slate-900">{money(summary.gross_sales, currency)}</strong></span>
+        <span>平台佣金 <strong className="ml-1 tabular-nums text-slate-900">{money(summary.commission_fees, currency)}</strong></span>
+        <span>售后退款 <strong className="ml-1 tabular-nums text-rose-700">{money(summary.refunds, currency)}</strong></span>
+        <span>佣金退回 <strong className="ml-1 tabular-nums text-blue-700">{money(summary.commission_refunds, currency)}</strong></span>
+        <span>累计净收益 <strong className="ml-1 tabular-nums text-emerald-700">{money(summary.net_total, currency)}</strong></span>
       </div>
 
       <details className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-xs leading-6 text-slate-600">

@@ -33,6 +33,26 @@ const typeLabels: Readonly<Record<AfterSaleType, string>> = {
   reship: consumerPages.afterSales.replace,
 };
 
+function statusLabel(item: AfterSaleRequest): string {
+  if (item.request_type === "reship") {
+    if (item.status === "replacement_pending") return "等待补发";
+    if (item.status === "replacement_shipped") return "补发已发出";
+  }
+  return copy.status[item.status];
+}
+
+function formatReturnAddress(addr?: Readonly<Record<string, unknown>> | null): { readonly contact: string; readonly fullAddress: string } | null {
+  if (!addr || typeof addr !== "object") return null;
+  const recipient = String(addr.recipient ?? addr.name ?? "").trim();
+  const phone = String(addr.phone ?? "").trim();
+  const region = [addr.province, addr.city, addr.district].map(v => String(v ?? "").trim()).filter(Boolean).join("");
+  const detail = String(addr.detail ?? addr.address ?? "").trim();
+  const fullAddress = `${region}${detail}`.trim();
+  const contact = [recipient, phone].filter(Boolean).join(" · ");
+  if (!contact && !fullAddress) return null;
+  return { contact, fullAddress };
+}
+
 function date(value: string) {
   return new Date(value).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
 }
@@ -148,6 +168,9 @@ export function AfterSaleRequestCard({
   const isChatClosed = chatClosedStatuses.includes(item.status);
   const canWithdraw = withdrawalStatuses.includes(item.status);
   const typeLabel = typeLabels[item.request_type] ?? consumerPages.afterSales.title;
+  const currentStatusLabel = statusLabel(item);
+  const returnAddressInfo = formatReturnAddress(item.return_address);
+  const confirmResolutionLabel = item.request_type === "reship" ? copy.confirmReshipResolution : copy.confirmResolution;
   const primaryAmount = item.approved_amount ?? item.requested_amount;
   const previewMessages = messages.slice(0, 2);
 
@@ -156,7 +179,7 @@ export function AfterSaleRequestCard({
       <View style={styles.summaryCard}>
         <View style={styles.summaryTop}>
           <Text selectable style={styles.summaryNo}>{item.request_no}</Text>
-          <Text style={[styles.summaryStatus, progress.tone === "success" && styles.statusSuccess, progress.tone === "warn" && styles.statusWarn]}>{copy.status[item.status]}</Text>
+          <Text style={[styles.summaryStatus, progress.tone === "success" && styles.statusSuccess, progress.tone === "warn" && styles.statusWarn]}>{currentStatusLabel}</Text>
         </View>
         <View style={styles.summaryMetaRow}>
           <Text style={styles.caption}>{typeLabel} · {copy.requestedAmount} {money(item.requested_amount)}</Text>
@@ -181,7 +204,7 @@ export function AfterSaleRequestCard({
     <View style={styles.detailRoot}>
       <View style={[styles.hero, progress.tone === "success" && styles.heroSuccess, progress.tone === "warn" && styles.heroWarn]}>
         <View style={styles.heroTop}>
-          <Text accessibilityRole="header" style={styles.heroTitle}>{copy.status[item.status]}</Text>
+          <Text accessibilityRole="header" style={styles.heroTitle}>{currentStatusLabel}</Text>
           <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>{typeLabel}</Text></View>
         </View>
         {due ? <Text style={styles.heroSub}>{due}</Text> : null}
@@ -219,7 +242,20 @@ export function AfterSaleRequestCard({
             <View style={styles.metaRow}><Text style={styles.metaKey}>售后单号</Text><Text selectable style={styles.metaValue}>{item.request_no}</Text></View>
             <View style={styles.metaRow}><Text style={styles.metaKey}>{copy.requestedAmount}</Text><Text style={styles.metaValue}>{money(item.requested_amount)}</Text></View>
             {item.approved_amount !== null ? <View style={styles.metaRow}><Text style={styles.metaKey}>{copy.approvedAmount}</Text><Text style={[styles.metaValue, styles.statusSuccess]}>{money(item.approved_amount)}</Text></View> : null}
-            <View style={[styles.metaRow, !item.merchant_response && !item.platform_decision && styles.metaRowLast]}><Text style={styles.metaKey}>{copy.requestedReason}</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.reason}</Text></View>
+            <View style={styles.metaRow}><Text style={styles.metaKey}>{copy.requestedReason}</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.reason}</Text></View>
+            {item.return_tracking_carrier || item.return_tracking_no ? (
+              <View style={styles.metaRow}>
+                <Text style={styles.metaKey}>退回物流</Text>
+                <Text selectable style={[styles.metaValue, styles.metaReason]}>{[item.return_tracking_carrier, item.return_tracking_no].filter(Boolean).join(" · ")}</Text>
+              </View>
+            ) : null}
+            {item.replacement_tracking_carrier || item.replacement_tracking_no ? (
+              <View style={styles.metaRow}>
+                <Text style={styles.metaKey}>{item.request_type === "reship" ? "补发物流" : "换货物流"}</Text>
+                <Text selectable style={[styles.metaValue, styles.metaReason]}>{[item.replacement_tracking_carrier, item.replacement_tracking_no].filter(Boolean).join(" · ")}</Text>
+              </View>
+            ) : null}
+            {item.inspection_note ? <View style={styles.metaRow}><Text style={styles.metaKey}>验货说明</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.inspection_note}</Text></View> : null}
             {item.merchant_response ? <View style={[styles.metaRow, !item.platform_decision && styles.metaRowLast]}><Text style={styles.metaKey}>商家回复</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.merchant_response}</Text></View> : null}
             {item.platform_decision ? <View style={[styles.metaRow, styles.metaRowLast]}><Text style={styles.metaKey}>平台说明</Text><Text style={[styles.metaValue, styles.metaReason]}>{item.platform_decision}</Text></View> : null}
           </View>
@@ -229,7 +265,14 @@ export function AfterSaleRequestCard({
       {item.status === "awaiting_consumer_return" ? (
         <View style={styles.actionCard}>
           <Text style={styles.sectionTitle}>填写退货物流信息</Text>
-          <Text style={styles.caption}>{copy.returnReminder}</Text>
+          {returnAddressInfo ? (
+            <View style={styles.addressBox}>
+              <Text style={styles.addressHeading}>商家退货收件地址（长按可复制）</Text>
+              {returnAddressInfo.contact ? <Text selectable style={styles.addressContact}>{returnAddressInfo.contact}</Text> : null}
+              {returnAddressInfo.fullAddress ? <Text selectable style={styles.addressDetail}>{returnAddressInfo.fullAddress}</Text> : null}
+            </View>
+          ) : null}
+          <Text style={styles.caption}>{returnAddressInfo ? copy.returnReminder : copy.returnReminderFallback}</Text>
           <TextInput accessibilityLabel={copy.carrier} placeholder={copy.carrier} placeholderTextColor={colors.muted} value={carrier} onChangeText={setCarrier} editable={!busy} maxLength={80} style={styles.field} />
           <TextInput accessibilityLabel={copy.tracking} placeholder={copy.tracking} placeholderTextColor={colors.muted} value={trackingNo} onChangeText={setTrackingNo} editable={!busy} maxLength={100} style={styles.field} />
           <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || !carrier.trim() || trackingNo.trim().length < 5 }} disabled={busy || !carrier.trim() || trackingNo.trim().length < 5} onPress={() => void runAction({ action: "submit_return", note: copy.submitReturn, logistics: { carrier, trackingNo } })} style={[styles.primaryButton, (busy || !carrier.trim() || trackingNo.trim().length < 5) && styles.disabled]}>
@@ -260,9 +303,15 @@ export function AfterSaleRequestCard({
 
       {item.status === "replacement_shipped" ? (
         <View style={styles.actionCard}>
-          <Text style={styles.sectionTitle}>{copy.confirmResolution}</Text>
-          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void runAction({ action: "confirm_resolution", note: copy.confirmResolution })} style={[styles.primaryButton, busy && styles.disabled]}>
-            <Text style={styles.primaryButtonText}>{copy.confirmResolution}</Text>
+          <Text style={styles.sectionTitle}>{confirmResolutionLabel}</Text>
+          {item.replacement_tracking_carrier || item.replacement_tracking_no ? (
+            <View style={styles.addressBox}>
+              <Text style={styles.addressHeading}>{item.request_type === "reship" ? "补发物流信息（长按单号可复制）" : "换货物流信息（长按单号可复制）"}</Text>
+              <Text selectable style={styles.addressContact}>{[item.replacement_tracking_carrier, item.replacement_tracking_no].filter(Boolean).join(" · ")}</Text>
+            </View>
+          ) : null}
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void runAction({ action: "confirm_resolution", note: confirmResolutionLabel })} style={[styles.primaryButton, busy && styles.disabled]}>
+            <Text style={styles.primaryButtonText}>{confirmResolutionLabel}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -373,6 +422,10 @@ const styles = StyleSheet.create({
   metaGroup: { marginTop: spacing.xs, paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
 
   actionCard: { borderRadius: radii.md, backgroundColor: colors.surface, padding: spacing.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, gap: spacing.sm },
+  addressBox: { borderRadius: radii.sm, backgroundColor: colors.softFill, padding: spacing.sm, gap: spacing.xxs },
+  addressHeading: { ...typography.caption, color: colors.muted, fontWeight: "700" },
+  addressContact: { ...typography.small, color: colors.ink, fontWeight: "700" },
+  addressDetail: { ...typography.small, color: colors.secondaryInk },
   sectionCard: { borderRadius: radii.md, backgroundColor: colors.surface, padding: spacing.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, gap: spacing.xs },
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginBottom: spacing.xxs },
   sectionTitle: { ...typography.body, color: colors.ink, fontWeight: "800" },

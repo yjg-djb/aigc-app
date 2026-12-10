@@ -36,13 +36,20 @@ const ORDER_STATUS_LABELS: Record<string, string> = {
 const AFTER_SALE_STATUS_LABELS: Record<string, string> = {
   pending_merchant: "待商家处理",
   awaiting_consumer: "待买家举证",
+  merchant_rejected: "商家已拒绝",
   pending_platform: "待平台复核",
   awaiting_consumer_return: "待买家退货",
   return_in_transit: "退货运输中",
   inspecting_return: "待验收",
   approved_pending_refund: "已核准待退款",
+  replacement_pending: "待寄出换/补发",
+  replacement_shipped: "换/补发已发出",
   refund_processing: "退款处理中",
+  refund_failed: "退款失败",
   refund_confirmed: "已退款",
+  resolved: "已完成",
+  rejected: "已驳回",
+  withdrawn: "已撤回",
 };
 
 function shortTime(iso: string): string {
@@ -71,10 +78,16 @@ export function StoreInboxPage() {
   const [selectedId, setSelectedId] = useState<string | null>(requestedConvId);
   const [thread, setThread] = useState<StoreInboxThreadResponse | null>(null);
   const [threadLoading, setThreadLoading] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [threadError, setThreadError] = useState("");
-  const [draft, setDraft] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
   const feedEndRef = useRef<HTMLDivElement>(null);
+  const draft = selectedId ? (drafts[selectedId] ?? "") : "";
+  const setDraft = useCallback((value: string) => {
+    if (!selectedId) return;
+    setDrafts(cur => ({ ...cur, [selectedId]: value }));
+  }, [selectedId]);
 
   const loadList = useCallback(async (nextFilter: StoreInboxFilter, nextQuery: string, silent = false) => {
     if (!silent) setListLoading(true);
@@ -85,6 +98,8 @@ export function StoreInboxPage() {
       setUnreadTotal(data.unread_total);
       setSchemaReady(data.schema_ready);
       setSelectedId(cur => {
+        // Never hijack the active conversation during a background poll (e.g. when unread filter hides a just-read thread).
+        if (silent && cur) return cur;
         if (cur && data.items.some(item => item.id === cur)) return cur;
         if (requestedConvId && data.items.some(item => item.id === requestedConvId)) return requestedConvId;
         return data.items[0]?.id ?? cur;
@@ -95,6 +110,25 @@ export function StoreInboxPage() {
       if (!silent) setListLoading(false);
     }
   }, [requestedConvId]);
+
+  const loadOlderThread = async () => {
+    if (!selectedId || !thread?.next_before || loadingOlder) return;
+    setLoadingOlder(true);
+    setThreadError("");
+    try {
+      const older = await getStoreInboxThread(selectedId, thread.next_before);
+      setThread(cur => {
+        if (!cur || cur.conversation.id !== selectedId) return cur;
+        const seen = new Set(cur.items.map(m => m.id));
+        const prepended = older.items.filter(m => !seen.has(m.id));
+        return { ...cur, items: [...prepended, ...cur.items], next_before: older.next_before };
+      });
+    } catch (e) {
+      setThreadError(e instanceof Error ? e.message : "更早消息读取失败");
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   const loadThread = useCallback(async (convId: string, silent = false) => {
     if (!silent) setThreadLoading(true);
@@ -152,14 +186,15 @@ export function StoreInboxPage() {
 
   const handleSend = async () => {
     if (!selectedId || !draft.trim() || sending) return;
+    const targetConvId = selectedId;
     const text = draft.trim();
     setSending(true);
     setThreadError("");
     try {
-      const sent = await sendStoreInboxReply(selectedId, text, crypto.randomUUID());
-      setDraft("");
+      const sent = await sendStoreInboxReply(targetConvId, text, crypto.randomUUID());
+      setDrafts(cur => ({ ...cur, [targetConvId]: "" }));
       setThread(cur =>
-        cur && cur.conversation.id === selectedId
+        cur && cur.conversation.id === targetConvId
           ? {
               ...cur,
               items: cur.items.some(m => m.id === sent.id) ? cur.items : [...cur.items, sent],
@@ -169,7 +204,7 @@ export function StoreInboxPage() {
       );
       setConversations(prev =>
         prev.map(item =>
-          item.id === selectedId
+          item.id === targetConvId
             ? { ...item, last_message: sent.body, updated_at: sent.created_at, unread_count: 0 }
             : item,
         ),
@@ -355,6 +390,18 @@ export function StoreInboxPage() {
                 {threadError && <p role="alert" className="m-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{threadError}</p>}
 
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
+                  {thread?.next_before != null && (
+                    <div className="text-center">
+                      <button
+                        type="button"
+                        disabled={loadingOlder}
+                        onClick={() => void loadOlderThread()}
+                        className="rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        {loadingOlder ? "正在加载更早消息…" : "加载更早消息"}
+                      </button>
+                    </div>
+                  )}
                   {thread && thread.items.length === 0 ? (
                     <p className="py-10 text-center text-xs text-slate-400">暂无聊天消息，可发送首条问候主动联系买家</p>
                   ) : (
@@ -451,7 +498,7 @@ export function StoreInboxPage() {
                 <p className="text-xs text-slate-600">申请金额：¥{thread.after_sale_context.requested_amount.toFixed(2)}</p>
                 <button
                   type="button"
-                  onClick={() => navigate("/manage/store/after-sales")}
+                  onClick={() => navigate(`/manage/store/after-sales?afterSale=${encodeURIComponent(thread.after_sale_context!.id)}`)}
                   className="w-full rounded-lg bg-rose-600 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
                 >
                   前往售后工作台处理 →
@@ -497,7 +544,7 @@ export function StoreInboxPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate("/manage/store/orders")}
+                  onClick={() => navigate(`/manage/store/orders?q=${encodeURIComponent(thread.order_context!.order_no)}`)}
                   className="w-full rounded-lg border border-slate-200 bg-white py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 >
                   前往订单与履约 →

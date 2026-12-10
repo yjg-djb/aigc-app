@@ -93,14 +93,16 @@ function Price({ product }: { product: CommerceCartItem["product"] }) {
   </View>;
 }
 function Quantity({ item, title, locked, onQuantity }: { item: CommerceCartItem; title: string; locked: boolean; onQuantity: (quantity: number) => void }) {
+  const maxQuantity = typeof item.product?.stock === "number" && item.product.stock > 0 ? Math.min(99, item.product.stock) : 99;
+  const plusDisabled = locked || item.quantity >= maxQuantity;
   return <View style={styles.quantityControl}>
     <Pressable accessibilityRole="button" accessibilityLabel={copy.less(title)} disabled={locked || item.quantity <= 1}
       accessibilityState={{ disabled: locked || item.quantity <= 1 }} hitSlop={6} onPress={() => onQuantity(item.quantity - 1)}
       style={({ pressed }) => [styles.quantityButton, (locked || item.quantity <= 1) && styles.disabled, pressed && styles.pressed]}><Text style={styles.quantityGlyph}>−</Text></Pressable>
     <Text accessibilityLabel={copy.quantity(item.quantity)} style={styles.quantityValue}>{item.quantity}</Text>
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.more(title)} disabled={locked || item.quantity >= 99}
-      accessibilityState={{ disabled: locked || item.quantity >= 99 }} hitSlop={6} onPress={() => onQuantity(item.quantity + 1)}
-      style={({ pressed }) => [styles.quantityButton, (locked || item.quantity >= 99) && styles.disabled, pressed && styles.pressed]}><Text style={styles.quantityGlyph}>＋</Text></Pressable>
+    <Pressable accessibilityRole="button" accessibilityLabel={copy.more(title)} disabled={plusDisabled}
+      accessibilityState={{ disabled: plusDisabled }} hitSlop={6} onPress={() => onQuantity(item.quantity + 1)}
+      style={({ pressed }) => [styles.quantityButton, plusDisabled && styles.disabled, pressed && styles.pressed]}><Text style={styles.quantityGlyph}>＋</Text></Pressable>
   </View>;
 }
 const styles = StyleSheet.create({

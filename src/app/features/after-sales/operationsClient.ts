@@ -30,7 +30,14 @@ export function createOperationsClient(scope: ApiRequestScope, role: OperationRo
       const expectedId = afterSaleId(id), response = await request(`${prefix}/${expectedId}`); if (response.status !== 200) throw new Error("售后详情读取失败。"); return decodeOperationRequest(response.data, expectedId);
     },
     async write(original, command, inputKey) {
-      const id = afterSaleId(original.id), key = afterSaleId(inputKey), normalized = normalizeOperationCommand(role, original, { action: command.action, note: command.note, approvedAmount: command.approvedAmount === null ? "" : String(command.approvedAmount), carrier: command.logistics.carrier ?? "", trackingNo: command.logistics.trackingNo ?? "" });
+      const id = afterSaleId(original.id), key = afterSaleId(inputKey), normalized = normalizeOperationCommand(role, original, {
+        action: command.action,
+        note: command.note,
+        approvedAmount: command.approvedAmount === null ? "" : String(command.approvedAmount),
+        carrier: command.logistics.carrier ?? "",
+        trackingNo: command.logistics.trackingNo ?? "",
+        ...("return_address" in command.evidence && command.evidence.return_address ? { returnAddress: command.evidence.return_address } : {}),
+      });
       if (JSON.stringify(normalized.evidence) !== JSON.stringify(command.evidence) || normalized.note !== command.note || normalized.approvedAmount !== command.approvedAmount || JSON.stringify(normalized.logistics) !== JSON.stringify(command.logistics)) throw new Error("售后操作内容未经完整校验，请重新填写。");
       const response = await request(`${prefix}/${id}/actions`, { method: "POST", headers: { "Idempotency-Key": key }, body: JSON.stringify({ ...normalized, idempotency_key: key }) });
       const refundCommand = command.action === "prepare_refund" || command.action === "retry_refund";

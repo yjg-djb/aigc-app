@@ -244,6 +244,12 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
           params.push(query.cursor.at, query.cursor.id);
           filters.push(`(pr.published_at, r.order_item_id) < ($${params.length - 1}::timestamptz, $${params.length}::uuid)`);
         }
+        const hasReplyCol = Boolean((await tx.query<{ present: boolean }>(
+          `select exists(select 1 from information_schema.columns where table_schema='public' and table_name='order_item_reviews' and column_name='merchant_reply') as present`,
+        )).rows[0]?.present);
+        const replyCols = hasReplyCol
+          ? "r.merchant_reply, r.merchant_replied_at,"
+          : "null::text as merchant_reply, null::timestamptz as merchant_replied_at,";
         const rows = (await tx.query<Row>(`
           select
             r.review_id::text as review_id,
@@ -260,6 +266,7 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
             pr.status,
             r.moderation_status,
             r.moderation_note,
+            ${replyCols}
             pr.published_at,
             to_char(pr.published_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
           from public.order_item_reviews r
@@ -470,6 +477,8 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
               pr.status,
               r.moderation_status,
               r.moderation_note,
+              r.merchant_reply,
+              r.merchant_replied_at,
               r.created_at,
               r.moderated_at,
               pr.published_at,
@@ -527,7 +536,7 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
               throw orderReviewError("商品评价不存在", 404, "ORDER_REVIEW_NOT_FOUND");
             }
             if (message.includes("ORDER_REVIEW_MODERATION_STATE_CONFLICT")) {
-              throw orderReviewError("该商品评价当前不处于待审状态", 409, "ORDER_REVIEW_MODERATION_STATE_CONFLICT");
+              throw orderReviewError("该商品评价当前状态不允许执行此操作", 409, "ORDER_REVIEW_MODERATION_STATE_CONFLICT");
             }
             throw error;
           }
@@ -581,8 +590,8 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
         if (!current) {
           throw orderReviewError("商品评价不存在", 404, "ORDER_REVIEW_NOT_FOUND");
         }
-        if (current.moderation_status !== "pending_review") {
-          throw orderReviewError("该商品评价当前不处于待审状态", 409, "ORDER_REVIEW_MODERATION_STATE_CONFLICT");
+        if (current.moderation_status !== "pending_review" && !(action === "reject" && current.moderation_status === "active")) {
+          throw orderReviewError("该商品评价当前状态不允许执行此操作", 409, "ORDER_REVIEW_MODERATION_STATE_CONFLICT");
         }
 
         const nextModerationStatus: SubmittedOrderReviewStatus = action === "approve" ? "active" : "rejected";
@@ -664,7 +673,7 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
            from public.order_item_reviews r
            join public.product_reviews pr on pr.id = r.review_id
            join public.order_items oi on oi.id = r.order_item_id
-           where oi.store_id = $1::uuid and r.moderation_status <> 'rejected'`,
+           where oi.store_id = $1::uuid and r.moderation_status = 'active' and pr.status = 'active'`,
           [store.id],
         )).rows[0] ?? { total: 0, avg_rating: "0", unreplied_count: 0, positive_count: 0 };
         const filterSql = query.filter === "unreplied"
@@ -684,7 +693,7 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
            join public.order_items oi on oi.id = r.order_item_id
            join public.orders o on o.id = r.order_id
            left join public.product_variants pv on pv.id = oi.variant_id
-           where oi.store_id = $1::uuid and r.moderation_status <> 'rejected' ${filterSql}
+           where oi.store_id = $1::uuid and r.moderation_status = 'active' and pr.status = 'active' ${filterSql}
            order by pr.published_at desc, r.review_id desc
            limit $2`,
           [store.id, query.limit],
@@ -716,6 +725,9 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
             const msg = error instanceof Error ? error.message : "";
             if (msg.includes("ORDER_REVIEW_NOT_FOUND")) {
               throw orderReviewError("商品评价不存在或不属于当前店铺", 404, "ORDER_REVIEW_NOT_FOUND");
+            }
+            if (msg.includes("ORDER_REVIEW_NOT_PUBLISHED")) {
+              throw orderReviewError("该评价尚未审核公开或已隐藏，暂不可回复", 409, "ORDER_REVIEW_NOT_PUBLISHED");
             }
             if (msg.includes("ORDER_REVIEW_ALREADY_REPLIED")) {
               throw orderReviewError("该评价已回复过，请勿重复覆盖", 409, "ORDER_REVIEW_ALREADY_REPLIED");
@@ -749,6 +761,9 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
           [reviewId, store.id],
         )).rows[0];
         if (!current) throw orderReviewError("商品评价不存在或不属于当前店铺", 404, "ORDER_REVIEW_NOT_FOUND");
+        if (current.moderation_status !== "active" || current.status !== "active") {
+          throw orderReviewError("该评价尚未审核公开或已隐藏，暂不可回复", 409, "ORDER_REVIEW_NOT_PUBLISHED");
+        }
         if (current.merchant_reply && String(current.merchant_reply).trim() === reply) {
           return { item: mapMerchantReview(current), replayed: true };
         }

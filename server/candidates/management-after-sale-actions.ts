@@ -61,6 +61,7 @@ export async function handleAfterSaleReview(db:Database,p:IdentityPrincipal,req:
     if(row?.outcome==="forbidden")throw afterSaleError("无权办理本项售后",403,"AFTER_SALE_ACTION_FORBIDDEN");
     if(row?.outcome==="note")throw afterSaleError("该操作必须填写至少 4 个字符的说明",400,"AFTER_SALE_INPUT_INVALID");
     if(row?.outcome==="logistics")throw afterSaleError("请填写有效的物流公司和运单号",400,"AFTER_SALE_INPUT_INVALID");
+    if(row?.outcome==="return_address_required")throw afterSaleError("请先在店铺资料设置退货收件地址，或在同意退货时填写本次退货收件地址",400,"AFTER_SALE_RETURN_ADDRESS_REQUIRED");
     if(row?.outcome==="amount")throw afterSaleError("请填写大于零且不超过申请金额的核准金额",400,"AFTER_SALE_APPROVED_AMOUNT_INVALID");
     throw afterSaleError("售后状态或操作编号已变化",409,row?.outcome==="conflict"?"AFTER_SALE_IDEMPOTENCY_CONFLICT":"AFTER_SALE_TRANSITION_CONFLICT");
   }

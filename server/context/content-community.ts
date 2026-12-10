@@ -123,7 +123,7 @@ export interface ContentEventListQuery{readonly cursor:ContentKeysetCursor|null;
 export interface ContentCaseItem{
   readonly id:string;readonly resource_type:ContentResourceType;readonly resource_id:string;readonly category:string;readonly details:string;
   readonly status:"pending"|"under_review"|"resolved"|"dismissed";readonly moderation_status:"active"|"reviewing"|"hidden";readonly owner_id:string;
-  readonly content_title:string|null;readonly content_body:string;readonly resolution:string|null;readonly pending_appeal_id:string|null;
+  readonly content_title:string|null;readonly content_body:string;readonly cover_asset_ref?:string|null;readonly video_asset_ref?:string|null;readonly resolution:string|null;readonly pending_appeal_id:string|null;
   readonly pending_appeal_reason:string|null;readonly pending_appeal_created_at:string|null;readonly created_at:string;readonly updated_at:string;readonly resolved_at:string|null;
 }
 export interface ContentModerationEventItem{

@@ -64,7 +64,7 @@ export function primaryAction(status: OrderFulfillmentStatus): { action: Merchan
   return null;
 }
 
-export const MERCHANT_ORDER_FILTERS = [['all','全部'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['refunded','已退款']] as const satisfies readonly (readonly [MerchantOrderStatus, string])[];
+export const MERCHANT_ORDER_FILTERS = [['all','全部'],['paid','待生产'],['processing','生产中'],['shipped','已发货'],['completed','已完成'],['cancelled','已取消'],['refunded','已退款']] as const satisfies readonly (readonly [MerchantOrderStatus, string])[];
 
 /** layout="console" renders the desktop management-console view; the default "panel" is the in-app layout. */
 export function MerchantOrderManagementPage({ store, onBack, onSignIn, onOpenInbox, layout = "panel" }: { store: MerchantStore; onBack: () => void; onSignIn?: () => void; onOpenInbox?: (orderId: string) => void; layout?: "panel" | "console" }) {
@@ -73,12 +73,23 @@ export function MerchantOrderManagementPage({ store, onBack, onSignIn, onOpenInb
   return <MerchantOrderWorkspace key={`${store.id}:${identity.revision}:${identity.connection.id}`} store={store} onBack={onBack} onOpenInbox={onOpenInbox} connection={identity.connection} layout={layout}/>;
 }
 
+function readInitialOrderSearch(): { status: MerchantOrderStatus; query: string } {
+  if (typeof window === "undefined") return { status: "all", query: "" };
+  const params = new URLSearchParams(window.location.search);
+  const rawStatus = params.get("status");
+  const validStatus = MERCHANT_ORDER_FILTERS.some(([value]) => value === rawStatus)
+    ? (rawStatus as MerchantOrderStatus)
+    : "all";
+  return { status: validStatus, query: (params.get("q") || "").trim().slice(0, 64) };
+}
+
 function MerchantOrderWorkspace({ store, onBack, onOpenInbox, connection, layout }: { store: MerchantStore; onBack: () => void; onOpenInbox?: (orderId: string) => void; connection: MerchantConnection; layout: "panel" | "console" }) {
-  const [status, setStatus] = useState<MerchantOrderStatus>("all");
+  const initialSearch = useMemo(() => readInitialOrderSearch(), []);
+  const [status, setStatus] = useState<MerchantOrderStatus>(initialSearch.status);
   const queue = useOrderQueue(status, connection.api.list, connection.api.read);
   const actionState = useSyncExternalStore(connection.actions.subscribe, connection.actions.getSnapshot);
   const selected = queue.selected;
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialSearch.query);
   const [note, setNote] = useState("");
   const [carrier, setCarrier] = useState("");
   const [trackingNo, setTrackingNo] = useState("");
@@ -164,7 +175,7 @@ function MerchantOrderWorkspace({ store, onBack, onOpenInbox, connection, layout
           fresh,
           {
             action,
-            note: "",
+            note: fresh.merchant_note || "",
             tracking_carrier: row.carrier?.trim() || "",
             tracking_no: row.trackingNo?.trim() || "",
           },

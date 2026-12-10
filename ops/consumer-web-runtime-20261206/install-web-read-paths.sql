@@ -58,8 +58,9 @@ GRANT SELECT(id,user_id,status,requested_at,completed_at,expires_at,size_bytes,e
 GRANT SELECT(id,user_id,status,version,requested_at,scheduled_for,cancelled_at) ON public.account_deletion_requests TO :"web_role";
 GRANT SELECT(id,user_id,product_id,variant_id,quantity,customization,created_at,updated_at) ON public.cart_items TO :"web_role";
 GRANT SELECT(user_id,version),INSERT(user_id),UPDATE(user_id) ON public.commerce_cart_states TO :"web_role";
-GRANT SELECT(id,store_id,name,cover_url,base_price,currency,price_version,shipping_fee,after_sales_summary,customizable,status)
+GRANT SELECT(id,store_id,name,cover_url,base_price,currency,price_version,shipping_fee,after_sales_summary,customizable,status,category_id,brand_rights_current,ip_rights_current)
   ON public.products TO :"web_role";
+GRANT SELECT(id,status,allows_products) ON public.product_categories TO :"web_role";
 GRANT SELECT(id,name,status,qualification_expires_at) ON public.stores TO :"web_role";
 GRANT SELECT(id,product_id,image_url,price,price_version,name,stock,manufacturing_spec) ON public.product_variants TO :"web_role";
 GRANT SELECT(id,user_id,recipient,phone,province,city,district,detail,is_default,created_at,updated_at) ON public.addresses TO :"web_role";

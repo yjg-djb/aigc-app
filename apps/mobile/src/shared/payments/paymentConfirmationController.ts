@@ -136,21 +136,18 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     publish({ ...state, phase: "unavailable", failure: { code, message: "当前支付能力尚未开放，请保留订单稍后查看。", traceId: null, recovery: "read" } });
     return "blocked";
   }
-  async function createAndLaunch(reference: PaymentIntentReference, ticket: number, signal: AbortSignal): Promise<PaymentConfirmationOutcome> {
-    publish({ ...state, phase: "creating", creationUnconfirmed: true, canRetryUnconfirmed: false, failure: null });
-    if (!current(ticket)) return "discarded";
-    const recovered = await repository.createIntent(reference);
-    if (!current(ticket)) return "discarded";
-    accept(recovered.authority, recovered);
-    if (!current(ticket)) return "discarded";
-    if (state.phase === "settled") return "settled";
-    if (recovered.authority.order.paymentAnomaly) return pause("attention-required");
-    if (!recovered.authority.gateway.configured || !recovered.authority.gateway.providers.includes(reference.provider)) return unavailable("PAYMENT_PROVIDER_UNAVAILABLE");
-    const { attempt } = recovered;
+  async function launchVerifiedAttempt(
+    reference: PaymentIntentReference,
+    authority: PaymentAuthorityRead,
+    attempt: PaymentAuthorityRead["attempts"][number],
+    ticket: number,
+    signal: AbortSignal,
+  ): Promise<PaymentConfirmationOutcome> {
+    if (!authority.gateway.configured || !authority.gateway.providers.includes(reference.provider)) return unavailable("PAYMENT_PROVIDER_UNAVAILABLE");
     const now = (options.now ?? Date.now)();
-    if (recovered.authority.order.status !== "pending_payment" || recovered.authority.order.paymentStatus !== "unpaid"
+    if (authority.order.status !== "pending_payment" || authority.order.paymentStatus !== "unpaid"
       || attempt.status !== "pending" || !attempt.providerPaymentId || !Number.isFinite(now)
-      || recovered.authority.order.paymentDueAt === null || Date.parse(recovered.authority.order.paymentDueAt) <= now
+      || authority.order.paymentDueAt === null || Date.parse(authority.order.paymentDueAt) <= now
       || (attempt.providerExpiresAt !== null && Date.parse(attempt.providerExpiresAt) <= now)) return pause("intent-not-launchable");
     if (!nativeAvailable(reference.provider)) return unavailable("PAYMENT_NATIVE_UNAVAILABLE");
     let action: WechatpayActionRead | AlipayActionRead | null = null;
@@ -158,18 +155,18 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
       action = await actions.read(reference);
       if (!current(ticket)) return "discarded";
       if (action.status !== "ready") {
-        const authority = await repository.getAuthority(options.orderId);
+        const latest = await repository.getAuthority(options.orderId);
         if (!current(ticket)) return "discarded";
-        return observe(authority, ticket, signal);
+        return observe(latest, ticket, signal);
       }
     }
     if (reference.provider === "alipay" && alipayActions) {
       action = await alipayActions.read(reference);
       if (!current(ticket)) return "discarded";
       if (action.status !== "ready") {
-        const authority = await repository.getAuthority(options.orderId);
+        const latest = await repository.getAuthority(options.orderId);
         if (!current(ticket)) return "discarded";
-        return observe(authority, ticket, signal);
+        return observe(latest, ticket, signal);
       }
     }
     publish({ ...state, phase: "launching" });
@@ -192,7 +189,7 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     if (reference.provider === "alipay") {
       const checkedAlipay = action && alipay ? decodeAlipayAction(action, { ...alipay, orderId: options.orderId, attemptId: attempt.id,
         idempotencyKey: reference.idempotencyKey, providerPaymentId: attempt.providerPaymentId, amountMinor: attempt.amountMinor,
-        currency: attempt.currency, orderDueAt: recovered.authority.order.paymentDueAt }, (options.now ?? Date.now)()) : null;
+        currency: attempt.currency, orderDueAt: authority.order.paymentDueAt }, (options.now ?? Date.now)()) : null;
       const launchAlipay = adapter.launchAlipay;
       if (checkedAlipay?.status !== "ready" || typeof launchAlipay !== "function") return unavailable("PAYMENT_NATIVE_UNAVAILABLE");
       const handoff = Object.freeze({ ...input, provider: "alipay" as const, action: checkedAlipay.action });
@@ -207,9 +204,20 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     nativeReturnPending = false;
     publish({ ...state, phase: "confirming", lastReturn: returned });
     if (!current(ticket)) return "discarded";
-    const authority = await repository.refresh(options.orderId);
+    const refreshed = await repository.refresh(options.orderId);
     if (!current(ticket)) return "discarded";
-    return observe(authority, ticket, signal);
+    return observe(refreshed, ticket, signal);
+  }
+  async function createAndLaunch(reference: PaymentIntentReference, ticket: number, signal: AbortSignal): Promise<PaymentConfirmationOutcome> {
+    publish({ ...state, phase: "creating", creationUnconfirmed: true, canRetryUnconfirmed: false, failure: null });
+    if (!current(ticket)) return "discarded";
+    const recovered = await repository.createIntent(reference);
+    if (!current(ticket)) return "discarded";
+    accept(recovered.authority, recovered);
+    if (!current(ticket)) return "discarded";
+    if (state.phase === "settled") return "settled";
+    if (recovered.authority.order.paymentAnomaly) return pause("attention-required");
+    return launchVerifiedAttempt(reference, recovered.authority, recovered.attempt, ticket, signal);
   }
   function resume(): Promise<PaymentConfirmationOutcome> {
     return run(async (ticket, signal) => {
@@ -329,6 +337,26 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
       const reference = state.reference;
       if (!nativeAvailable(reference.provider)) return Promise.resolve(unavailable("PAYMENT_NATIVE_UNAVAILABLE"));
       return run((ticket, signal) => createAndLaunch(reference, ticket, signal));
+    },
+    relaunchExisting(): Promise<PaymentConfirmationOutcome> {
+      if (!validSession() || busy || !state.reference || state.creationUnconfirmed || state.reference.provider !== "alipay"
+        || (state.authority && (paymentIsSettled(state.authority) || state.authority.order.paymentAnomaly))) return Promise.resolve("blocked");
+      const reference = state.reference;
+      if (!nativeAvailable(reference.provider)) return Promise.resolve(unavailable("PAYMENT_NATIVE_UNAVAILABLE"));
+      return run(async (ticket, signal) => {
+        publish({ ...state, phase: "reading", failure: null });
+        if (!current(ticket)) return "discarded";
+        const read = await recoverForRead(reference, ticket);
+        if (!read || !current(ticket)) return "discarded";
+        accept(read.authority, read.recovered);
+        if (!current(ticket)) return "discarded";
+        if (state.phase === "settled") return "settled";
+        if (read.authority.order.paymentAnomaly) return pause("attention-required");
+        const pendingAttempt = read.recovered?.attempt
+          ?? read.authority.attempts.find(item => item.status === "pending" && item.provider === reference.provider && item.providerPaymentId !== null);
+        if (!pendingAttempt) return pause("intent-not-launchable");
+        return launchVerifiedAttempt(reference, read.authority, pendingAttempt, ticket, signal);
+      });
     },
     restore(recovery: PaymentRecoveryReference): Promise<PaymentConfirmationOutcome> {
       if (!validSession() || busy || state.reference || recovery.sessionBinding !== options.sessionBinding || recovery.intent.orderId !== options.orderId || typeof recovery.creationUnconfirmed !== "boolean") return Promise.resolve("blocked");

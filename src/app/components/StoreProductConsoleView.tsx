@@ -57,6 +57,7 @@ function ProductSearch({ query, onSearch }: { query: string; onSearch: (query: s
 /** Desktop management-console view of the store product manager; all state and mutations come from StoreProductManagerPage. */
 export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleContext }) {
   const { mode, setMode, form, editing } = ctx;
+  const [confirmLiveAction, setConfirmLiveAction] = useState<{ product: MarketApiProduct; nextStatus: "draft" | "archived" } | null>(null);
   const back = <button type="button" onClick={() => setMode("list")} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-slate-600 hover:text-slate-900"><ArrowLeft size={16} aria-hidden="true" />返回商品列表</button>;
   const notice = ctx.notice && <p role="status" aria-live="polite" className="fixed bottom-6 right-6 z-40 max-w-sm rounded-lg bg-slate-900 px-4 py-3 text-[14px] text-white shadow-lg">{ctx.notice}</p>;
 
@@ -75,6 +76,19 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
         className={`h-8 rounded-md px-3 text-[13px] ${ctx.filter === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}{count !== undefined && <span className={`ml-1 tabular-nums ${ctx.filter === value ? "text-slate-300" : "text-slate-400"}`}>{count}</span>}</button>; })}
     </div>
     <p className="text-[13px] text-slate-500">商品提交后由平台审核，审核通过才会在 APP 市场展示。列表只包含当前店铺的商品。</p>
+    {confirmLiveAction && (
+      <div role="alertdialog" aria-label="确认在售商品变更" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] text-amber-950">
+        <span>
+          确认将正在售卖的商品「<strong>{confirmLiveAction.product.name}</strong>」{confirmLiveAction.nextStatus === "archived" ? "归档" : "下架为草稿"}吗？执行后该商品将立即从 APP 下架，重新上架需再次提交平台审核。
+        </span>
+        <div className="flex items-center gap-2">
+          <button type="button" disabled={ctx.busy} onClick={() => setConfirmLiveAction(null)} className="h-8 rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-900 hover:bg-amber-100">取消</button>
+          <button type="button" disabled={ctx.busy} onClick={() => { const target = confirmLiveAction; setConfirmLiveAction(null); void ctx.changeStatus(target.product, target.nextStatus); }} className="h-8 rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-40">
+            确认{confirmLiveAction.nextStatus === "archived" ? "归档" : "下架"}
+          </button>
+        </div>
+      </div>
+    )}
     <section aria-label="店铺商品列表" aria-busy={ctx.loading || ctx.loadingMore} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       {ctx.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-16 text-[14px] text-slate-500"><Loader2 size={18} className="animate-spin" aria-hidden="true" />正在读取店铺商品</div>
         : ctx.listError ? <div role="alert" className="px-6 py-12 text-center"><p className="text-[14px] text-rose-700">{ctx.listError}</p><button type="button" className={`${primary} mt-4`} onClick={ctx.retryProducts}>重试读取商品</button></div>
@@ -87,14 +101,15 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
             const state = productStateMeta(product), issues = productPublishIssues(product), pendingChange = hasPendingChange(product), changeRejected = rejectedChangeReason(product), approvalNote = approvedReviewNote(product);
             // Only a note that says something is shown, under the product name.
             const note = product.status === "rejected" && product.review_reason ? <span className="text-rose-700">驳回：{product.review_reason}</span> : pendingChange ? <span className="text-indigo-700">修改审核中，原版本继续在售</span> : changeRejected ? <span className="text-rose-700">修改未通过：{changeRejected}</span> : approvalNote ? <span className="text-slate-500">审核备注：{approvalNote}</span> : product.status !== "active" && issues.length ? <span className="text-amber-700">待完善：{issues.join("、")}</span> : null;
-            const variants = product.variant_count, stock = product.stock_total;
+            const variants = product.variant_count, activeVariants = product.active_variant_count, stock = product.stock_total;
+            const allPaused = typeof variants === "number" && variants > 0 && activeVariants === 0;
             return <tr key={product.id} className="align-middle hover:bg-slate-50/60">
               <td className="px-5 py-3"><div className="flex items-center gap-3">
                 <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100">{product.cover_url ? <CatalogImage src={product.cover_url} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={18} className="text-slate-300" aria-hidden="true" /></div>}</div>
                 <div className="min-w-0 max-w-sm"><p className="truncate font-semibold text-slate-900">{product.name}</p><p className="truncate text-[12px] text-slate-500">{product.sku || "无 SKU"}</p>{note && <p className="mt-0.5 line-clamp-2 text-[12px]">{note}</p>}</div></div></td>
               <td className="px-4 py-3 text-slate-600">{product.category}</td>
               <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">¥{Number(product.base_price).toLocaleString("zh-CN")}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{variants === undefined ? <span className="text-slate-400">—</span> : variants === 0 ? <span className="text-[13px] text-amber-700">未设置规格</span> : <><p className={`font-semibold ${stock === 0 ? "text-rose-700" : "text-slate-900"}`}>{stock ?? 0}</p><p className="text-[12px] text-slate-500">{variants} 个规格</p></>}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{variants === undefined ? <span className="text-slate-400">—</span> : variants === 0 ? <span className="text-[13px] text-amber-700">未设置规格</span> : <><p className={`font-semibold ${stock === 0 ? "text-rose-700" : "text-slate-900"}`}>{stock ?? 0}</p><p className="text-[12px] text-slate-500">{variants} 个规格</p>{allPaused && <span className="mt-0.5 inline-flex rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">全规格停售</span>}</>}</td>
               <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${state.className}`}>{state.label}</span></td>
               <td className="px-5 py-3"><div className="flex justify-end gap-1.5">
                 <button type="button" disabled={product.status === "suspended" || pendingChange} title={pendingChange ? "修改审核中，撤回后可重新编辑" : undefined} onClick={() => ctx.startEdit(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-700 hover:bg-slate-100 disabled:opacity-35"><Pencil size={14} aria-hidden="true" />编辑</button>
@@ -102,10 +117,10 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
                 <button type="button" onClick={() => ctx.startDuplicate(product)} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-600 hover:bg-slate-100"><Copy size={13} aria-hidden="true" />复制</button>
                 {product.status === "suspended" ? <button type="button" disabled className="h-8 rounded-md px-2.5 text-[13px] text-rose-700 opacity-60">平台锁定</button>
                   : pendingChange ? <button type="button" disabled={ctx.busy} onClick={() => void ctx.changeStatus(product, "active")} className="h-8 rounded-md px-2.5 text-[13px] text-indigo-700 hover:bg-indigo-50 disabled:opacity-40">撤回修改</button>
-                  : product.status === "active" ? <button type="button" disabled={ctx.busy} onClick={() => void ctx.changeStatus(product, "draft")} className="h-8 rounded-md px-2.5 text-[13px] text-amber-700 hover:bg-amber-50 disabled:opacity-40">下架</button>
+                  : product.status === "active" ? <button type="button" disabled={ctx.busy} onClick={() => setConfirmLiveAction({ product, nextStatus: "draft" })} className="h-8 rounded-md px-2.5 text-[13px] text-amber-700 hover:bg-amber-50 disabled:opacity-40">下架</button>
                   : product.status === "pending_review" ? <button type="button" disabled={ctx.busy} onClick={() => void ctx.changeStatus(product, "draft")} className="h-8 rounded-md px-2.5 text-[13px] text-indigo-700 hover:bg-indigo-50 disabled:opacity-40">撤回审核</button>
                   : <button type="button" disabled={ctx.busy || issues.length > 0} onClick={() => void ctx.changeStatus(product, "pending_review")} className="h-8 rounded-md px-2.5 text-[13px] text-emerald-700 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-35">提交审核</button>}
-                <button type="button" disabled={ctx.busy || product.status === "archived" || product.status === "suspended"} onClick={() => void ctx.changeStatus(product, "archived")} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-500 hover:bg-slate-100 disabled:opacity-35"><Archive size={14} aria-hidden="true" />归档</button>
+                <button type="button" disabled={ctx.busy || product.status === "archived" || product.status === "suspended"} onClick={() => { if (product.status === "active") setConfirmLiveAction({ product, nextStatus: "archived" }); else void ctx.changeStatus(product, "archived"); }} className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[13px] text-slate-500 hover:bg-slate-100 disabled:opacity-35"><Archive size={14} aria-hidden="true" />归档</button>
               </div></td>
             </tr>;
           })}</tbody></table></div>}

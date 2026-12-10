@@ -119,7 +119,7 @@ export function AfterSaleChatScreen({
 
   async function send() {
     const trimmed = draft.trim();
-    if (isClosed || sending || trimmed.length < 4) return;
+    if (isClosed || sending || trimmed.length < 1) return;
     setSending(true);
     setFeedback(null);
     try {
@@ -282,17 +282,17 @@ export function AfterSaleChatScreen({
             onChangeText={setDraft}
             editable={!sending}
             maxLength={1000}
-            placeholder="给商家留言或补充说明（至少 4 个字）…"
+            placeholder="给商家留言或补充说明…"
             placeholderTextColor={colors.muted}
             style={styles.input}
           />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="发送消息"
-            accessibilityState={{ disabled: sending || draft.trim().length < 4 }}
-            disabled={sending || draft.trim().length < 4}
+            accessibilityState={{ disabled: sending || draft.trim().length < 1 }}
+            disabled={sending || draft.trim().length < 1}
             onPress={() => void send()}
-            style={({ pressed }) => [styles.sendButton, (sending || draft.trim().length < 4) && styles.disabled, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.sendButton, (sending || draft.trim().length < 1) && styles.disabled, pressed && styles.pressed]}
           >
             <Text style={styles.sendText}>{sending ? "发送中" : "发送"}</Text>
           </Pressable>

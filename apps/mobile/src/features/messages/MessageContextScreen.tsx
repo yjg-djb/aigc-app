@@ -1,9 +1,9 @@
 import { MessageCommentReply } from "./MessageCommentReply.tsx";
 import { useCallback, useRef, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { createSessionBoundFingerprintIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
-import { colors, spacing } from "../../shared/theme/tokens.ts";
+import { colors, spacing, typography } from "../../shared/theme/tokens.ts";
 import { messageCenterCopy as copy } from "../../shared/messages/messageCenterCopy.ts";
 import type { MessageContext, MessageTarget } from "../../shared/messages/messageCenterTypes.ts";
 import { MessageButton, MessageContextCard, MessageFeedback, messageStyles } from "./MessageComponents.tsx";
@@ -34,8 +34,13 @@ export function MessageContextScreen({ target, noticeId, onBack, onOpen, onConve
     {query.value ? <ScrollView contentContainerStyle={styles.content}><MessageContextCard context={query.value} onOpen={() => onOpen(query.value!)} />
       {query.value.comment ? <MessageCommentReply context={query.value} /> : null}
       <MessageButton primary label={copy.noticeAction[target.kind]} onPress={() => onOpen(query.value!)} />
-      {query.value.contacts.map(contact => <MessageButton key={contact.id} label={busy ? copy.openingChat : copy.contact(contact.name)} disabled={busy} onPress={() => { void openChat(contact.id); }} />)}
+      {query.value.contacts.length > 0
+        ? query.value.contacts.map(contact => <MessageButton key={contact.id} label={busy ? copy.openingChat : copy.contact(contact.name)} disabled={busy} onPress={() => { void openChat(contact.id); }} />)
+        : <Text style={styles.emptyContacts}>暂无可在线沟通的联系人，可点击上方按钮查看详情或通过售后单联系。</Text>}
     </ScrollView> : null}
   </View>;
 }
-const styles = StyleSheet.create({ content: { flexGrow: 1, backgroundColor: colors.raisedSurface, padding: spacing.md, gap: spacing.sm } });
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, backgroundColor: colors.raisedSurface, padding: spacing.md, gap: spacing.sm },
+  emptyContacts: { ...typography.small, color: colors.muted, textAlign: "center", paddingVertical: spacing.sm },
+});

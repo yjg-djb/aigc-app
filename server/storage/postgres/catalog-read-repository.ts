@@ -305,7 +305,7 @@ export const productVisibilityFrom = `
     ${productPolicyAuthorityPredicate}
 `;
 
-const productHasSellableVariantPredicate = `
+export const productHasSellableVariantPredicate = `
     and (
       not exists(select 1 from product_variants v_any where v_any.product_id=product.id)
       or exists(select 1 from product_variants v_active where v_active.product_id=product.id and coalesce(v_active.manufacturing_spec->>'sale_paused','false')<>'true')
@@ -314,7 +314,7 @@ const productHasSellableVariantPredicate = `
 
 const productListSelect = (from: string) => `
   select ${productSelectColumns},
-    (select count(*)::integer from product_variants variant where variant.product_id=product.id) as variant_count
+    (select count(*)::integer from product_variants variant where variant.product_id=product.id and coalesce(variant.manufacturing_spec->>'sale_paused','false')<>'true') as variant_count
   ${from}
   ${productHasSellableVariantPredicate}
 `;
@@ -431,12 +431,12 @@ export function createPostgresCatalogReadRepository(base: Database): CatalogRead
         with product_detail as (
           ${productDetailSelect(from)} and product.id=$1 limit 1
         ), variant_summary as (
-          select count(*)::text as variant_total from product_variants where product_id=$1
+          select count(*)::text as variant_total from product_variants where product_id=$1 and coalesce(manufacturing_spec->>'sale_paused','false')<>'true'
         ), variant_page as (
           select id,product_id,name,sku,barcode,image_url,attributes,price,price_version,
             price_updated_at,stock,low_stock_threshold,weight_grams,manufacturing_spec,created_at,updated_at,
             to_char(created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at
-          from product_variants where product_id=$1 ${variantCursorSql}
+          from product_variants where product_id=$1 and coalesce(manufacturing_spec->>'sale_paused','false')<>'true' ${variantCursorSql}
           order by created_at,id limit $2
         ), variant_snapshot as (
           select coalesce(jsonb_agg(to_jsonb(page) order by page.created_at,page.id),'[]'::jsonb) as variant_rows

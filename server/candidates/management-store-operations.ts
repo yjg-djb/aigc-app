@@ -11,7 +11,8 @@ export function managementOperation(method:string, path:string):string|null {
   const review=managementAfterSaleAction(method,path);
   if(review)return review.role==="merchant"?"store.fulfillment.manage":"platform.orders.manage";
   const collab=managementAfterSaleCollab(method,path);
-  if(collab)return collab.role==="merchant"?"store.fulfillment.manage":"platform.orders.manage";
+  if(collab)return collab.role==="merchant"?"store.fulfillment.manage":method==="GET"?"platform.after_sales.read":"platform.orders.manage";
+  if(method==="GET" && path==="/api/admin/store-options")return "platform.store_options.read";
   if(method==="GET" && /^\/api\/admin\/refund-inventory\/(?:summary|effects(?:\/[^/]+(?:\/compensation-receipts\/[^/]+)?)?)$/u.test(path))return "platform.inventory.effects.read";
   if(method==="POST" && /^\/api\/admin\/refund-inventory\/(?:effects\/[^/]+\/compensations|compensations\/[^/]+\/actions)$/u.test(path))return "platform.inventory.effects.manage";
   if(method==="PATCH" && /^\/api\/admin\/orders\/[^/]+$/u.test(path))return "platform.orders.manage";

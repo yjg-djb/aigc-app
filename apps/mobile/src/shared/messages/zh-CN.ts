@@ -144,7 +144,7 @@ export const zhCN = {
     read: "重新核对支付", observe: "持续查看结果", pause: "停止自动查看", refreshOrder: "更新订单详情",
     orderChangedBody: "支付记录已有变化，更新订单详情后可查看对应的订单与配送进度。",
     unavailableBody: "当前版本暂不支持发起付款，可以核对已有订单的支付进度。",
-    payWechat: "微信支付", payAlipay: "支付宝支付", retryOriginal: "继续原支付请求",
+    payWechat: "微信支付", payAlipay: "支付宝支付", continueAlipay: "继续前往支付宝付款", retryOriginal: "继续原支付请求",
     creating: "正在确认支付请求，请勿重复操作", launching: "正在打开微信，返回后将核对支付结果",
     launchingAlipay: "正在打开支付宝，返回后将核对支付结果",
     launchAlipayBody: "将打开支付宝完成付款。请在支付宝中核对金额，返回后会自动确认订单。",

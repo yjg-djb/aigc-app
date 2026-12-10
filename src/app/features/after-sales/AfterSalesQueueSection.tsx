@@ -10,7 +10,9 @@ import {
   listAfterSaleCollabEvidence,
   listAfterSaleCollabMessagePage,
   loadAfterSaleEvidenceImage,
+  loadAfterSalePrivateImage,
   postAfterSaleCollabMessage,
+  type AfterSaleCollabAudience,
 } from "./operationsCollabClient";
 import type { useAfterSalesOperations } from "./useAfterSalesOperations";
 import type { AfterSaleRequest, AfterSaleStatus, AfterSaleType } from "./types";
@@ -73,7 +75,10 @@ const STATUS_BUCKETS: readonly { id: StatusBucket; label: string; matches: (s: A
 
 const button = "min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2";
 
+const CLOSED_STATUSES: readonly AfterSaleStatus[] = ["refund_confirmed", "resolved", "rejected", "withdrawn"];
+
 function RouteBadge({ item, role }: { item: AfterSaleRequest; role: OperationRole }) {
+  if (CLOSED_STATUSES.includes(item.status)) return null;
   if (role === "platform") {
     if (item.status === "refund_failed") {
       return (
@@ -86,7 +91,7 @@ function RouteBadge({ item, role }: { item: AfterSaleRequest; role: OperationRol
       const limit = item.direct_refund_limit ?? 2000;
       const reason = item.is_settled
         ? "已结算·平台复核"
-        : item.requested_amount > limit
+        : ["cancel_refund", "refund_only", "return_refund"].includes(item.request_type) && item.requested_amount > limit
           ? `超 ¥${limit.toLocaleString("zh-CN")}·平台复核`
           : "待平台裁决";
       return (
@@ -98,6 +103,7 @@ function RouteBadge({ item, role }: { item: AfterSaleRequest; role: OperationRol
     }
     return null;
   }
+  if (item.request_type === "exchange" || item.request_type === "reship") return null;
   if (item.request_type === "return_refund" && item.status === "pending_merchant") {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
@@ -125,37 +131,91 @@ function RouteBadge({ item, role }: { item: AfterSaleRequest; role: OperationRol
   return null;
 }
 
+const AUDIENCE_LABELS: Record<AfterSaleCollabAudience, string> = {
+  participants: "三方可见（含买家）",
+  merchant_platform: "商平协同（买家不可见）",
+  platform_internal: "平台内部备注",
+};
+
+type CollabMessage = AfterSaleMessage & { readonly audience?: AfterSaleCollabAudience };
+
 function AfterSaleCollabDrawer({
   role,
   requestId,
   scope,
+  canWrite = true,
 }: {
   role: OperationRole;
   requestId: string;
   scope?: ApiRequestScope;
+  canWrite?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [evidence, setEvidence] = useState<AfterSaleEvidence[]>([]);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
-  const [messages, setMessages] = useState<AfterSaleMessage[]>([]);
+  const [attThumbs, setAttThumbs] = useState<Record<string, string>>({});
+  const [messages, setMessages] = useState<CollabMessage[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [audience, setAudience] = useState<AfterSaleCollabAudience>("participants");
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
     setOpen(false);
+    setLoadedOnce(false);
     setEvidence([]);
     setMessages([]);
     setNextCursor(null);
     setError("");
+    setAudience("participants");
     setThumbs(prev => {
       Object.values(prev).forEach(url => URL.revokeObjectURL(url));
       return {};
     });
+    setAttThumbs(prev => {
+      Object.values(prev).forEach(url => URL.revokeObjectURL(url));
+      return {};
+    });
   }, [requestId]);
+
+  useEffect(() => {
+    if (!open || !scope || messages.length === 0) return;
+    let active = true;
+    const controller = new AbortController();
+    const apiUrls = new Set<string>();
+    for (const msg of messages) {
+      if (!Array.isArray(msg.attachments)) continue;
+      for (const att of msg.attachments) {
+        const rawUrl = typeof att === "string" ? att : (att?.url ?? att?.image_url ?? "");
+        if (/^\/api\//i.test(rawUrl)) apiUrls.add(rawUrl);
+      }
+    }
+    for (const rawUrl of apiUrls) {
+      void loadAfterSalePrivateImage(rawUrl, scope, controller.signal)
+        .then(blobUrl => {
+          if (active) {
+            setAttThumbs(cur => {
+              if (cur[rawUrl]) {
+                URL.revokeObjectURL(blobUrl);
+                return cur;
+              }
+              return { ...cur, [rawUrl]: blobUrl };
+            });
+          } else {
+            URL.revokeObjectURL(blobUrl);
+          }
+        })
+        .catch(() => undefined);
+    }
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [open, scope, messages]);
 
   useEffect(() => {
     if (!open) return;
@@ -171,10 +231,12 @@ function AfterSaleCollabDrawer({
         ]);
         if (!active) return;
         setEvidence(ev);
-        setMessages(page.items);
+        // Backend returns newest-first; render chronologically oldest -> newest so new messages append cleanly at bottom.
+        setMessages([...page.items].reverse());
         setNextCursor(page.nextCursor);
+        setLoadedOnce(true);
         if (scope && ev.length > 0) {
-          for (const item of ev.slice(0, 6)) {
+          for (const item of ev) {
             void loadAfterSaleEvidenceImage(role, requestId, item.id, scope, controller.signal)
               .then(url => {
                 if (active) setThumbs(cur => ({ ...cur, [item.id]: url }));
@@ -202,9 +264,10 @@ function AfterSaleCollabDrawer({
     setError("");
     try {
       const page = await listAfterSaleCollabMessagePage(role, requestId, { cursor: nextCursor });
+      const olderAsc = [...page.items].reverse();
       setMessages(cur => {
         const seen = new Set(cur.map(m => m.id));
-        return [...cur, ...page.items.filter(m => !seen.has(m.id))];
+        return [...olderAsc.filter(m => !seen.has(m.id)), ...cur];
       });
       setNextCursor(page.nextCursor);
     } catch (e) {
@@ -216,11 +279,12 @@ function AfterSaleCollabDrawer({
 
   const sendMessage = async () => {
     const trimmed = draft.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || !canWrite) return;
     setSending(true);
     setError("");
     try {
-      const created = await postAfterSaleCollabMessage(role, requestId, trimmed, crypto.randomUUID());
+      const targetAudience = role === "platform" ? audience : "participants";
+      const created = await postAfterSaleCollabMessage(role, requestId, trimmed, crypto.randomUUID(), targetAudience);
       setMessages(cur => (cur.some(m => m.id === created.id) ? cur : [...cur, created]));
       setDraft("");
     } catch (e) {
@@ -240,6 +304,11 @@ function AfterSaleCollabDrawer({
         <span className="inline-flex items-center gap-1.5">
           <ImageIcon size={14} aria-hidden="true" className="text-slate-500" />
           举证图片与售后工单留言
+          {loadedOnce && (
+            <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">
+              举证 {evidence.length} · 留言 {messages.length}
+            </span>
+          )}
         </span>
         <span className="text-indigo-700">{open ? "收起" : "展开查看"}</span>
       </button>
@@ -276,50 +345,7 @@ function AfterSaleCollabDrawer({
 
               <div>
                 <p className="text-[11px] font-semibold text-slate-500">售后工单留言（{messages.length}）</p>
-                <div className="mt-1.5 max-h-44 space-y-2 overflow-y-auto">
-                  {messages.length === 0 ? (
-                    <p className="text-xs text-slate-400">暂无工单留言</p>
-                  ) : (
-                    messages.map(msg => (
-                      <div key={msg.id} className="rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-slate-200/80">
-                        <div className="flex items-center justify-between text-[10px] text-slate-400">
-                          <span className="font-semibold text-slate-700">
-                            {msg.sender_role === "merchant" ? "商家" : msg.sender_role === "platform" ? "平台" : "买家"}
-                          </span>
-                          <span>{new Date(msg.created_at).toLocaleString("zh-CN")}</span>
-                        </div>
-                        <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{msg.body}</p>
-                        {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
-                          <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {msg.attachments.map((att, attIdx) => {
-                              const rawUrl = typeof att === "string" ? att : (att?.url ?? att?.image_url ?? "");
-                              const safeUrl = /^(?:https:\/\/|\/api\/)/i.test(rawUrl) ? rawUrl : "";
-                              const label = typeof att === "string" ? `附件 ${attIdx + 1}` : (att?.file_name || att?.name || att?.label || `附件 ${attIdx + 1}`);
-                              return safeUrl ? (
-                                <a
-                                  key={`${msg.id}-att-${attIdx}`}
-                                  href={safeUrl}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 overflow-hidden rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
-                                >
-                                  <img src={safeUrl} alt={label} className="h-8 w-8 rounded object-cover" />
-                                  <span className="max-w-[120px] truncate">{label}</span>
-                                </a>
-                              ) : (
-                                <span
-                                  key={`${msg.id}-att-${attIdx}`}
-                                  className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600"
-                                >
-                                  {label}
-                                </span>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    ))
-                  )}
+                <div className="mt-1.5 max-h-56 space-y-2 overflow-y-auto">
                   {nextCursor && (
                     <button
                       type="button"
@@ -330,26 +356,101 @@ function AfterSaleCollabDrawer({
                       {loadingMore ? "正在加载更早留言…" : "加载更早留言"}
                     </button>
                   )}
+                  {messages.length === 0 ? (
+                    <p className="text-xs text-slate-400">暂无工单留言</p>
+                  ) : (
+                    messages.map(msg => {
+                      const msgAudience = msg.audience;
+                      return (
+                        <div key={msg.id} className="rounded-lg bg-white px-3 py-2 text-xs ring-1 ring-slate-200/80">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400">
+                            <span className="inline-flex items-center gap-1.5">
+                              <span className="font-semibold text-slate-700">
+                                {msg.sender_role === "merchant" ? "商家" : msg.sender_role === "platform" ? "平台" : "买家"}
+                              </span>
+                              {msgAudience && msgAudience !== "participants" && (
+                                <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${msgAudience === "platform_internal" ? "bg-violet-50 text-violet-700" : "bg-amber-50 text-amber-800"}`}>
+                                  {AUDIENCE_LABELS[msgAudience]}
+                                </span>
+                              )}
+                            </span>
+                            <span>{new Date(msg.created_at).toLocaleString("zh-CN")}</span>
+                          </div>
+                          <p className="mt-1 whitespace-pre-wrap break-words text-slate-700">{msg.body}</p>
+                          {Array.isArray(msg.attachments) && msg.attachments.length > 0 && (
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              {msg.attachments.map((att, attIdx) => {
+                                const rawUrl = typeof att === "string" ? att : (att?.url ?? att?.image_url ?? "");
+                                const isPrivateApi = /^\/api\//i.test(rawUrl);
+                                const resolvedUrl = isPrivateApi ? (attThumbs[rawUrl] ?? "") : (/^https:\/\//i.test(rawUrl) ? rawUrl : "");
+                                const label = typeof att === "string" ? `附件 ${attIdx + 1}` : (att?.file_name || att?.name || att?.label || `附件 ${attIdx + 1}`);
+                                return resolvedUrl ? (
+                                  <a
+                                    key={`${msg.id}-att-${attIdx}`}
+                                    href={resolvedUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 overflow-hidden rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-slate-700 hover:bg-slate-100"
+                                  >
+                                    <img src={resolvedUrl} alt={label} className="h-8 w-8 rounded object-cover" />
+                                    <span className="max-w-[120px] truncate">{label}</span>
+                                  </a>
+                                ) : (
+                                  <span
+                                    key={`${msg.id}-att-${attIdx}`}
+                                    className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600"
+                                  >
+                                    {label}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
-                <div className="mt-2 flex gap-2">
-                  <input
-                    value={draft}
-                    maxLength={1000}
-                    disabled={sending}
-                    onChange={e => setDraft(e.target.value)}
-                    placeholder="发送工单补充说明给买家…"
-                    className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-slate-400"
-                  />
-                  <button
-                    type="button"
-                    disabled={sending || !draft.trim()}
-                    onClick={() => void sendMessage()}
-                    className="inline-flex h-9 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-40"
-                  >
-                    <Send size={12} aria-hidden="true" />
-                    发送
-                  </button>
-                </div>
+                {canWrite && (
+                  <div className="mt-2 space-y-1.5">
+                    {role === "platform" && (
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="text-slate-500">可见范围：</span>
+                        {(["participants", "merchant_platform", "platform_internal"] as const).map(opt => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => setAudience(opt)}
+                            className={`rounded-md px-2 py-0.5 font-semibold transition ${
+                              audience === opt ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                            }`}
+                          >
+                            {AUDIENCE_LABELS[opt]}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex gap-2">
+                      <input
+                        value={draft}
+                        maxLength={1000}
+                        disabled={sending}
+                        onChange={e => setDraft(e.target.value)}
+                        placeholder={role === "platform" ? `输入${AUDIENCE_LABELS[audience]}留言…` : "发送工单补充说明给买家…"}
+                        className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-slate-400"
+                      />
+                      <button
+                        type="button"
+                        disabled={sending || !draft.trim()}
+                        onClick={() => void sendMessage()}
+                        className="inline-flex h-9 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-40"
+                      >
+                        <Send size={12} aria-hidden="true" />
+                        发送
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -364,18 +465,44 @@ export function AfterSalesQueueSection({
   state,
   scope,
   onOpenInbox,
+  storeReturnAddress,
+  canManage = true,
+  canFinanceManage = true,
+  onOpenAlipayRefunds,
 }: {
   role: OperationRole;
   state: ReturnType<typeof useAfterSalesOperations>;
   scope?: ApiRequestScope;
   onOpenInbox?: (orderId: string) => void;
+  storeReturnAddress?: Readonly<Record<string, unknown>> | null;
+  canManage?: boolean;
+  canFinanceManage?: boolean;
+  onOpenAlipayRefunds?: () => void;
 }) {
   const { queue, controller, queueLocked: locked } = state;
   const reading = queue.loading || queue.pageBusy;
-  const [bucket, setBucket] = useState<StatusBucket>("all");
+  const [bucket, setBucket] = useState<StatusBucket>(() => {
+    if (typeof window === "undefined") return "all";
+    const param = new URLSearchParams(window.location.search).get("bucket");
+    return STATUS_BUCKETS.some(item => item.id === param) ? (param as StatusBucket) : "all";
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || queue.loading || queue.selected) return;
+    const targetId = new URLSearchParams(window.location.search).get("afterSale");
+    if (!targetId) return;
+    const match = queue.items.find(item => item.id === targetId);
+    if (match) void controller.review(match, null);
+  }, [controller, queue.items, queue.loading, queue.selected]);
 
   const activeBucket = STATUS_BUCKETS.find(item => item.id === bucket) ?? STATUS_BUCKETS[0]!;
   const visibleItems = queue.items.filter(item => activeBucket.matches(item.status));
+
+  const permittedActions = (item: AfterSaleRequest) => operationActions(role, item).filter(action => {
+    if (role === "merchant") return canManage;
+    if (action === "prepare_refund" || action === "retry_refund") return canFinanceManage;
+    return canManage;
+  });
 
   const formatReturnAddress = (addr: Readonly<Record<string, unknown>> | null | undefined): string | null => {
     if (!addr) return null;
@@ -525,7 +652,7 @@ export function AfterSalesQueueSection({
                   <button type="button" disabled={locked || reading} onClick={() => void controller.review(item, null)} className={`${button} bg-slate-100 text-slate-800 hover:bg-slate-200`}>
                     查看当前详情
                   </button>
-                  {operationActions(role, item).map(action => (
+                  {permittedActions(item).map(action => (
                     <button
                       type="button"
                       key={action}
@@ -540,6 +667,16 @@ export function AfterSalesQueueSection({
                       {operationLabels[action]}
                     </button>
                   ))}
+                  {role === "platform" && item.status === "refund_failed" && onOpenAlipayRefunds && (
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={onOpenAlipayRefunds}
+                      className={`${button} bg-amber-50 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100`}
+                    >
+                      前往支付宝退款核查 →
+                    </button>
+                  )}
                   {role === "merchant" && onOpenInbox && (
                     <button
                       type="button"
@@ -605,6 +742,16 @@ export function AfterSalesQueueSection({
                       买家退货物流：{queue.selected.return_tracking_carrier || "快递"} · {queue.selected.return_tracking_no}
                     </p>
                   )}
+                  {queue.selected.inspection_note && (
+                    <p className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-700">
+                      验货记录：{queue.selected.inspection_note}
+                    </p>
+                  )}
+                  {queue.selected.replacement_tracking_no && (
+                    <p className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs text-emerald-900">
+                      {queue.selected.request_type === "reship" ? "补发物流" : "换货物流"}：{queue.selected.replacement_tracking_carrier || "快递"} · {queue.selected.replacement_tracking_no}
+                    </p>
+                  )}
                   {formatReturnAddress(queue.selected.return_address) && (
                     <p className="rounded-lg bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
                       退货收件地址：{formatReturnAddress(queue.selected.return_address)}
@@ -612,7 +759,7 @@ export function AfterSalesQueueSection({
                   )}
                 </div>
 
-                <AfterSaleCollabDrawer role={role} requestId={queue.selected.id} scope={scope} />
+                <AfterSaleCollabDrawer role={role} requestId={queue.selected.id} scope={scope} canWrite={canManage} />
 
                 {queue.action ? (
                   <AfterSalesOperationForm
@@ -622,6 +769,8 @@ export function AfterSalesQueueSection({
                     controller={controller}
                     locked={locked}
                     error={queue.detailError}
+                    defaultReturnAddress={storeReturnAddress}
+                    reauthRequired={queue.reauthRequired}
                   />
                 ) : (
                   <div className="flex flex-wrap gap-2">

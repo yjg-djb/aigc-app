@@ -57,7 +57,7 @@ export function createAfterSaleClient(transport: AfterSaleTransport, orderId: st
     },
     async sendMessage(id: string, body: string, idempotencyKey: string) {
       check(); const requestId = afterSaleId(id), key = afterSaleId(idempotencyKey), note = body.trim();
-      if (note.length < 4 || note.length > 1000) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "补充说明需填写 4 至 1000 个字符。");
+      if (note.length < 1 || note.length > 1000) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "留言内容需为 1 至 1000 个字符。");
       const receipt = await transport.write("/api/after-sales/" + requestId + "/messages", { body: note, audience: "participants", attachments: [], idempotency_key: key }, key);
       try {
         check();

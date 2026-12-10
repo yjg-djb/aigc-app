@@ -5,6 +5,7 @@ interface StoreGovernanceMutation { readonly item: unknown;readonly key: string;
 interface MerchantCatalogRouteService<Principal> {
   getStoreApplication(principal: Principal): Promise<unknown>;
   submitStoreApplication(principal: Principal,body: unknown): Promise<unknown>;
+  listActiveStoreOptions?(principal: Principal): Promise<{ items: readonly { id: string; name: string }[] }>;
   listStoreApplications(principal: Principal,query: { status:string|null;qualification:string|null;cursor:string|null;limit:string|null }): Promise<unknown>;
   getStoreApplicationDetail(principal: Principal,storeId: string): Promise<unknown>;
   getStoreApplicationHistory(principal: Principal,storeId: string,query:{cursor:string|null;limit:string|null}): Promise<unknown>;
@@ -48,6 +49,15 @@ export function createMerchantCatalogRoutes<Principal>({ service,authenticate,re
   return async function merchantCatalogRoutes({ req,res,url }: RouteContext): Promise<boolean> {
     if (url.pathname==="/api/store-application" && req.method==="GET") { send(res,200,await service.getStoreApplication(await authenticate(req)));return true; }
     if (url.pathname==="/api/store-application" && req.method==="POST") { send(res,201,await service.submitStoreApplication(await authenticate(req),await readJsonBody(req)));return true; }
+    if (url.pathname==="/api/admin/store-options" && req.method==="GET") {
+      if (typeof service.listActiveStoreOptions==="function") {
+        send(res,200,await service.listActiveStoreOptions(await authenticate(req)));
+      } else {
+        const page=await service.listStoreApplications(await authenticate(req),{ status:"active",limit:"50",qualification:null,cursor:null }) as { items?: { id: string; name: string }[] };
+        send(res,200,{ items:(page.items ?? []).map(item=>({ id:item.id,name:item.name })) });
+      }
+      return true;
+    }
     if (url.pathname==="/api/admin/store-applications" && req.method==="GET") {
       send(res,200,await service.listStoreApplications(await authenticate(req),{ status:url.searchParams.get("status"),qualification:url.searchParams.get("qualification"),cursor:url.searchParams.get("cursor"),limit:url.searchParams.get("limit") }));return true;
     }

@@ -61,7 +61,7 @@ export function createAfterSaleApplicationController(client: AfterSaleClient, op
     sendMessage(id: string, body: string) {
       try {
         const requestId = afterSaleId(id), note = body.trim();
-        if (note.length < 4 || note.length > 1000) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "补充说明需填写 4 至 1000 个字符。");
+        if (note.length < 1 || note.length > 1000) throw new AfterSaleClientError("AFTER_SALE_INPUT_INVALID", "留言内容需为 1 至 1000 个字符。");
         return mutate("after-sale-message:" + requestId, note, key => client.sendMessage(requestId, note, key));
       } catch (error) { return Promise.reject(error); }
     },

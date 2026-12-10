@@ -30,6 +30,7 @@ type Props = {
   route: ConsumerRoute;
   onAddToCart: (id: string) => void;
   onAfterSales: () => void;
+  onContactOrder?: (orderId: string) => void;
   onBack: () => void;
   onCheckout: (ids: readonly string[], quantities?: Record<string, number>) => void;
   onPush: (route: ConsumerRoute) => void;
@@ -39,7 +40,7 @@ type Props = {
   onOpenProduct?: (productId: string) => void;
 };
 
-export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedCartItemIds, selectedOrderId, selectedProductId, route, onAddToCart, onAfterSales, onBack, onCheckout, onPush, onToggleSave, onNavigate, onOpenOrder, onOpenProduct }: Props) {
+export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedCartItemIds, selectedOrderId, selectedProductId, route, onAddToCart, onAfterSales, onContactOrder, onBack, onCheckout, onPush, onToggleSave, onNavigate, onOpenOrder, onOpenProduct }: Props) {
   const [specVisible, setSpecVisible] = useState(false);
   const selectedProduct = demoCatalog[selectedProductId];
 
@@ -71,7 +72,7 @@ export function CommerceFlowScreen({ cartItemIds, savedProductIds, selectedCartI
     return <ConnectedCheckoutScreen selectedItemIds={selectedCartItemIds} onBack={onBack} onMarket={() => onNavigate("market")} onOpenAddresses={() => onPush("address-center")} onOpenOrder={onOpenOrder} />;
   }
 
-  return <OrderDetailScreen orderId={selectedOrderId} onAfterSales={onAfterSales} onBack={onBack} />;
+  return <OrderDetailScreen orderId={selectedOrderId} onAfterSales={onAfterSales} onContact={onContactOrder ? () => onContactOrder(selectedOrderId) : undefined} onBack={onBack} />;
 }
 
 function ProductDetail({ product, saved, inCart, specVisible, setSpecVisible, onBack, onToggleSave, onCustomize, onAddCart, onOpenStore, onBuy, onCheckout }: {

@@ -157,6 +157,12 @@ export function createManagementBookHandler(database:Database,providers:{store:I
       if(afterSaleAction)return handleAfterSaleReview(db,p,req,res,afterSaleAction);
       const afterSaleCollab=managementAfterSaleCollab(req.method??"",url.pathname);
       if(afterSaleCollab)return handleAfterSaleCollab(db,p,req,res,url,afterSaleCollab);
+      if(op==="platform.store_options.read"){
+        const rows=(await db.query<{id:string;name:string}>("select id, name from ido_management_ops.active_store_options()")).rows;
+        res.setHeader("Cache-Control","no-store");
+        send(res,200,{items:rows});
+        return true;
+      }
       if(op==="store.inbox.read" || op==="store.inbox.write"){
         const service=createStoreInboxService(createPostgresStoreInboxRepository(db,true));
         return createStoreInboxRoutes({service,authenticate:async()=>p,readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});

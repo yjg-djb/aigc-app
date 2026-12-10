@@ -150,7 +150,7 @@ export function assertAuthoritativeOrder(
     throw new MobileApiError({
       kind: "protocol",
       code: "CHECKOUT_ORDER_AUTHORITY_MISMATCH",
-      message: "订单回执与服务端权威重读不一致，当前结果尚未确认。",
+      message: "订单状态核对不一致，当前结果尚未确认，请稍后重试。",
     });
   }
 }
@@ -163,7 +163,7 @@ export function assertRecoveredAuthoritativeOrder(
     throw new MobileApiError({
       kind: "protocol",
       code: "CHECKOUT_RECOVERY_AUTHORITY_MISMATCH",
-      message: "恢复回执与服务端权威订单不一致，已停止确认并保留同一提交标识。",
+      message: "订单状态恢复核对不一致，请稍后重试核对结果。",
     });
   }
 }

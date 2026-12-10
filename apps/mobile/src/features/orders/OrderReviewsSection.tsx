@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
@@ -29,10 +29,11 @@ type State = {
   error: boolean;
 };
 
-export function OrderReviewsSection({ onOpenOrder, onAuthenticate, horizontalPadding }: {
+export function OrderReviewsSection({ onOpenOrder, onAuthenticate, horizontalPadding, query = "" }: {
   readonly onOpenOrder: (orderId: string) => void;
   readonly onAuthenticate: () => void;
   readonly horizontalPadding: number;
+  readonly query?: string;
 }) {
   const session = useMobileSession();
   const binding = resolveCommerceReadSession(session).binding;
@@ -116,11 +117,22 @@ export function OrderReviewsSection({ onOpenOrder, onAuthenticate, horizontalPad
   const current = state.binding === binding && state.tab === tab
     ? state
     : { ...state, pending: [], submitted: [], cursor: null, busy: true, error: false };
-  const itemsLength = tab === "pending" ? current.pending.length : current.submitted.length;
+  const needle = query.trim().toLocaleLowerCase("zh-CN");
+  const visiblePending = needle
+    ? current.pending.filter(item => `${item.orderNo} ${item.productName} ${item.variantName ?? ""}`.toLocaleLowerCase("zh-CN").includes(needle))
+    : current.pending;
+  const visibleSubmitted = needle
+    ? current.submitted.filter(item => `${item.orderNo} ${item.productName} ${item.body} ${item.merchantReply ?? ""}`.toLocaleLowerCase("zh-CN").includes(needle))
+    : current.submitted;
+  const itemsLength = tab === "pending" ? visiblePending.length : visibleSubmitted.length;
 
   return (
     <>
-      <ScrollView contentContainerStyle={[styles.list, { paddingHorizontal: horizontalPadding }]} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.list, { paddingHorizontal: horizontalPadding }]}
+        refreshControl={<RefreshControl refreshing={false} onRefresh={() => setRetry(value => value + 1)} accessibilityLabel="刷新评价列表" />}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.headerRow}>
           <Text accessibilityRole="header" style={styles.title}>{tab === "pending" ? "待评价订单" : "我的评价"}</Text>
           <View accessibilityRole="tablist" style={styles.subSwitch}>
@@ -143,7 +155,7 @@ export function OrderReviewsSection({ onOpenOrder, onAuthenticate, horizontalPad
         </View>
 
         {tab === "pending"
-          ? current.pending.map(item => (
+          ? visiblePending.map(item => (
             <View key={item.orderItemId} style={styles.card}>
               <View style={styles.cardTop}>
                 <Text style={styles.caption}>完成于 {formatCommerceDate(item.completedAt)}</Text>
@@ -167,7 +179,7 @@ export function OrderReviewsSection({ onOpenOrder, onAuthenticate, horizontalPad
               </View>
             </View>
           ))
-          : current.submitted.map(item => (
+          : visibleSubmitted.map(item => (
             <Pressable key={item.id} accessibilityRole="button" onPress={() => onOpenOrder(item.orderId)} style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
               <View style={styles.cardTop}>
                 <Text style={styles.caption}>评价于 {formatCommerceDate(item.publishedAt)}</Text>
@@ -185,6 +197,12 @@ export function OrderReviewsSection({ onOpenOrder, onAuthenticate, horizontalPad
                 <View style={styles.cardCopy}>
                   <Text numberOfLines={1} style={styles.itemTitle}>{item.productName}</Text>
                   <Text style={styles.reviewBody}>{item.body || "已打星评价"}</Text>
+                  {item.merchantReply ? (
+                    <View style={styles.merchantReplyBox}>
+                      <Text style={styles.merchantReplyLabel}>商家回复</Text>
+                      <Text style={styles.merchantReplyBody}>{item.merchantReply}</Text>
+                    </View>
+                  ) : null}
                   {item.status === "pending_review" ? <Text style={styles.caption}>该评价正在平台审核，通过后将在商品详情公开展示。</Text>
                     : item.status === "rejected" && item.moderationNote ? <Text style={styles.statusRejectedNote}>原因：{item.moderationNote}</Text> : null}
                 </View>
@@ -245,6 +263,9 @@ const styles = StyleSheet.create({
   statusPending: { ...typography.caption, color: "#B45309", backgroundColor: "#FEF3C7", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, fontWeight: "700", overflow: "hidden" },
   statusRejected: { ...typography.caption, color: colors.rose, backgroundColor: colors.roseSoft, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, fontWeight: "700", overflow: "hidden" },
   statusRejectedNote: { ...typography.caption, color: colors.rose },
+  merchantReplyBox: { marginTop: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.xs, backgroundColor: colors.raisedSurface },
+  merchantReplyLabel: { ...typography.caption, color: colors.ink, fontWeight: "700" },
+  merchantReplyBody: { ...typography.caption, color: colors.secondaryInk, marginTop: 2 },
   stars: { ...typography.small, color: colors.ink, letterSpacing: 1 },
   cardMid: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, paddingBottom: spacing.xs },
   thumb: { width: 68, height: 68, borderRadius: radii.xs, backgroundColor: colors.softFill },

@@ -97,7 +97,7 @@ export function createPrivateRecoveryApi(scope: ApiRequestScope, actor: string):
 export function recoveryReadError(error: unknown): string {
   if (error instanceof ApiRequestError) {
     if ([401, 403].includes(error.status)) return "管理员身份或双重验证已失效，请重新登录。";
-    if (error.status === 404) return "恢复核对暂未开放或此任务不可访问，请联系管理员。";
+    if (error.status === 404 || error.status === 503) return "私有任务恢复功能仅在隔离恢复运行时开放，当前受限运营控制台未挂载该接口。";
   }
   return "任务读取失败，请重新读取。";
 }

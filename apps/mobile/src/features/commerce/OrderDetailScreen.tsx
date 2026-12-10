@@ -38,10 +38,11 @@ const cancelCopy = consumerPages.orders.cancel;
 type Props = {
   readonly orderId: string;
   readonly onAfterSales: () => void;
+  readonly onContact?: () => void;
   readonly onBack: () => void;
 };
 
-export function OrderDetailScreen({ orderId, onAfterSales, onBack }: Props) {
+export function OrderDetailScreen({ orderId, onAfterSales, onContact, onBack }: Props) {
   const session = useMobileSession();
   const order = useCommerceOrder(orderId);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
@@ -60,14 +61,15 @@ export function OrderDetailScreen({ orderId, onAfterSales, onBack }: Props) {
               ? <CommerceReadStateView title="订单详情读取失败" body={order.state.message} failure={order.state} actionLabel={order.state.retryable ? "重新读取" : "返回订单"} onAction={order.state.retryable ? order.retry : onBack} />
               : order.state.status === "empty"
                 ? <CommerceReadStateView title="订单不存在" body="订单服务没有返回可访问的订单。" actionLabel="重新检查" onAction={order.retry} />
-                : <OrderDetailContent order={order.state.data} onAfterSales={onAfterSales} onRefresh={order.retry} />}
+                : <OrderDetailContent order={order.state.data} onAfterSales={onAfterSales} onContact={onContact} onRefresh={order.retry} />}
     </View>
   );
 }
 
-function OrderDetailContent({ order, onAfterSales, onRefresh }: {
+function OrderDetailContent({ order, onAfterSales, onContact, onRefresh }: {
   readonly order: CommerceOrder;
   readonly onAfterSales: () => void;
+  readonly onContact?: () => void;
   readonly onRefresh: () => void;
 }) {
   const latestTracking = order.fulfillments.find((fulfillment) => fulfillment.trackingNumber) ?? null;
@@ -186,7 +188,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
       ) : null}
 
       <View style={styles.section}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>履约与物流</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>配送与物流</Text>
         {order.fulfillments.length ? order.fulfillments.map((fulfillment) => <FulfillmentRow fulfillment={fulfillment} key={fulfillment.id} receipt={receipt.state} receiptAvailable={receipt.available} onConfirmReceipt={() => askReceipt(fulfillment)} />) : <Text style={styles.emptyCopy}>暂未发货</Text>}
         {trackingNumber ? <>
           <MetaRow label="承运方" value={trackingCarrier ?? "物流"} />
@@ -196,6 +198,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
 
       <View style={styles.actions}>
         <Pressable accessibilityRole="button" onPress={onRefresh} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>刷新订单</Text></Pressable>
+        {onContact ? <Pressable accessibilityRole="button" onPress={onContact} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>联系商家</Text></Pressable> : null}
         {canCancelUnpaid ? (
           <Pressable
             accessibilityRole="button"

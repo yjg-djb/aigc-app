@@ -40,13 +40,14 @@ type Props = {
   readonly productId: string;
   readonly onContact?: (productId: string) => void;
   readonly onOpenProduct?: (productId: string) => void;
+  readonly onOpenContent?: (contentId: string) => void;
   readonly onBack: () => void;
   readonly onOpenAccount: () => void;
   readonly onBuyNow: (purchase: DirectPurchaseSelection) => void;
   readonly onCustomize: (product: PublicProduct) => void;
 };
 
-export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onBuyNow, onCustomize, onOpenProduct, onContact }: Props) {
+export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, onBuyNow, onCustomize, onOpenProduct, onOpenContent, onContact }: Props) {
   const detail = usePublicProductDetail(productId);
   useRecordViewing("product", detail.state.status === "content" ? detail.state.data.detail.product.id : null);
   const title = detail.state.status === "content" ? detail.state.data.detail.product.name : "商品详情";
@@ -78,6 +79,7 @@ export function PublicProductDetailScreen({ productId, onBack, onOpenAccount, on
                 onCustomize={onCustomize}
                 onContact={onContact}
                 onOpenProduct={onOpenProduct}
+                onOpenContent={onOpenContent}
                 onRefresh={detail.retry}
               />}
     </View>
@@ -129,7 +131,7 @@ function ProductDetailLoading({ productId, onBack }: { readonly productId: strin
 
 function ProductDetailContent({
   detail,verifying = false,loadingMoreVariants,loadingMoreReviews,variantPageFailure,reviewPageFailure,
-  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onBuyNow,onRefresh,onBack,onCustomize,onOpenProduct,onContact,
+  maxLoadedVariants,maxLoadedReviews,onLoadMoreVariants,onLoadMoreReviews,onOpenAccount,onBuyNow,onRefresh,onBack,onCustomize,onOpenProduct,onOpenContent,onContact,
 }: {
   readonly detail: PublicProductDetailPageView;
   /** A recent read is shown while the current one is confirmed: purchase waits for it. */
@@ -149,6 +151,7 @@ function ProductDetailContent({
   readonly onContact?: (productId: string) => void;
   readonly onRefresh: () => void;
   readonly onOpenProduct?: (productId: string) => void;
+  readonly onOpenContent?: (contentId: string) => void;
 }) {
   const [specificationsOpen, setSpecificationsOpen] = useState(false);
   const [headerSolid, setHeaderSolid] = useState(false);
@@ -158,8 +161,10 @@ function ProductDetailContent({
   const [notice, setNotice] = useState("");
   const product: PublicProduct = { ...detail.product,variants:detail.variants.items };
   const hasMoreVariants = Boolean(detail.variants.nextCursor) || detail.variants.capped;
-  // Only declare all-paused once variant pagination is completely loaded (never while more pages remain).
+  // Only declare all-paused / all-sold-out once variant pagination is completely loaded (never while more pages remain).
   const allVariantsPaused = !hasMoreVariants && detail.variants.total > 0 && product.variants.length > 0 && product.variants.every(v => v.salePaused === true);
+  const allVariantsSoldOut = !hasMoreVariants && detail.variants.total > 0 && product.variants.length > 0 && !allVariantsPaused && product.variants.every(v => v.salePaused === true || v.stock <= 0);
+  const purchaseUnavailable = allVariantsPaused || allVariantsSoldOut;
   const productCart = usePublicProductCart(product);
   const favorite = useProductFavorite(product.id, onOpenAccount);
   const variantLocked = productCart.mutation.busy || productCart.mutation.canRetrySameKey;
@@ -208,7 +213,7 @@ function ProductDetailContent({
     <ProductDetailActions onStore={() => product.store ? setStoreVisible(true) : setNotice(copy.storeUnavailable)}
       onSupport={() => onContact ? onContact(product.id) : setNotice(copy.supportUnavailable)} onCart={() => openSpecifications(false)}
       customizeDisabled={verifying || allVariantsPaused || product.customizable !== true} onCustomize={() => !allVariantsPaused && product.customizable ? onCustomize(product) : setNotice(allVariantsPaused ? "该商品已下架，暂不支持定制" : copy.customizeUnavailable)} onBuy={() => openSpecifications(true)}
-      buyDisabled={verifying || allVariantsPaused} cartDisabled={verifying || allVariantsPaused} buyLabel={allVariantsPaused ? "已下架" : undefined} cartIconRef={setCartNode} cartPulseKey={cartPulseKey} cartPulseQuantity={cartPulseQuantity} />
+      buyDisabled={verifying || purchaseUnavailable} cartDisabled={verifying || purchaseUnavailable} buyLabel={allVariantsPaused ? "已下架" : allVariantsSoldOut ? "暂时缺货" : undefined} cartIconRef={setCartNode} cartPulseKey={cartPulseKey} cartPulseQuantity={cartPulseQuantity} />
     <AddToCartFeedbackOverlay state={cartOverlayState} />
     <ConsumerSheet title="选择规格" expanded fit visible={specificationsOpen} onClose={() => setSpecificationsOpen(false)}>
       <ProductVariantPicker product={product} presentation={variants} selected={selected} disabled={variantLocked}
@@ -218,7 +223,7 @@ function ProductDetailContent({
     <ShareSheet target={{ kind: "product", id: product.id, title: product.name }} title={product.name} coverUrl={product.coverUrl} authorName={product.store?.name ?? null} visible={shareVisible} onClose={() => setShareVisible(false)} />
     <ConsumerSheet title={copy.unavailableTitle} visible={Boolean(notice)} onClose={() => setNotice("")}><Text style={styles.noticeBody}>{notice}</Text></ConsumerSheet>
     <AppModal visible={storeVisible} animationType="slide" onRequestClose={() => setStoreVisible(false)}>
-      {storeVisible && product.store ? <PublicEntityDetailScreen entity={{type:"store",id:product.store.id,title:product.store.name,subtitle:"",imageUrl:null,badge:""}} backLabel="返回商品" onBack={() => setStoreVisible(false)} onOpenProduct={onOpenProduct ? id => { setStoreVisible(false); onOpenProduct(id); } : undefined} /> : null}
+      {storeVisible && product.store ? <PublicEntityDetailScreen entity={{type:"store",id:product.store.id,title:product.store.name,subtitle:"",imageUrl:null,badge:""}} backLabel="返回商品" onBack={() => setStoreVisible(false)} onOpenProduct={onOpenProduct ? id => { setStoreVisible(false); onOpenProduct(id); } : undefined} onOpenContent={onOpenContent ? id => { setStoreVisible(false); onOpenContent(id); } : undefined} /> : null}
     </AppModal>
   </View>;
 }

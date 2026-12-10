@@ -207,13 +207,26 @@ export function productPublishIssues(product: MarketApiProduct) {
   return issues;
 }
 
+function readInitialProductSearch(): { mode: ProductMode; filter: MerchantProductListStatus; query: string } {
+  if (typeof window === "undefined") return { mode: "list", filter: "all", query: "" };
+  const params = new URLSearchParams(window.location.search);
+  const rawMode = params.get("mode");
+  const mode: ProductMode = rawMode === "inventory" || rawMode === "manufacturing" || rawMode === "import" ? rawMode : "list";
+  const rawStatus = params.get("status");
+  const filter: MerchantProductListStatus = PRODUCT_FILTERS.some(([value]) => value === rawStatus)
+    ? (rawStatus as MerchantProductListStatus)
+    : "all";
+  return { mode, filter, query: (params.get("q") || "").trim().slice(0, 80) };
+}
+
 /** layout="console" renders the desktop management-console view; the default "panel" is the in-app layout. */
 export function StoreProductManagerPage({ store, onBack, onChanged, layout = "panel" }: { store: MerchantStore; onBack: () => void; onChanged: () => Promise<void>; layout?: "panel" | "console" }) {
-  const [mode, setMode] = useState<ProductMode>("list");
+  const initialSearch = useMemo(() => readInitialProductSearch(), []);
+  const [mode, setMode] = useState<ProductMode>(initialSearch.mode);
   const [products, setProducts] = useState<MarketApiProduct[]>([]);
-  const [filter, setFilter] = useState<MerchantProductListStatus>("all");
+  const [filter, setFilter] = useState<MerchantProductListStatus>(initialSearch.filter);
   // Name/SKU search applied to the list; counts are the store-wide totals per status tab.
-  const [query, setQuery] = useState(""), [counts, setCounts] = useState<MerchantProductPage["counts"]>();
+  const [query, setQuery] = useState(initialSearch.query), [counts, setCounts] = useState<MerchantProductPage["counts"]>();
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [commerceRules, setCommerceRules] = useState<CommerceRuleForm>(NEW_COMMERCE_RULE_FORM);

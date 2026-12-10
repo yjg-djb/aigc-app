@@ -1,6 +1,6 @@
 import type { Database } from "../../core/database.ts";
 import { encodePublicContentEntityCursor, encodePublicContentEntityOffsetCursor, type PublicContentEntityPage, type PublicContentEntityProfile, type PublicContentEntityQuery, type PublicContentEntityType } from "../../context/public-content-entity.ts";
-import { productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
+import { productHasSellableVariantPredicate, productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 
 interface EntityRow {
   readonly profile: PublicContentEntityProfile;
@@ -60,6 +60,7 @@ with ${storeCreatorLinksSql}, active_links as (
     and product.brand_rights_current and product.ip_rights_current and store.status='active'
     and store.qualification_expires_at>statement_timestamp()
 ${productPolicyAuthorityPredicate}
+${productHasSellableVariantPredicate}
 ), identity as (
   select profile.id,coalesce(nullif(profile.display_name,''),'IDO 创作者') title,coalesce(profile.bio,'') subtitle,profile.avatar_url image_url,'创作者' badge
   from profiles profile where $1='creator' and profile.id=$2::uuid

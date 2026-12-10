@@ -52,6 +52,10 @@ export async function listStoreGovernanceHistory(storeId:string,input:{cursor?:s
   return apiRequest(`/api/admin/store-applications/${encodeURIComponent(storeId)}/history?${query.toString()}`);
 }
 
+export async function listActiveStoreOptions(): Promise<{ items: { id: string; name: string }[] }> {
+  return apiRequest<{ items: { id: string; name: string }[] }>("/api/admin/store-options");
+}
+
 export async function updateStoreQualification(storeId: string,input: StoreQualificationInput,idempotencyKey: string,expectedRevision: string): Promise<StoreApplication> {
   const result=await apiRequestWithMetadata<StoreApplication>(`/api/admin/store-applications/${encodeURIComponent(storeId)}/qualification`,{
     method:"PATCH",headers:{ "Idempotency-Key":idempotencyKey },body:JSON.stringify({ ...input,idempotency_key:idempotencyKey,expected_revision:expectedRevision }),

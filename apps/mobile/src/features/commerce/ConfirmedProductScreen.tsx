@@ -12,8 +12,9 @@ import { confirmedProductCopy as copy } from "../../shared/messages/confirmedPro
 import { colors, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DesignerPurchaseScreen } from "./DesignerPurchaseScreen.tsx";
 
-export function ConfirmedProductScreen({ binding, generationId, cartItem, onBack, onCart, onAddresses, onOrder, onCustomize, onOpenAccount, onContact }: {
+export function ConfirmedProductScreen({ binding, generationId, cartItem, onBack, onCart, onAddresses, onOrder, onCustomize, onOpenAccount, onContact, onOpenProduct, onOpenContent }: {
   onCustomize?: (product: PublicProduct) => void; onOpenAccount?: () => void; onContact?: (productId: string) => void;
+  onOpenProduct?: (productId: string) => void; onOpenContent?: (contentId: string) => void;
   binding: string; generationId: string; cartItem?: DesignerCartItem; onBack: () => void; onCart: () => void; onAddresses: () => void; onOrder: (id: string) => void;
 }) {
   const { active: focused, revision, client: apiClient, isActive } = useScreenRequestGate(), [attempt, setAttempt] = useState(0), epoch = useRef(0);
@@ -33,6 +34,6 @@ export function ConfirmedProductScreen({ binding, generationId, cartItem, onBack
   if (!source) return <View style={{ flex: 1, backgroundColor: colors.canvas }}><DetailHeader title={copy.title} backLabel={copy.back} onBack={onBack} /><View style={{ padding: spacing.lg, gap: spacing.md }}>
     {error ? <><Text accessibilityRole="alert" style={{ ...typography.body, color: colors.ink }}>{copy.failure}</Text><Pressable accessibilityRole="button" onPress={() => setAttempt(value => value + 1)} style={{ minHeight: touchTargets.minimum, justifyContent: "center" }}><Text>{copy.retry}</Text></Pressable></> : <ActivityIndicator accessibilityLabel={copy.loading} />}
   </View></View>;
-  return <DesignerPurchaseScreen key={`${binding}:${source.confirmed.confirmationId}`} binding={binding} confirmed={source.confirmed} onBack={onBack} onCart={onCart} onAddresses={onAddresses} onOrder={onOrder} onCustomize={onCustomize} onOpenAccount={onOpenAccount} onContact={onContact} cartItem={cartItem}
+  return <DesignerPurchaseScreen key={`${binding}:${source.confirmed.confirmationId}`} binding={binding} confirmed={source.confirmed} onBack={onBack} onCart={onCart} onAddresses={onAddresses} onOrder={onOrder} onCustomize={onCustomize} onOpenAccount={onOpenAccount} onContact={onContact} onOpenProduct={onOpenProduct} onOpenContent={onOpenContent} cartItem={cartItem}
     preview={preview.preview?.dataUri} imageError={preview.error} onImageError={preview.onImageError} onRetryImage={preview.retry} />;
 }

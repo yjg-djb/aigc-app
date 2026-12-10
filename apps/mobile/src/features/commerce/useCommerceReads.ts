@@ -78,7 +78,7 @@ const readAddresses = (repository: CommerceReadRepository) => repository.listAdd
 const readCart = (repository: CommerceReadRepository) => repository.listCartSnapshot();
 const addressesEmpty = (value: readonly CommerceAddress[]) => value.length === 0;
 const cartEmpty = (value: CommerceCartSnapshot) => value.items.length === 0;
-const ordersEmpty = (value: CommerceOrderPage) => value.items.length === 0;
+const ordersEmpty = (value: CommerceOrderPage) => value.items.length === 0 && !value.counts;
 const neverEmpty = () => false;
 
 function useMutationReceiver<Resource extends CommerceMutationResource>(resource: Resource, binding: string | null,
@@ -100,13 +100,14 @@ export function useMarketCartBadgeCount(): number {
   const activity = useScreenRequestGate();
   const { state } = useCommerceRead(readCart, "market-cart-badge", cartEmpty, false, activity);
   if (state.status !== "content") return 0;
-  return state.data.items.reduce((sum, item) => sum + item.quantity, 0);
+  return state.data.items.reduce((sum, item) => (item.product && item.product.available !== false ? sum + item.quantity : sum), 0);
 }
 export function useCommerceOrder(orderId: string) {
-  const activity = useScreenRequestGate();
+  const validId = Boolean(orderId && orderId !== "00000000-0000-4000-8000-000000000000");
+  const activity = useScreenRequestGate(validId);
   const read = useCallback((repository: CommerceReadRepository) => repository.getOrder(orderId), [orderId]);
   const { state, retry } = useCommerceRead(read, `order:${orderId}`, neverEmpty, true, activity);
-  return { state, retry };
+  return { state: validId ? state : ({ status: "empty" } as const), retry };
 }
 
 type PageTicket = { readonly scope: ReadScope<CommerceOrderPage>; readonly cursor: string };
