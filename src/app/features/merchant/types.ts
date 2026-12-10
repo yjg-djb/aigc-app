@@ -31,12 +31,16 @@ export type StoreApplication = Omit<MerchantStore, "status"> & {
   owner_id?: string | null;
   status: StoreApplicationStatus;
   application?: {
-    entity_type?: "individual" | "company";
+    entity_type?: "individual" | "sole_proprietor" | "company";
     entity_name?: string;
     contact_name?: string;
     contact_phone?: string;
     product_categories?: string[];
     agreement_version?: string;
+    credit_code?: string;
+    legal_rep_name?: string;
+    license_file_id?: string;
+    return_address?: StoreReturnAddress;
   };
   rejection_reason?: string | null;
   submitted_at?: string | null;
@@ -152,10 +156,13 @@ export type StoreApplicationInput = {
   store_type: "brand" | "creator" | "merchant";
   logo_url?: string;
   description: string;
-  entity_type: "individual" | "company";
+  entity_type: "individual" | "sole_proprietor" | "company";
   entity_name: string;
   contact_name: string;
   contact_phone: string;
   product_categories: string[];
+  credit_code?: string;
+  legal_rep_name?: string;
+  license_file_id?: string;
   accept_agreement: boolean;
 };

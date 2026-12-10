@@ -94,6 +94,7 @@
 @source '../app/features/management/PlatformFinance.tsx';
 @source '../app/features/management/PolicyEditor.tsx';
 @source '../app/features/management/PolicyReviewList.tsx';
+@source '../app/features/management/PrivateTrustImage.tsx';
 @source '../app/features/management/PublicationMedia.tsx';
 @source '../app/features/management/PublicationReview.tsx';
 @source '../app/features/management/PublicationSettings.tsx';
@@ -101,10 +102,12 @@
 @source '../app/features/management/StoreProfile.tsx';
 @source '../app/features/management/UserManagement.tsx';
 @source '../app/features/management/UserRoleEditor.tsx';
+@source '../app/features/management/UserTrustWorkspace.tsx';
 @source '../app/features/management/ai-experience-client.ts';
 @source '../app/features/management/managementLabels.ts';
 @source '../app/features/management/storeOnboardingApi.ts';
 @source '../app/features/management/storeQualification.ts';
+@source '../app/features/management/trustApi.ts';
 @source '../app/features/management/useManagementPage.ts';
 @source '../app/features/management/useStoreOrderReminder.ts';
 @source '../app/features/merchant/DesignZoneEditor.tsx';

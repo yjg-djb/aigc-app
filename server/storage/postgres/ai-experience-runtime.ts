@@ -2,6 +2,7 @@ import type { QueryExecutor } from "../../core/database.ts";
 import { aiGenerationError, type GenerationKind } from "../../context/ai-generation.ts";
 import { normalizeExperiencePolicy, validateExperiencePolicy, type ExperiencePolicy, type ExperienceAvailability } from "../../../shared/ai-experience-policy.ts";
 import { experienceRuntimeInstalled } from "./ai-experience-runtime-schema.ts";
+import { readConsumerIdentityAiQuota } from "./trust-governance-guards.ts";
 
 export type ExperienceFeature = "creation" | "display";
 type Clock = { at: Date; starts: Date; ends: Date };
@@ -61,10 +62,13 @@ async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind) {
     blockedReason = "AI_EXPERIENCE_RATE_LIMIT";
     retryAt = new Date(Math.max(cooldownUntil, usage.recent >= policy.protection.requestsPerMinute && usage.oldest_at ? usage.oldest_at.getTime() + 60000 : 0)).toISOString();
   }
-  const availability: ExperienceAvailability = { version, feature, dailyLimit: policy.daily.total, dailyRemaining: Math.max(0, policy.daily.total - used),
+  const identityQuota = await readConsumerIdentityAiQuota(tx, user);
+  const rawDailyRemaining = Math.max(0, policy.daily.total - used);
+  const effectiveDailyRemaining = identityQuota ? Math.min(rawDailyRemaining, identityQuota.monthly_remaining) : rawDailyRemaining;
+  const availability: ExperienceAvailability = { version, feature, dailyLimit: policy.daily.total, dailyRemaining: effectiveDailyRemaining,
     bonusRemaining: grants.reduce((sum, g) => sum + Math.max(0, g.remaining), 0), resetsAt: clock.ends.toISOString(),
     activeCount: usage.active, activeLimit, blockedReason, retryAt };
-  return { availability, grants, clock };
+  return { availability, grants, clock, identityQuota };
 }
 export async function readExperienceAvailability(tx: QueryExecutor, user: string, kind: GenerationKind) {
   return (await inspect(tx, user, kind))?.availability ?? null;
@@ -75,7 +79,7 @@ export async function reserveExperience(tx: QueryExecutor, user: string, id: str
   if (attempt > 1 && (!await experienceRuntimeInstalled(tx) || !(await tx.query("select 1 from ai_experience_runtime.reservations where generation_id=$1 limit 1", [id])).rows.length)) return {enabled:false,sponsored:false};
   const inspected = await inspect(tx, user, kind); if (!inspected) return { enabled: false, sponsored: false };
   if (!(await tx.query("select id from profiles where id=$1 and account_status='active' for share", [user])).rows.length) throw aiGenerationError("账号当前不可生成", 403, "ACCOUNT_ACCESS_DISABLED");
-  const { availability: a, grants, clock } = inspected;
+  const { availability: a, grants, clock, identityQuota } = inspected;
   const reject = (code: string, retryAt: string | null) => {
     const message = code === "AI_EXPERIENCE_LIMIT" ? "今天的体验次数已用完，将在下次恢复时间自动补充。"
       : code === "AI_EXPERIENCE_RATE_LIMIT" ? "操作较频繁，请稍后再试。" : "已有生成任务进行中，请完成后再试。";
@@ -84,7 +88,18 @@ export async function reserveExperience(tx: QueryExecutor, user: string, id: str
   if (a.blockedReason) reject(a.blockedReason, a.retryAt);
   const grant = grants.find(g => g.remaining > 0);
   const source = a.dailyRemaining > 0 ? "daily" : grant ? "purchase" : "credits";
-  if (source === "credits" && !(await tx.query("select 1 from ai_credit_accounts where user_id=$1 and available_credits>=$2 and cycle_ends_at>$3", [user, credits, clock.at])).rows.length) reject("AI_EXPERIENCE_LIMIT", a.dailyLimit > 0 ? a.resetsAt : null);
+  if (source === "credits" && !(await tx.query("select 1 from ai_credit_accounts where user_id=$1 and available_credits>=$2 and cycle_ends_at>$3", [user, credits, clock.at])).rows.length) {
+    if (identityQuota && identityQuota.monthly_remaining <= 0) {
+      const msg = identityQuota.can_upgrade_by_real_name
+        ? `本月免费 AI 次数（${identityQuota.monthly_limit} 次）已用完，完成实名认证可立即提升至 ${identityQuota.verified_monthly_limit} 次/月。`
+        : `本月免费 AI 次数（${identityQuota.monthly_limit} 次）已用完，将于下月 1 日自动恢复。`;
+      throw Object.assign(aiGenerationError(msg, 429, "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"), {
+        details: { ...identityQuota, resetsAt: a.resetsAt },
+        retryable: false,
+      });
+    }
+    reject("AI_EXPERIENCE_LIMIT", a.dailyLimit > 0 ? a.resetsAt : null);
+  }
   await tx.query(`insert into ai_experience_runtime.cycles values($1,$2,$3) on conflict(user_id) do update
     set starts_at=excluded.starts_at,ends_at=excluded.ends_at`, [user, clock.starts, clock.ends]);
   await tx.query(`insert into ai_experience_runtime.reservations(generation_id,attempt,user_id,feature,source,order_id,policy_version,cycle_start,cycle_end,admitted_at)

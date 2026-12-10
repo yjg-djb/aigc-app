@@ -1,0 +1,254 @@
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { mobileApi } from "../../shared/api/mobileApi.ts";
+import {
+  getConsumerTrust,
+  submitCreatorCertification,
+  type ConsumerTrustSnapshot,
+} from "../../shared/account/trustRepository.ts";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+
+const SPECIALTY_PRESETS = ["服装设计", "首饰配饰", "3D打印造型", "电子外壳", "汽车装饰", "家居器物", "礼物定制"] as const;
+
+export function CreatorCertificationPanel({
+  sessionBinding,
+  onOpenRealName,
+  onUpdated,
+}: {
+  readonly sessionBinding: string;
+  readonly onOpenRealName: () => void;
+  readonly onUpdated?: (snapshot: ConsumerTrustSnapshot) => void;
+}) {
+  const [snapshot, setSnapshot] = useState<ConsumerTrustSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [displayTitle, setDisplayTitle] = useState("");
+  const [bio, setBio] = useState("");
+  const [specialties, setSpecialties] = useState<string[]>([]);
+  const [portfolioNote, setPortfolioNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await getConsumerTrust(mobileApi, sessionBinding);
+      setSnapshot(data);
+      onUpdated?.(data);
+      if (data.creator.display_title && !displayTitle) setDisplayTitle(data.creator.display_title);
+      if (data.creator.bio && !bio) setBio(data.creator.bio);
+      if (data.creator.specialties.length && !specialties.length) setSpecialties([...data.creator.specialties]);
+      if (data.creator.portfolio_note && !portfolioNote) setPortfolioNote(data.creator.portfolio_note);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "无法读取创作者认证状态，请稍后重试。");
+    } finally {
+      setLoading(false);
+    }
+  }, [bio, displayTitle, onUpdated, portfolioNote, sessionBinding, specialties.length]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const toggleSpecialty = (tag: string) => {
+    setSpecialties(current => current.includes(tag) ? current.filter(v => v !== tag) : current.length >= 6 ? current : [...current, tag]);
+  };
+
+  const submit = async () => {
+    setError(null);
+    setNotice(null);
+    if (displayTitle.trim().length < 2) {
+      setError("请填写认证创作者头衔（至少 2 个字）。");
+      return;
+    }
+    if (bio.trim().length < 8) {
+      setError("请填写个人创作简介（至少 8 个字）。");
+      return;
+    }
+    if (specialties.length < 1) {
+      setError("请至少选择 1 个擅长方向。");
+      return;
+    }
+    setBusy(true);
+    try {
+      const next = await submitCreatorCertification(mobileApi, sessionBinding, {
+        display_title: displayTitle.trim(),
+        bio: bio.trim(),
+        specialties,
+        portfolio_note: portfolioNote.trim(),
+      });
+      setSnapshot(next);
+      onUpdated?.(next);
+      setNotice("个人创作者认证申请已提交，平台审核通过后将展示认证徽章。");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "创作者认证提交失败，请重试。");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.card}>
+        <ActivityIndicator color={colors.info} />
+        <Text style={styles.muted}>正在读取个人创作者认证信息…</Text>
+      </View>
+    );
+  }
+
+  const isL2 = snapshot?.identity.status === "approved";
+  const creator = snapshot?.creator;
+  const status = creator?.status ?? "none";
+  const canSubmit = isL2 && (status === "none" || status === "rejected");
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.introCard}>
+        <Text style={styles.introTitle}>个人创作者认证（无需营业执照）</Text>
+        <Text style={styles.introBody}>
+          面向个人原创设计师与内容创作者。只需完成实名认证并通过个人创作审核，即可在个人主页获得「认证创作者」身份徽章。如需开设商业店铺直接收款售卖商品，请使用企业或个体工商户营业执照前往店铺后台入驻。
+        </Text>
+      </View>
+
+      {error ? <View accessibilityRole="alert" style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
+      {notice ? <View accessibilityLiveRegion="polite" style={styles.noticeBox}><Text style={styles.noticeText}>{notice}</Text></View> : null}
+
+      {!isL2 ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>前置条件：完成实名认证（L2）</Text>
+          <Text style={styles.muted}>为保障原创作品署名权与社区信任，申请个人创作者认证前需先完成实名认证。</Text>
+          <Pressable accessibilityRole="button" onPress={onOpenRealName} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
+            <Text style={styles.primaryBtnText}>前往实名认证</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {creator && status !== "none" ? (
+        <View style={styles.card}>
+          <View style={styles.statusHeader}>
+            <Text style={styles.sectionTitle}>{status === "approved" ? "已获得认证创作者徽章" : status === "pending" ? "认证申请审核中" : "认证申请未通过"}</Text>
+            <View style={[styles.badge, status === "approved" ? styles.badgeOk : status === "pending" ? styles.badgePending : styles.badgeReject]}>
+              <Text style={styles.badgeText}>{status === "approved" ? "已认证" : status === "pending" ? "审核中" : "已驳回"}</Text>
+            </View>
+          </View>
+          <Text style={styles.infoTitle}>{creator.display_title}</Text>
+          <Text style={styles.muted}>{creator.bio}</Text>
+          {creator.specialties.length ? (
+            <View style={styles.chipRow}>
+              {creator.specialties.map(tag => <View key={tag} style={styles.chipActive}><Text style={styles.chipActiveText}>{tag}</Text></View>)}
+            </View>
+          ) : null}
+          {creator.reject_reason ? (
+            <View style={styles.errorBox}><Text style={styles.errorText}>驳回说明：{creator.reject_reason}</Text></View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {canSubmit ? (
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>{status === "rejected" ? "修改并重新申请" : "提交创作者认证资料"}</Text>
+          <Text style={styles.fieldLabel}>认证头衔 / 称号</Text>
+          <TextInput
+            accessibilityLabel="创作者头衔"
+            value={displayTitle}
+            onChangeText={setDisplayTitle}
+            placeholder="如：独立机能服设计师 / 3D首饰创作者"
+            placeholderTextColor={colors.quiet}
+            maxLength={40}
+            editable={!busy}
+            style={styles.input}
+          />
+
+          <Text style={styles.fieldLabel}>擅长方向（可多选，最多 6 项）</Text>
+          <View style={styles.chipRow}>
+            {SPECIALTY_PRESETS.map(tag => {
+              const selected = specialties.includes(tag);
+              return (
+                <Pressable
+                  key={tag}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => toggleSpecialty(tag)}
+                  style={[styles.chip, selected && styles.chipActive]}
+                >
+                  <Text style={selected ? styles.chipActiveText : styles.chipText}>{tag}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={styles.fieldLabel}>个人创作简介（8–400 字）</Text>
+          <TextInput
+            accessibilityLabel="个人创作简介"
+            value={bio}
+            onChangeText={setBio}
+            placeholder="介绍您的设计风格、擅长品类与原创定制经验"
+            placeholderTextColor={colors.quiet}
+            multiline
+            maxLength={400}
+            editable={!busy}
+            style={[styles.input, styles.multiline]}
+          />
+
+          <Text style={styles.fieldLabel}>代表作 / 创作经历说明（选填）</Text>
+          <TextInput
+            accessibilityLabel="代表作说明"
+            value={portfolioNote}
+            onChangeText={setPortfolioNote}
+            placeholder="可填写站内公开作品标题或过往原创设计经历"
+            placeholderTextColor={colors.quiet}
+            multiline
+            maxLength={500}
+            editable={!busy}
+            style={[styles.input, styles.multiline]}
+          />
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={() => void submit()}
+            style={({ pressed }) => [styles.primaryBtn, busy && styles.disabled, pressed && !busy && styles.pressed]}
+          >
+            <Text style={styles.primaryBtnText}>{busy ? "正在提交…" : "提交创作者认证申请"}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: spacing.md },
+  introCard: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: spacing.md, gap: spacing.xs },
+  introTitle: { ...typography.heading, color: colors.inverse },
+  introBody: { ...typography.small, color: colors.inverseMuted, lineHeight: 20 },
+  card: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm, ...shadows.card },
+  sectionTitle: { ...typography.heading, color: colors.ink },
+  statusHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.pill },
+  badgeOk: { backgroundColor: colors.teal },
+  badgePending: { backgroundColor: colors.warning },
+  badgeReject: { backgroundColor: colors.rose },
+  badgeText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
+  infoTitle: { ...typography.heading, color: colors.ink },
+  muted: { ...typography.small, color: colors.muted, lineHeight: 19 },
+  fieldLabel: { ...typography.label, color: colors.ink, marginTop: spacing.xs },
+  input: { minHeight: 46, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, paddingHorizontal: spacing.sm, ...typography.body, color: colors.ink },
+  multiline: { minHeight: 88, textAlignVertical: "top", paddingVertical: spacing.sm },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
+  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.softFill },
+  chipActive: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.ink },
+  chipText: { ...typography.small, color: colors.secondaryInk },
+  chipActiveText: { ...typography.small, color: colors.inverse, fontWeight: "700" },
+  primaryBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
+  primaryBtnText: { ...typography.label, color: colors.inverse, fontWeight: "800" },
+  errorBox: { borderRadius: radii.md, backgroundColor: colors.roseSoft, padding: spacing.sm },
+  errorText: { ...typography.small, color: colors.rose },
+  noticeBox: { borderRadius: radii.md, backgroundColor: colors.infoSoft, padding: spacing.sm },
+  noticeText: { ...typography.small, color: colors.ink },
+  disabled: { opacity: 0.5 },
+  pressed: { opacity: 0.72 },
+});

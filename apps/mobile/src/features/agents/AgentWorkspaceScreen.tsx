@@ -52,6 +52,7 @@ export function AgentWorkspace({ binding, ...props }: AgentWorkspaceProps & { re
       {work.error ? <View accessibilityRole="alert" style={styles.card}>
         <Text style={styles.error}>{work.error}</Text>
         {work.error === copy.error.authentication ? <AgentAction label={copy.account} secondary onPress={props.onOpenAccount} /> : null}
+        {/实名认证|免费 AI 次数|AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED/u.test(work.error) ? <AgentAction label="前往实名认证 · 提升每月免费 AI 额度" onPress={props.onOpenAccount} /> : null}
       </View> : null}
       <AgentAction label={work.busy ? copy.saving : copy.refresh} secondary disabled={work.busy || work.loading || !work.active} onPress={work.refresh} />
       {!work.loading && work.client ? <>

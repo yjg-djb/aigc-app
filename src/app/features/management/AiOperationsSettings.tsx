@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, ShieldCheck } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
+import { getTrustAiQuota, updateTrustAiQuota, type TrustAiQuotaSettings } from "./trustApi";
 
 const capabilities = ["dialogue", "image", "vision", "review"] as const;
 const labels = { dialogue: "设计师对话", image: "图片生成", vision: "图片理解与检查", review: "内容审核" };
@@ -34,9 +35,20 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [intent, setIntent] = useState<{ signature: string; key: string } | null>(null);
+  const [trustQuota, setTrustQuota] = useState<TrustAiQuotaSettings | null>(null);
+  const [trustDraft, setTrustDraft] = useState<{ unverified: number; verified: number } | null>(null);
+  const [trustReason, setTrustReason] = useState("");
+  const [trustBusy, setTrustBusy] = useState(false);
+  const [trustError, setTrustError] = useState("");
+  const [trustNotice, setTrustNotice] = useState("");
+  const [trustIntent, setTrustIntent] = useState<{ signature: string; key: string } | null>(null);
   const errorRef = useRef<HTMLParagraphElement>(null);
   const requestActive = useRef(false);
 
+  const acceptTrust = (value: TrustAiQuotaSettings | null) => {
+    setTrustQuota(value);
+    setTrustDraft(value ? { unverified: value.unverified_monthly_limit, verified: value.verified_monthly_limit } : null);
+  };
   const accept = (value: Status) => {
     setStatus(value);
     setDraft(value.available ? value.settings : null);
@@ -51,6 +63,7 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
     void apiRequest<Status>("/api/admin/ai-operations")
       .then(value => { if (active) accept(value); })
       .catch(e => { if (active) setError(e instanceof Error ? e.message : "AI 设置读取失败"); });
+    void getTrustAiQuota().then(value => { if (active) acceptTrust(value); });
     return () => { active = false; };
   }, []);
 
@@ -60,15 +73,60 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
     setBusy(true);
     setError("");
     setNotice("");
+    setTrustError("");
+    setTrustNotice("");
     try {
       await load();
+      acceptTrust(await getTrustAiQuota());
       setIntent(null);
       setReason("");
+      setTrustIntent(null);
+      setTrustReason("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "AI 设置读取失败");
     } finally {
       requestActive.current = false;
       setBusy(false);
+    }
+  };
+
+  const trustValid =
+    Boolean(trustQuota && trustDraft) &&
+    Number.isSafeInteger(trustDraft!.unverified) &&
+    trustDraft!.unverified >= 0 &&
+    trustDraft!.unverified <= 10_000 &&
+    Number.isSafeInteger(trustDraft!.verified) &&
+    trustDraft!.verified >= trustDraft!.unverified &&
+    trustDraft!.verified <= 10_000;
+
+  const saveTrustQuota = async () => {
+    if (!trustQuota || !trustDraft || !trustValid || !canManage || trustBusy || trustReason.trim().length < 4) return;
+    setTrustBusy(true);
+    setTrustError("");
+    setTrustNotice("");
+    const body = {
+      unverified_monthly_limit: trustDraft.unverified,
+      verified_monthly_limit: trustDraft.verified,
+      expected_version: trustQuota.version,
+      reason: trustReason.trim(),
+    };
+    const signature = JSON.stringify(body);
+    const key = trustIntent?.signature === signature ? trustIntent.key : crypto.randomUUID();
+    setTrustIntent({ signature, key });
+    try {
+      await updateTrustAiQuota({ ...body, idempotency_key: key });
+      const latest = await getTrustAiQuota();
+      if (!latest || latest.version <= trustQuota.version) {
+        throw new Error("实名额度更新结果未核实，请点击上方刷新核对。");
+      }
+      acceptTrust(latest);
+      setTrustIntent(null);
+      setTrustReason("");
+      setTrustNotice(`已生效：未实名（L1）每月 ${latest.unverified_monthly_limit} 次，已实名（L2）每月 ${latest.verified_monthly_limit} 次。`);
+    } catch (e) {
+      setTrustError(e instanceof Error ? e.message : "实名额度保存失败，请重试");
+    } finally {
+      setTrustBusy(false);
     }
   };
 
@@ -265,6 +323,96 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
             <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">当前角色仅可查看，由具有 AI 管理权限的管理员修改。</p>
           )}
         </>
+      )}
+
+      {trustQuota && (
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck size={16} className="text-slate-600" aria-hidden="true" />
+              <h3 className="text-base font-bold text-slate-900">用户月度免费 AI 额度（按实名等级动态生效）</h3>
+            </div>
+            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+              规则版本 v{trustQuota.version}
+            </span>
+          </div>
+          <p className="text-xs leading-5 text-slate-600">
+            普通手机号用户（L1）默认零门槛体验，完成实名认证（L2）后自动升级更高月度免费 AI 次数；调整后实时生效于 APP 创作/展示与后端额度拦截，无需发版。
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+              <p className="text-xs font-semibold text-slate-500">未实名用户（L1 手机注册）</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{trustQuota.unverified_monthly_limit} 次 / 自然月</p>
+            </div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+              <p className="text-xs font-semibold text-emerald-700">已实名用户（L2 实名认证）</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-emerald-900">{trustQuota.verified_monthly_limit} 次 / 自然月</p>
+            </div>
+          </div>
+
+          {trustError && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">{trustError}</p>}
+          {trustNotice && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">{trustNotice}</p>}
+
+          {canManage && trustDraft && (
+            <form
+              className="space-y-4 border-t border-slate-100 pt-4"
+              onSubmit={e => {
+                e.preventDefault();
+                void saveTrustQuota();
+              }}
+            >
+              <fieldset disabled={trustBusy} className="space-y-4 disabled:opacity-60">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                    未实名月度免费次数（L1）
+                    <input
+                      required
+                      type="number"
+                      min={0}
+                      max={10_000}
+                      step={1}
+                      value={Number.isNaN(trustDraft.unverified) ? "" : trustDraft.unverified}
+                      onChange={e => setTrustDraft({ ...trustDraft, unverified: e.target.value === "" ? NaN : Number(e.target.value) })}
+                      className={inputClass}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                    已实名月度免费次数（L2，需 ≥ 未实名）
+                    <input
+                      required
+                      type="number"
+                      min={0}
+                      max={10_000}
+                      step={1}
+                      value={Number.isNaN(trustDraft.verified) ? "" : trustDraft.verified}
+                      onChange={e => setTrustDraft({ ...trustDraft, verified: e.target.value === "" ? NaN : Number(e.target.value) })}
+                      className={inputClass}
+                    />
+                  </label>
+                </div>
+                <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                  实名额度变更原因
+                  <input
+                    required
+                    minLength={4}
+                    maxLength={500}
+                    value={trustReason}
+                    placeholder="填写至少 4 个字符的调整说明，将写入不可变审计日志"
+                    onChange={e => setTrustReason(e.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  disabled={!trustValid || trustReason.trim().length < 4}
+                  className="h-10 rounded-lg bg-slate-900 px-5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                >
+                  {trustBusy ? "正在保存实名额度…" : "保存实名额度配置"}
+                </button>
+              </fieldset>
+            </form>
+          )}
+        </div>
       )}
     </section>
   );

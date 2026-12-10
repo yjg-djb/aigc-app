@@ -23,6 +23,10 @@ import { initializeRequestContext, readJsonBody, send, sendError } from "./api/h
 import { createRouter } from "./api/router.mjs";
 import { initializePostgresSchemaGate, readPostgresSchemaGate } from "./storage/postgres/runtime-schema-gate.ts";
 import { installOrderCancelLifecycleOverlay } from "./storage/postgres/order-cancel-lifecycle-schema.ts";
+import { installTrustGovernanceOverlay } from "./storage/postgres/trust-governance-schema.ts";
+import { createPostgresTrustGovernanceRepository } from "./storage/postgres/trust-governance-repository.ts";
+import { createTrustGovernanceService } from "./orchestration/trust-governance-service.ts";
+import { createTrustGovernanceRoutes } from "./api/routes/trust-governance-routes.ts";
 import { createAiGenerationRoutes } from "./api/routes/ai-generation-routes.ts";
 import { createCommerceRoutes } from "./api/routes/commerce-routes.ts";
 import { createPaymentRoutes } from "./api/routes/payment-routes.ts";
@@ -357,6 +361,13 @@ async function authenticateIdentity(req) {
   return requestIdentityResolver.authenticate(req);
 }
 
+function isStoreQualificationFileRequest(req) {
+  const pathname = new URL(req.url || "/", "http://localhost").pathname;
+  const method = String(req.method || "").toUpperCase();
+  return (method === "POST" && pathname === "/api/merchant/qualification-files")
+    || (method === "GET" && /^\/api\/merchant\/qualification-files\/[^/]+\/content$/u.test(pathname));
+}
+
 async function loadRequestIdentity(req) {
   const authorization=String(req.headers.authorization||"");
   const domain = managementRequestDomain(req.url,req.headers["x-ido-identity-scope"],req.method);
@@ -367,7 +378,7 @@ async function loadRequestIdentity(req) {
       return principal;
     }
     if (!managementAccountRepository) throw Object.assign(new Error("独立管理账号目录尚未启用"),{statusCode:503,code:"MANAGEMENT_ACCOUNTS_NOT_CONFIGURED",expose:true});
-    if (domain === "store" && isStoreOnboardingRequest(req)) assertStoreApplicant(principal);
+    if (domain === "store" && (isStoreOnboardingRequest(req) || isStoreQualificationFileRequest(req))) assertStoreApplicant(principal);
     else await managementAccountRepository.assertAccess(principal);
     return principal;
   }
@@ -727,6 +738,12 @@ const dispatchApiRoute = createRouter([
   async context => mobileNativeAuth ? mobileNativeAuth.dispatch(context) : false,
   createAiGenerationRoutes({ service:aiGenerationService,realUserTrafficAllowed:AI_REAL_USER_TRAFFIC_ALLOWED,authenticate:authenticateIdentity,readJsonBody,send }),
   ...(alipayRuntime ? (remoteAlipay ? [] : [alipayRuntime.dispatch]) : paymentService ? [createPaymentRoutes({ service:paymentService,authenticate:authenticateIdentity,readJsonBody,send })] : []),
+  ...(postgresRuntime ? [createTrustGovernanceRoutes({
+    service: createTrustGovernanceService(createPostgresTrustGovernanceRepository(postgresRuntime.database, false), platformGovernanceRepository || undefined),
+    authenticate: authenticateIdentity,
+    readJsonBody,
+    send,
+  })] : []),
   ...(postgresRuntime ? [createMessageCenterRoutes({ service: createMessageCenterService(createMessageCenterRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(postgresRuntime ? [createStoreInboxRoutes({ service: createStoreInboxService(createPostgresStoreInboxRepository(postgresRuntime.database)), authenticate: authenticateIdentity, readJsonBody, send })] : []),
   ...(postgresRuntime ? [createOrderReviewsRoutes({ service: createOrderReviewsService(createPostgresOrderReviewsRepository(postgresRuntime.database), platformGovernanceRepository || undefined), authenticate: authenticateIdentity, readJsonBody, send })] : []),
@@ -915,6 +932,7 @@ export async function startServer(options = {}) {
       : { applied:[],current:[] };
     if (postgresRuntime && !companionConfiguration) {
       await installOrderCancelLifecycleOverlay(postgresRuntime.database);
+      await installTrustGovernanceOverlay(postgresRuntime.database);
     }
     const databaseSchemaVersion = migrationResult.current.at(-1) || null;
     if (orderProfile) {

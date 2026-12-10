@@ -20,7 +20,17 @@ export interface GenerationBudget{
   readonly dailyUsed:number;readonly dailyLimit:number;readonly activeCount:number;readonly activeLimit:number;readonly queueDepth:number;readonly generationKind:GenerationKind;
   readonly estimatedCredits:number;readonly priceVersion:string;readonly failurePolicy:"provider_invoked"|"delivered";readonly provider:string;readonly model:string;
   readonly experience?: import("../../shared/ai-experience-policy.ts").ExperienceAvailability;
-  readonly canGenerate:boolean;readonly blockedReason:"AI_CREDITS_INSUFFICIENT"|"AI_DAILY_QUOTA_EXCEEDED"|"AI_ACTIVE_LIMIT_EXCEEDED"|"AI_EXPERIENCE_LIMIT"|"AI_EXPERIENCE_RATE_LIMIT"|null;readonly refreshedAt:string;
+  readonly identityQuota?: {
+    readonly level: "L1" | "L2";
+    readonly monthlyLimit: number;
+    readonly monthlyUsed: number;
+    readonly monthlyRemaining: number;
+    readonly unverifiedMonthlyLimit: number;
+    readonly verifiedMonthlyLimit: number;
+    readonly month: string;
+    readonly canUpgradeByRealName: boolean;
+  };
+  readonly canGenerate:boolean;readonly blockedReason:"AI_CREDITS_INSUFFICIENT"|"AI_DAILY_QUOTA_EXCEEDED"|"AI_ACTIVE_LIMIT_EXCEEDED"|"AI_EXPERIENCE_LIMIT"|"AI_EXPERIENCE_RATE_LIMIT"|"AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"|null;readonly refreshedAt:string;
 }
 export interface SafetyAssessment{readonly decision:"allow"|"review"|"block";readonly categories:readonly string[];readonly ruleIds:readonly string[];readonly policyVersion:string;readonly fingerprint:string;}
 export interface GenerationAdmission{readonly id:string;readonly kind:GenerationKind;readonly prompt:string;readonly input:Readonly<Record<string,unknown>>;readonly fingerprint:string;readonly priceVersion:string;readonly estimatedCredits:number;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly safety:SafetyAssessment;}

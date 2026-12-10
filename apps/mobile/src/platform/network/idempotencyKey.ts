@@ -47,7 +47,8 @@ export type MobileMutationOperation =
   | "message-send"
   | "message-open"
   | "notification-read"
-  | "notification-preferences";
+  | "notification-preferences"
+  | "trust-id-upload";
 
 function hash32(value: string, seed: number): number {
   let hash = seed >>> 0;

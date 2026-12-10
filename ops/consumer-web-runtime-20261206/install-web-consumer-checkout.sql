@@ -190,6 +190,9 @@ BEGIN
     IF active_version IS DISTINCT FROM cart_version THEN RAISE EXCEPTION 'Cart version changed' USING ERRCODE='P4202'; END IF;
   END IF;
   PERFORM ido_consumer_checkout.priority_check(ARRAY(SELECT (value->>'product_id')::uuid FROM jsonb_array_elements(request->'items')));
+  IF to_regprocedure('ido_trust.evaluate_checkout_risk(uuid[])') IS NOT NULL THEN
+    PERFORM ido_trust.evaluate_checkout_risk(ARRAY(SELECT (value->>'product_id')::uuid FROM jsonb_array_elements(request->'items')));
+  END IF;
   IF addr IS NOT NULL THEN
     SELECT jsonb_build_object('recipient',a.recipient,'phone',a.phone,'province',a.province,'city',a.city,'district',a.district,'detail',a.detail)
       INTO address_snapshot FROM public.addresses a WHERE a.id=addr AND a.user_id=actor FOR SHARE;

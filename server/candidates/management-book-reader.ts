@@ -71,6 +71,9 @@ import { createPostgresOrderReviewsRepository } from "../storage/postgres/order-
 import { createPostgresStoreInboxRepository } from "../storage/postgres/store-inbox-repository.ts";
 import { createPostgresPlatformGovernanceRepository } from "../storage/postgres/platform-governance-repository.ts";
 import { createPostgresSettlementRepository } from "../storage/postgres/settlement-repository.ts";
+import { createPostgresTrustGovernanceRepository } from "../storage/postgres/trust-governance-repository.ts";
+import { createTrustGovernanceService } from "../orchestration/trust-governance-service.ts";
+import { createTrustGovernanceRoutes } from "../api/routes/trust-governance-routes.ts";
 import { readJsonBody, send } from "../api/http.mjs";
 import { managementAfterSaleRead, readManagementAfterSales } from "./management-after-sale-reads.ts";
 import {managementAfterSaleAction,managementAfterSaleCollab,handleAfterSaleReview,handleAfterSaleCollab} from "./management-after-sale-actions.ts";
@@ -170,6 +173,11 @@ export function createManagementBookHandler(database:Database,providers:{store:I
       if(op==="store.reviews.read" || op==="store.reviews.reply"){
         const service=createOrderReviewsService(createPostgresOrderReviewsRepository(db,true));
         return createOrderReviewsRoutes({service,authenticate:async()=>p,readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
+      }
+      if(url.pathname==="/api/merchant/qualification-files" || url.pathname.startsWith("/api/merchant/qualification-files/") || url.pathname==="/api/merchant/store/qualification-renewals" || url.pathname.startsWith("/api/admin/trust/") || /^\/api\/admin\/store-applications\/[^/]+\/qualification-renewals(?:\/[^/]+)?$/u.test(url.pathname)){
+        const platformAuth={...createPostgresPlatformGovernanceRepository(db,true),ensurePrincipal,access};
+        const service=createTrustGovernanceService(createPostgresTrustGovernanceRepository(db,true),platformAuth);
+        return createTrustGovernanceRoutes({service,authenticate:async()=>p,readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
       }
       if(op.startsWith("store.onboarding.")){
         const service=createStoreOnboardingService(onboardingRepository(db));

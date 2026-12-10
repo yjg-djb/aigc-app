@@ -4609,4 +4609,1080 @@ GRANT EXECUTE ON FUNCTION
  ido_management_ops.store_inbox_open_order(uuid,uuid,text),
  ido_management_ops.store_reviews_list(text,integer),
  ido_management_ops.store_reviews_reply(uuid,text) TO :"operations_role";
+
+-- trust-governance.sql
+SET LOCAL lock_timeout='5s';
+SELECT set_config('ido.trust_db',:'expected_db',true),set_config('ido.trust_web',:'web_role',true),set_config('ido.trust_ops',:'operations_role',true) \gset
+DO $guard$
+BEGIN
+ IF current_database()<>current_setting('ido.trust_db')
+  OR NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=current_setting('ido.trust_web') AND rolcanlogin AND NOT (rolsuper OR rolbypassrls))
+  OR NOT EXISTS(SELECT 1 FROM pg_roles WHERE rolname=current_setting('ido.trust_ops') AND rolcanlogin AND NOT (rolsuper OR rolbypassrls))
+ THEN RAISE EXCEPTION 'Unexpected trust governance role binding'; END IF;
+END $guard$;
+
+CREATE TABLE IF NOT EXISTS public.trust_ai_quota_settings (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+ unverified_monthly_limit integer NOT NULL DEFAULT 10 CHECK (unverified_monthly_limit BETWEEN 0 AND 10000),
+ verified_monthly_limit integer NOT NULL DEFAULT 30 CHECK (verified_monthly_limit BETWEEN 0 AND 10000),
+ version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+ updated_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ CHECK (verified_monthly_limit >= unverified_monthly_limit)
+);
+INSERT INTO public.trust_ai_quota_settings(singleton, unverified_monthly_limit, verified_monthly_limit)
+VALUES (true, 10, 30) ON CONFLICT (singleton) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.trust_private_files (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+ store_id uuid REFERENCES public.stores(id) ON DELETE SET NULL,
+ purpose text NOT NULL CHECK (purpose IN ('id_front', 'id_back', 'business_license')),
+ file_name text NOT NULL CHECK (char_length(file_name) BETWEEN 1 AND 160),
+ content_type text NOT NULL CHECK (content_type IN ('image/jpeg', 'image/png', 'image/webp')),
+ byte_length integer NOT NULL CHECK (byte_length BETWEEN 16 AND 8388608),
+ sha256 text NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+ bytes bytea NOT NULL CHECK (octet_length(bytes) = byte_length),
+ source_event_key text NOT NULL UNIQUE,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS trust_private_files_owner_idx ON public.trust_private_files(owner_id, created_at DESC);
+ALTER TABLE public.trust_private_files ENABLE ROW LEVEL SECURITY;
+DO $pol$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.trust_private_files'::regclass AND polname='trust_private_files_owner') THEN
+  CREATE POLICY trust_private_files_owner ON public.trust_private_files
+   USING (owner_id = nullif(current_setting('app.account_id', true), '')::uuid)
+   WITH CHECK (owner_id = nullif(current_setting('app.account_id', true), '')::uuid);
+ END IF;
+END $pol$;
+
+CREATE TABLE IF NOT EXISTS public.user_identity_verifications (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+ masked_real_name text NOT NULL,
+ masked_id_number text NOT NULL,
+ id_number_hash text NOT NULL CHECK (id_number_hash ~ '^[0-9a-f]{64}$'),
+ front_file_id uuid REFERENCES public.trust_private_files(id) ON DELETE SET NULL,
+ back_file_id uuid REFERENCES public.trust_private_files(id) ON DELETE SET NULL,
+ provider text NOT NULL DEFAULT 'manual_review',
+ provider_ref text,
+ consent_accepted_at timestamptz NOT NULL DEFAULT now(),
+ submitted_at timestamptz NOT NULL DEFAULT now(),
+ reviewed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+ reviewed_at timestamptz,
+ reject_reason text,
+ version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_user_identity_approved_hash
+ ON public.user_identity_verifications(id_number_hash) WHERE status = 'approved';
+CREATE UNIQUE INDEX IF NOT EXISTS ux_user_identity_active_user
+ ON public.user_identity_verifications(user_id) WHERE status IN ('pending', 'approved');
+CREATE INDEX IF NOT EXISTS idx_user_identity_status_submitted
+ ON public.user_identity_verifications(status, submitted_at DESC, id DESC);
+ALTER TABLE public.user_identity_verifications ENABLE ROW LEVEL SECURITY;
+DO $pol$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.user_identity_verifications'::regclass AND polname='user_identity_verifications_owner') THEN
+  CREATE POLICY user_identity_verifications_owner ON public.user_identity_verifications
+   USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid)
+   WITH CHECK (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
+ END IF;
+END $pol$;
+
+CREATE TABLE IF NOT EXISTS public.creator_certifications (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+ display_title text NOT NULL CHECK (char_length(display_title) BETWEEN 2 AND 40),
+ bio text NOT NULL CHECK (char_length(bio) BETWEEN 8 AND 400),
+ specialties text[] NOT NULL DEFAULT '{}'::text[],
+ portfolio_note text NOT NULL DEFAULT '',
+ submitted_at timestamptz NOT NULL DEFAULT now(),
+ reviewed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+ reviewed_at timestamptz,
+ reject_reason text,
+ version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_creator_certifications_active_user
+ ON public.creator_certifications(user_id) WHERE status IN ('pending', 'approved');
+CREATE INDEX IF NOT EXISTS idx_creator_certifications_status_submitted
+ ON public.creator_certifications(status, submitted_at DESC, id DESC);
+ALTER TABLE public.creator_certifications ENABLE ROW LEVEL SECURITY;
+DO $pol$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.creator_certifications'::regclass AND polname='creator_certifications_owner') THEN
+  CREATE POLICY creator_certifications_owner ON public.creator_certifications
+   USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid)
+   WITH CHECK (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
+ END IF;
+END $pol$;
+
+CREATE TABLE IF NOT EXISTS public.user_risk_controls (
+ user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE RESTRICT,
+ restrict_review_direct boolean NOT NULL DEFAULT false,
+ restrict_fast_refund boolean NOT NULL DEFAULT false,
+ restrict_checkout boolean NOT NULL DEFAULT false,
+ risk_note text NOT NULL DEFAULT '',
+ version integer NOT NULL DEFAULT 1 CHECK (version >= 1),
+ updated_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.user_risk_controls ENABLE ROW LEVEL SECURITY;
+DO $pol$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.user_risk_controls'::regclass AND polname='user_risk_controls_owner_read') THEN
+  CREATE POLICY user_risk_controls_owner_read ON public.user_risk_controls FOR SELECT
+   USING (user_id = nullif(current_setting('app.account_id', true), '')::uuid);
+ END IF;
+END $pol$;
+
+CREATE TABLE IF NOT EXISTS public.store_qualification_renewals (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ store_id uuid NOT NULL REFERENCES public.stores(id) ON DELETE RESTRICT,
+ submitted_by uuid NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+ entity_type text NOT NULL CHECK (entity_type IN ('company', 'sole_proprietor')),
+ entity_name text NOT NULL CHECK (char_length(entity_name) BETWEEN 2 AND 120),
+ credit_code text NOT NULL CHECK (char_length(credit_code) = 18),
+ legal_rep_name text NOT NULL CHECK (char_length(legal_rep_name) BETWEEN 2 AND 40),
+ license_file_id uuid REFERENCES public.trust_private_files(id) ON DELETE SET NULL,
+ requested_expires_at timestamptz NOT NULL,
+ note text NOT NULL DEFAULT '',
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+ reviewed_by uuid REFERENCES public.profiles(id) ON DELETE SET NULL,
+ reviewed_at timestamptz,
+ review_reason text,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_store_qualification_renewals_pending
+ ON public.store_qualification_renewals(store_id) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS idx_store_qualification_renewals_store
+ ON public.store_qualification_renewals(store_id, created_at DESC);
+ALTER TABLE public.store_qualification_renewals ENABLE ROW LEVEL SECURITY;
+DO $pol$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_policy WHERE polrelid='public.store_qualification_renewals'::regclass AND polname='store_qualification_renewals_submitter') THEN
+  CREATE POLICY store_qualification_renewals_submitter ON public.store_qualification_renewals
+   USING (submitted_by = nullif(current_setting('app.account_id', true), '')::uuid)
+   WITH CHECK (submitted_by = nullif(current_setting('app.account_id', true), '')::uuid);
+ END IF;
+END $pol$;
+
+CREATE SCHEMA IF NOT EXISTS ido_trust;
+COMMENT ON SCHEMA ido_trust IS 'IDO trust, real-name, creator certification, and risk governance v1';
+REVOKE ALL ON SCHEMA ido_trust FROM PUBLIC;
+GRANT USAGE ON SCHEMA ido_trust TO :"web_role", :"operations_role";
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_ai_quota_status()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ cfg public.trust_ai_quota_settings%ROWTYPE;
+ id_row public.user_identity_verifications%ROWTYPE;
+ month_start timestamptz;
+ month_label text;
+ used_count integer := 0;
+ is_l2 boolean := false;
+ effective_limit integer := 10;
+BEGIN
+ IF actor IS NULL THEN RETURN NULL; END IF;
+ SELECT * INTO cfg FROM public.trust_ai_quota_settings WHERE singleton = true;
+ IF NOT FOUND THEN
+  cfg.unverified_monthly_limit := 10;
+  cfg.verified_monthly_limit := 30;
+ END IF;
+ SELECT * INTO id_row FROM public.user_identity_verifications
+ WHERE user_id = actor AND status = 'approved' ORDER BY reviewed_at DESC NULLS LAST, updated_at DESC LIMIT 1;
+ is_l2 := FOUND;
+ effective_limit := CASE WHEN is_l2 THEN cfg.verified_monthly_limit ELSE cfg.unverified_monthly_limit END;
+ month_start := date_trunc('month', statement_timestamp() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai';
+ month_label := to_char(statement_timestamp() AT TIME ZONE 'Asia/Shanghai', 'YYYY-MM');
+ IF is_l2 THEN
+  SELECT count(*)::integer INTO used_count
+  FROM public.ai_generation_jobs j
+  WHERE j.created_at >= month_start
+    AND j.status <> 'cancelled'
+    AND (
+      j.user_id = actor
+      OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash = id_row.id_number_hash)
+    );
+ ELSE
+  SELECT count(*)::integer INTO used_count
+  FROM public.ai_generation_jobs j
+  WHERE j.user_id = actor AND j.created_at >= month_start AND j.status <> 'cancelled';
+ END IF;
+ RETURN jsonb_build_object(
+  'level', CASE WHEN is_l2 THEN 'L2' ELSE 'L1' END,
+  'monthly_limit', effective_limit,
+  'monthly_used', used_count,
+  'monthly_remaining', greatest(0, effective_limit - used_count),
+  'unverified_monthly_limit', cfg.unverified_monthly_limit,
+  'verified_monthly_limit', cfg.verified_monthly_limit,
+  'month', month_label,
+  'can_upgrade_by_real_name', (NOT is_l2 AND cfg.verified_monthly_limit > cfg.unverified_monthly_limit)
+ );
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_snapshot()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ id_row public.user_identity_verifications%ROWTYPE;
+ cr_row public.creator_certifications%ROWTYPE;
+ quota_json jsonb;
+ pending_orders integer := 0;
+ cancels_24h integer := 0;
+ last_cancel timestamptz;
+ is_l2 boolean := false;
+ cooldown_until timestamptz;
+BEGIN
+ IF actor IS NULL THEN RETURN NULL; END IF;
+ SELECT * INTO id_row FROM public.user_identity_verifications
+ WHERE user_id = actor ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, submitted_at DESC LIMIT 1;
+ is_l2 := FOUND AND id_row.status = 'approved';
+ SELECT * INTO cr_row FROM public.creator_certifications
+ WHERE user_id = actor ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, submitted_at DESC LIMIT 1;
+ quota_json := ido_trust.consumer_ai_quota_status();
+ SELECT count(*)::integer INTO pending_orders FROM public.orders o WHERE o.user_id = actor AND o.status = 'pending_payment';
+ SELECT count(*)::integer, max(coalesce(o.cancelled_at, o.updated_at)) INTO cancels_24h, last_cancel
+ FROM public.orders o
+ WHERE o.user_id = actor AND o.status = 'cancelled' AND coalesce(o.cancelled_at, o.updated_at) >= now() - interval '24 hours';
+ IF NOT is_l2 AND cancels_24h >= 8 AND last_cancel IS NOT NULL AND last_cancel + interval '30 minutes' > now() THEN
+  cooldown_until := last_cancel + interval '30 minutes';
+ END IF;
+ RETURN jsonb_build_object(
+  'identity', CASE WHEN id_row.id IS NULL THEN
+    jsonb_build_object('level','L1','status','unverified','masked_real_name',null,'masked_id_number',null,'front_file_id',null,'back_file_id',null,'provider','manual_review','submitted_at',null,'reviewed_at',null,'reject_reason',null,'version',0)
+  ELSE
+    jsonb_build_object('id',id_row.id,'level',CASE WHEN id_row.status='approved' THEN 'L2' ELSE 'L1' END,'status',id_row.status,'masked_real_name',id_row.masked_real_name,'masked_id_number',id_row.masked_id_number,'front_file_id',id_row.front_file_id,'back_file_id',id_row.back_file_id,'provider',id_row.provider,'submitted_at',id_row.submitted_at,'reviewed_at',id_row.reviewed_at,'reject_reason',id_row.reject_reason,'version',id_row.version)
+  END,
+  'creator', CASE WHEN cr_row.id IS NULL THEN
+    jsonb_build_object('status','none','display_title',null,'bio',null,'specialties','[]'::jsonb,'portfolio_note',null,'submitted_at',null,'reviewed_at',null,'reject_reason',null,'requires_real_name',NOT is_l2)
+  ELSE
+    jsonb_build_object('id',cr_row.id,'status',cr_row.status,'display_title',cr_row.display_title,'bio',cr_row.bio,'specialties',to_jsonb(cr_row.specialties),'portfolio_note',cr_row.portfolio_note,'submitted_at',cr_row.submitted_at,'reviewed_at',cr_row.reviewed_at,'reject_reason',cr_row.reject_reason,'requires_real_name',NOT is_l2)
+  END,
+  'ai_quota', quota_json,
+  'risk_status', jsonb_build_object(
+    'pending_payment_orders', pending_orders,
+    'max_pending_payment_orders', 5,
+    'cancels_24h', cancels_24h,
+    'cancel_cooldown_threshold', 8,
+    'cancel_cooldown_active', cooldown_until IS NOT NULL,
+    'cooldown_until', cooldown_until,
+    'l2_exempts_cooldown', true
+  )
+ );
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_upload_file(
+ target_purpose text, fname text, ctype text, blen integer, digest text, raw_bytes bytea, event_key text
+) RETURNS TABLE(id uuid, purpose text, file_name text, content_type text, byte_length integer, sha256 text, created_at timestamptz, replayed boolean)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ prior public.trust_private_files%ROWTYPE;
+ created public.trust_private_files%ROWTYPE;
+BEGIN
+ IF actor IS NULL OR target_purpose NOT IN ('id_front','id_back') OR blen NOT BETWEEN 16 AND 8388608 OR octet_length(raw_bytes)<>blen THEN
+  RAISE invalid_parameter_value;
+ END IF;
+ PERFORM 1 FROM public.profiles p WHERE p.id = actor AND p.account_domain = 'consumer' AND p.account_status = 'active';
+ IF NOT FOUND THEN RAISE EXCEPTION 'ACCOUNT_INACTIVE' USING ERRCODE='P4212'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('trust-file:'||actor::text||':'||event_key, 0));
+ SELECT * INTO prior FROM public.trust_private_files f WHERE f.source_event_key = event_key;
+ IF FOUND THEN
+  IF prior.owner_id <> actor OR prior.sha256 <> digest OR prior.purpose <> target_purpose THEN
+   RAISE EXCEPTION 'TRUST_FILE_IDEMPOTENCY_CONFLICT' USING ERRCODE='P4241';
+  END IF;
+  RETURN QUERY SELECT prior.id, prior.purpose, prior.file_name, prior.content_type, prior.byte_length, prior.sha256, prior.created_at, true;
+  RETURN;
+ END IF;
+ INSERT INTO public.trust_private_files(owner_id, purpose, file_name, content_type, byte_length, sha256, bytes, source_event_key)
+ VALUES (actor, target_purpose, fname, ctype, blen, digest, raw_bytes, event_key)
+ RETURNING * INTO created;
+ RETURN QUERY SELECT created.id, created.purpose, created.file_name, created.content_type, created.byte_length, created.sha256, created.created_at, false;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_read_file(target_file uuid)
+RETURNS TABLE(id uuid, purpose text, file_name text, content_type text, byte_length integer, sha256 text, bytes bytea)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+ SELECT f.id, f.purpose, f.file_name, f.content_type, f.byte_length, f.sha256, f.bytes
+ FROM public.trust_private_files f
+ WHERE f.id = target_file AND f.owner_id = nullif(current_setting('app.account_id', true), '')::uuid
+   AND f.purpose IN ('id_front', 'id_back');
+$fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_submit_real_name(
+ masked_name text, masked_id text, id_hash text, front_file uuid, back_file uuid, provider_name text, initial_status text, provider_ref_in text, reject_note text
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ active_row public.user_identity_verifications%ROWTYPE;
+BEGIN
+ IF actor IS NULL OR initial_status NOT IN ('pending','approved','rejected') OR id_hash !~ '^[0-9a-f]{64}$' THEN
+  RAISE invalid_parameter_value;
+ END IF;
+ PERFORM 1 FROM public.profiles p WHERE p.id = actor AND p.account_domain = 'consumer' AND p.account_status = 'active';
+ IF NOT FOUND THEN RAISE EXCEPTION 'ACCOUNT_INACTIVE' USING ERRCODE='P4212'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('trust-real-name:'||actor::text, 0));
+ PERFORM pg_advisory_xact_lock(hashtextextended('trust-id-hash:'||id_hash, 0));
+ IF EXISTS (SELECT 1 FROM public.user_identity_verifications v WHERE v.id_number_hash = id_hash AND v.status = 'approved' AND v.user_id <> actor) THEN
+  RAISE EXCEPTION 'TRUST_ID_ALREADY_BOUND' USING ERRCODE='P4242';
+ END IF;
+ IF front_file IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.trust_private_files f WHERE f.id = front_file AND f.owner_id = actor AND f.purpose = 'id_front') THEN
+  RAISE EXCEPTION 'TRUST_FILE_NOT_FOUND' USING ERRCODE='P4243';
+ END IF;
+ IF back_file IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.trust_private_files f WHERE f.id = back_file AND f.owner_id = actor AND f.purpose = 'id_back') THEN
+  RAISE EXCEPTION 'TRUST_FILE_NOT_FOUND' USING ERRCODE='P4243';
+ END IF;
+ SELECT * INTO active_row FROM public.user_identity_verifications v WHERE v.user_id = actor AND v.status IN ('pending','approved') LIMIT 1 FOR UPDATE;
+ IF FOUND THEN
+  IF active_row.status = 'approved' THEN RAISE EXCEPTION 'REAL_NAME_ALREADY_APPROVED' USING ERRCODE='P4244'; END IF;
+  RAISE EXCEPTION 'REAL_NAME_ALREADY_PENDING' USING ERRCODE='P4245';
+ END IF;
+ INSERT INTO public.user_identity_verifications(user_id, status, masked_real_name, masked_id_number, id_number_hash, front_file_id, back_file_id, provider, provider_ref, reviewed_at, reject_reason)
+ VALUES (actor, initial_status, masked_name, masked_id, id_hash, front_file, back_file, provider_name, provider_ref_in, CASE WHEN initial_status IN ('approved','rejected') THEN now() ELSE NULL END, reject_note);
+ RETURN ido_trust.consumer_snapshot();
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.consumer_submit_creator(
+ title_in text, bio_in text, specs_in text[], portfolio_in text
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ active_row public.creator_certifications%ROWTYPE;
+BEGIN
+ IF actor IS NULL THEN RAISE invalid_parameter_value; END IF;
+ PERFORM 1 FROM public.profiles p WHERE p.id = actor AND p.account_domain = 'consumer' AND p.account_status = 'active';
+ IF NOT FOUND THEN RAISE EXCEPTION 'ACCOUNT_INACTIVE' USING ERRCODE='P4212'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('trust-creator:'||actor::text, 0));
+ IF NOT EXISTS (SELECT 1 FROM public.user_identity_verifications v WHERE v.user_id = actor AND v.status = 'approved') THEN
+  RAISE EXCEPTION 'CREATOR_REAL_NAME_REQUIRED' USING ERRCODE='P4246';
+ END IF;
+ SELECT * INTO active_row FROM public.creator_certifications c WHERE c.user_id = actor AND c.status IN ('pending','approved') LIMIT 1 FOR UPDATE;
+ IF FOUND THEN
+  IF active_row.status = 'approved' THEN RAISE EXCEPTION 'CREATOR_ALREADY_APPROVED' USING ERRCODE='P4247'; END IF;
+  RAISE EXCEPTION 'CREATOR_ALREADY_PENDING' USING ERRCODE='P4248';
+ END IF;
+ INSERT INTO public.creator_certifications(user_id, status, display_title, bio, specialties, portfolio_note)
+ VALUES (actor, 'pending', title_in, bio_in, coalesce(specs_in, '{}'::text[]), coalesce(portfolio_in, ''));
+ RETURN ido_trust.consumer_snapshot();
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.public_store_compliance(target_store uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+ SELECT jsonb_build_object(
+  'store_id', s.id,
+  'store_name', s.name,
+  'store_type', s.store_type,
+  'entity_type', coalesce(s.application->>'entity_type', 'company'),
+  'entity_name', nullif(btrim(coalesce(s.application->>'entity_name', '')), ''),
+  'masked_credit_code', CASE
+    WHEN length(btrim(coalesce(s.application->>'credit_code', ''))) = 18
+      THEN substr(btrim(s.application->>'credit_code'), 1, 6) || '********' || right(btrim(s.application->>'credit_code'), 4)
+    WHEN length(btrim(coalesce(s.qualification_number, ''))) = 18
+      THEN substr(btrim(s.qualification_number), 1, 6) || '********' || right(btrim(s.qualification_number), 4)
+    WHEN length(btrim(coalesce(s.qualification_number, ''))) >= 6
+      THEN substr(btrim(s.qualification_number), 1, 4) || '****' || right(btrim(s.qualification_number), 2)
+    ELSE NULL END,
+  'qualification_type', s.qualification_type,
+  'qualification_expires_at', s.qualification_expires_at,
+  'qualification_verified', (s.qualification_expires_at IS NOT NULL AND s.qualification_expires_at > statement_timestamp()),
+  'qualification_state', CASE
+    WHEN s.qualification_expires_at IS NULL THEN 'missing'
+    WHEN s.qualification_expires_at <= statement_timestamp() THEN 'expired'
+    WHEN s.qualification_expires_at <= statement_timestamp() + interval '30 days' THEN 'expiring'
+    ELSE 'current' END
+ )
+ FROM public.stores s
+ WHERE s.id = target_store AND s.status = 'active';
+$fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.public_creator_badge(target_user uuid)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+ SELECT COALESCE(
+  (SELECT jsonb_build_object(
+    'certified', true,
+    'display_title', c.display_title,
+    'specialties', to_jsonb(c.specialties),
+    'certified_at', c.reviewed_at
+   )
+   FROM public.creator_certifications c
+   WHERE c.user_id = target_user AND c.status = 'approved'
+   ORDER BY c.reviewed_at DESC NULLS LAST LIMIT 1),
+  jsonb_build_object('certified', false, 'display_title', null, 'specialties', '[]'::jsonb, 'certified_at', null)
+ );
+$fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.evaluate_checkout_risk(product_ids uuid[])
+RETURNS void LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ buyer_hash text;
+ pending_count integer := 0;
+ cancel_count integer := 0;
+ latest_cancel timestamptz;
+BEGIN
+ IF actor IS NULL OR product_ids IS NULL OR cardinality(product_ids) = 0 THEN RETURN; END IF;
+ IF EXISTS (SELECT 1 FROM public.user_risk_controls rc WHERE rc.user_id = actor AND rc.restrict_checkout = true) THEN
+  RAISE EXCEPTION 'Checkout restricted by risk control' USING ERRCODE='P4220';
+ END IF;
+ SELECT v.id_number_hash INTO buyer_hash FROM public.user_identity_verifications v WHERE v.user_id = actor AND v.status = 'approved' LIMIT 1;
+ IF EXISTS (
+  SELECT 1 FROM public.products p JOIN public.stores s ON s.id = p.store_id
+  WHERE p.id = ANY(product_ids) AND (
+    s.owner_id = actor
+    OR EXISTS (SELECT 1 FROM public.management_accounts ma WHERE ma.id = actor AND ma.store_id = s.id AND ma.status = 'active')
+    OR (buyer_hash IS NOT NULL AND s.owner_id IS NOT NULL AND EXISTS (
+      SELECT 1 FROM public.user_identity_verifications ov WHERE ov.user_id = s.owner_id AND ov.status = 'approved' AND ov.id_number_hash = buyer_hash
+    ))
+  )
+ ) THEN
+  RAISE EXCEPTION 'Self-dealing order forbidden' USING ERRCODE='P4221';
+ END IF;
+ SELECT count(*)::integer INTO pending_count FROM public.orders o WHERE o.user_id = actor AND o.status = 'pending_payment';
+ IF pending_count >= 5 THEN
+  RAISE EXCEPTION 'Too many concurrent pending orders' USING ERRCODE='P4222';
+ END IF;
+ IF buyer_hash IS NULL THEN
+  SELECT count(*)::integer, max(coalesce(o.cancelled_at, o.updated_at)) INTO cancel_count, latest_cancel
+  FROM public.orders o
+  WHERE o.user_id = actor AND o.status = 'cancelled' AND coalesce(o.cancelled_at, o.updated_at) >= now() - interval '24 hours';
+  IF cancel_count >= 8 AND latest_cancel IS NOT NULL AND latest_cancel + interval '30 minutes' > now() THEN
+   RAISE EXCEPTION 'Checkout cooldown after repeated cancellations' USING ERRCODE='P4223';
+  END IF;
+ END IF;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.evaluate_review_risk(target_order uuid, target_item uuid, stars integer)
+RETURNS TABLE(blocked_self_dealing boolean, require_moderation boolean, reasons text[])
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+ buyer_hash text;
+ item_row record;
+ buyer_created timestamptz;
+ phone_val text;
+ phone_reviews integer := 0;
+ admin_restrict boolean := false;
+ out_reasons text[] := '{}'::text[];
+BEGIN
+ IF actor IS NULL THEN RETURN QUERY SELECT false, false, '{}'::text[]; RETURN; END IF;
+ SELECT oi.store_id, oi.line_total, o.address_snapshot, s.owner_id
+ INTO item_row
+ FROM public.order_items oi
+ JOIN public.orders o ON o.id = oi.order_id
+ LEFT JOIN public.stores s ON s.id = oi.store_id
+ WHERE oi.id = target_item AND oi.order_id = target_order AND o.user_id = actor;
+ IF NOT FOUND THEN RETURN QUERY SELECT false, false, '{}'::text[]; RETURN; END IF;
+ SELECT v.id_number_hash INTO buyer_hash FROM public.user_identity_verifications v WHERE v.user_id = actor AND v.status = 'approved' LIMIT 1;
+ IF item_row.owner_id = actor
+  OR EXISTS (SELECT 1 FROM public.management_accounts ma WHERE ma.id = actor AND ma.store_id = item_row.store_id AND ma.status = 'active')
+  OR (buyer_hash IS NOT NULL AND item_row.owner_id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM public.user_identity_verifications ov WHERE ov.user_id = item_row.owner_id AND ov.status = 'approved' AND ov.id_number_hash = buyer_hash
+  ))
+ THEN
+  RETURN QUERY SELECT true, true, ARRAY['self_dealing']::text[]; RETURN;
+ END IF;
+ SELECT coalesce(rc.restrict_review_direct, false) INTO admin_restrict FROM public.user_risk_controls rc WHERE rc.user_id = actor;
+ IF admin_restrict THEN out_reasons := array_append(out_reasons, 'admin_review_restriction'); END IF;
+ IF coalesce(item_row.line_total, 0) < 1 THEN out_reasons := array_append(out_reasons, 'ultra_low_amount'); END IF;
+ phone_val := nullif(btrim(coalesce(item_row.address_snapshot->>'phone', '')), '');
+ IF phone_val IS NOT NULL AND item_row.store_id IS NOT NULL THEN
+  SELECT count(*)::integer INTO phone_reviews
+  FROM public.order_item_reviews r
+  JOIN public.order_items ri ON ri.id = r.order_item_id
+  JOIN public.orders ro ON ro.id = r.order_id
+  WHERE ri.store_id = item_row.store_id
+    AND ro.address_snapshot->>'phone' = phone_val
+    AND r.created_at >= now() - interval '7 days';
+  IF phone_reviews >= 5 THEN out_reasons := array_append(out_reasons, 'same_phone_high_frequency'); END IF;
+ END IF;
+ SELECT p.created_at INTO buyer_created FROM public.profiles p WHERE p.id = actor;
+ IF buyer_hash IS NULL AND stars <= 2 AND buyer_created IS NOT NULL AND buyer_created > now() - interval '3 days' THEN
+  out_reasons := array_append(out_reasons, 'new_unverified_low_rating');
+ END IF;
+ RETURN QUERY SELECT false, (cardinality(out_reasons) > 0), out_reasons;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.evaluate_after_sale_fast_refund_risk(buyer_id uuid)
+RETURNS TABLE(disable_fast_refund boolean, reasons text[])
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ admin_restrict boolean := false;
+ as_count integer := 0;
+ ord_count integer := 0;
+ out_reasons text[] := '{}'::text[];
+BEGIN
+ IF buyer_id IS NULL THEN RETURN QUERY SELECT false, '{}'::text[]; RETURN; END IF;
+ SELECT coalesce(rc.restrict_fast_refund, false) INTO admin_restrict FROM public.user_risk_controls rc WHERE rc.user_id = buyer_id;
+ IF admin_restrict THEN out_reasons := array_append(out_reasons, 'admin_fast_refund_restriction'); END IF;
+ SELECT count(*)::integer INTO as_count FROM public.after_sale_requests r
+ WHERE r.user_id = buyer_id AND r.created_at >= now() - interval '30 days' AND r.status <> 'withdrawn';
+ SELECT count(*)::integer INTO ord_count FROM public.orders o
+ WHERE o.user_id = buyer_id AND o.created_at >= now() - interval '30 days' AND o.payment_status IN ('paid','refunding','refunded');
+ IF as_count >= 5 AND ord_count >= 5 AND (as_count::numeric / ord_count::numeric) >= 0.6 THEN
+  out_reasons := array_append(out_reasons, 'high_frequency_after_sale_rate');
+ END IF;
+ RETURN QUERY SELECT (cardinality(out_reasons) > 0), out_reasons;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_upload_license(
+ display_name_in text, fname text, ctype text, blen integer, digest text, raw_bytes bytea, event_key text
+) RETURNS TABLE(id uuid, purpose text, file_name text, content_type text, byte_length integer, sha256 text, created_at timestamptz, replayed boolean)
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ scope text := current_setting('ido.book.scope', true);
+ actor uuid;
+ shop uuid := NULL;
+ prior public.trust_private_files%ROWTYPE;
+ created public.trust_private_files%ROWTYPE;
+BEGIN
+ IF scope = 'store.onboarding.submit' THEN
+  SELECT a.actor_id INTO actor FROM ido_management_ops.applicant('store.onboarding.submit') a;
+  IF actor IS NOT NULL THEN
+   INSERT INTO public.profiles(id, account_domain, identity_issuer, identity_subject, display_name)
+   VALUES (actor, 'store', current_setting('ido.book.issuer'), current_setting('ido.book.subject'), coalesce(nullif(display_name_in,''), '店铺申请人'))
+   ON CONFLICT ON CONSTRAINT profiles_pkey DO NOTHING;
+   SELECT m.store_id INTO shop FROM public.management_accounts m WHERE m.id = actor AND m.account_domain = 'store' AND m.status = 'active';
+  END IF;
+ ELSIF scope = 'store.profile.edit' THEN
+  SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
+ END IF;
+ IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF blen NOT BETWEEN 16 AND 8388608 OR octet_length(raw_bytes) <> blen THEN RAISE invalid_parameter_value; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('trust-file:'||actor::text||':'||event_key, 0));
+ SELECT * INTO prior FROM public.trust_private_files f WHERE f.source_event_key = event_key;
+ IF FOUND THEN
+  IF prior.owner_id <> actor OR prior.sha256 <> digest OR prior.purpose <> 'business_license' THEN
+   RAISE EXCEPTION 'TRUST_FILE_IDEMPOTENCY_CONFLICT' USING ERRCODE='P4241';
+  END IF;
+  RETURN QUERY SELECT prior.id, prior.purpose, prior.file_name, prior.content_type, prior.byte_length, prior.sha256, prior.created_at, true;
+  RETURN;
+ END IF;
+ INSERT INTO public.trust_private_files(owner_id, store_id, purpose, file_name, content_type, byte_length, sha256, bytes, source_event_key)
+ VALUES (actor, shop, 'business_license', fname, ctype, blen, digest, raw_bytes, event_key)
+ RETURNING * INTO created;
+ RETURN QUERY SELECT created.id, created.purpose, created.file_name, created.content_type, created.byte_length, created.sha256, created.created_at, false;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_read_file(target_file uuid)
+RETURNS TABLE(id uuid, purpose text, file_name text, content_type text, byte_length integer, sha256 text, bytes bytea)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ scope text := current_setting('ido.book.scope', true);
+ actor uuid;
+ shop uuid := NULL;
+BEGIN
+ IF scope = 'store.onboarding.read' THEN
+  SELECT a.actor_id INTO actor FROM ido_management_ops.applicant('store.onboarding.read') a;
+  IF actor IS NOT NULL THEN
+   SELECT m.store_id INTO shop FROM public.management_accounts m WHERE m.id = actor AND m.account_domain = 'store' AND m.status = 'active';
+  END IF;
+ ELSIF scope = 'store.profile.read' THEN
+  SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.read') a;
+ END IF;
+ IF actor IS NULL THEN RETURN; END IF;
+ RETURN QUERY
+ SELECT f.id, f.purpose, f.file_name, f.content_type, f.byte_length, f.sha256, f.bytes
+ FROM public.trust_private_files f
+ WHERE f.id = target_file AND f.purpose = 'business_license'
+   AND (f.owner_id = actor OR (shop IS NOT NULL AND f.store_id = shop));
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_list_renewals()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ shop uuid;
+BEGIN
+ SELECT a.store_id INTO shop FROM ido_management_ops.actor('store.profile.read') a;
+ IF shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ RETURN COALESCE((
+  SELECT jsonb_agg(jsonb_build_object(
+   'id', r.id, 'store_id', r.store_id, 'entity_type', r.entity_type, 'entity_name', r.entity_name,
+   'credit_code', r.credit_code, 'legal_rep_name', r.legal_rep_name, 'license_file_id', r.license_file_id,
+   'requested_expires_at', r.requested_expires_at, 'note', r.note, 'status', r.status,
+   'reviewed_at', r.reviewed_at, 'review_reason', r.review_reason, 'created_at', r.created_at, 'updated_at', r.updated_at
+  ) ORDER BY r.created_at DESC)
+  FROM public.store_qualification_renewals r WHERE r.store_id = shop
+ ), '[]'::jsonb);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.store_submit_renewal(
+ entity_type_in text, entity_name_in text, credit_code_in text, legal_rep_in text, license_file uuid, expires_in timestamptz, note_in text
+) RETURNS jsonb LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ shop uuid;
+ created public.store_qualification_renewals%ROWTYPE;
+BEGIN
+ SELECT a.actor_id, a.store_id INTO actor, shop FROM ido_management_ops.actor('store.profile.edit') a;
+ IF actor IS NULL OR shop IS NULL THEN RAISE insufficient_privilege; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended('store-renewal:'||shop::text, 0));
+ IF EXISTS (SELECT 1 FROM public.store_qualification_renewals r WHERE r.store_id = shop AND r.status = 'pending') THEN
+  RAISE EXCEPTION 'STORE_RENEWAL_ALREADY_PENDING' USING ERRCODE='P4249';
+ END IF;
+ IF license_file IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM public.trust_private_files f WHERE f.id = license_file AND f.purpose = 'business_license' AND (f.owner_id = actor OR f.store_id = shop)
+ ) THEN
+  RAISE EXCEPTION 'TRUST_FILE_NOT_FOUND' USING ERRCODE='P4243';
+ END IF;
+ INSERT INTO public.store_qualification_renewals(store_id, submitted_by, entity_type, entity_name, credit_code, legal_rep_name, license_file_id, requested_expires_at, note)
+ VALUES (shop, actor, entity_type_in, entity_name_in, credit_code_in, legal_rep_in, license_file, expires_in, coalesce(note_in, ''))
+ RETURNING * INTO created;
+ RETURN jsonb_build_object(
+  'id', created.id, 'store_id', created.store_id, 'entity_type', created.entity_type, 'entity_name', created.entity_name,
+  'credit_code', created.credit_code, 'legal_rep_name', created.legal_rep_name, 'license_file_id', created.license_file_id,
+  'requested_expires_at', created.requested_expires_at, 'note', created.note, 'status', created.status,
+  'reviewed_at', created.reviewed_at, 'review_reason', created.review_reason, 'created_at', created.created_at, 'updated_at', created.updated_at
+ );
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_get_ai_quota()
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ scope text := current_setting('ido.book.scope', true);
+ cfg public.trust_ai_quota_settings%ROWTYPE;
+BEGIN
+ IF scope NOT IN ('platform.ai.read','platform.ai.manage') OR NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor(scope)) THEN
+  RAISE insufficient_privilege;
+ END IF;
+ SELECT * INTO cfg FROM public.trust_ai_quota_settings WHERE singleton = true;
+ RETURN jsonb_build_object(
+  'unverified_monthly_limit', coalesce(cfg.unverified_monthly_limit, 10),
+  'verified_monthly_limit', coalesce(cfg.verified_monthly_limit, 30),
+  'version', coalesce(cfg.version, 1),
+  'updated_at', coalesce(cfg.updated_at, statement_timestamp())
+ );
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_update_ai_quota(
+ unverified_in integer, verified_in integer, expected_ver integer, reason_in text, idem uuid, fp text
+) RETURNS TABLE(outcome text, snapshot jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ old_row public.trust_ai_quota_settings%ROWTYPE;
+ new_row public.trust_ai_quota_settings%ROWTYPE;
+ audit_key text;
+ prior jsonb;
+ snap jsonb;
+BEGIN
+ SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.ai.manage');
+ IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' OR unverified_in NOT BETWEEN 0 AND 10000 OR verified_in NOT BETWEEN 0 AND 10000 OR verified_in < unverified_in THEN
+  RAISE invalid_parameter_value;
+ END IF;
+ audit_key := 'trust-ai-quota:'||actor||':'||idem;
+ PERFORM pg_advisory_xact_lock(hashtextextended(audit_key, 0));
+ SELECT metadata INTO prior FROM public.platform_admin_audit_events WHERE source_event_key = audit_key;
+ IF FOUND THEN
+  IF prior->>'fingerprint' IS DISTINCT FROM fp THEN RETURN QUERY SELECT 'conflict'::text, NULL::jsonb;
+  ELSE RETURN QUERY SELECT 'replay'::text, prior->'snapshot'; END IF;
+  RETURN;
+ END IF;
+ SELECT * INTO old_row FROM public.trust_ai_quota_settings WHERE singleton = true FOR UPDATE;
+ IF NOT FOUND OR old_row.version <> expected_ver THEN RETURN QUERY SELECT 'stale'::text, NULL::jsonb; RETURN; END IF;
+ UPDATE public.trust_ai_quota_settings
+ SET unverified_monthly_limit = unverified_in, verified_monthly_limit = verified_in,
+     version = version + 1, updated_by = actor, updated_at = now()
+ WHERE singleton = true RETURNING * INTO new_row;
+ snap := jsonb_build_object('unverified_monthly_limit', new_row.unverified_monthly_limit, 'verified_monthly_limit', new_row.verified_monthly_limit, 'version', new_row.version, 'updated_at', new_row.updated_at);
+ INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
+ VALUES (actor, 'platform.ai.manage', 'trust.ai_quota.update', 'trust_ai_quota', 'global', audit_key, reason_in, to_jsonb(old_row), snap, jsonb_build_object('fingerprint', fp, 'snapshot', snap));
+ RETURN QUERY SELECT 'ok'::text, snap;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_list_real_name(status_filter text DEFAULT 'pending', max_rows integer DEFAULT 50)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.users.read')) THEN RAISE insufficient_privilege; END IF;
+ RETURN COALESCE((
+  SELECT jsonb_agg(item ORDER BY submitted_at DESC) FROM (
+   SELECT jsonb_build_object(
+    'id', v.id, 'user_id', v.user_id, 'display_name', coalesce(p.display_name, ''),
+    'status', v.status, 'masked_real_name', v.masked_real_name, 'masked_id_number', v.masked_id_number,
+    'front_file_id', v.front_file_id, 'back_file_id', v.back_file_id, 'provider', v.provider,
+    'submitted_at', v.submitted_at, 'reviewed_at', v.reviewed_at, 'reject_reason', v.reject_reason, 'version', v.version
+   ) AS item, v.submitted_at
+   FROM public.user_identity_verifications v
+   JOIN public.profiles p ON p.id = v.user_id
+   WHERE status_filter = 'all' OR v.status = status_filter
+   ORDER BY v.submitted_at DESC, v.id DESC LIMIT greatest(1, least(coalesce(max_rows, 50), 100))
+  ) rows
+ ), '[]'::jsonb);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_review_real_name(
+ target_id uuid, decision text, reason_in text, expected_ver integer, idem uuid, fp text
+) RETURNS TABLE(outcome text, item jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ rec public.user_identity_verifications%ROWTYPE;
+ updated public.user_identity_verifications%ROWTYPE;
+ audit_key text;
+ prior jsonb;
+ next_status text;
+ snap jsonb;
+BEGIN
+ SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.users.manage');
+ IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF decision NOT IN ('approve','reject') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
+ audit_key := 'trust-real-name-review:'||actor||':'||idem;
+ PERFORM pg_advisory_xact_lock(hashtextextended(audit_key, 0));
+ SELECT metadata INTO prior FROM public.platform_admin_audit_events WHERE source_event_key = audit_key;
+ IF FOUND THEN
+  IF prior->>'fingerprint' IS DISTINCT FROM fp THEN RETURN QUERY SELECT 'conflict'::text, NULL::jsonb;
+  ELSE RETURN QUERY SELECT 'replay'::text, prior->'item'; END IF;
+  RETURN;
+ END IF;
+ SELECT * INTO rec FROM public.user_identity_verifications v WHERE v.id = target_id FOR UPDATE;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
+ IF rec.version <> expected_ver THEN RETURN QUERY SELECT 'stale'::text, NULL::jsonb; RETURN; END IF;
+ IF rec.status <> 'pending' THEN RETURN QUERY SELECT 'state'::text, NULL::jsonb; RETURN; END IF;
+ next_status := CASE WHEN decision = 'approve' THEN 'approved' ELSE 'rejected' END;
+ IF next_status = 'approved' AND EXISTS (
+  SELECT 1 FROM public.user_identity_verifications v WHERE v.id_number_hash = rec.id_number_hash AND v.status = 'approved' AND v.user_id <> rec.user_id
+ ) THEN RETURN QUERY SELECT 'duplicate_id'::text, NULL::jsonb; RETURN; END IF;
+ UPDATE public.user_identity_verifications
+ SET status = next_status, reviewed_by = actor, reviewed_at = now(),
+     reject_reason = CASE WHEN decision = 'reject' THEN reason_in ELSE NULL END,
+     version = version + 1, updated_at = now()
+ WHERE id = target_id RETURNING * INTO updated;
+ snap := jsonb_build_object(
+  'id', updated.id, 'user_id', updated.user_id, 'status', updated.status, 'masked_real_name', updated.masked_real_name,
+  'masked_id_number', updated.masked_id_number, 'front_file_id', updated.front_file_id, 'back_file_id', updated.back_file_id,
+  'provider', updated.provider, 'submitted_at', updated.submitted_at, 'reviewed_at', updated.reviewed_at,
+  'reject_reason', updated.reject_reason, 'version', updated.version
+ );
+ INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
+ VALUES (actor, 'platform.users.manage', 'trust.real_name.'||decision, 'user_identity_verification', target_id::text, audit_key, coalesce(nullif(btrim(reason_in),''), '实名认证审核'), jsonb_build_object('status', rec.status, 'version', rec.version), snap, jsonb_build_object('fingerprint', fp, 'item', snap));
+ INSERT INTO public.commerce_outbox(event_key, event_type, aggregate_type, aggregate_id, user_id, payload)
+ VALUES ('trust-real-name-notice:'||target_id||':'||updated.version, 'notification.trust.real_name', 'user_identity_verification', target_id, updated.user_id,
+  jsonb_build_object('type','account','title',CASE WHEN decision='approve' THEN '实名认证已通过' ELSE '实名认证未通过' END,
+   'body',CASE WHEN decision='approve' THEN '您已完成实名认证，每月免费 AI 体验额度已自动提升。' ELSE '实名认证未通过：'||coalesce(reason_in,'请核对证件照片后重新提交') END,
+   'data',jsonb_build_object('verification_id',target_id,'status',next_status)))
+ ON CONFLICT (event_key) DO NOTHING;
+ RETURN QUERY SELECT 'ok'::text, snap;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_list_creator_certs(status_filter text DEFAULT 'pending', max_rows integer DEFAULT 50)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.users.read')) THEN RAISE insufficient_privilege; END IF;
+ RETURN COALESCE((
+  SELECT jsonb_agg(item ORDER BY submitted_at DESC) FROM (
+   SELECT jsonb_build_object(
+    'id', c.id, 'user_id', c.user_id, 'display_name', coalesce(p.display_name, ''),
+    'status', c.status, 'display_title', c.display_title, 'bio', c.bio,
+    'specialties', to_jsonb(c.specialties), 'portfolio_note', c.portfolio_note,
+    'real_name_verified', EXISTS(SELECT 1 FROM public.user_identity_verifications v WHERE v.user_id = c.user_id AND v.status = 'approved'),
+    'submitted_at', c.submitted_at, 'reviewed_at', c.reviewed_at, 'reject_reason', c.reject_reason, 'version', c.version
+   ) AS item, c.submitted_at
+   FROM public.creator_certifications c
+   JOIN public.profiles p ON p.id = c.user_id
+   WHERE status_filter = 'all' OR c.status = status_filter
+   ORDER BY c.submitted_at DESC, c.id DESC LIMIT greatest(1, least(coalesce(max_rows, 50), 100))
+  ) rows
+ ), '[]'::jsonb);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_review_creator_cert(
+ target_id uuid, decision text, reason_in text, expected_ver integer, idem uuid, fp text
+) RETURNS TABLE(outcome text, item jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ rec public.creator_certifications%ROWTYPE;
+ updated public.creator_certifications%ROWTYPE;
+ audit_key text;
+ prior jsonb;
+ next_status text;
+ snap jsonb;
+BEGIN
+ SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.users.manage');
+ IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF decision NOT IN ('approve','reject') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
+ audit_key := 'trust-creator-review:'||actor||':'||idem;
+ PERFORM pg_advisory_xact_lock(hashtextextended(audit_key, 0));
+ SELECT metadata INTO prior FROM public.platform_admin_audit_events WHERE source_event_key = audit_key;
+ IF FOUND THEN
+  IF prior->>'fingerprint' IS DISTINCT FROM fp THEN RETURN QUERY SELECT 'conflict'::text, NULL::jsonb;
+  ELSE RETURN QUERY SELECT 'replay'::text, prior->'item'; END IF;
+  RETURN;
+ END IF;
+ SELECT * INTO rec FROM public.creator_certifications c WHERE c.id = target_id FOR UPDATE;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
+ IF rec.version <> expected_ver THEN RETURN QUERY SELECT 'stale'::text, NULL::jsonb; RETURN; END IF;
+ IF rec.status <> 'pending' THEN RETURN QUERY SELECT 'state'::text, NULL::jsonb; RETURN; END IF;
+ next_status := CASE WHEN decision = 'approve' THEN 'approved' ELSE 'rejected' END;
+ IF next_status = 'approved' AND NOT EXISTS (SELECT 1 FROM public.user_identity_verifications v WHERE v.user_id = rec.user_id AND v.status = 'approved') THEN
+  RETURN QUERY SELECT 'real_name_required'::text, NULL::jsonb; RETURN;
+ END IF;
+ UPDATE public.creator_certifications
+ SET status = next_status, reviewed_by = actor, reviewed_at = now(),
+     reject_reason = CASE WHEN decision = 'reject' THEN reason_in ELSE NULL END,
+     version = version + 1, updated_at = now()
+ WHERE id = target_id RETURNING * INTO updated;
+ snap := jsonb_build_object(
+  'id', updated.id, 'user_id', updated.user_id, 'status', updated.status, 'display_title', updated.display_title,
+  'bio', updated.bio, 'specialties', to_jsonb(updated.specialties), 'portfolio_note', updated.portfolio_note,
+  'submitted_at', updated.submitted_at, 'reviewed_at', updated.reviewed_at, 'reject_reason', updated.reject_reason, 'version', updated.version
+ );
+ INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
+ VALUES (actor, 'platform.users.manage', 'trust.creator_cert.'||decision, 'creator_certification', target_id::text, audit_key, coalesce(nullif(btrim(reason_in),''), '个人创作者认证审核'), jsonb_build_object('status', rec.status, 'version', rec.version), snap, jsonb_build_object('fingerprint', fp, 'item', snap));
+ INSERT INTO public.commerce_outbox(event_key, event_type, aggregate_type, aggregate_id, user_id, payload)
+ VALUES ('trust-creator-notice:'||target_id||':'||updated.version, 'notification.trust.creator', 'creator_certification', target_id, updated.user_id,
+  jsonb_build_object('type','account','title',CASE WHEN decision='approve' THEN '个人创作者认证已通过' ELSE '个人创作者认证未通过' END,
+   'body',CASE WHEN decision='approve' THEN '恭喜成为平台认证创作者，认证徽章已在个人主页展示。' ELSE '创作者认证未通过：'||coalesce(reason_in,'请完善个人简介与代表作说明后重试') END,
+   'data',jsonb_build_object('certification_id',target_id,'status',next_status)))
+ ON CONFLICT (event_key) DO NOTHING;
+ RETURN QUERY SELECT 'ok'::text, snap;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_read_file(target_file uuid)
+RETURNS TABLE(id uuid, purpose text, file_name text, content_type text, byte_length integer, sha256 text, bytes bytea)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ scope text := current_setting('ido.book.scope', true);
+ f public.trust_private_files%ROWTYPE;
+BEGIN
+ SELECT * INTO f FROM public.trust_private_files WHERE public.trust_private_files.id = target_file;
+ IF NOT FOUND THEN RETURN; END IF;
+ IF f.purpose IN ('id_front','id_back') THEN
+  IF scope <> 'platform.users.read' OR NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.users.read')) THEN RETURN; END IF;
+ ELSIF f.purpose = 'business_license' THEN
+  IF scope <> 'platform.merchant.read' OR NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.merchant.read')) THEN RETURN; END IF;
+ ELSE RETURN; END IF;
+ RETURN QUERY SELECT f.id, f.purpose, f.file_name, f.content_type, f.byte_length, f.sha256, f.bytes;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_user_trust(target_user uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ id_row public.user_identity_verifications%ROWTYPE;
+ cr_row public.creator_certifications%ROWTYPE;
+ rc_row public.user_risk_controls%ROWTYPE;
+ as_30d integer := 0;
+ ord_30d integer := 0;
+ cancels_24h integer := 0;
+ pending_orders integer := 0;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.users.read')) THEN RAISE insufficient_privilege; END IF;
+ SELECT * INTO id_row FROM public.user_identity_verifications WHERE user_id = target_user
+ ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, submitted_at DESC LIMIT 1;
+ SELECT * INTO cr_row FROM public.creator_certifications WHERE user_id = target_user
+ ORDER BY CASE status WHEN 'approved' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END, submitted_at DESC LIMIT 1;
+ SELECT * INTO rc_row FROM public.user_risk_controls WHERE user_id = target_user;
+ SELECT count(*)::integer INTO as_30d FROM public.after_sale_requests WHERE user_id = target_user AND created_at >= now() - interval '30 days' AND status <> 'withdrawn';
+ SELECT count(*)::integer INTO ord_30d FROM public.orders WHERE user_id = target_user AND created_at >= now() - interval '30 days' AND payment_status IN ('paid','refunding','refunded');
+ SELECT count(*)::integer INTO cancels_24h FROM public.orders WHERE user_id = target_user AND status = 'cancelled' AND coalesce(cancelled_at, updated_at) >= now() - interval '24 hours';
+ SELECT count(*)::integer INTO pending_orders FROM public.orders WHERE user_id = target_user AND status = 'pending_payment';
+ RETURN jsonb_build_object(
+  'user_id', target_user,
+  'identity', CASE WHEN id_row.id IS NULL THEN jsonb_build_object('level','L1','status','unverified')
+    ELSE jsonb_build_object('id',id_row.id,'level',CASE WHEN id_row.status='approved' THEN 'L2' ELSE 'L1' END,'status',id_row.status,'masked_real_name',id_row.masked_real_name,'masked_id_number',id_row.masked_id_number,'front_file_id',id_row.front_file_id,'back_file_id',id_row.back_file_id,'submitted_at',id_row.submitted_at,'reviewed_at',id_row.reviewed_at,'reject_reason',id_row.reject_reason,'version',id_row.version) END,
+  'creator', CASE WHEN cr_row.id IS NULL THEN jsonb_build_object('status','none')
+    ELSE jsonb_build_object('id',cr_row.id,'status',cr_row.status,'display_title',cr_row.display_title,'specialties',to_jsonb(cr_row.specialties),'submitted_at',cr_row.submitted_at,'reviewed_at',cr_row.reviewed_at,'version',cr_row.version) END,
+  'risk_controls', jsonb_build_object(
+    'restrict_review_direct', coalesce(rc_row.restrict_review_direct, false),
+    'restrict_fast_refund', coalesce(rc_row.restrict_fast_refund, false),
+    'restrict_checkout', coalesce(rc_row.restrict_checkout, false),
+    'risk_note', coalesce(rc_row.risk_note, ''),
+    'version', coalesce(rc_row.version, 1),
+    'updated_at', rc_row.updated_at
+  ),
+  'risk_metrics', jsonb_build_object(
+    'after_sales_30d', as_30d,
+    'paid_orders_30d', ord_30d,
+    'refund_rate_30d', CASE WHEN ord_30d > 0 THEN round((as_30d::numeric / ord_30d::numeric) * 100, 1) ELSE 0 END,
+    'cancels_24h', cancels_24h,
+    'pending_payment_orders', pending_orders
+  )
+ );
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_set_user_risk_controls(
+ target_user uuid, r_review boolean, r_refund boolean, r_checkout boolean, note_in text, expected_ver integer, reason_in text, idem uuid, fp text
+) RETURNS TABLE(outcome text, snapshot jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ old_row public.user_risk_controls%ROWTYPE;
+ new_row public.user_risk_controls%ROWTYPE;
+ audit_key text;
+ prior jsonb;
+ snap jsonb;
+BEGIN
+ SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.users.manage');
+ IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
+ audit_key := 'trust-user-risk:'||actor||':'||idem;
+ PERFORM pg_advisory_xact_lock(hashtextextended(audit_key, 0));
+ SELECT metadata INTO prior FROM public.platform_admin_audit_events WHERE source_event_key = audit_key;
+ IF FOUND THEN
+  IF prior->>'fingerprint' IS DISTINCT FROM fp THEN RETURN QUERY SELECT 'conflict'::text, NULL::jsonb;
+  ELSE RETURN QUERY SELECT 'replay'::text, prior->'snapshot'; END IF;
+  RETURN;
+ END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.profiles p WHERE p.id = target_user AND p.account_domain = 'consumer') THEN
+  RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN;
+ END IF;
+ INSERT INTO public.user_risk_controls(user_id) VALUES (target_user) ON CONFLICT (user_id) DO NOTHING;
+ SELECT * INTO old_row FROM public.user_risk_controls WHERE user_id = target_user FOR UPDATE;
+ IF old_row.version <> expected_ver THEN RETURN QUERY SELECT 'stale'::text, NULL::jsonb; RETURN; END IF;
+ UPDATE public.user_risk_controls
+ SET restrict_review_direct = r_review, restrict_fast_refund = r_refund, restrict_checkout = r_checkout,
+     risk_note = coalesce(note_in, ''), version = version + 1, updated_by = actor, updated_at = now()
+ WHERE user_id = target_user RETURNING * INTO new_row;
+ snap := jsonb_build_object(
+  'restrict_review_direct', new_row.restrict_review_direct, 'restrict_fast_refund', new_row.restrict_fast_refund,
+  'restrict_checkout', new_row.restrict_checkout, 'risk_note', new_row.risk_note,
+  'version', new_row.version, 'updated_at', new_row.updated_at
+ );
+ INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
+ VALUES (actor, 'platform.users.manage', 'trust.user_risk.update', 'user_risk_control', target_user::text, audit_key, reason_in, to_jsonb(old_row), snap, jsonb_build_object('fingerprint', fp, 'snapshot', snap));
+ RETURN QUERY SELECT 'ok'::text, snap;
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_list_store_renewals(target_store uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM ido_management_ops.platform_actor('platform.merchant.read')) THEN RAISE insufficient_privilege; END IF;
+ RETURN COALESCE((
+  SELECT jsonb_agg(jsonb_build_object(
+   'id', r.id, 'store_id', r.store_id, 'entity_type', r.entity_type, 'entity_name', r.entity_name,
+   'credit_code', r.credit_code, 'legal_rep_name', r.legal_rep_name, 'license_file_id', r.license_file_id,
+   'requested_expires_at', r.requested_expires_at, 'note', r.note, 'status', r.status,
+   'reviewed_at', r.reviewed_at, 'review_reason', r.review_reason, 'created_at', r.created_at, 'updated_at', r.updated_at
+  ) ORDER BY r.created_at DESC)
+  FROM public.store_qualification_renewals r WHERE r.store_id = target_store
+ ), '[]'::jsonb);
+END $fn$;
+
+CREATE OR REPLACE FUNCTION ido_trust.admin_review_store_renewal(
+ target_store uuid, renewal_id uuid, decision text, reason_in text, idem uuid, fp text
+) RETURNS TABLE(outcome text, item jsonb) LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $fn$
+DECLARE
+ actor uuid;
+ rec public.store_qualification_renewals%ROWTYPE;
+ updated public.store_qualification_renewals%ROWTYPE;
+ before_store public.stores%ROWTYPE;
+ after_store public.stores%ROWTYPE;
+ gov_event public.store_governance_events%ROWTYPE;
+ audit_key text;
+ prior jsonb;
+ snap jsonb;
+ meta_json jsonb;
+ audit_meta jsonb;
+BEGIN
+ SELECT actor_id INTO actor FROM ido_management_ops.platform_actor('platform.merchant.govern');
+ IF actor IS NULL THEN RAISE insufficient_privilege; END IF;
+ IF decision NOT IN ('approve','reject') OR idem IS NULL OR coalesce(fp,'') !~ '^[a-f0-9]{64}$' THEN RAISE invalid_parameter_value; END IF;
+ audit_key := 'store-qualification:'||actor||':'||idem;
+ PERFORM pg_advisory_xact_lock(hashtextextended(audit_key, 0));
+ SELECT metadata INTO prior FROM public.platform_admin_audit_events WHERE source_event_key = 'store-renewal-audit:'||actor||':'||idem;
+ IF FOUND THEN
+  IF prior->>'fingerprint' IS DISTINCT FROM fp THEN RETURN QUERY SELECT 'conflict'::text, NULL::jsonb;
+  ELSE RETURN QUERY SELECT 'replay'::text, prior->'item'; END IF;
+  RETURN;
+ END IF;
+ SELECT * INTO rec FROM public.store_qualification_renewals r WHERE r.id = renewal_id AND r.store_id = target_store FOR UPDATE;
+ IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
+ IF rec.status <> 'pending' THEN RETURN QUERY SELECT 'state'::text, NULL::jsonb; RETURN; END IF;
+ IF decision = 'approve' THEN
+  SELECT * INTO before_store FROM public.stores s WHERE s.id = target_store FOR UPDATE;
+  IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text, NULL::jsonb; RETURN; END IF;
+  UPDATE public.stores s
+  SET qualification_type = '营业执照',
+      qualification_number = rec.credit_code,
+      qualification_expires_at = rec.requested_expires_at,
+      qualification_verified_at = now(),
+      qualification_updated_by = actor,
+      application = coalesce(s.application, '{}'::jsonb) || jsonb_build_object(
+        'entity_type', rec.entity_type,
+        'entity_name', rec.entity_name,
+        'credit_code', rec.credit_code,
+        'legal_rep_name', rec.legal_rep_name
+      ) || CASE WHEN rec.license_file_id IS NOT NULL THEN jsonb_build_object('license_file_id', rec.license_file_id) ELSE '{}'::jsonb END,
+      updated_at = now()
+  WHERE s.id = target_store RETURNING s.* INTO after_store;
+  meta_json := jsonb_build_object(
+   'before', jsonb_build_object('type', before_store.qualification_type, 'number', before_store.qualification_number, 'expires_at', to_char(before_store.qualification_expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')),
+   'after', jsonb_build_object('type', '营业执照', 'number', rec.credit_code, 'expires_at', to_char(rec.requested_expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')),
+   'renewal_id', renewal_id
+  );
+  INSERT INTO public.store_governance_events(store_id, actor_id, action, from_status, to_status, reason, source_event_key, request_fingerprint, metadata)
+  VALUES (target_store, actor, 'qualification_update', before_store.status, after_store.status, coalesce(nullif(btrim(reason_in),''), '采纳店铺自助提交的资质续期材料'), audit_key, fp, meta_json)
+  RETURNING * INTO gov_event;
+  audit_meta := jsonb_build_object('request_fingerprint', fp, 'store_governance_event_id', gov_event.id, 'idempotency_key', idem, 'qualification_type', '营业执照', 'qualification_expires_at', to_char(rec.requested_expires_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'renewal_id', renewal_id);
+  INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata, created_at)
+  VALUES (actor, 'platform.merchant.govern', 'merchant_store.qualification_update', 'merchant_store', target_store::text, 'merchant-store-audit:'||gov_event.id, coalesce(nullif(btrim(reason_in),''), '采纳店铺资质续期'), jsonb_build_object('store_status', before_store.status), jsonb_build_object('store_status', after_store.status), audit_meta, gov_event.created_at);
+  SET CONSTRAINTS public.store_governance_platform_audit_required, public.store_status_governance_event_required, public.store_qualification_governance_event_required IMMEDIATE;
+  SET CONSTRAINTS public.store_governance_platform_audit_required, public.store_status_governance_event_required, public.store_qualification_governance_event_required DEFERRED;
+ END IF;
+ UPDATE public.store_qualification_renewals
+ SET status = CASE WHEN decision = 'approve' THEN 'approved' ELSE 'rejected' END,
+     reviewed_by = actor, reviewed_at = now(), review_reason = coalesce(nullif(btrim(reason_in),''), CASE WHEN decision='approve' THEN '审核通过并更新店铺资质' ELSE '请补充清晰营业执照后重新提交' END),
+     updated_at = now()
+ WHERE id = renewal_id RETURNING * INTO updated;
+ snap := jsonb_build_object(
+  'id', updated.id, 'store_id', updated.store_id, 'entity_type', updated.entity_type, 'entity_name', updated.entity_name,
+  'credit_code', updated.credit_code, 'legal_rep_name', updated.legal_rep_name, 'license_file_id', updated.license_file_id,
+  'requested_expires_at', updated.requested_expires_at, 'note', updated.note, 'status', updated.status,
+  'reviewed_at', updated.reviewed_at, 'review_reason', updated.review_reason, 'created_at', updated.created_at, 'updated_at', updated.updated_at
+ );
+ INSERT INTO public.platform_admin_audit_events(actor_id, permission, action, resource_type, resource_id, source_event_key, reason, before_state, after_state, metadata)
+ VALUES (actor, 'platform.merchant.govern', 'store_renewal.'||decision, 'store_qualification_renewal', renewal_id::text, 'store-renewal-audit:'||actor||':'||idem, coalesce(nullif(btrim(reason_in),''), '店铺资质续期审核'), jsonb_build_object('status', rec.status), snap, jsonb_build_object('fingerprint', fp, 'item', snap));
+ RETURN QUERY SELECT 'ok'::text, snap;
+END $fn$;
+
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA ido_trust FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION
+ ido_trust.consumer_ai_quota_status(),
+ ido_trust.consumer_snapshot(),
+ ido_trust.consumer_upload_file(text,text,text,integer,text,bytea,text),
+ ido_trust.consumer_read_file(uuid),
+ ido_trust.consumer_submit_real_name(text,text,text,uuid,uuid,text,text,text,text),
+ ido_trust.consumer_submit_creator(text,text,text[],text),
+ ido_trust.public_store_compliance(uuid),
+ ido_trust.public_creator_badge(uuid),
+ ido_trust.evaluate_checkout_risk(uuid[]),
+ ido_trust.evaluate_review_risk(uuid,uuid,integer),
+ ido_trust.evaluate_after_sale_fast_refund_risk(uuid)
+TO :"web_role";
+
+GRANT EXECUTE ON FUNCTION
+ ido_trust.store_upload_license(text,text,text,integer,text,bytea,text),
+ ido_trust.store_read_file(uuid),
+ ido_trust.store_list_renewals(),
+ ido_trust.store_submit_renewal(text,text,text,text,uuid,timestamptz,text),
+ ido_trust.admin_get_ai_quota(),
+ ido_trust.admin_update_ai_quota(integer,integer,integer,text,uuid,text),
+ ido_trust.admin_list_real_name(text,integer),
+ ido_trust.admin_review_real_name(uuid,text,text,integer,uuid,text),
+ ido_trust.admin_list_creator_certs(text,integer),
+ ido_trust.admin_review_creator_cert(uuid,text,text,integer,uuid,text),
+ ido_trust.admin_read_file(uuid),
+ ido_trust.admin_user_trust(uuid),
+ ido_trust.admin_set_user_risk_controls(uuid,boolean,boolean,boolean,text,integer,text,uuid,text),
+ ido_trust.admin_list_store_renewals(uuid),
+ ido_trust.admin_review_store_renewal(uuid,uuid,text,text,uuid,text),
+ ido_trust.evaluate_after_sale_fast_refund_risk(uuid)
+TO :"operations_role";
+
+DO $grant_owners$
+BEGIN
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ido_consumer_checkout_owner') THEN
+  GRANT USAGE ON SCHEMA ido_trust TO ido_consumer_checkout_owner;
+  GRANT EXECUTE ON FUNCTION ido_trust.evaluate_checkout_risk(uuid[]) TO ido_consumer_checkout_owner;
+ END IF;
+ IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ido_consumer_write_owner') THEN
+  GRANT USAGE ON SCHEMA ido_trust TO ido_consumer_write_owner;
+  GRANT EXECUTE ON FUNCTION ido_trust.evaluate_review_risk(uuid,uuid,integer) TO ido_consumer_write_owner;
+ END IF;
+END $grant_owners$;
 COMMIT;

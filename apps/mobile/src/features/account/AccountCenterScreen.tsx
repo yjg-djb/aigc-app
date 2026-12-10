@@ -18,15 +18,33 @@ import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 
 import { AccountPasswordPanel } from "./AccountPasswordPanel.tsx";
 import { accountPasswordMessages as passwordCopy } from "../../shared/messages/accountPassword.ts";
+import { RealNameVerificationPanel } from "./RealNameVerificationPanel.tsx";
+import { CreatorCertificationPanel } from "./CreatorCertificationPanel.tsx";
+import { mobileApi } from "../../shared/api/mobileApi.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { getConsumerTrust, type ConsumerTrustSnapshot } from "../../shared/account/trustRepository.ts";
 
 const PAGE_TITLE = "账号、隐私与安全";
-type AccountView = "main" | "export" | "deletion" | "password";
+type AccountView = "main" | "export" | "deletion" | "password" | "real-name" | "creator";
 
 export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: () => void; pendingDestination?: string }) {
   const session = useMobileSession();
   const [connectionDetails, setConnectionDetails] = useState(false);
   const [view, setView] = useState<AccountView>("main");
+  const [trust, setTrust] = useState<ConsumerTrustSnapshot | null>(null);
   const diagnostics = isInternalTestBuild();
+
+  useEffect(() => {
+    if (session.status !== "authenticated" || !session.sessionBinding || mobileApiConfiguration.status !== "configured") {
+      setTrust(null);
+      return;
+    }
+    let active = true;
+    void getConsumerTrust(mobileApi, session.sessionBinding)
+      .then(data => { if (active) setTrust(data); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [session.sessionBinding, session.status]);
 
 
   if (session.status !== "authenticated" || !session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
@@ -45,14 +63,27 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
       requestExport: session.requestAccountExport, requestDeletion: session.requestAccountDeletion,
       cancelDeletion: session.cancelAccountDeletion, previewExport: session.previewAccountExport,
     };
+    const viewTitle = view === "password"
+      ? passwordCopy.title
+      : view === "export"
+        ? rightsCopy.exportTitle
+        : view === "real-name"
+          ? "实名认证"
+          : view === "creator"
+            ? "个人创作者认证"
+            : rightsCopy.deletionTitle;
     return (
-      <KeyboardAvoidingView enabled={view === "password"} behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
-        <DetailHeader backLabel={PAGE_TITLE} title={view === "password" ? passwordCopy.title : view === "export" ? rightsCopy.exportTitle : rightsCopy.deletionTitle} onBack={() => setView("main")} />
+      <KeyboardAvoidingView enabled={view === "password" || view === "real-name" || view === "creator"} behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.screen}>
+        <DetailHeader backLabel={PAGE_TITLE} title={viewTitle} onBack={() => setView("main")} />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* The records shown here are re-read from the server each time the page opens. */}
           <RefreshOnOpen canRefresh={session.status === "authenticated"} onRefresh={() => void session.verify()} />
           {readState}
-          {view === "password" ? <AccountPasswordPanel completed={session.message === passwordCopy.success} key={session.sessionBinding} disabled={rights.disabled} sessionBinding={session.sessionBinding} readPasswordAccount={session.readPasswordAccount} changePasswordWithNativeChallenge={session.changePasswordWithNativeChallenge} changePassword={session.changePassword} /> : view === "export" ? <AccountExportPanel {...rights} /> : <AccountDeletionPanel {...rights} />}
+          {view === "password" ? <AccountPasswordPanel completed={session.message === passwordCopy.success} key={session.sessionBinding} disabled={rights.disabled} sessionBinding={session.sessionBinding} readPasswordAccount={session.readPasswordAccount} changePasswordWithNativeChallenge={session.changePasswordWithNativeChallenge} changePassword={session.changePassword} />
+            : view === "export" ? <AccountExportPanel {...rights} />
+              : view === "real-name" && session.sessionBinding ? <RealNameVerificationPanel sessionBinding={session.sessionBinding} onUpdated={setTrust} onOpenCreator={() => setView("creator")} />
+                : view === "creator" && session.sessionBinding ? <CreatorCertificationPanel sessionBinding={session.sessionBinding} onOpenRealName={() => setView("real-name")} onUpdated={setTrust} />
+                  : <AccountDeletionPanel {...rights} />}
         </ScrollView>
       </KeyboardAvoidingView>
     );
@@ -79,6 +110,36 @@ export function AccountCenterScreen({ onBack, pendingDestination }: { onBack: ()
               updatePreferences={session.updatePreferences}
               updateProfile={session.updateProfile}
             />
+
+            <View style={styles.entryCard}>
+              <Text accessibilityRole="header" style={styles.entryCardTitle}>实名与创作者认证</Text>
+              <EntryRow
+                label="实名认证"
+                detail={
+                  trust?.identity.status === "approved"
+                    ? `L2 已实名 · ${trust.ai_quota ? `${trust.ai_quota.monthly_limit}次/月` : "已升级"}`
+                    : trust?.identity.status === "pending"
+                      ? "审核中"
+                      : trust?.identity.status === "rejected"
+                        ? "未通过 · 点击重提"
+                        : `未实名 · 认证升至 ${trust?.ai_quota?.verified_monthly_limit ?? 30} 次/月`
+                }
+                onPress={() => setView("real-name")}
+              />
+              <EntryRow
+                label="个人创作者认证"
+                detail={
+                  trust?.creator.status === "approved"
+                    ? `已认证 · ${trust.creator.display_title ?? "认证创作者"}`
+                    : trust?.creator.status === "pending"
+                      ? "审核中"
+                      : trust?.creator.status === "rejected"
+                        ? "未通过 · 点击重提"
+                        : "无需营业执照"
+                }
+                onPress={() => setView("creator")}
+              />
+            </View>
 
             <View style={styles.entryCard}>
               <Text accessibilityRole="header" style={styles.entryCardTitle}>{passwordCopy.section}</Text>

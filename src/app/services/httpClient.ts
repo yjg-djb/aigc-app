@@ -76,3 +76,16 @@ export async function apiRequestWithMetadata<T>(path: string, init?: RequestInit
 }
 
 export async function apiRequest<T>(path: string, init?: RequestInit): Promise<T> {return(await apiRequestWithMetadata<T>(path,init)).data;}
+
+export async function apiBlobRequest(path: string, signal?: AbortSignal): Promise<Blob> {
+  const token = await accessTokenProvider?.() ?? null;
+  let response = await sendApiRequest(path, { method: "GET", signal, headers: { Accept: "image/*" } }, token);
+  if (response.status === 401 && !presentationDemoEnabled && sessionRecoveryProvider) {
+    const recoveredToken = await recoverSession();
+    if (recoveredToken) response = await sendApiRequest(path, { method: "GET", signal, headers: { Accept: "image/*" } }, recoveredToken);
+  }
+  if (!response.ok) {
+    throw new ApiRequestError("私有证件图片暂时无法读取", response.status, "PRIVATE_IMAGE_LOAD_FAILED", response.headers.get("X-Request-Id"));
+  }
+  return response.blob();
+}

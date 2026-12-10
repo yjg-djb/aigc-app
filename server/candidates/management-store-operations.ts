@@ -86,6 +86,16 @@ export function managementOperation(method:string, path:string):string|null {
   if(method==="POST" && (path==="/api/merchant/inbox/conversations/open-order" || /^\/api\/merchant\/inbox\/conversations\/[^/]+\/(?:messages|read)$/u.test(path)))return "store.inbox.write";
   if(method==="GET" && path==="/api/merchant/reviews")return "store.reviews.read";
   if(method==="POST" && /^\/api\/merchant\/reviews\/[^/]+\/reply$/u.test(path))return "store.reviews.reply";
+  if(method==="POST" && path==="/api/merchant/qualification-files")return "store.onboarding.submit";
+  if(method==="GET" && /^\/api\/merchant\/qualification-files\/[^/]+\/content$/u.test(path))return "store.onboarding.read";
+  if(method==="GET" && path==="/api/merchant/store/qualification-renewals")return "store.profile.read";
+  if(method==="POST" && path==="/api/merchant/store/qualification-renewals")return "store.profile.edit";
+  if(method==="GET" && path==="/api/admin/trust/ai-quota")return "platform.ai.read";
+  if(method==="PATCH" && path==="/api/admin/trust/ai-quota")return "platform.ai.manage";
+  if(method==="GET" && (path==="/api/admin/trust/real-name-verifications" || path==="/api/admin/trust/creator-certifications" || /^\/api\/admin\/trust\/(?:users\/[^/]+|identity-files\/[^/]+\/content)$/u.test(path)))return "platform.users.read";
+  if(method==="PATCH" && /^\/api\/admin\/trust\/(?:(?:real-name-verifications|creator-certifications)\/[^/]+|users\/[^/]+\/risk-controls)$/u.test(path))return "platform.users.manage";
+  if(method==="GET" && (/^\/api\/admin\/trust\/license-files\/[^/]+\/content$/u.test(path) || /^\/api\/admin\/store-applications\/[^/]+\/qualification-renewals$/u.test(path)))return "platform.merchant.read";
+  if(method==="PATCH" && /^\/api\/admin\/store-applications\/[^/]+\/qualification-renewals\/[^/]+$/u.test(path))return "platform.merchant.govern";
   return null;
 }
 

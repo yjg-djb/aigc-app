@@ -1,5 +1,6 @@
 import { designZones, zoneGeometryIssue } from "./design-zones.ts";
 import { createHash } from "node:crypto";
+import { requireTrustUuid, validateUnifiedSocialCreditCode } from "./trust-governance.ts";
 
 import type { IdentityPrincipal } from "./account.ts";
 
@@ -22,12 +23,16 @@ export interface StoreApplicationInput {
   readonly logo_url: string | null;
   readonly description: string;
   readonly application: {
-    readonly entity_type: "individual" | "company";
+    readonly entity_type: "individual" | "sole_proprietor" | "company";
     readonly entity_name: string;
     readonly contact_name: string;
     readonly contact_phone: string;
     readonly product_categories: readonly string[];
     readonly agreement_version: string;
+    readonly credit_code?: string;
+    readonly legal_rep_name?: string;
+    readonly license_file_id?: string;
+    readonly return_address?: StoreReturnAddress;
   };
 }
 
@@ -412,21 +417,35 @@ export function normalizeStoreApplication(body: Record<string,unknown>): StoreAp
   const storeType = String(body.store_type ?? "");
   const entityType = String(body.entity_type ?? "");
   if (!["brand","creator","merchant"].includes(storeType)) throw merchantCatalogError("店铺类型无效",400,"STORE_TYPE_INVALID");
-  if (!["individual","company"].includes(entityType)) throw merchantCatalogError("主体类型无效",400,"STORE_ENTITY_TYPE_INVALID");
+  if (!["individual","sole_proprietor","company"].includes(entityType)) throw merchantCatalogError("主体类型无效",400,"STORE_ENTITY_TYPE_INVALID");
   const contactPhone = text(body.contact_phone,"联系电话",6,25);
   if (!PHONE_PATTERN.test(contactPhone)) throw merchantCatalogError("联系电话格式无效",400,"STORE_PHONE_INVALID");
+  const rawCreditCode = String(body.credit_code ?? "").trim();
+  const creditCode = rawCreditCode ? validateUnifiedSocialCreditCode(rawCreditCode).normalized : undefined;
+  const rawLegalRep = String(body.legal_rep_name ?? "").trim();
+  const legalRepName = rawLegalRep ? text(rawLegalRep, "法定代表人/经营者姓名", 2, 40) : undefined;
+  const rawLicenseFile = String(body.license_file_id ?? "").trim();
+  const licenseFileId = rawLicenseFile ? requireTrustUuid(rawLicenseFile, "营业执照文件") : undefined;
+  const rawReturnAddress = body.return_address;
+  const returnAddress = rawReturnAddress && typeof rawReturnAddress === "object" && Object.values(rawReturnAddress as Record<string, unknown>).some(v => String(v ?? "").trim().length > 0)
+    ? normalizeStoreReturnAddress(rawReturnAddress) ?? undefined
+    : undefined;
   return {
     name:text(body.name,"店铺名称",2,80),
     store_type:storeType as StoreApplicationInput["store_type"],
     logo_url:optionalHttps(body.logo_url,"店铺标志"),
     description:text(body.description,"店铺简介",4,500),
     application:{
-      entity_type:entityType as "individual" | "company",
+      entity_type:entityType as "individual" | "sole_proprietor" | "company",
       entity_name:text(body.entity_name,"主体名称",2,120),
       contact_name:text(body.contact_name,"联系人",2,60),
       contact_phone:contactPhone,
       product_categories:uniqueList(body.product_categories,"经营类目",true),
       agreement_version:"2026-07",
+      ...(creditCode ? { credit_code: creditCode } : {}),
+      ...(legalRepName ? { legal_rep_name: legalRepName } : {}),
+      ...(licenseFileId ? { license_file_id: licenseFileId } : {}),
+      ...(returnAddress ? { return_address: returnAddress } : {}),
     },
   };
 }

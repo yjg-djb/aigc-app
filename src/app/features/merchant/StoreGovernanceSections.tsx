@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { CatalogImage } from "../../components/CatalogImage";
-import { Ban,CheckCircle2,Clock3,Loader2,RefreshCw,RotateCcw,Search,Store,XCircle } from "lucide-react";
+import { Ban,CheckCircle2,Clock3,FileCheck2,Loader2,RefreshCw,RotateCcw,Search,Store,XCircle } from "lucide-react";
 import { managementLabel } from "../management/managementLabels";
+import { PrivateTrustImage } from "../management/PrivateTrustImage";
+import type { StoreQualificationRenewalRecord } from "../management/trustApi";
 
 import type { StoreApplication,StoreGovernanceEvent,StoreGovernanceQueueItem,StoreGovernanceQueueStatus,StoreQualificationState } from "./types";
 
@@ -43,10 +45,116 @@ export function StoreGovernanceDetailSections({item,loading,error,busy,canReview
   const qualOk=["current","expiring"].includes(state);
   return <>
     <section className="rounded-xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between gap-3"><h2 className="text-base font-bold text-slate-950">{item.name}</h2><span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">{STORE_STATUS_LABELS[item.status as StoreGovernanceQueueStatus]}</span></div><p className="mt-1 text-xs text-slate-500">{managementLabel(item.store_type || "merchant")}</p>{item.description&&<p className="mt-2.5 text-xs leading-5 text-slate-700">{item.description}</p>}</section>
-    <section className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-700"><h3 className="mb-2 text-sm font-bold text-slate-900">申请资料</h3><p><strong>主体：</strong>{item.application?.entity_name||"--"}</p><p><strong>联系人：</strong>{item.application?.contact_name||"--"} / {item.application?.contact_phone||"--"}</p><p><strong>主营品类：</strong>{item.application?.product_categories?.join("、")||"--"}</p><p><strong>提交时间：</strong>{formatDate(item.submitted_at)}</p></section>
+    <section className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-700">
+      <h3 className="mb-2 text-sm font-bold text-slate-900">申请资料</h3>
+      <p><strong>主体：</strong>{item.application?.entity_type ? `${managementLabel(item.application.entity_type)} · ` : ""}{item.application?.entity_name||"--"}</p>
+      {item.application?.credit_code && <p><strong>统一社会信用代码：</strong><span className="font-mono">{item.application.credit_code}</span></p>}
+      {item.application?.legal_rep_name && <p><strong>法定代表人 / 经营者：</strong>{item.application.legal_rep_name}</p>}
+      <p><strong>联系人：</strong>{item.application?.contact_name||"--"} / {item.application?.contact_phone||"--"}</p>
+      <p><strong>主营品类：</strong>{item.application?.product_categories?.join("、")||"--"}</p>
+      {(item.return_address || item.application?.return_address) && (() => {
+        const addr = item.return_address || item.application?.return_address;
+        return addr ? <p><strong>默认退货地址：</strong>{addr.recipient}（{addr.phone}）{addr.province}{addr.city}{addr.district}{addr.detail}</p> : null;
+      })()}
+      <p><strong>提交时间：</strong>{formatDate(item.submitted_at)}</p>
+      {item.application?.license_file_id && (
+        <div className="mt-2.5">
+          <PrivateTrustImage path={`/api/admin/trust/license-files/${item.application.license_file_id}/content`} label="入驻营业执照" />
+        </div>
+      )}
+    </section>
     <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"><div className="flex items-center justify-between"><h3 className="text-sm font-bold text-slate-900">商家资质</h3><span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${qualificationTone(state)}`}>{qualificationLabel(state)}</span></div>{canReview?<><label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">资质类型<input value={qualificationType} onChange={event=>onQualificationTypeChange(event.target.value)} placeholder="如：business_license 或 营业执照" className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-400 focus:bg-white"/></label><label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">资质编号<input value={qualificationNumber} onChange={event=>onQualificationNumberChange(event.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-400 focus:bg-white"/></label><label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">有效期<input type="date" value={qualificationExpiresAt} onChange={event=>onQualificationExpiresAtChange(event.target.value)} className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-400 focus:bg-white"/></label><label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">核验依据<textarea value={qualificationReason} onChange={event=>onQualificationReasonChange(event.target.value)} className="min-h-16 w-full resize-y rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs outline-none focus:border-slate-400 focus:bg-white"/></label><button type="button" disabled={busy||qualificationType.trim().length<2||qualificationNumber.trim().length<4||!qualificationExpiresAt||qualificationReason.trim().length<4} onClick={onSaveQualification} className="h-9 w-full rounded-lg bg-slate-900 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-35">保存资质</button></>:<div className="space-y-1 text-xs text-slate-600"><p><strong>资质类型：</strong>{item.qualification_type||"--"}</p><p><strong>资质编号：</strong>{item.qualification_number||"--"}</p><p><strong>有效期：</strong>{item.qualification_expires_at?formatDate(item.qualification_expires_at):"--"}</p></div>}</section>
     {item.status!=="rejected"&&<section className="rounded-xl border border-slate-200 bg-white p-4"><h3 className="mb-2 text-sm font-bold text-slate-900">治理决定</h3>{!canReview?<p className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">当前账号仅可查看店铺档案与治理记录，无店铺审核操作权限。</p>:<>{item.status==="pending"&&<p className="mb-2.5 text-xs leading-5 text-slate-600">审核通过将同步开通本店管理权限；需先在上方登记有效商家资质。</p>}{!qualOk&&(item.status==="pending"||item.status==="disabled")&&<p className="mb-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">当前店铺尚未登记有效资质，登记并保存后即可点击「{item.status==="pending"?"审核通过":"恢复营业"}」。</p>}<label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">治理说明<textarea value={reason} onChange={event=>onReasonChange(event.target.value)} aria-describedby="store-governance-reason-hint" placeholder="退回修改 / 停用 / 恢复时必填（至少 4 字）" className="min-h-20 w-full resize-y rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-xs leading-5 outline-none focus:border-slate-400 focus:bg-white"/></label><p id="store-governance-reason-hint" className={`mt-1.5 text-[11px] leading-5 ${reason.trim().length<4?"text-amber-700":"text-slate-500"}`}>{reason.trim().length<4?(item.status==="pending"?`退回修改需至少 4 字说明（已填 ${reason.trim().length} 字）；审核通过可选填`:`请填写至少 4 字治理说明（已填 ${reason.trim().length} 字）`):"治理说明会写入不可变审计记录"}</p>{item.status==="pending"&&<div className="mt-3 grid grid-cols-2 gap-2"><button type="button" disabled={busy||reason.trim().length<4} onClick={()=>onReview("reject")} className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-35"><XCircle aria-hidden="true" size={14}/>退回修改</button><button type="button" disabled={busy||!qualOk} onClick={()=>onReview("approve")} className="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-35"><CheckCircle2 aria-hidden="true" size={14}/>审核通过</button></div>}{item.status==="active"&&<button type="button" disabled={busy||reason.trim().length<4} onClick={()=>onReview("disable")} className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-35"><Ban aria-hidden="true" size={14}/>停用店铺</button>}{item.status==="disabled"&&<button type="button" disabled={busy||reason.trim().length<4||!qualOk} onClick={()=>onReview("restore")} className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-35"><RotateCcw aria-hidden="true" size={14}/>恢复营业</button>}</>}</section>}
   </>;
+}
+
+export function StoreRenewalReviewSection({
+  items,
+  busy,
+  canReview,
+  onReview,
+}: {
+  items: StoreQualificationRenewalRecord[];
+  busy: boolean;
+  canReview: boolean;
+  onReview: (renewalId: string, decision: "approve" | "reject", reason: string) => void;
+}) {
+  const [reasons, setReasons] = useState<Record<string, string>>({});
+  if (!items.length) return null;
+  return (
+    <section aria-label="店铺自助续期申请" className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+          <FileCheck2 size={15} className="text-slate-600" aria-hidden="true" />
+          店铺自助资质续期申请（{items.length}）
+        </h3>
+      </div>
+      <div className="space-y-3">
+        {items.map(renewal => {
+          const text = (reasons[renewal.id] || "").trim();
+          return (
+            <div key={renewal.id} className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-slate-900">
+                  {managementLabel(renewal.entity_type)} · {renewal.entity_name}
+                </span>
+                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${renewal.status === "approved" ? "bg-emerald-50 text-emerald-700" : renewal.status === "rejected" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>
+                  {renewal.status === "approved" ? "已通过" : renewal.status === "rejected" ? "已驳回" : "待审核"}
+                </span>
+              </div>
+              <p className="text-slate-700">
+                <strong>统一社会信用代码：</strong><span className="font-mono">{renewal.credit_code}</span>
+                {renewal.legal_rep_name ? ` · 法定代表人/经营者：${renewal.legal_rep_name}` : ""}
+              </p>
+              <p className="text-slate-600">
+                <strong>申请延期至：</strong>{renewal.requested_expires_at.slice(0, 10)} · 提交于 {formatDate(renewal.created_at)}
+              </p>
+              {renewal.note && <p className="text-slate-600">商家说明：{renewal.note}</p>}
+              {renewal.license_file_id && (
+                <div className="pt-1">
+                  <PrivateTrustImage path={`/api/admin/trust/license-files/${renewal.license_file_id}/content`} label="续期营业执照" />
+                </div>
+              )}
+              {renewal.review_reason && <p className="text-slate-500">审核记录：{renewal.review_reason}</p>}
+              {renewal.status === "pending" && canReview && (
+                <div className="space-y-2 border-t border-slate-200/80 pt-2">
+                  <input
+                    aria-label="续期审核说明"
+                    value={reasons[renewal.id] || ""}
+                    disabled={busy}
+                    maxLength={300}
+                    onChange={e => setReasons(cur => ({ ...cur, [renewal.id]: e.target.value }))}
+                    placeholder="审核说明（驳回必填至少 4 字；通过可选填）"
+                    className="h-8 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-slate-400"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      disabled={busy || text.length < 4}
+                      onClick={() => onReview(renewal.id, "reject", text)}
+                      className="flex h-8 items-center justify-center gap-1 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-35"
+                    >
+                      <XCircle size={13} aria-hidden="true" />
+                      驳回续期
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => onReview(renewal.id, "approve", text || "营业执照核验通过，自动续期店铺资质")}
+                      className="flex h-8 items-center justify-center gap-1 rounded-lg bg-emerald-600 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-35"
+                    >
+                      <CheckCircle2 size={13} aria-hidden="true" />
+                      通过并自动更新资质
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 export function StoreGovernanceHistorySection({items,loading,loadingMore,error,continuationError,hasMore,onRetry,onLoadMore}:{items:StoreGovernanceEvent[];loading:boolean;loadingMore:boolean;error:string;continuationError:string;hasMore:boolean;onRetry:()=>void;onLoadMore:()=>void}){

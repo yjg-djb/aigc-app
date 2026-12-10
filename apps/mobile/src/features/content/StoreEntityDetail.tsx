@@ -15,6 +15,9 @@ import { formatMarketPrice, MarketProductCard, MarketProductRow } from "../marke
 import type { PublicEntitySummary } from "./contentAuthorSummary.ts";
 import { useCreatorFollow } from "./useCreatorFollow.ts";
 import { usePublicEntity } from "./usePublicEntity.ts";
+import { mobileApi } from "../../shared/api/mobileApi.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { getPublicStoreCompliance, type PublicStoreCompliance } from "../../shared/account/trustRepository.ts";
 
 type Tab = "product" | "content" | "about";
 
@@ -33,7 +36,17 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [shareVisible, setShareVisible] = useState(false);
+  const [compliance, setCompliance] = useState<PublicStoreCompliance | null>(null);
   const directory = usePublicEntity("store", entity.id, tab === "content" ? "content" : "product", { sort, q: query });
+
+  useEffect(() => {
+    if (mobileApiConfiguration.status !== "configured") return;
+    let active = true;
+    void getPublicStoreCompliance(mobileApi, entity.id).then(data => {
+      if (active) setCompliance(data);
+    });
+    return () => { active = false; };
+  }, [entity.id]);
   const page = directory.state.status === "content" || directory.state.status === "empty" ? directory.state.data : null;
   // Keep the last profile while another order, tab or keyword loads, so the header does not blink.
   const pageProfileKey = page ? JSON.stringify(page.profile) : null;
@@ -88,7 +101,14 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
             : <View style={styles.avatar}><Text style={styles.avatarLetter}>{title.slice(0, 1)}</Text></View>}
           <View style={styles.identityCopy}>
             <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{title}</Text>
-            <View style={styles.tagRow}><Text style={styles.tag}>{copy.storeLabel}</Text></View>
+            <View style={styles.tagRow}>
+              <Text style={styles.tag}>{copy.storeLabel}</Text>
+              {compliance?.qualification_verified ? (
+                <Pressable accessibilityRole="button" onPress={() => setTab("about")} style={styles.verifiedTag}>
+                  <Text style={styles.verifiedTagText}>资质已核验 ›</Text>
+                </Pressable>
+              ) : null}
+            </View>
           </View>
           {follow.available ? <Pressable accessibilityRole="button" accessibilityLabel={follow.following ? copy.unfollowStore : copy.followStore}
             accessibilityState={{ selected: follow.following, busy: follow.busy, disabled: follow.busy }} disabled={follow.busy} onPress={() => void follow.toggle()}
@@ -111,7 +131,19 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
             {tab === key ? <View style={styles.tabIndicator} /> : null}
           </Pressable>)}</View>
       </View>
-      {tab === "about" ? <View style={styles.about}><Text style={styles.heading}>{copy.storeAbout}</Text><Text style={styles.body}>{subtitle || copy.storeIntroductionMissing}</Text></View> : <View style={styles.results}>
+      {tab === "about" ? <View style={styles.aboutWrap}>
+        <View style={styles.about}><Text style={styles.heading}>{copy.storeAbout}</Text><Text style={styles.body}>{subtitle || copy.storeIntroductionMissing}</Text></View>
+        {compliance ? (
+          <View style={styles.about}>
+            <Text style={styles.heading}>经营主体与资质公示</Text>
+            <View style={styles.complianceRow}><Text style={styles.meta}>核验状态</Text><Text style={styles.label}>{compliance.qualification_verified ? "平台已核验 · 有效营业中" : "核验更新中"}</Text></View>
+            <View style={styles.complianceRow}><Text style={styles.meta}>主体类型</Text><Text style={styles.label}>{compliance.entity_type === "sole_proprietor" ? "个体工商户" : compliance.entity_type === "company" ? "企业主体" : "商家主体"}</Text></View>
+            {compliance.entity_name ? <View style={styles.complianceRow}><Text style={styles.meta}>登记主体</Text><Text style={styles.label}>{compliance.entity_name}</Text></View> : null}
+            {compliance.masked_credit_code ? <View style={styles.complianceRow}><Text style={styles.meta}>信用代码</Text><Text style={styles.label}>{compliance.masked_credit_code}</Text></View> : null}
+            {compliance.qualification_expires_at ? <View style={styles.complianceRow}><Text style={styles.meta}>资质有效期至</Text><Text style={styles.label}>{compliance.qualification_expires_at.slice(0, 10)}</Text></View> : null}
+          </View>
+        ) : null}
+      </View> : <View style={styles.results}>
         {tab === "product" ? <View style={styles.sortRow}>
           {(["popular", "newest"] as const).map(value => <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected: sort === value }} onPress={() => setSort(value)} style={styles.sortButton}>
             <Text style={sort === value ? styles.label : styles.meta}>{copy.sorts[value]}</Text></Pressable>)}
@@ -156,8 +188,10 @@ const styles = StyleSheet.create({
   avatar: { width: 64, height: 64, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarLetter: { ...typography.title, color: colors.ink },
   identityCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
-  tagRow: { flexDirection: "row" },
+  tagRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" },
   tag: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.softFill, borderRadius: radii.xs / 2, paddingHorizontal: spacing.xs, overflow: "hidden" },
+  verifiedTag: { backgroundColor: colors.infoSoft, borderRadius: radii.xs / 2, paddingHorizontal: spacing.xs, paddingVertical: 1 },
+  verifiedTagText: { ...typography.caption, color: colors.teal, fontWeight: "700" },
   follow: { minWidth: 76, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   following: { backgroundColor: colors.softFill },
   notice: { ...typography.small, color: colors.warning, marginTop: spacing.xs },
@@ -174,7 +208,9 @@ const styles = StyleSheet.create({
   sortButton: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
   queryChip: { marginLeft: "auto", maxWidth: 152, minHeight: 30, borderRadius: radii.pill, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   queryChipText: { flexShrink: 1 },
+  aboutWrap: { gap: spacing.sm },
   about: { margin: spacing.md, marginBottom: 0, padding: spacing.md, minHeight: 116, borderRadius: radii.xl, backgroundColor: colors.surface },
+  complianceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: spacing.xs, marginTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, gap: spacing.sm },
   results: { padding: spacing.md, paddingTop: spacing.xs, gap: spacing.sm },
   loading: { padding: spacing.lg },
   state: { alignItems: "center", padding: spacing.lg }, empty: { ...typography.body, color: colors.muted, textAlign: "center", padding: spacing.xl },

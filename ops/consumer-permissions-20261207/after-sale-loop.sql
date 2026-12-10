@@ -72,7 +72,7 @@ RETURNS TABLE(case_id uuid,outcome text) LANGUAGE plpgsql VOLATILE SECURITY DEFI
 SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sale_idempotency%ROWTYPE;
  owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_amount numeric;
- is_settled boolean; auto_limit_text text; auto_limit numeric; preprod_cancel boolean; auto_approved boolean; auto_escalated boolean; initial_status text;
+ is_settled boolean; auto_limit_text text; auto_limit numeric; preprod_cancel boolean; auto_approved boolean; auto_escalated boolean; initial_status text; buyer_risk_restricted boolean:=false; risk_row record;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
     OR note IS NULL OR length(trim(note)) NOT BETWEEN 4 AND 1000 OR jsonb_typeof(proof) IS DISTINCT FROM 'object'
@@ -107,7 +107,11 @@ BEGIN
  auto_limit_text:=nullif(btrim(coalesce(current_setting('ido.merchant_auto_refund_max', true), '')), '');
  auto_limit:=CASE WHEN auto_limit_text ~ '^[0-9]+(\.[0-9]+)?$' THEN greatest(1::numeric, least(50000::numeric, auto_limit_text::numeric)) ELSE 2000::numeric END;
  preprod_cancel:=(req_type='cancel_refund' AND owned.status='paid');
- auto_approved:=(preprod_cancel AND NOT is_settled AND req_amount>0 AND req_amount<=auto_limit);
+ IF preprod_cancel AND to_regprocedure('ido_trust.evaluate_after_sale_fast_refund_risk(uuid)') IS NOT NULL THEN
+   SELECT * INTO risk_row FROM ido_trust.evaluate_after_sale_fast_refund_risk(buyer);
+   buyer_risk_restricted:=coalesce(risk_row.disable_fast_refund, false);
+ END IF;
+ auto_approved:=(preprod_cancel AND NOT is_settled AND NOT buyer_risk_restricted AND req_amount>0 AND req_amount<=auto_limit);
  auto_escalated:=(preprod_cancel AND NOT auto_approved);
  initial_status:=CASE WHEN auto_approved THEN 'approved_pending_refund' WHEN auto_escalated THEN 'pending_platform' ELSE 'pending_merchant' END;
  INSERT INTO public.after_sale_requests(request_no,order_id,fulfillment_id,user_id,store_id,request_type,reason_code,reason,
@@ -127,7 +131,7 @@ BEGIN
    INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
    VALUES (sale_id,NULL,'system','auto_escalate','pending_merchant','pending_platform',
      '履约单尚未开始生产，因单笔金额超过自动直退限额或已结算，已跳过商家审核直接转入平台资金复核',
-     jsonb_build_object('route_reason',CASE WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END,'direct_refund',false,'max_yuan',auto_limit),
+     jsonb_build_object('route_reason',CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END,'direct_refund',false,'max_yuan',auto_limit),
      'after-sale:auto-escalate:'||sale_id);
  END IF;
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
@@ -154,7 +158,7 @@ DECLARE actor uuid; shop uuid; domain_name text; permission text:=current_settin
  a public.after_sale_requests%ROWTYPE; prior public.after_sale_idempotency%ROWTYPE;
  next_status text; old_status text; existing boolean; result jsonb; shop_name text; fulfillment_state text;
  order_no_text text; buyer_name_text text; is_settled boolean; direct_refund boolean:=false;
- route_reason text:=null; carrier_text text; tracking_text text; ret_addr jsonb; evt_proof jsonb;
+ route_reason text:=null; carrier_text text; tracking_text text; ret_addr jsonb; evt_proof jsonb; buyer_risk_restricted boolean:=false; risk_row record;
 BEGIN
  IF permission='store.fulfillment.manage' THEN
    SELECT actor_id,store_id INTO actor,shop FROM ido_management_ops.actor(permission);
@@ -206,23 +210,27 @@ BEGIN
      RETURN QUERY SELECT 'logistics'::text,NULL::jsonb; RETURN;
    END IF;
    SELECT EXISTS(SELECT 1 FROM public.store_settlement_entries se WHERE se.source_event_key='sale:'||a.fulfillment_id::text) INTO is_settled;
+   IF domain_name='merchant' AND action_name IN ('accept','approve_inspection') AND to_regprocedure('ido_trust.evaluate_after_sale_fast_refund_risk(uuid)') IS NOT NULL THEN
+     SELECT * INTO risk_row FROM ido_trust.evaluate_after_sale_fast_refund_risk(a.user_id);
+     buyer_risk_restricted:=coalesce(risk_row.disable_fast_refund, false);
+   END IF;
    IF domain_name='merchant' THEN
      IF action_name='accept' AND a.status='pending_merchant' THEN
        IF a.request_type IN ('exchange','reship') THEN next_status:='replacement_pending'; route_reason:='replacement_flow';
        ELSIF a.request_type='return_refund' THEN next_status:='awaiting_consumer_return'; route_reason:='return_required';
-       ELSIF NOT is_settled AND a.requested_amount>0 AND a.requested_amount<=greatest(1,coalesce(auto_refund_max,2000)) THEN
+       ELSIF NOT is_settled AND NOT buyer_risk_restricted AND a.requested_amount>0 AND a.requested_amount<=greatest(1,coalesce(auto_refund_max,2000)) THEN
          next_status:='approved_pending_refund'; direct_refund:=true; route_reason:='merchant_direct_auto_refund';
        ELSE
-         next_status:='pending_platform'; route_reason:=CASE WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END;
+         next_status:='pending_platform'; route_reason:=CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END;
        END IF;
      ELSIF action_name='reject' AND a.status='pending_merchant' THEN next_status:='merchant_rejected';
      ELSIF action_name='request_evidence' AND a.status='pending_merchant' THEN next_status:='awaiting_consumer';
      ELSIF action_name='receive_return' AND a.status='return_in_transit' THEN next_status:='inspecting_return';
      ELSIF action_name='approve_inspection' AND a.status='inspecting_return' THEN
-       IF NOT is_settled AND a.requested_amount>0 AND a.requested_amount<=greatest(1,coalesce(auto_refund_max,2000)) THEN
+       IF NOT is_settled AND NOT buyer_risk_restricted AND a.requested_amount>0 AND a.requested_amount<=greatest(1,coalesce(auto_refund_max,2000)) THEN
          next_status:='approved_pending_refund'; direct_refund:=true; route_reason:='merchant_direct_auto_refund';
        ELSE
-         next_status:='pending_platform'; route_reason:=CASE WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END;
+         next_status:='pending_platform'; route_reason:=CASE WHEN buyer_risk_restricted THEN 'buyer_risk_review' WHEN is_settled THEN 'order_already_settled' ELSE 'amount_exceeds_limit' END;
        END IF;
      ELSIF action_name='reject_inspection' AND a.status='inspecting_return' THEN next_status:='pending_platform';
      ELSIF action_name='ship_replacement' AND a.status='replacement_pending' THEN next_status:='replacement_shipped';

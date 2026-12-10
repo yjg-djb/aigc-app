@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Search } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 import type { ExperienceAvailability } from "../../../../shared/ai-experience-policy";
+import { CreatorCertReviewQueue, RealNameReviewQueue, UserDetailTrustSection } from "./UserTrustWorkspace";
 
 interface User {
   id: string;
@@ -59,6 +60,7 @@ const primaryButton = "inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-
 const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-slate-500 focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500";
 
 export function UserManagement({ canManage, canQuota }: { canManage: boolean; canQuota: boolean }) {
+  const [workspaceTab, setWorkspaceTab] = useState<"users" | "real-name" | "creator">("users");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "suspended" | "deleting">("all");
@@ -66,53 +68,80 @@ export function UserManagement({ canManage, canQuota }: { canManage: boolean; ca
 
   return (
     <section data-console-layout="flush" className="space-y-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <form
-          className="flex flex-wrap items-end gap-3"
-          onSubmit={event => {
-            event.preventDefault();
-            setQuery(search.trim());
-            setRevision(v => v + 1);
-          }}
-        >
-          <label className="flex min-w-[240px] flex-1 flex-col gap-1.5 text-xs font-semibold text-slate-700">
-            IDO 号 / 昵称 / 用户 ID
-            <div className="relative">
-              <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                value={search}
-                placeholder="如 1862094C，或输入昵称关键词"
-                onChange={event => setSearch(event.target.value)}
-                maxLength={120}
-                className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-500 focus:bg-white"
-              />
-            </div>
-          </label>
-          <div role="group" aria-label="账号状态筛选" className="inline-flex h-10 items-center gap-1 rounded-lg bg-slate-100 p-1">
-            {([
-              ["all", "全部"],
-              ["active", "正常"],
-              ["suspended", "已停用"],
-              ["deleting", "注销中"],
-            ] as const).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={statusFilter === key}
-                onClick={() => setStatusFilter(key)}
-                className={`h-8 rounded-md px-3 text-xs transition ${statusFilter === key ? "bg-slate-900 font-semibold text-white shadow-sm" : "font-medium text-slate-600 hover:text-slate-900"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <button type="submit" className={primaryButton}>查询 / 刷新</button>
-        </form>
-        <p className="mt-3 text-xs leading-5 text-slate-500">
-          停用会阻止后续业务 API 访问，恢复不修改密码；注销流程不能由此恢复。每日免费次数由创作与展示共用，按平台规则自动恢复。
-        </p>
+      <div role="tablist" aria-label="用户治理子视图" className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+        {([
+          ["users", "用户列表与风控"],
+          ["real-name", "实名认证审核"],
+          ["creator", "创作者认证审核"],
+        ] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={workspaceTab === key}
+            onClick={() => setWorkspaceTab(key)}
+            className={`h-8 rounded-lg px-3.5 text-xs font-semibold transition ${workspaceTab === key ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
+          >
+            {label}
+          </button>
+        ))}
       </div>
-      <Users key={`${query}:${revision}`} query={query} statusFilter={statusFilter} canManage={canManage} canQuota={canQuota} />
+
+      {workspaceTab === "real-name" ? (
+        <RealNameReviewQueue canManage={canManage} />
+      ) : workspaceTab === "creator" ? (
+        <CreatorCertReviewQueue canManage={canManage} />
+      ) : (
+        <>
+          <div className="rounded-xl border border-slate-200 bg-white p-4">
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={event => {
+                event.preventDefault();
+                setQuery(search.trim());
+                setRevision(v => v + 1);
+              }}
+            >
+              <label className="flex min-w-[240px] flex-1 flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                IDO 号 / 昵称 / 用户 ID
+                <div className="relative">
+                  <Search size={14} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    value={search}
+                    placeholder="如 1862094C，或输入昵称关键词"
+                    onChange={event => setSearch(event.target.value)}
+                    maxLength={120}
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-slate-500 focus:bg-white"
+                  />
+                </div>
+              </label>
+              <div role="group" aria-label="账号状态筛选" className="inline-flex h-10 items-center gap-1 rounded-lg bg-slate-100 p-1">
+                {([
+                  ["all", "全部"],
+                  ["active", "正常"],
+                  ["suspended", "已停用"],
+                  ["deleting", "注销中"],
+                ] as const).map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={statusFilter === key}
+                    onClick={() => setStatusFilter(key)}
+                    className={`h-8 rounded-md px-3 text-xs transition ${statusFilter === key ? "bg-slate-900 font-semibold text-white shadow-sm" : "font-medium text-slate-600 hover:text-slate-900"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button type="submit" className={primaryButton}>查询 / 刷新</button>
+            </form>
+            <p className="mt-3 text-xs leading-5 text-slate-500">
+              停用会阻止后续业务 API 访问，恢复不修改密码；注销流程不能由此恢复。点入用户详情可查看实名等级、创作者认证与风控指标。
+            </p>
+          </div>
+          <Users key={`${query}:${revision}`} query={query} statusFilter={statusFilter} canManage={canManage} canQuota={canQuota} />
+        </>
+      )}
     </section>
   );
 }
@@ -452,6 +481,8 @@ function UserDetail({ id, canManage, canQuota }: { id: string; canManage: boolea
               </p>
             )}
           </section>
+
+          <UserDetailTrustSection id={id} canManage={canManage} />
         </>
       )}
     </div>

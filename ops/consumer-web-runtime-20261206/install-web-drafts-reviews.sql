@@ -117,7 +117,7 @@ CREATE OR REPLACE VIEW ido_consumer_writes.visible_reviews WITH(security_barrier
  WHERE p.status='active' OR EXISTS(SELECT 1 FROM public.order_item_reviews r WHERE r.review_id=p.id AND r.user_id=nullif(current_setting('app.account_id',true),'')::uuid);
 CREATE OR REPLACE FUNCTION ido_consumer_writes.submit_review(target_order uuid,target_item uuid,review uuid,stars integer,description text,anonymous boolean,held boolean,event_key text,fingerprint text)
 RETURNS timestamptz LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
-DECLARE owner_id uuid:=nullif(current_setting('app.account_id',true),'')::uuid; item record; buyer record; entry_time timestamptz;
+DECLARE owner_id uuid:=nullif(current_setting('app.account_id',true),'')::uuid; item record; buyer record; entry_time timestamptz; effective_held boolean:=held; review_risk record;
 BEGIN
  SELECT * INTO STRICT buyer FROM ido_consumer_writes.lock_profile();
  IF buyer.account_status<>'active' OR owner_id IS NULL OR event_key NOT LIKE 'order-review:'||owner_id::text||':%'
@@ -130,11 +130,20 @@ BEGIN
      OR NOT EXISTS(SELECT 1 FROM public.order_fulfillments f WHERE f.order_id=o.id))))
  AND NOT EXISTS(SELECT 1 FROM public.after_sale_requests s WHERE s.order_id=o.id AND s.status='refund_confirmed'
    AND (s.order_item_id=i.id OR (s.order_item_id IS NULL AND i.fulfillment_id IS NOT NULL AND s.fulfillment_id=i.fulfillment_id))) FOR SHARE OF o;
+ IF to_regprocedure('ido_trust.evaluate_review_risk(uuid,uuid,integer)') IS NOT NULL THEN
+   SELECT * INTO review_risk FROM ido_trust.evaluate_review_risk(target_order, target_item, stars);
+   IF coalesce(review_risk.blocked_self_dealing, false) THEN
+     RAISE EXCEPTION 'Self-dealing review forbidden' USING ERRCODE='P4230';
+   END IF;
+   IF coalesce(review_risk.require_moderation, false) THEN
+     effective_held := true;
+   END IF;
+ END IF;
  INSERT INTO public.product_reviews(id,product_id,reviewer_name,rating,body,status)
- VALUES(review,item.product_id,CASE WHEN anonymous THEN '匿名买家' ELSE coalesce(nullif(btrim(buyer.display_name),''),'具象用户') END,stars,description,CASE WHEN held THEN 'hidden' ELSE 'active' END)
+ VALUES(review,item.product_id,CASE WHEN anonymous THEN '匿名买家' ELSE coalesce(nullif(btrim(buyer.display_name),''),'具象用户') END,stars,description,CASE WHEN effective_held THEN 'hidden' ELSE 'active' END)
  RETURNING published_at INTO entry_time;
  INSERT INTO public.order_item_reviews(order_item_id,order_id,user_id,review_id,moderation_status,source_event_key,request_fingerprint)
- VALUES(target_item,target_order,owner_id,review,CASE WHEN held THEN 'pending_review' ELSE 'active' END,event_key,fingerprint);
+ VALUES(target_item,target_order,owner_id,review,CASE WHEN effective_held THEN 'pending_review' ELSE 'active' END,event_key,fingerprint);
  RETURN entry_time;
 END
 $fn$;

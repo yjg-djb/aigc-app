@@ -20,6 +20,7 @@ import {
   orderReviewModerationHelperAvailable,
   requireOrderReviewsSchema,
 } from "./order-reviews-schema.ts";
+import { evaluateOrderReviewTrustRisk } from "./trust-governance-guards.ts";
 
 type Row = Record<string, unknown>;
 
@@ -379,19 +380,21 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
           throw orderReviewError("该商品已经评价过了", 409, "ORDER_ITEM_ALREADY_REVIEWED");
         }
 
+        const reviewRisk = await evaluateOrderReviewTrustRisk(tx, userId, orderId, input.orderItemId, input.rating);
+        const effectiveHeld = decision === "review" || reviewRisk.requireModeration;
         const reviewId = randomUUID();
         const reviewerName = input.anonymous
           ? "匿名买家"
           : (profile.display_name?.trim() || "具象用户");
-        const reviewStatus = decision === "review" ? "hidden" : "active";
-        const moderationStatus: SubmittedOrderReviewStatus = decision === "review" ? "pending_review" : "active";
+        const reviewStatus = effectiveHeld ? "hidden" : "active";
+        const moderationStatus: SubmittedOrderReviewStatus = effectiveHeld ? "pending_review" : "active";
 
         let inserted: {published_at:Date|string} | undefined;
         try {
           if (restrictedConsumerWrites()) {
             inserted = (await tx.query<{published_at:Date|string}>(`select ido_consumer_writes.submit_review(
               $1::uuid,$2::uuid,$3::uuid,$4::integer,$5::text,$6::boolean,$7::boolean,$8::text,$9::text) published_at`,
-              [orderId,input.orderItemId,reviewId,input.rating,input.body,input.anonymous,decision==="review",eventKey,fingerprint])).rows[0];
+              [orderId,input.orderItemId,reviewId,input.rating,input.body,input.anonymous,effectiveHeld,eventKey,fingerprint])).rows[0];
           } else {
             inserted = (await tx.query<{published_at:Date|string}>(`insert into public.product_reviews(id, product_id, reviewer_name, rating, body, status)
               values($1::uuid,$2::uuid,$3,$4,$5,$6) returning published_at`,
@@ -402,6 +405,9 @@ export function createPostgresOrderReviewsRepository(database: Database, managed
           }
           if (!inserted) throw orderReviewError("评价保存失败，请重试",500,"ORDER_REVIEW_WRITE_FAILED");
         } catch (error) {
+          if (pgCode(error) === "P4230") {
+            throw orderReviewError("不可评价自己经营店铺的商品", 403, "ORDER_REVIEW_SELF_DEALING_FORBIDDEN");
+          }
           if (pgCode(error) === "23505") {
             const constraint = pgConstraint(error);
             if (constraint.includes("source_event_key")) {

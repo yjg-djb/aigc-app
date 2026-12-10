@@ -18,6 +18,9 @@ import { formatMoney } from "../../shared/commerce/money.ts";
 
 import { contentAuthorSummary, type PublicEntitySummary } from "./contentAuthorSummary.ts";
 import { StoreEntityDetail } from "./StoreEntityDetail.tsx";
+import { mobileApi } from "../../shared/api/mobileApi.ts";
+import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
+import { getPublicCreatorBadge, type PublicCreatorBadge } from "../../shared/account/trustRepository.ts";
 export { contentAuthorSummary };
 
 type EntityProps = {
@@ -38,7 +41,14 @@ function CreatorEntityDetail({ entity, onBack, onOpenContent, onOpenProduct, bac
   const creator = entity.type === "creator";
   const [tab, setTab] = useState<"content" | "product" | "about">(creator ? "content" : "product");
   const [shareVisible, setShareVisible] = useState(false);
+  const [creatorBadge, setCreatorBadge] = useState<PublicCreatorBadge | null>(null);
   const directory = usePublicEntity(creator ? "creator" : "store", entity.id, tab === "product" ? "product" : "content");
+  useEffect(() => {
+    if (!creator || mobileApiConfiguration.status !== "configured") return;
+    let active = true;
+    void getPublicCreatorBadge(mobileApi, entity.id).then(data => { if (active) setCreatorBadge(data); });
+    return () => { active = false; };
+  }, [creator, entity.id]);
   const page = directory.state.status === "content" || directory.state.status === "empty" ? directory.state.data : null;
   const profile = page?.profile ?? entity;
   const counts = page?.profile.counts;
@@ -66,7 +76,10 @@ function CreatorEntityDetail({ entity, onBack, onOpenContent, onOpenProduct, bac
       <View style={styles.creatorSummary}>
         <View style={styles.creatorIdentity}>
           {profile.imageUrl ? <Image accessibilityLabel={`${profile.title}头像`} source={{ uri: profile.imageUrl }} style={styles.avatar} /> : <View style={styles.avatarPlaceholder}><Text style={styles.avatarLetter}>{profile.title.slice(0, 1)}</Text></View>}
-          <View style={styles.identityCopy}><Text accessibilityRole="header" style={styles.title}>{profile.title}</Text>{creator ? profile.badge ? <Text style={styles.meta}>{profile.badge}</Text> : null : <Text style={styles.meta}>{[copy.storeLabel, profile.badge].filter(Boolean).join(" · ")}</Text>}</View>
+          <View style={styles.identityCopy}>
+            <Text accessibilityRole="header" style={styles.title}>{profile.title}</Text>
+            {creator ? (creatorBadge?.certified ? <Text style={styles.meta}>认证创作者{creatorBadge.display_title ? ` · ${creatorBadge.display_title}` : ""}</Text> : profile.badge ? <Text style={styles.meta}>{profile.badge}</Text> : null) : <Text style={styles.meta}>{[copy.storeLabel, profile.badge].filter(Boolean).join(" · ")}</Text>}
+          </View>
         </View>
         <Text style={styles.body}>{profile.subtitle || (!creator ? copy.storeIntroductionMissing : page ? copy.creatorIntroductionMissing : copy.creatorIntroductionUnavailable)}</Text>
         <View style={styles.stats}>{([{ label: "作品", value: counts?.works }, { label: "粉丝", value: counts?.followers }, { label: "商品", value: counts?.products }]).map(({ label, value }) => <View key={label} style={styles.stat}><Text style={styles.statValue}>{value == null ? "—" : value.toLocaleString("zh-CN")}</Text><Text style={styles.meta}>{label}</Text></View>)}</View>
