@@ -79,9 +79,14 @@ export function buyerAfterSaleLoop(db: Database, normalize: (row: Row) => AfterS
         "select set_config('ido.merchant_auto_refund_max_fen',$1,true), set_config('ido.merchant_auto_refund_max',$2,true)",
         [String(autoPolicy.maxFen), String(autoPolicy.maxYuan)],
       );
+      const stagedArg = input.stagedEvidenceIds !== undefined
+        ? input.stagedEvidenceIds
+        : input.stagedEvidenceExplicit
+          ? []
+          : null;
       const {rows} = await tx.query<{case_id:string|null; outcome:string}>(
         "select * from ido_after_sale.request_refund($1,$2,$3,$4,$5,$6,$7,$8::uuid[])",
-        [input.fulfillmentId,input.reasonCode,input.reason,input.evidence,input.idempotencyKey,fp,input.requestType,input.stagedEvidenceIds ?? []],
+        [input.fulfillmentId,input.reasonCode,input.reason,input.evidence,input.idempotencyKey,fp,input.requestType,stagedArg],
       );
       const result = rows[0];
       if (!result?.case_id) {
@@ -114,6 +119,7 @@ export function buyerAfterSaleLoop(db: Database, normalize: (row: Row) => AfterS
       const row = rows[0];
       if (!row?.case_id) {
         if (row?.outcome === "missing") throw afterSaleError("售后申请不存在或无权访问", 404, "AFTER_SALE_NOT_FOUND");
+        if (row?.outcome === "evidence_required") throw afterSaleError("已发货订单申请售后请先上传至少 1 张商品或包装图片凭证", 400, "AFTER_SALE_EVIDENCE_REQUIRED");
         if (row?.outcome === "note") throw afterSaleError("该操作必须填写至少 4 个字符的说明", 400, "AFTER_SALE_INPUT_INVALID");
         if (row?.outcome === "logistics") throw afterSaleError("请填写有效的物流公司和运单号", 400, "AFTER_SALE_INPUT_INVALID");
         if (row?.outcome === "conflict") throw afterSaleError("同一幂等键不能用于不同售后操作", 409, "AFTER_SALE_IDEMPOTENCY_CONFLICT");

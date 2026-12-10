@@ -36,7 +36,7 @@ SET search_path=pg_catalog,pg_temp SET row_security=off AS $sql$
    AND ((target IN('store.orders','store.finance') AND a.account_domain='store' AND EXISTS(SELECT 1 FROM public.stores s WHERE s.id=a.store_id AND s.status='active'))
    OR (a.account_domain='platform' AND current_setting('ido.book.assurance',true)='aal2' AND (
       (target='platform.orders.read' AND rights.roles && ARRAY['super_admin','order_operator','auditor']) OR
-      (target='platform.after_sales.read' AND rights.roles && ARRAY['super_admin','order_operator','finance_operator','auditor']) OR
+      (target='platform.after_sales.read' AND rights.roles && ARRAY['super_admin','order_operator','auditor']) OR
       (target='platform.finance.read' AND rights.roles && ARRAY['super_admin','finance_operator','auditor']) OR
       (target='platform.content.read' AND rights.roles && ARRAY['super_admin','content_moderator','auditor']) OR
       (target='platform.content.moderate' AND rights.roles && ARRAY['super_admin','content_moderator']))))
@@ -183,12 +183,14 @@ CREATE OR REPLACE VIEW ido_platform_book.after_sale_cases WITH(security_barrier=
  FROM public.after_sale_requests a
  JOIN public.order_fulfillments f ON f.id=a.fulfillment_id AND f.order_id=a.order_id
  JOIN public.orders o ON o.id=a.order_id
- WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'));
+ WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'))
+   AND coalesce(a.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true';
 CREATE OR REPLACE VIEW ido_platform_book.order_after_sale_summaries WITH(security_barrier=true) AS
  SELECT a.id,a.order_id,a.fulfillment_id,a.status,a.updated_at
  FROM public.after_sale_requests a
- WHERE EXISTS (SELECT FROM ido_management_book.capability('platform.orders.read'))
-    OR EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read'));
+ WHERE (EXISTS (SELECT FROM ido_management_book.capability('platform.orders.read'))
+    OR EXISTS (SELECT FROM ido_management_book.capability('platform.after_sales.read')))
+   AND coalesce(a.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true';
 CREATE OR REPLACE VIEW ido_platform_book.settlement_reconciliation_export_events WITH(security_barrier=true) AS
  SELECT e.export_id,e.actor_id,e.import_id,e.event_type,e.observed_row_count,e.row_count_complete,e.max_rows,e.source_event_key
  FROM public.settlement_reconciliation_export_events e WHERE e.actor_id IN (SELECT a.actor_id FROM ido_management_book.capability('platform.finance.read') a)

@@ -166,7 +166,7 @@ export function normalizeAfterSaleInput(input: AfterSaleCreateInput) {
     reasonCode: reasonCode.trim(),
     reason,
     evidence: {},
-    ...(stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
+    ...(input.stagedEvidenceIds !== undefined ? { stagedEvidenceIds: stagedIds } : {}),
   } as const;
 }
 export function assertRefundEligibility(value: AfterSaleRefundEligibility): void {

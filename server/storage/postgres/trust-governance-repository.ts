@@ -1012,7 +1012,7 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
     },
 
     async cleanupOrphanFiles(olderThanHours = 24): Promise<number> {
-      return cleanupOrphanTrustFiles(database, olderThanHours);
+      return cleanupOrphanTrustFiles(database, olderThanHours, managed);
     },
 
     async adminGetUserTrust(userId: string) {
@@ -1232,10 +1232,10 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
  * real-name verification, store qualification renewal, or active store application.
  * Approved/pending verification files and immutable audit summaries remain untouched.
  */
-export async function cleanupOrphanTrustFiles(database: Database, olderThanHours = 24): Promise<number> {
+export async function cleanupOrphanTrustFiles(database: Database, olderThanHours = 24, restricted = process.env.MANAGEMENT_STORE_RUNTIME === "restricted-v1"): Promise<number> {
   const safeHours = Math.max(0, Math.min(24 * 365, Math.floor(olderThanHours)));
   return database.run(async tx => {
-    if (process.env.MANAGEMENT_STORE_RUNTIME === "restricted-v1") {
+    if (restricted) {
       const hasFn = (await tx.query<{ ok: boolean }>(
         "select to_regprocedure('ido_trust.cleanup_orphan_files(integer)') is not null as ok",
       )).rows[0]?.ok === true;

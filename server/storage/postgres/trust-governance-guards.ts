@@ -103,7 +103,8 @@ export async function readConsumerIdentityAiQuota(
   )).rows[0]?.ok === true;
   // Count ONLY active/consumed free ('daily') reservations in Asia/Shanghai calendar month.
   // Purchase bonus grants ('purchase') and paid credits ('credits') never consume free monthly allowance.
-  // Historical pre-experience-runtime jobs lacking reservation rows are excluded so upgraded paid jobs are never misclassified as free.
+  // When ai_experience_runtime.reservations is absent (legacy pre-experience-runtime DB), historical jobs
+  // lack verifiable funding provenance and MUST NOT be inferred from current plan_key -> count as 0.
   const usedRow = hasReservations
     ? (isL2
       ? (await tx.query<{ n: number }>(
@@ -121,20 +122,7 @@ export async function readConsumerIdentityAiQuota(
              and not exists (select 1 from public.ai_generation_jobs j where j.id = r.generation_id and j.status in ('cancelled', 'failed'))`,
           [userId, monthStart],
         )).rows[0])
-    : (isL2
-      ? (await tx.query<{ n: number }>(
-          `select count(*)::integer as n from public.ai_generation_jobs j
-           join public.ai_credit_accounts a on a.user_id = j.user_id and coalesce(a.plan_key, '') <> 'paid'
-           where j.created_at >= $2::timestamptz and j.status not in ('cancelled', 'failed')
-             and (j.user_id = $1::uuid or j.user_id in (select v.user_id from public.user_identity_verifications v where v.id_number_hash = $3 and v.status = 'approved'))`,
-          [userId, monthStart, idRow!.id_number_hash],
-        )).rows[0]
-      : (await tx.query<{ n: number }>(
-          `select count(*)::integer as n from public.ai_generation_jobs j
-           join public.ai_credit_accounts a on a.user_id = j.user_id and coalesce(a.plan_key, '') <> 'paid'
-           where j.user_id = $1::uuid and j.created_at >= $2::timestamptz and j.status not in ('cancelled', 'failed')`,
-          [userId, monthStart],
-        )).rows[0]);
+    : { n: 0 };
   const monthlyUsed = Number(usedRow?.n ?? 0);
   return {
     level: isL2 ? "L2" : "L1",

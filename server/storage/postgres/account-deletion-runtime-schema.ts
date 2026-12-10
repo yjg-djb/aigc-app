@@ -144,6 +144,24 @@ const sql = [
     ${counted("workAssetLinksCleared","delete from public.creation_assets a using public.creation_projects c where a.project_id=c.id and c.user_id=p_id")}
     ${counted("materialsRevoked","update public.creative_materials set state='revoked' where owner_id=p_id and state<>'revoked'")}
     ${clears}
+    if to_regclass('public.after_sale_staged_evidence') is not null then
+      ${counted("public.after_sale_staged_evidence","delete from public.after_sale_staged_evidence where owner_id=p_id")}
+    end if;
+    if to_regclass('public.user_identity_verifications') is not null then
+      ${counted("public.user_identity_verifications","delete from public.user_identity_verifications where user_id=p_id")}
+    end if;
+    if to_regclass('public.trust_private_files') is not null then
+      ${counted("public.trust_private_files","delete from public.trust_private_files where owner_id=p_id and purpose in ('id_front','id_back')")}
+    end if;
+    if to_regclass('public.creator_certifications') is not null then
+      ${counted("public.creator_certifications","delete from public.creator_certifications where user_id=p_id")}
+    end if;
+    if to_regclass('public.user_risk_controls') is not null then
+      ${counted("public.user_risk_controls","delete from public.user_risk_controls where user_id=p_id")}
+    end if;
+    if to_regclass('public.store_product_link_authorizations') is not null then
+      ${counted("public.store_product_link_authorizations","delete from public.store_product_link_authorizations where creator_user_id=p_id")}
+    end if;
     ${counted("productReviewsAnonymized",`update public.product_reviews pr set reviewer_name='已注销用户' from public.order_item_reviews oir join public.orders o on o.id=oir.order_id
       where pr.id=oir.review_id and (oir.user_id=p_id or o.user_id=p_id) and pr.reviewer_name not in ('已注销用户','匿名买家')`)}
     ${counted("public.content_blocked_authors","delete from public.content_blocked_authors where user_id=p_id or author_id=p_id")}
@@ -201,6 +219,55 @@ const sql = [
     if not exists(select 1 from account_deletion_runtime.binding where web=session_user::name) then raise exception 'ACCOUNT_DELETION_WRONG_WEB_ROLE'; end if;
     return query select h.release_sha,h.issuer,h.healthy,h.checked_at from account_deletion_runtime.worker_health h; end;`),
 ].join("\n");
+
+export const ACCOUNT_DELETION_RUNTIME_MANIFEST = createHash("sha256").update(sql).digest("hex");
+
+export function buildAccountDeletionEraseUpgradeSql(): string {
+  const marker = "create function account_deletion_runtime.erase(";
+  const start = sql.indexOf(marker);
+  const end = sql.indexOf("\ncreate function account_deletion_runtime.defer(", start);
+  if (start < 0 || end < 0) throw Error("ACCOUNT_DELETION_ERASE_DDL_NOT_FOUND");
+  const eraseCreateOrReplace = sql.slice(start, end).replace(/^create function /u, "create or replace function ");
+  return [
+    "\\set ON_ERROR_STOP on",
+    "-- Idempotent in-place upgrade for account_deletion_runtime.erase(uuid,uuid)",
+    "-- Syncs isolated deletion worker erasure with trust_private_files, user_identity_verifications,",
+    "-- creator_certifications, after_sale_staged_evidence, user_risk_controls, and store_product_link_authorizations.",
+    "BEGIN;",
+    "SET LOCAL lock_timeout = '5s';",
+    "SET LOCAL statement_timeout = '60s';",
+    "SELECT set_config('ido.deletion_upgrade.db', :'expected_db', true) \\gset",
+    "DO $guard$",
+    "BEGIN",
+    "  IF current_database() <> current_setting('ido.deletion_upgrade.db') THEN",
+    "    RAISE EXCEPTION 'ACCOUNT_DELETION_WRONG_DATABASE';",
+    "  END IF;",
+    "END $guard$;",
+    "DO $upgrade$",
+    "DECLARE",
+    "  has_runtime boolean := to_regnamespace('account_deletion_runtime') IS NOT NULL",
+    "    AND to_regclass('account_deletion_runtime.binding') IS NOT NULL",
+    "    AND to_regclass('account_deletion_runtime.expected_functions') IS NOT NULL",
+    "    AND to_regprocedure('account_deletion_runtime.erase(uuid,uuid)') IS NOT NULL;",
+    "  owner_ok boolean;",
+    "BEGIN",
+    "  IF NOT has_runtime THEN",
+    "    RETURN;",
+    "  END IF;",
+    "  SELECT nspowner = current_user::regrole INTO owner_ok",
+    "    FROM pg_namespace WHERE oid = 'account_deletion_runtime'::regnamespace;",
+    "  IF owner_ok IS DISTINCT FROM true THEN",
+    "    RAISE EXCEPTION 'ACCOUNT_DELETION_RUNTIME_PRIVILEGES';",
+    "  END IF;",
+    eraseCreateOrReplace,
+    `  UPDATE account_deletion_runtime.expected_functions e SET digest = ${routineDigest}`,
+    "    FROM pg_proc p WHERE p.oid = e.proc_id AND p.oid = 'account_deletion_runtime.erase(uuid,uuid)'::regprocedure;",
+    `  UPDATE account_deletion_runtime.binding SET manifest = '${ACCOUNT_DELETION_RUNTIME_MANIFEST}' WHERE singleton;`,
+    "END $upgrade$;",
+    "COMMIT;",
+    "",
+  ].join("\n");
+}
 
 const named = (signature: string) => schema+"."+signature;
 const unsafe = () => Error("ACCOUNT_DELETION_RUNTIME_PRIVILEGES");

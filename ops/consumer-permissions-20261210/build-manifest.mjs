@@ -98,6 +98,12 @@ export const SQL_UPGRADE_ORDER = Object.freeze([
     variables: ["expected_db", "web_role"],
     purpose: "Anti-script designer dialogue 15 turns/min rate limit",
   },
+  {
+    step: 13,
+    path: "ops/consumer-permissions-20261210/upgrade-account-deletion-runtime-trust.sql",
+    variables: ["expected_db"],
+    purpose: "In-place upgrade of isolated account_deletion_runtime.erase and manifest digest to purge trust private files, real-name verifications, creator certifications, and staged after-sale evidence",
+  },
 ]);
 
 export const SQL_ROLLBACK_FILES = Object.freeze([
@@ -108,6 +114,7 @@ export const SQL_ROLLBACK_FILES = Object.freeze([
 ]);
 
 export const BUNDLE_FILE_NAMES = Object.freeze([
+  "cleanup-orphan-trust-files.mjs",
   "compose.permissions.json",
   "management-credential.conf",
   "prepare-management-url.py",
@@ -336,7 +343,8 @@ async function buildManagementWeb(webOutDir, sourceDigest) {
   const mgmtHtml = join(webOutDir, "management.html");
   const indexHtml = join(webOutDir, "index.html");
   if (existsSync(mgmtHtml)) {
-    writeFileSync(indexHtml, readFileSync(mgmtHtml));
+    const normalizedHtml = readFileSync(mgmtHtml, "utf8").replace(/\r/g, "");
+    writeFileSync(indexHtml, normalizedHtml, "utf8");
     rmSync(mgmtHtml);
   }
   const webFiles = [];
@@ -401,11 +409,11 @@ async function main() {
     writeFileSync(join(BUNDLE_DIR, "management-web-manifest.json"), webManifestText, "utf8");
     writeFileSync(gatewayPath, pinnedGatewayText, "utf8");
   } else {
-    const committedWebManifest = readFileSync(join(BUNDLE_DIR, "management-web-manifest.json"), "utf8");
+    const committedWebManifest = readFileSync(join(BUNDLE_DIR, "management-web-manifest.json"), "utf8").replace(/\r\n/g, "\n");
     if (committedWebManifest !== webManifestText) {
       throw new Error("CHECK_FAILED: management-web-manifest.json differs from clean rebuild");
     }
-    const committedGateway = readFileSync(gatewayPath, "utf8");
+    const committedGateway = readFileSync(gatewayPath, "utf8").replace(/\r\n/g, "\n");
     if (committedGateway !== pinnedGatewayText) {
       throw new Error("CHECK_FAILED: remote-edge.independent.mjs differs from clean rebuild");
     }
@@ -505,7 +513,7 @@ async function main() {
   const manifestText = `${JSON.stringify(manifest, null, 2)}\n`;
   const manifestPath = join(BUNDLE_DIR, "manifest.json");
   if (checkOnly) {
-    const committed = readFileSync(manifestPath, "utf8");
+    const committed = readFileSync(manifestPath, "utf8").replace(/\r\n/g, "\n");
     if (committed !== manifestText) {
       throw new Error("CHECK_FAILED: manifest.json differs from clean rebuild");
     }

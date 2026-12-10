@@ -32,16 +32,16 @@ suite.sequential("business actions -> transactional outbox -> actual mobile mess
   const flush = async () => { await dispatchNotificationOutbox(db, "content", 100, "business-chain"); await dispatchNotificationOutbox(db, "transactional", 100, "business-chain"); };
   const notices = async (id: string) => Promise.all((await mobile(id).inbox("all")).items.filter(i => i.kind === "notification").map(i => mobile(id).notice(i.id)));
   const action = (name: string): AfterSaleActionInput => ({ action: name, note: "本机链路核对", evidence: {}, logistics: {}, approvedAmount: null, idempotencyKey: randomUUID() });
-  async function paidOrder() {
+  async function paidOrder(amount = 100) {
     // Isolated pre-existing paid order, not evidence of any provider payment.
     const id = randomUUID(), fulfillment = randomUUID(), payment = randomUUID();
-    await db.query("insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,currency,idempotency_key,checkout_request_fingerprint) values($1,$2,$3,'paid','paid',100,100,'CNY',$4,$5)", [id, `OD-${id}`, buyer, randomUUID(), fingerprint]);
-    await db.query("insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1,$2,$3,'测试店铺','paid',100)", [fulfillment, id, store]);
-    await db.query("insert into payments(id,order_id,provider,provider_payment_id,amount,amount_minor,currency,status) values($1,$2,'stripe',$3,100,10000,'CNY','succeeded')", [payment, id, `pi_local_${id}`]);
+    await db.query("insert into orders(id,order_no,user_id,status,payment_status,subtotal,total,currency,idempotency_key,checkout_request_fingerprint) values($1,$2,$3,'paid','paid',$6,$6,'CNY',$4,$5)", [id, `OD-${id}`, buyer, randomUUID(), fingerprint, amount]);
+    await db.query("insert into order_fulfillments(id,order_id,store_id,store_name,status,subtotal) values($1,$2,$3,'测试店铺','paid',$4)", [fulfillment, id, store, amount]);
+    await db.query("insert into payments(id,order_id,provider,provider_payment_id,amount,amount_minor,currency,status) values($1,$2,'stripe',$3,$4,$5,'CNY','succeeded')", [payment, id, `pi_local_${id}`, amount, Math.round(amount * 100)]);
     return { id, fulfillment, payment };
   }
-  async function sale() {
-    const order = await paidOrder(), input = { fulfillmentId: order.fulfillment, requestType: "refund_only" as const, reasonCode: "test", reason: "本机售后链路核对", evidence: {}, idempotencyKey: randomUUID() };
+  async function sale(amount = 100) {
+    const order = await paidOrder(amount), input = { fulfillmentId: order.fulfillment, requestType: "refund_only" as const, reasonCode: "test", reason: "本机售后链路核对", evidence: {}, idempotencyKey: randomUUID() };
     const result = await sales.create(buyer, input, fingerprint);
     expect((await sales.create(buyer, input, fingerprint)).replayed).toBe(true);
     return { ...order, sale: result.item.id };
@@ -97,13 +97,15 @@ suite.sequential("business actions -> transactional outbox -> actual mobile mess
     const checkout: CheckoutInput = { source: "direct", items: [{ product_id: product, variant_id: null, quantity: 1, expected_price_version: version, customization: {} }], addressId, expectedCartVersion: null, note: "本机测试" };
     const key = randomUUID(), placed = await commerce.createOrder(buyer, checkout, key, fingerprint);
     await commerce.createOrder(buyer, checkout, key, fingerprint); await flush();
-    const rows = (await notices(buyer)).filter(i => i.target?.id === placed.item.id); expect(rows).toHaveLength(1);
-    expect((await mobile(buyer).context(rows[0]!.target!)).contacts).toEqual([expect.objectContaining({ id: seller, role: "merchant" })]);
+    // Intermediate order.created noise is intentionally silenced in buyer inbox; authoritative order context still resolves directly.
+    expect((await notices(buyer)).filter(i => i.target?.id === placed.item.id)).toHaveLength(0);
+    expect((await mobile(buyer).context({ kind: "order", id: placed.item.id })).contacts).toEqual([expect.objectContaining({ id: seller, role: "merchant" })]);
     expect((await commerce.getOrder(buyer, placed.item.id))?.status).toBe("pending_payment");
     const order = await paidOrder();
     await commerce.transitionMerchant(seller, order.fulfillment, { action: "start_processing", note: "开始制作", trackingCarrier: null, trackingNo: null, idempotencyKey: randomUUID() }, fingerprint);
+    await commerce.transitionMerchant(seller, order.fulfillment, { action: "ship", note: "已发出", trackingCarrier: "SF", trackingNo: "SF10000001", idempotencyKey: randomUUID() }, fingerprint);
     await flush(); expect((await notices(buyer)).find(i => i.target?.id === order.id)?.type).toBe("store_fulfillment");
-    expect((await commerce.getOrder(buyer, order.id))?.status).toBe("processing");
+    expect((await commerce.getOrder(buyer, order.id))?.status).toBe("shipped");
     await expect(mobile(stranger).context({ kind: "order", id: order.id })).rejects.toMatchObject({ code: "MESSAGE_TARGET_UNAVAILABLE" });
   });
   it("reviewed comments notify only after approval and never repeat after hide/restore", async () => {
@@ -121,10 +123,10 @@ suite.sequential("business actions -> transactional outbox -> actual mobile mess
   it("actual after-sale submission and merchant action notify the correct recipient with exact case and order IDs", async () => {
     const fixture = await sale(); await flush();
     expect((await notices(seller)).filter(i => i.target?.id === fixture.sale)).toHaveLength(1);
-    const input = action("accept"); await sales.transition(seller, "merchant", fixture.sale, input, fingerprint); await sales.transition(seller, "merchant", fixture.sale, input, fingerprint);
+    const input = action("reject"); await sales.transition(seller, "merchant", fixture.sale, input, fingerprint); await sales.transition(seller, "merchant", fixture.sale, input, fingerprint);
     await flush(); const rows = (await notices(buyer)).filter(i => i.target?.id === fixture.sale); expect(rows).toHaveLength(1);
     expect((await mobile(buyer).context(rows[0]!.target!)).orderId).toBe(fixture.id);
-    expect((await sales.get(buyer, "consumer", fixture.sale))?.status).toBe("pending_platform");
+    expect((await sales.get(buyer, "consumer", fixture.sale))?.status).toBe("merchant_rejected");
     await expect(mobile(stranger).context(rows[0]!.target!)).rejects.toMatchObject({ code: "MESSAGE_TARGET_UNAVAILABLE" });
   });
   it("after-sale replies reach participants without leaking merchant/platform internal notes or duplicating retry", async () => {
@@ -139,12 +141,12 @@ suite.sequential("business actions -> transactional outbox -> actual mobile mess
     expect((await mobile(buyer).context(rows[0]!.target!)).orderId).toBe(fixture.id);
   });
   it.each(["succeeded", "failed"] as const)("verified refund %s result notifies exactly once, with rollback/duplicate and regression protection", async status => {
-    const fixture = await sale();
+    const fixture = await sale(2500);
     await sales.transition(seller, "merchant", fixture.sale, action("accept"), fingerprint);
     await sales.transition(admin, "platform", fixture.sale, action("approve"), fingerprint);
     await sales.prepareRefund(admin, fixture.sale, action("prepare_refund"), fingerprint);
     const refund = (await db.query<{ id: string }>("select id from payment_refunds where after_sale_id=$1", [fixture.sale])).rows[0]!;
-    const result: ProviderRefundResult = { provider: "stripe", providerEventId: randomUUID(), providerRefundId: `re_local_${refund.id}`, localRefundId: refund.id, status, failureCode: status === "failed" ? "synthetic_failure" : null, failureMessage: null, amount: 100, currency: "CNY", occurredAt: new Date().toISOString(), payloadHash: fingerprint, verificationMethod: "webhook_signature", signatureVerified: true };
+    const result: ProviderRefundResult = { provider: "stripe", providerEventId: randomUUID(), providerRefundId: `re_local_${refund.id}`, localRefundId: refund.id, status, failureCode: status === "failed" ? "synthetic_failure" : null, failureMessage: null, amount: 2500, currency: "CNY", occurredAt: new Date().toISOString(), payloadHash: fingerprint, verificationMethod: "webhook_signature", signatureVerified: true };
     await expect(sales.applyProviderResult({ ...result, signatureVerified: false })).rejects.toMatchObject({ code: "REFUND_PROVIDER_RESULT_UNVERIFIED" });
     await sales.applyProviderResult(result); await sales.applyProviderResult(result);
     await sales.applyProviderResult({ ...result, providerEventId: randomUUID(), status: "pending" }); await flush();

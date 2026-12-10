@@ -584,3 +584,4 @@ docs/optimizations/2026-12-09/dual-mobile-build-v18-upload-manifest.json text eo
 
 # Consumer permissions 20261210 release bundle pins exact LF bytes across Windows and Linux.
 ops/consumer-permissions-20261210/** text eol=lf
+management.html text eol=lf

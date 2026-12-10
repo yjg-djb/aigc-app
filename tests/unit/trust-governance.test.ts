@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { buildAccountDeletionEraseUpgradeSql } from "../../server/storage/postgres/account-deletion-runtime-schema";
 import {
   TRUST_DEFAULT_UNVERIFIED_AI_MONTHLY_LIMIT,
   TRUST_DEFAULT_VERIFIED_AI_MONTHLY_LIMIT,
@@ -452,12 +455,14 @@ describe("trust-governance domain core", () => {
     const submitRealName = vi.fn(async () => ({ identity: { status: "pending" } }));
     const supplementRealNameEvidence = vi.fn(async () => ({ identity: { status: "pending", front_file_id: frontId, back_file_id: backId } }));
     const adminReadFile = vi.fn(async () => ({ id: frontId, purpose: "id_front" as const, file_name: "f.jpg", content_type: "image/jpeg", byte_length: jpegBytes.length, sha256: "a".repeat(64), bytes: jpegBytes }));
+    const cleanupOrphanFiles = vi.fn(async () => 2);
 
     const repo = {
       uploadConsumerFile,
       submitRealName,
       supplementRealNameEvidence,
       adminReadFile,
+      cleanupOrphanFiles,
     } as unknown as TrustGovernanceRepository;
 
     const platform = {
@@ -477,19 +482,21 @@ describe("trust-governance domain core", () => {
     ).rejects.toMatchObject({ statusCode: 400, code: "REAL_NAME_CONSENT_REQUIRED" });
     expect(uploadConsumerFile).not.toHaveBeenCalled();
 
-    // Consented upload succeeds
-    await service.uploadConsumerIdFile(consumer, "id_front", "f.jpg", "image/jpeg", jpegBytes, sampleUuid, "accepted");
-    expect(uploadConsumerFile).toHaveBeenCalledTimes(1);
-
-    // Missing HMAC key blocks real-name submit (503)
+    // Missing HMAC key blocks ID photo upload BEFORE reading/writing raw bytes AND blocks real-name submit (503)
     delete process.env.TRUST_ID_HMAC_KEY;
+    await expect(
+      service.uploadConsumerIdFile(consumer, "id_front", "f.jpg", "image/jpeg", jpegBytes, sampleUuid, "accepted"),
+    ).rejects.toMatchObject({ statusCode: 503, code: "REAL_NAME_SERVICE_UNCONFIGURED" });
+    expect(uploadConsumerFile).not.toHaveBeenCalled();
     await expect(
       service.submitRealName(consumer, { real_name: "张伟", id_number: validId, front_file_id: frontId, back_file_id: backId, consent_accepted: true }),
     ).rejects.toMatchObject({ statusCode: 503, code: "REAL_NAME_SERVICE_UNCONFIGURED" });
 
-    // Configure valid HMAC key -> missing front/back photo is rejected (400 REAL_NAME_EVIDENCE_REQUIRED)
+    // Configure valid HMAC key -> consented upload succeeds, missing front/back photo is rejected (400 REAL_NAME_EVIDENCE_REQUIRED)
     process.env.TRUST_ID_HMAC_KEY = "synthetic-service-test-hmac-key-0123456789abcdef";
     process.env.TRUST_ID_HMAC_KEY_VERSION = "v2";
+    await service.uploadConsumerIdFile(consumer, "id_front", "f.jpg", "image/jpeg", jpegBytes, sampleUuid, "accepted");
+    expect(uploadConsumerFile).toHaveBeenCalledTimes(1);
     await expect(
       service.submitRealName(consumer, { real_name: "张伟", id_number: validId, front_file_id: null, back_file_id: null, consent_accepted: true }),
     ).rejects.toMatchObject({ statusCode: 400, code: "REAL_NAME_EVIDENCE_REQUIRED" });
@@ -517,5 +524,23 @@ describe("trust-governance domain core", () => {
     const admin = { ...consumer, accountId: "44444444-4444-4444-8444-444444444444", role: "admin" as const, accountDomain: "platform" as const, assuranceLevel: "aal2" as const };
     await service.adminReadFile(admin, frontId, "identity");
     expect(adminReadFile).toHaveBeenCalledWith(admin.accountId, frontId, "identity");
+
+    // Admin orphan-file cleanup endpoint forwards bounded older_than_hours
+    await expect(service.adminCleanupOrphanFiles(admin, { older_than_hours: -1 })).rejects.toMatchObject({ statusCode: 400, code: "TRUST_CLEANUP_HOURS_INVALID" });
+    await expect(service.adminCleanupOrphanFiles(admin, { older_than_hours: 48 })).resolves.toEqual({ removed_count: 2, older_than_hours: 48 });
+    expect(cleanupOrphanFiles).toHaveBeenCalledWith(48);
+  });
+
+  it("aligns finance_operator read-only after-sale permission and keeps deletion upgrade SQL synced with schema", () => {
+    const financePerms = permissionsFor(["finance_operator"]);
+    expect(financePerms).toContain("platform.after_sales.read");
+    expect(financePerms).not.toContain("platform.after_sales.manage");
+    expect(financePerms).not.toContain("platform.orders.manage");
+
+    const upgradeSql = readFileSync(
+      resolve(process.cwd(), "ops/consumer-permissions-20261210/upgrade-account-deletion-runtime-trust.sql"),
+      "utf8",
+    ).replace(/\r\n/g, "\n");
+    expect(upgradeSql).toBe(buildAccountDeletionEraseUpgradeSql());
   });
 });

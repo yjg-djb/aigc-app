@@ -21,21 +21,19 @@ docker run -d --name ido-pg16-verify \
   -p 127.0.0.1:55432:5432 \
   pgvector/pgvector@sha256:0dd3149a06e4579a0d70d8fef9945636cd514005e7237deb27f9b67886f8dc4f
 
-# 2) 重建管理端静态产物并验证与仓库 manifest.json 一致
+# 2) 重建管理端静态产物并验证与仓库 manifest.json 一致（LF 与 CRLF 检出均产出 772 字节 index.html）
 node ops/consumer-permissions-20261210/build-manifest.mjs --check --web-out .tmp/management-web-20261210
 
-# 3) 运行 PG16 原地升级 + 2 次幂等重跑 + 普通库/受限库全量断言 + 官方 81/81 权限探针
-#    （传 --keep-db 与临时 PG16_ROLE_PASSWORD 以便第 4 步复用于旧镜像冷启动）
-PG16_ROLE_PASSWORD="EphemeralVerifyRolePass" \
-  node --experimental-transform-types ops/consumer-permissions-20261210/regression/verify-pg16-upgrade-and-rbac.mts --keep-db
+# 3) 运行 PG16 原地 13-SQL 升级 + 2 次幂等重跑 + 普通库/受限库全量断言 + 独立 ido_deletion_worker 擦除 + 官方 81/81 权限探针
+#    （传 --keep-db 保留升级后库及升级前 1a3a8b14a pg_dump 供第 4 步冷启动与回滚演练；两个脚本默认共享同一 PG16_ROLE_PASSWORD 与 MANAGEMENT_WEB_DIR）
+node --experimental-transform-types ops/consumer-permissions-20261210/regression/verify-pg16-upgrade-and-rbac.mts --keep-db
 
-# 4) 运行旧版基础镜像冷启动挂载 + 篡改/缺件拦截 + 代表路由 + 静态资源读取 + 隔离恢复演练
-PG16_ROLE_PASSWORD="EphemeralVerifyRolePass" \
-  node ops/consumer-permissions-20261210/regression/verify-cold-start-mount.mjs
+# 4) 运行旧版基础镜像冷启动挂载 + 真实 edge(TLS) -> 受限 api(ido_consumer_web) -> management-book 全链路业务与真实岗位登录 + 完整归档 1a3a8b14a 回滚实起演练
+node ops/consumer-permissions-20261210/regression/verify-cold-start-mount.mjs
 
-# 5) 清理隔离容器与临时管理端构建目录
+# 5) 清理隔离容器与临时目录
 docker rm -f ido-pg16-verify
-rm -rf .tmp/management-web-20261210
+rm -rf .tmp/management-web-20261210 .tmp/pre-upgrade-1a3a8b14a.dump
 ```
 
 ## 3. 原 35 项、原 24 项与本次整改 01–12 断言映射表
@@ -62,12 +60,12 @@ rm -rf .tmp/management-web-20261210
 | `pg16_audit_remediation_verify.mts`（原 11 项） | `R-01..R-11`（防自批、RLS 收窄、平台信任 RBAC 拆分、续期防过期、全停售隐藏、售后视图权限） | `ITEM-04/05/B3/R-01..08`, `ITEM-08/B1-PLAT-P0-2`, `P1-12/P1-15/SoD/SZN-01..05` | 普通库 + 受限库 |
 | 官方权限探针（81 项） | `ops/consumer-permissions-20261207/regression/probe.mjs` | `OFFICIAL-PROBE` | 受限库（81/81） |
 | 整改项 01（退款限额） | 整数分失败关闭 + 独立支付上限 | `ITEM-01/R3-P1-02/R4-P1-04` + `tests/unit/phase2-store-console-chains.test.ts` | 单测 + 受限库 |
-| 整改项 02（售后暂存凭证） | 预上传暂存 + 同事务原子建单 + 未发货免图 | `ITEM-02-ORD`, `ITEM-02-RES` + 单元/移动端测试 | 普通库 + 受限库 + APP |
-| 整改项 03（免费月度 AI 额度） | 仅计上海自然月 `daily` 预约；付费额度不受阻；释放返还 | `ITEM-03-ORD`, `ITEM-03/B4-AI` | 普通库 + 受限库 |
-| 整改项 04–05（实名 HMAC 轮换与最小可见） | 同意前置、正反面必填、补图、原图查看与审批审计、密钥轮换去重、孤儿清理、注销擦除 | `ITEM-04/05-ORD`, `ITEM-04/05/B3/R-01..08` + UI/APP 测试 | 普通库 + 受限库 + 三端 |
+| 整改项 02（售后暂存凭证） | 预上传暂存 + 同事务原子建单 + 旧端已发货兼容（补图前隐藏、首图原子转正）+ 新端退出恢复 | `ITEM-02-ORD`, `ITEM-02-RES` + 单元/移动端测试 | 普通库 + 受限库 + APP |
+| 整改项 03（免费月度 AI 额度） | 同数据普通/受限双跑（1 免费+1 购单赠送+1 积分=剩 9/10）、无 `plan_key` 回退、并发竞争、失败释放、同任务重试、上海跨月 | `ITEM-03-ORD`, `ITEM-03/B4-AI` | 普通库 + 受限库 |
+| 整改项 04–05（实名 HMAC 轮换与原图生命周期） | 同意与密钥前置检查、正反面按面独立查看审计、独立 `ido_deletion_worker` 擦除与升级 SQL、可运行孤儿清理 API/CLI | `ITEM-04/05-ORD`, `ITEM-04/05/B3/R-01..08`, `ITEM-05-DELETION-WORKER` + UI/单测 | 普通库 + 受限库 + 三端 |
 | 整改项 06（关联商品失败关闭） | 缺表/缺函数/缺结果 503；单品未授权 403；无商品发布与草稿保留 | `ITEM-06-ORD`, `ITEM-06/07/B4-LINK` + 集成/单测 | 普通库 + 受限库 |
 | 整改项 07（店铺后台游标分页） | >50 作品 / >100 授权稳定游标分页、同时间戳、翻页间插入、服务端检索、跨店隔离 | `ITEM-07-ORD`, `ITEM-06/07/B4-LINK` + UI 测试 | 普通库 + 受限库 + 前端 |
-| 整改项 08（售后读取视图权限） | `after_sale_cases` 仅允许 `platform.after_sales.read`；最小 5 列 `order_after_sale_summaries` | `ITEM-08/B1-PLAT-P0-2` | 受限库 |
+| 整改项 08（售后读取视图权限） | 普通/受限双模式统一 `finance_operator` 含 `platform.after_sales.read`（不含写）；真实岗位 JWT 经网关全链路验证；最小 5 列 `order_after_sale_summaries` | `ITEM-08/B1-PLAT-P0-2` + `verify-cold-start-mount.mjs#platformBuiltInRoles` | 受限库 + 真实受限全链路 |
 | 整改项 09（15 分钟结账地址保活） | 整条交易栈 + 表单草稿豁免 | `apps/mobile/tests/foreground-resume-policy.test.tsx` | 移动端模拟时钟（真机单列待验） |
 | 整改项 10（结算全额退款顺序无关） | 4 分录总账+冲销口径（先记账再退款 == 先退款再记账；未完结=0 分录） | `ITEM-10-ORD`, `ITEM-10/P1-07` + `tests/integration/after-sales-settlement-postgres.test.ts` | 普通库 + 受限库 |
-| 整改项 11（独立发布清单与冷启动） | 清单校验、篡改/缺件拦截、旧镜像冷启动、代表路由、静态资源读取、隔离恢复演练 | `verify-cold-start-mount.mjs` | Docker 旧镜像实测 |
+| 整改项 11（独立发布清单与冷启动） | LF/CRLF 双检出 772 字节一致、篡改/缺件拦截、`edge -> 受限 api(ido_consumer_web) -> management-book` 实起、完整 `1a3a8b14a` 归档 + 升级前备份实起回滚 | `verify-cold-start-mount.mjs` | Docker 旧镜像全链路实测 |

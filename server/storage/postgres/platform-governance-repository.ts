@@ -40,7 +40,7 @@ export function createPostgresPlatformGovernanceRepository(database:Database, in
        (select count(*) from stores where status in('pending','under_review')) as pending_stores,
        (select count(*) from products p left join product_review_versions r on r.id=p.current_review_version_id and r.product_id=p.id where p.status='pending_review' or (p.status='active' and r.status='pending')) as pending_products,
        (select count(*) from orders where status not in('completed','cancelled','refunded')) as active_orders,
-       (select count(*) from after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn')) as active_after_sales,
+       (select count(*) from after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn') and coalesce(consumer_evidence->>'_awaiting_initial_evidence','false')<>'true') as active_after_sales,
        (select count(*) from after_sale_requests where status in('pending_platform','approved_pending_refund','refund_failed')) as platform_after_sales,
        (select count(*) from content_reports where status in('pending','under_review')) as content_cases,
        (select count(*) from ai_manual_tasks where status in('open','in_progress')) as ai_tasks,

@@ -42,7 +42,7 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmApproveId, setConfirmApproveId] = useState<string | null>(null);
-  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+  const [revealedSides, setRevealedSides] = useState<Record<string, { front?: boolean; back?: boolean }>>({});
   const reqRef = useRef(0);
   const intentRef = useRef<{ signature: string; key: string } | null>(null);
 
@@ -54,7 +54,7 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
       const next = await listRealNameVerifications(target);
       if (req === reqRef.current) {
         setItems(next);
-        setRevealedIds({});
+        setRevealedSides({});
       }
     } catch (e) {
       if (req === reqRef.current) setError(e instanceof Error ? e.message : "实名认证队列读取失败");
@@ -180,20 +180,40 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
               {(item.front_file_id || item.back_file_id) && (
                 canManage ? (
                   <div className="space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => setRevealedIds(cur => ({ ...cur, [item.id]: !cur[item.id] }))}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                    >
-                      {revealedIds[item.id] ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
-                      {revealedIds[item.id] ? "收起证件原图" : "查看证件原图（将写入审计日志）"}
-                    </button>
-                    {revealedIds[item.id] && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {item.front_file_id && (
+                        <button
+                          type="button"
+                          onClick={() => setRevealedSides(cur => ({
+                            ...cur,
+                            [item.id]: { ...cur[item.id], front: !cur[item.id]?.front },
+                          }))}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          {revealedSides[item.id]?.front ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
+                          {revealedSides[item.id]?.front ? "收起人像面" : "查看人像面（记录审计）"}
+                        </button>
+                      )}
+                      {item.back_file_id && (
+                        <button
+                          type="button"
+                          onClick={() => setRevealedSides(cur => ({
+                            ...cur,
+                            [item.id]: { ...cur[item.id], back: !cur[item.id]?.back },
+                          }))}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                        >
+                          {revealedSides[item.id]?.back ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
+                          {revealedSides[item.id]?.back ? "收起国徽面" : "查看国徽面（记录审计）"}
+                        </button>
+                      )}
+                    </div>
+                    {(revealedSides[item.id]?.front || revealedSides[item.id]?.back) && (
                       <div className="flex flex-wrap gap-3">
-                        {item.front_file_id && (
+                        {item.front_file_id && revealedSides[item.id]?.front && (
                           <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.front_file_id}/content`} label="身份证人像面" />
                         )}
-                        {item.back_file_id && (
+                        {item.back_file_id && revealedSides[item.id]?.back && (
                           <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.back_file_id}/content`} label="身份证国徽面" />
                         )}
                       </div>

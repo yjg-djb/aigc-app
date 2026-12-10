@@ -98,6 +98,7 @@ export function managementOperation(method:string, path:string):string|null {
   if(method==="PATCH" && path==="/api/admin/trust/ai-quota")return "platform.ai.manage";
   if(method==="GET" && (path==="/api/admin/trust/real-name-verifications" || path==="/api/admin/trust/creator-certifications" || /^\/api\/admin\/trust\/users\/[^/]+$/u.test(path)))return "platform.trust.read";
   if(method==="GET" && /^\/api\/admin\/trust\/identity-files\/[^/]+\/content$/u.test(path))return "platform.trust.review";
+  if(method==="POST" && path==="/api/admin/trust/orphan-files/cleanup")return "platform.trust.review";
   if(method==="PATCH" && /^\/api\/admin\/trust\/(?:(?:real-name-verifications|creator-certifications)\/[^/]+|users\/[^/]+\/risk-controls)$/u.test(path))return "platform.trust.review";
   if(method==="GET" && (/^\/api\/admin\/trust\/license-files\/[^/]+\/content$/u.test(path) || /^\/api\/admin\/store-applications\/[^/]+\/qualification-renewals$/u.test(path)))return "platform.merchant.read";
   if(method==="PATCH" && /^\/api\/admin\/store-applications\/[^/]+\/qualification-renewals\/[^/]+$/u.test(path))return "platform.merchant.govern";

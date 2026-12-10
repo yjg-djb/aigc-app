@@ -69,18 +69,8 @@ BEGIN
            AND NOT EXISTS (SELECT 1 FROM public.ai_generation_jobs j WHERE j.id=r.generation_id AND j.status IN ('cancelled','failed'));
      END IF;
    ELSE
-     IF trust_is_l2 THEN
-       SELECT count(*)::integer INTO trust_monthly_used
-         FROM public.ai_generation_jobs j
-         JOIN public.ai_credit_accounts a ON a.user_id=j.user_id AND coalesce(a.plan_key,'')<>'paid'
-         WHERE j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed')
-           AND (j.user_id=actor OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_id_hash AND v.status='approved'));
-     ELSE
-       SELECT count(*)::integer INTO trust_monthly_used
-         FROM public.ai_generation_jobs j
-         JOIN public.ai_credit_accounts a ON a.user_id=j.user_id AND coalesce(a.plan_key,'')<>'paid'
-         WHERE j.user_id=actor AND j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed');
-     END IF;
+     -- Pre-experience-runtime legacy DB lacks verifiable reservation provenance; never infer from current plan_key.
+     trust_monthly_used:=0;
    END IF;
    trust_monthly_remaining:=greatest(0,trust_monthly_limit-trust_monthly_used);
  END IF;

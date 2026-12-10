@@ -16,7 +16,7 @@ const nonSilentTradeNotice = `not (
   type in ('order','payment','payment_succeeded')
   or (type='order_status' and (coalesce(data->>'reason','')='buyer_cancelled' or (coalesce(data->>'status','')='cancelled' and body like '%买家主动取消%') or title ~ '(订单已创建|支付已确认|支付成功|等待支付)'))
   or (type='store_fulfillment' and (coalesce(data->>'status','')='processing' or coalesce(data->>'reason','')='buyer_confirmed' or title ~ '(开始处理|制作中|已确认收货)'))
-  or (type='after_sale' and coalesce(data->>'after_sale_message_id','')='' and (coalesce(data->>'status','') in ('pending_merchant','approved_pending_refund','refund_processing','return_in_transit','inspecting_return','replacement_pending','pending_platform','withdrawn') or (coalesce(data->>'status','')='' and title ~ '(售后申请已提交|退款处理中|退款已发起|商家已同意|已撤销)')))
+  or (type='after_sale' and coalesce(data->>'after_sale_message_id','')='' and title<>'收到新的售后申请' and (coalesce(data->>'status','') in ('pending_merchant','approved_pending_refund','refund_processing','return_in_transit','inspecting_return','replacement_pending','pending_platform','withdrawn') or (coalesce(data->>'status','')='' and title ~ '(售后申请已提交|退款处理中|退款已发起|商家已同意|已撤销)')))
 )`;
 function message(row: Row, actor: string): ConversationMessage {
   return { id: String(row.id), conversationId: String(row.conversation_id), sequence: Number(row.sequence), mine: row.sender_id === actor, body: String(row.body), createdAt: iso(row.created_at) };

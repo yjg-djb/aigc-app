@@ -122,6 +122,7 @@ SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sale_idempotency%ROWTYPE;
  owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_no text; req_amount numeric; req_amount_fen bigint;
  is_settled boolean; auto_limit_fen_text text; auto_limit_fen bigint; auto_limit numeric; preprod_cancel boolean; auto_approved boolean; auto_escalated boolean; initial_status text; buyer_risk_restricted boolean:=false; risk_row record;
+ staged_explicit boolean:=(staged_ids IS NOT NULL); legacy_awaiting_evidence boolean:=false; stored_proof jsonb:=proof;
  clean_staged_ids uuid[]:=coalesce(staged_ids, ARRAY[]::uuid[]); staged_count integer:=0; distinct_staged_count integer:=0; owned_staged_count integer:=0; expired_staged_count integer:=0;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
@@ -163,7 +164,11 @@ BEGIN
    END IF;
  END IF;
  IF bill.status IN ('shipped','completed') AND staged_count < 1 THEN
-   RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_EVIDENCE_REQUIRED'::text; RETURN;
+   IF staged_explicit THEN
+     RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_EVIDENCE_REQUIRED'::text; RETURN;
+   END IF;
+   legacy_awaiting_evidence:=true;
+   stored_proof:=proof || jsonb_build_object('_awaiting_initial_evidence', true);
  END IF;
  IF staged_count > 0 THEN
    IF to_regclass('public.after_sale_evidence') IS NULL OR to_regclass('public.after_sale_staged_evidence') IS NULL THEN
@@ -200,13 +205,13 @@ BEGIN
  END IF;
  auto_approved:=(preprod_cancel AND NOT is_settled AND NOT buyer_risk_restricted AND auto_limit_fen>0 AND req_amount_fen>0 AND req_amount_fen<=auto_limit_fen);
  auto_escalated:=(preprod_cancel AND NOT auto_approved);
- initial_status:=CASE WHEN auto_approved THEN 'approved_pending_refund' WHEN auto_escalated THEN 'pending_platform' ELSE 'pending_merchant' END;
+ initial_status:=CASE WHEN legacy_awaiting_evidence THEN 'awaiting_consumer' WHEN auto_approved THEN 'approved_pending_refund' WHEN auto_escalated THEN 'pending_platform' ELSE 'pending_merchant' END;
  INSERT INTO public.after_sale_requests(request_no,order_id,fulfillment_id,user_id,store_id,request_type,reason_code,reason,
    requested_amount,approved_amount,consumer_evidence,response_due_at,refund_due_at,status)
  VALUES ('AS'||to_char(clock_timestamp(),'YYYYMMDD')||lpad(nextval('public.after_sale_number_sequence')::text,10,'0'),
    owned.order_id,target,buyer,owned.store_id,req_type,category,note,
    req_amount,CASE WHEN auto_approved THEN req_amount ELSE NULL END,
-   proof,now()+interval '48 hours',CASE WHEN auto_approved THEN now()+interval '48 hours' ELSE NULL END,
+   stored_proof,now()+interval '48 hours',CASE WHEN auto_approved THEN now()+interval '48 hours' ELSE NULL END,
    initial_status)
  RETURNING id, request_no INTO sale_id, req_no;
  IF staged_count > 0 THEN
@@ -220,7 +225,7 @@ BEGIN
    DELETE FROM public.after_sale_staged_evidence WHERE id = ANY(clean_staged_ids) AND owner_id=buyer AND fulfillment_id=target;
  END IF;
  INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,to_status,note,evidence,source_event_key)
- VALUES (sale_id,buyer,'consumer','create','pending_merchant',note,proof,'after-sale:create:'||buyer||':'||idem);
+ VALUES (sale_id,buyer,'consumer','create',CASE WHEN legacy_awaiting_evidence THEN 'awaiting_consumer' ELSE 'pending_merchant' END,note,proof,'after-sale:create:'||buyer||':'||idem);
  IF auto_approved THEN
    INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
    VALUES (sale_id,NULL,'system','auto_approve','pending_merchant','approved_pending_refund','履约单尚未开始生产，取消申请自动通过','{}'::jsonb,'after-sale:auto-approve:'||sale_id);
@@ -233,25 +238,27 @@ BEGIN
  END IF;
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
  VALUES (buyer,'create',idem,fp,sale_id);
- INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
- SELECT 'after-sale-created:'||sale_id,'after_sale.created','after_sale',sale_id,s.owner_id,
-   jsonb_build_object(
-     'type','after_sale',
-     'title',CASE WHEN auto_approved THEN '售后申请已自动通过' ELSE '收到新的售后申请' END,
-     'body','售后单 '||req_no||' 已提交，请及时前往售后工作台查看处理。',
-     'data',jsonb_build_object('order_id',owned.order_id,'after_sale_id',sale_id,'request_no',req_no,'status',initial_status,'request_type',req_type)
-   ) FROM public.stores s WHERE s.id=owned.store_id;
+ IF NOT legacy_awaiting_evidence THEN
+   INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+   SELECT 'after-sale-created:'||sale_id,'after_sale.created','after_sale',sale_id,s.owner_id,
+     jsonb_build_object(
+       'type','after_sale',
+       'title',CASE WHEN auto_approved THEN '售后申请已自动通过' ELSE '收到新的售后申请' END,
+       'body','售后单 '||req_no||' 已提交，请及时前往售后工作台查看处理。',
+       'data',jsonb_build_object('order_id',owned.order_id,'after_sale_id',sale_id,'request_no',req_no,'status',initial_status,'request_type',req_type)
+     ) FROM public.stores s WHERE s.id=owned.store_id;
+ END IF;
  RETURN QUERY SELECT sale_id,'created'::text;
 END $fn$;
 CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text,req_type text)
 RETURNS TABLE(case_id uuid,outcome text) LANGUAGE sql VOLATILE SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp AS $wrap7$
- SELECT * FROM ido_after_sale.request_refund(target,category,note,proof,idem,fp,req_type,ARRAY[]::uuid[]);
+ SELECT * FROM ido_after_sale.request_refund(target,category,note,proof,idem,fp,req_type,NULL::uuid[]);
 $wrap7$;
 CREATE FUNCTION ido_after_sale.request_refund(target uuid,category text,note text,proof jsonb,idem uuid,fp text)
 RETURNS TABLE(case_id uuid,outcome text) LANGUAGE sql VOLATILE SECURITY DEFINER
 SET search_path=pg_catalog,pg_temp AS $wrap6$
- SELECT * FROM ido_after_sale.request_refund(target,category,note,proof,idem,fp,'refund_only',ARRAY[]::uuid[]);
+ SELECT * FROM ido_after_sale.request_refund(target,category,note,proof,idem,fp,'refund_only',NULL::uuid[]);
 $wrap6$;
 REVOKE ALL ON FUNCTION
  ido_after_sale.request_refund(uuid,text,text,jsonb,uuid,text),
@@ -293,12 +300,12 @@ BEGIN
  END IF;
  IF NOT receipt_only THEN
    PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||actor||':'||idem,0));
-   PERFORM 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop) FOR UPDATE;
+   PERFORM 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop) AND coalesce(r.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true' FOR UPDATE;
  END IF;
  SELECT r.* INTO a FROM public.after_sale_requests r
  JOIN public.order_fulfillments f ON (f.id,f.order_id,f.store_id)=(r.fulfillment_id,r.order_id,r.store_id)
  JOIN public.orders o ON o.id=r.order_id AND o.user_id=r.user_id
- WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop);
+ WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop) AND coalesce(r.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true';
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
  SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=actor AND idempotency_key=idem;
  existing:=FOUND;
@@ -469,7 +476,7 @@ BEGIN
  ELSIF permission IN ('platform.orders.manage','platform.after_sales.read') THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
  IF actor IS NULL THEN RAISE EXCEPTION 'AFTER_SALE_FORBIDDEN' USING ERRCODE='P4303'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop) AND coalesce(r.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true') THEN
    RAISE EXCEPTION 'AFTER_SALE_NOT_FOUND' USING ERRCODE='P4304';
  END IF;
  RETURN QUERY SELECT m.id,m.request_id,m.sender_role::text,m.audience::text,m.body,
@@ -498,7 +505,7 @@ BEGIN
    RETURN QUERY SELECT 'forbidden'::text,NULL::jsonb; RETURN;
  END IF;
  PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||actor||':'||idem,0));
- SELECT * INTO a FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop);
+ SELECT * INTO a FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop) AND coalesce(r.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true';
  IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
  SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=actor AND idempotency_key=idem;
  IF FOUND THEN
@@ -532,7 +539,7 @@ BEGIN
  ELSIF permission IN ('platform.orders.manage','platform.after_sales.read') THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
  IF actor IS NULL THEN RAISE EXCEPTION 'AFTER_SALE_FORBIDDEN' USING ERRCODE='P4303'; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop) AND coalesce(r.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true') THEN
    RAISE EXCEPTION 'AFTER_SALE_NOT_FOUND' USING ERRCODE='P4304';
  END IF;
  IF to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
@@ -549,7 +556,7 @@ BEGIN
  ELSIF permission IN ('platform.orders.manage','platform.after_sales.read') THEN SELECT actor_id INTO actor FROM ido_management_ops.platform_actor(permission); domain_name:='platform';
  END IF;
  IF actor IS NULL OR to_regclass('public.after_sale_evidence') IS NULL THEN RETURN; END IF;
- IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop)) THEN RETURN; END IF;
+ IF NOT EXISTS(SELECT 1 FROM public.after_sale_requests r WHERE r.id=target AND (domain_name='platform' OR r.store_id=shop) AND coalesce(r.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true') THEN RETURN; END IF;
  RETURN QUERY SELECT e.content_type,e.byte_length::integer,e.bytes FROM public.after_sale_evidence e WHERE e.request_id=target AND e.id=eid;
 END $fn$;
 
@@ -582,7 +589,11 @@ BEGIN
  tracking_text:=trim(coalesce(logistics->>'trackingNo',logistics->>'tracking_no',''));
  IF action_name='submit_return' AND (carrier_text='' OR length(tracking_text)<5) THEN RETURN QUERY SELECT 'logistics'::text,NULL::uuid; RETURN; END IF;
  IF action_name='withdraw' AND a.status IN ('pending_merchant','awaiting_consumer','merchant_rejected','pending_platform') THEN next_status:='withdrawn';
- ELSIF action_name='supplement' AND a.status='awaiting_consumer' THEN next_status:='pending_merchant';
+ ELSIF action_name='supplement' AND a.status='awaiting_consumer' THEN
+   IF coalesce(a.consumer_evidence->>'_awaiting_initial_evidence','false')='true' THEN
+     RETURN QUERY SELECT 'evidence_required'::text,NULL::uuid; RETURN;
+   END IF;
+   next_status:='pending_merchant';
  ELSIF action_name='escalate' AND a.status='merchant_rejected' THEN next_status:='pending_platform';
  ELSIF action_name='submit_return' AND a.status='awaiting_consumer_return' THEN next_status:='return_in_transit';
  ELSIF action_name='confirm_resolution' AND a.status='replacement_shipped' THEN next_status:='resolved';
@@ -600,7 +611,7 @@ BEGIN
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
  VALUES(buyer,'action:'||target,idem,fp,target);
  SELECT s.owner_id INTO store_owner FROM public.stores s WHERE s.id=a.store_id;
- IF store_owner IS NOT NULL THEN
+ IF store_owner IS NOT NULL AND coalesce(a.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true' THEN
    INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
    VALUES('after-sale-updated:'||buyer||':'||idem,'after_sale.updated','after_sale',target,store_owner,
      jsonb_build_object(
@@ -663,7 +674,7 @@ BEGIN
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
  VALUES(buyer,'message:'||target,idem,fp,row_rec.id);
  SELECT s.owner_id INTO store_owner FROM public.stores s WHERE s.id=a.store_id;
- IF store_owner IS NOT NULL THEN
+ IF store_owner IS NOT NULL AND coalesce(a.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true' THEN
    INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
    VALUES('after-sale-msg:'||row_rec.id,'after_sale.message','after_sale',target,store_owner,
      jsonb_build_object(
@@ -703,12 +714,12 @@ END $fn$;
 CREATE OR REPLACE FUNCTION ido_after_sale.buyer_upload_evidence(target uuid, fname text, ctype text, blen integer, digest text, raw_bytes bytea, idem uuid, fp text)
 RETURNS TABLE(outcome text, item jsonb)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path=pg_catalog,pg_temp AS $fn$
-DECLARE buyer uuid:=ido_designer_web.actor(); prior public.after_sale_idempotency%ROWTYPE; rec record; case_status text;
+DECLARE buyer uuid:=ido_designer_web.actor(); prior public.after_sale_idempotency%ROWTYPE; rec record; case_rec public.after_sale_requests%ROWTYPE;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR to_regclass('public.after_sale_evidence') IS NULL THEN
    RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN;
  END IF;
- SELECT r.status INTO case_status FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer;
+ SELECT r.* INTO case_rec FROM public.after_sale_requests r WHERE r.id=target AND r.user_id=buyer FOR UPDATE;
  IF NOT FOUND THEN
    RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN;
  END IF;
@@ -719,14 +730,42 @@ BEGIN
    SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length,e.sha256,e.created_at INTO rec
    FROM public.after_sale_evidence e WHERE e.id=prior.response_id AND e.request_id=target;
    IF NOT FOUND THEN RETURN QUERY SELECT 'missing'::text,NULL::jsonb; RETURN; END IF;
+   IF case_rec.status='awaiting_consumer' AND coalesce(case_rec.consumer_evidence->>'_awaiting_initial_evidence','false')='true' THEN
+     UPDATE public.after_sale_requests
+       SET status='pending_merchant', consumer_evidence=coalesce(consumer_evidence,'{}'::jsonb)-'_awaiting_initial_evidence',
+           response_due_at=now()+interval '48 hours', version=version+1, updated_at=now()
+     WHERE id=target AND status='awaiting_consumer';
+     INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+     VALUES(target,buyer,'consumer','evidence_completed','awaiting_consumer','pending_merchant','图片凭证已补齐，已正式提交商家审核','{}'::jsonb,'after-sale:evidence-completed:'||target)
+     ON CONFLICT(source_event_key) DO NOTHING;
+     INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+     SELECT 'after-sale-created:'||target,'after_sale.created','after_sale',target,s.owner_id,
+       jsonb_build_object('type','after_sale','title','收到新的售后申请','body','售后单 '||case_rec.request_no||' 已提交，请及时前往售后工作台查看处理。',
+         'data',jsonb_build_object('order_id',case_rec.order_id,'after_sale_id',target,'request_no',case_rec.request_no,'status','pending_merchant','request_type',case_rec.request_type))
+     FROM public.stores s WHERE s.id=case_rec.store_id ON CONFLICT(event_key) DO NOTHING;
+   END IF;
    RETURN QUERY SELECT 'replayed'::text, to_jsonb(rec); RETURN;
  END IF;
- IF case_status IN ('refund_processing','refund_confirmed','resolved','rejected','withdrawn') THEN
+ IF case_rec.status IN ('refund_processing','refund_confirmed','resolved','rejected','withdrawn') THEN
    RETURN QUERY SELECT 'closed'::text,NULL::jsonb; RETURN;
  END IF;
  SELECT e.id,e.request_id,e.file_name,e.content_type,e.byte_length,e.sha256,e.created_at INTO rec
  FROM public.after_sale_evidence e WHERE e.request_id=target AND e.sha256=digest;
  IF FOUND THEN
+   IF case_rec.status='awaiting_consumer' AND coalesce(case_rec.consumer_evidence->>'_awaiting_initial_evidence','false')='true' THEN
+     UPDATE public.after_sale_requests
+       SET status='pending_merchant', consumer_evidence=coalesce(consumer_evidence,'{}'::jsonb)-'_awaiting_initial_evidence',
+           response_due_at=now()+interval '48 hours', version=version+1, updated_at=now()
+     WHERE id=target AND status='awaiting_consumer';
+     INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+     VALUES(target,buyer,'consumer','evidence_completed','awaiting_consumer','pending_merchant','图片凭证已补齐，已正式提交商家审核','{}'::jsonb,'after-sale:evidence-completed:'||target)
+     ON CONFLICT(source_event_key) DO NOTHING;
+     INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+     SELECT 'after-sale-created:'||target,'after_sale.created','after_sale',target,s.owner_id,
+       jsonb_build_object('type','after_sale','title','收到新的售后申请','body','售后单 '||case_rec.request_no||' 已提交，请及时前往售后工作台查看处理。',
+         'data',jsonb_build_object('order_id',case_rec.order_id,'after_sale_id',target,'request_no',case_rec.request_no,'status','pending_merchant','request_type',case_rec.request_type))
+     FROM public.stores s WHERE s.id=case_rec.store_id ON CONFLICT(event_key) DO NOTHING;
+   END IF;
    INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
    VALUES(buyer,'evidence:'||target,idem,fp,rec.id);
    RETURN QUERY SELECT 'replayed'::text, to_jsonb(rec); RETURN;
@@ -734,6 +773,20 @@ BEGIN
  INSERT INTO public.after_sale_evidence(request_id,owner_id,file_name,content_type,byte_length,sha256,bytes,source_event_key)
  VALUES(target,buyer,fname,ctype,blen,digest,raw_bytes,'after-sale-evidence:'||buyer||':'||idem)
  RETURNING id,request_id,file_name,content_type,byte_length,sha256,created_at INTO rec;
+ IF case_rec.status='awaiting_consumer' AND coalesce(case_rec.consumer_evidence->>'_awaiting_initial_evidence','false')='true' THEN
+   UPDATE public.after_sale_requests
+     SET status='pending_merchant', consumer_evidence=coalesce(consumer_evidence,'{}'::jsonb)-'_awaiting_initial_evidence',
+         response_due_at=now()+interval '48 hours', version=version+1, updated_at=now()
+   WHERE id=target AND status='awaiting_consumer';
+   INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
+   VALUES(target,buyer,'consumer','evidence_completed','awaiting_consumer','pending_merchant','图片凭证已补齐，已正式提交商家审核','{}'::jsonb,'after-sale:evidence-completed:'||target)
+   ON CONFLICT(source_event_key) DO NOTHING;
+   INSERT INTO public.commerce_outbox(event_key,event_type,aggregate_type,aggregate_id,user_id,payload)
+   SELECT 'after-sale-created:'||target,'after_sale.created','after_sale',target,s.owner_id,
+     jsonb_build_object('type','after_sale','title','收到新的售后申请','body','售后单 '||case_rec.request_no||' 已提交，请及时前往售后工作台查看处理。',
+       'data',jsonb_build_object('order_id',case_rec.order_id,'after_sale_id',target,'request_no',case_rec.request_no,'status','pending_merchant','request_type',case_rec.request_type))
+   FROM public.stores s WHERE s.id=case_rec.store_id ON CONFLICT(event_key) DO NOTHING;
+ END IF;
  INSERT INTO public.after_sale_idempotency(actor_id,scope,idempotency_key,request_fingerprint,response_id)
  VALUES(buyer,'evidence:'||target,idem,fp,rec.id);
  RETURN QUERY SELECT 'created'::text, to_jsonb(rec);

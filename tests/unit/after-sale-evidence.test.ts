@@ -39,10 +39,17 @@ describe("after-sale image evidence", () => {
     expect(() => normalizeAfterSaleEvidenceUpload("receipt.jpg", "image/jpeg", new Uint8Array(8), key)).toThrowError(expect.objectContaining({ code: "AFTER_SALE_EVIDENCE_INVALID" }));
   });
 
-  it("validates staged_evidence_ids bounds (0..3 unique UUIDs) on create input", () => {
+  it("validates staged_evidence_ids bounds (0..3 unique UUIDs) and distinguishes explicit vs omitted", () => {
     const base = { fulfillmentId, requestType: "refund_only", reasonCode: "quality", reason: "商品破损需要售后", idempotencyKey: key };
-    expect(normalizeAfterSaleCreate({ ...base, staged_evidence_ids: [stagedId] }, key).stagedEvidenceIds).toEqual([stagedId]);
-    expect(normalizeAfterSaleCreate(base, key).stagedEvidenceIds).toBeUndefined();
+    const withStaged = normalizeAfterSaleCreate({ ...base, staged_evidence_ids: [stagedId] }, key);
+    expect(withStaged.stagedEvidenceIds).toEqual([stagedId]);
+    expect(withStaged.stagedEvidenceExplicit).toBe(true);
+    const explicitEmpty = normalizeAfterSaleCreate({ ...base, staged_evidence_ids: [] }, key);
+    expect(explicitEmpty.stagedEvidenceIds).toBeUndefined();
+    expect(explicitEmpty.stagedEvidenceExplicit).toBe(true);
+    const legacyOmitted = normalizeAfterSaleCreate(base, key);
+    expect(legacyOmitted.stagedEvidenceIds).toBeUndefined();
+    expect(legacyOmitted.stagedEvidenceExplicit).toBeUndefined();
     expect(() => normalizeAfterSaleCreate({ ...base, staged_evidence_ids: [stagedId, stagedId] }, key))
       .toThrowError(expect.objectContaining({ code: "AFTER_SALE_EVIDENCE_INVALID" }));
     expect(() => normalizeAfterSaleCreate({
@@ -76,5 +83,6 @@ describe("after-sale image evidence", () => {
     });
     expect(upload).toHaveBeenCalledWith(`/api/after-sales/fulfillments/${fulfillmentId}/staged-evidence`, bytes, "image/jpeg", "package.jpg", key);
     expect(read).toHaveBeenLastCalledWith(`/api/after-sales/fulfillments/${fulfillmentId}/staged-evidence`);
+    await expect(client.listStagedEvidence(fulfillmentId)).resolves.toEqual([acceptedStaged]);
   });
 });

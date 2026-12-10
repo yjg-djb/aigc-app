@@ -9,7 +9,7 @@
   - 源码基线：`b5edd6091255de3cfbbb83a9aa33061f074932ae`
 - **已发包 SQL 源码基线**：`1a3a8b14adc56fae7b5488247819dc134e588a64`（`1a3a8b14a`）
 - **PG16 验证镜像**：`pgvector/pgvector:pg16`（`sha256:0dd3149a06e4579a0d70d8fef9945636cd514005e7237deb27f9b67886f8dc4f`）
-- **摘要规范化口径**：仓库文本文件（`server/*`、`ops/**/*.sql`、bundle 脚本）按 Git 规范 LF 计算 SHA-256，跨 Windows/Linux 一致；管理端 Vite 产物（`management-web/*` 与 `management-web-manifest.json`）按原始字节精确校验，由 `loadManagementWeb` 与 `remote-edge.independent.mjs` 硬钉死。
+- **摘要规范化口径**：仓库文本文件（`server/*`、`ops/**/*.sql`、bundle 脚本）按 Git 规范 LF 计算 SHA-256，跨 Windows/Linux 一致；管理端 Vite 产物（含强制 LF 规范化的 772 字节 `index.html`、`management-web/*` 与 `management-web-manifest.json`）在 LF 与 CRLF 两种检出方式下均输出完全一致的原始字节，由 `loadManagementWeb` 与 `remote-edge.independent.mjs` 硬钉死。
 
 ## 2. 所需配置名称（仅记录变量名，禁止写入任何密钥/凭据）
 
@@ -28,16 +28,16 @@
 # 1) 在干净候选检出上重建管理端静态资源并校验与仓库 manifest.json / gateway 逐字节一致
 node ops/consumer-permissions-20261210/build-manifest.mjs --check --web-out .tmp/management-web-20261210
 
-# 2) 逐文件校验 manifest.json（全部 bundle / 12 个 SQL / 服务端模块与依赖闭包 / 网关钉死 / 62 个管理端静态资源）
+# 2) 逐文件校验 manifest.json（全部 bundle / 13 个 SQL / 服务端模块与依赖闭包 / 网关钉死 / 全部管理端静态资源）
 node ops/consumer-permissions-20261210/verify-manifest.mjs --web-dir .tmp/management-web-20261210 --require-web-dir
 
 # 3) 渲染 Compose 覆盖文件（渲染前自动执行完整 SHA-256 校验，缺件或任意字节篡改均直接报错退出不落盘）
 python3 ops/consumer-permissions-20261210/release-compose.py <base-compose.json> <override-compose.json> --web-dir .tmp/management-web-20261210
 ```
 
-## 4. 受限库 12 个 SQL 升级顺序（全量支持幂等重跑）
+## 4. 受限库 13 个 SQL 升级顺序（全量支持幂等重跑）
 
-升级前**必须先执行物理/逻辑备份**（见第 7 节），随后严格按 `manifest.json#sqlUpgradeOrder`（1 -> 12）以数据库 owner 身份执行（使用 `-v ON_ERROR_STOP=1` 并传入角色变量）：
+升级前**必须先执行物理/逻辑备份**（见第 7 节），随后严格按 `manifest.json#sqlUpgradeOrder`（1 -> 13）以数据库 owner 身份执行（使用 `-v ON_ERROR_STOP=1` 并传入角色变量）：
 
 1. `ops/consumer-web-runtime-20261206/install-web-read-paths.sql`（`expected_db`, `web_role`）
 2. `ops/consumer-web-runtime-20261206/install-web-consumer-checkout.sql`（`expected_db`, `web_role`）
@@ -51,6 +51,15 @@ python3 ops/consumer-permissions-20261210/release-compose.py <base-compose.json>
 10. `ops/consumer-permissions-20261207/store-after-sale-reads.sql`（`expected_db`, `management_role`, `operations_role`）
 11. `ops/consumer-web-runtime-20261206/install-designer-funding.sql`（`expected_db`, `ai_worker_role`）
 12. `ops/consumer-web-runtime-20261206/install-designer-consumer-dialogue.sql`（`expected_db`, `web_role`）
+13. `ops/consumer-permissions-20261210/upgrade-account-deletion-runtime-trust.sql`（`expected_db`；就地升级独立注销服务函数 `account_deletion_runtime.erase(uuid,uuid)` 与 `binding.manifest`，同步清理实名证件原图、认证记录、创作者认证与暂存售后凭证）
+
+### 4.1 定期清理未提交孤立证件附件（维护入口）
+
+- **平台接口**：`POST /api/admin/trust/orphan-files/cleanup`（需 `platform.trust.review` 权限 + `aal2`，可选 `{ "older_than_hours": 24 }`）。
+- **独立运维命令**（支持 cron 定时触发，自动兼容受限角色 `ido_management_operations` 与普通连接）：
+  ```bash
+  node ops/consumer-permissions-20261210/cleanup-orphan-trust-files.mjs --older-than-hours 24
+  ```
 
 ## 5. 发布后健康检查
 

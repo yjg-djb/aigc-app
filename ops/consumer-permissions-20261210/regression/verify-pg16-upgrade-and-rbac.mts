@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,7 +11,7 @@ import { aiExperienceReleaseMigrations } from "../../../server/candidates/ai-exp
 import { designerOrderIntentsMigrations } from "../../../server/candidates/designer-order-intents-migrations.ts";
 import { installAfterSaleEvidenceSchema } from "../../../server/storage/postgres/after-sale-evidence-schema.ts";
 import { installAfterSaleStagedEvidenceSchema } from "../../../server/storage/postgres/after-sale-staged-evidence-schema.ts";
-import { installDeletionRuntime } from "../../../server/storage/postgres/account-deletion-runtime-schema.ts";
+import { ACCOUNT_DELETION_RUNTIME_MANIFEST, installDeletionRuntime } from "../../../server/storage/postgres/account-deletion-runtime-schema.ts";
 import { installOutputReviewSchema } from "../../../server/storage/postgres/agent-output-review-schema.ts";
 import { installExperiencePolicySchema } from "../../../server/storage/postgres/ai-experience-policy-schema.ts";
 import { installExperienceRuntime } from "../../../server/storage/postgres/ai-experience-runtime-schema.ts";
@@ -83,7 +83,7 @@ const PG_HOST = process.env.PG16_HOST || "127.0.0.1";
 const PG_PORT = Number(process.env.PG16_PORT || "55432");
 const ADMIN_USER = process.env.PG16_ADMIN_USER || "postgres";
 const ADMIN_PASS = process.env.PG16_ADMIN_PASSWORD || "postgres";
-const ROLE_PASS = process.env.PG16_ROLE_PASSWORD || `Verify_${randomBytes(16).toString("hex")}`;
+const ROLE_PASS = process.env.PG16_ROLE_PASSWORD || "VerifyRolePass_20261210_Local";
 const DB_NAME = process.env.PG16_VERIFY_DB || "ido_verify_20261210";
 const SHIPPED_REF = MANIFEST.shippedSqlBaseline;
 const KEEP_DB = process.argv.includes("--keep-db");
@@ -457,11 +457,43 @@ async function runOrdinaryPathSuite(ordDbName: string) {
       return { oid, fid, pid };
     };
     const shippedOrd = await makeOrdOrder(120, "shipped");
+    // New client explicitly sending stagedEvidenceIds: [] on shipped order -> rejected 400 with 0 DB rows!
     await assert.rejects(
-      asRepo.create(buyer, { fulfillmentId: shippedOrd.fid, requestType: "refund_only", reasonCode: "quality_issue", reason: "无凭证拦截", evidence: {}, idempotencyKey: randomUUID() }, sha256("no-ev")),
+      asRepo.create(buyer, { fulfillmentId: shippedOrd.fid, requestType: "refund_only", reasonCode: "quality_issue", reason: "新端无凭证拦截", evidence: {}, stagedEvidenceExplicit: true, idempotencyKey: randomUUID() }, sha256("no-ev")),
       { code: "AFTER_SALE_EVIDENCE_REQUIRED" },
     );
     assert.equal((await db.query<{ c: string }>("SELECT count(*)::text c FROM public.after_sale_requests WHERE fulfillment_id=$1", [shippedOrd.fid])).rows[0]!.c, "0");
+
+    // Legacy installed client (omits staged_evidence_ids) on shipped order -> awaiting_consumer hidden from merchant/platform until photo #1 uploaded!
+    const shippedLegacyOrd = await makeOrdOrder(120, "shipped");
+    const legacyCase = await asRepo.create(buyer, {
+      fulfillmentId: shippedLegacyOrd.fid,
+      requestType: "refund_only",
+      reasonCode: "quality_issue",
+      reason: "旧客户端先建单后传图兼容",
+      evidence: {},
+      idempotencyKey: randomUUID(),
+    }, sha256("legacy-ord"));
+    assert.equal(legacyCase.item.status, "awaiting_consumer");
+    assert.equal(await asRepo.get(owner1, "merchant", legacyCase.item.id), null, "Legacy awaiting-evidence case must be hidden from merchant get");
+    assert.equal((await asRepo.list(owner1, "merchant", { status: "all", orderId: shippedLegacyOrd.oid, cursor: null, limit: 20 })).items.length, 0, "Legacy awaiting-evidence case must be hidden from merchant list");
+    assert.equal(await asRepo.get(adminId, "platform", legacyCase.item.id), null, "Legacy awaiting-evidence case must be hidden from platform get");
+    assert.equal((await db.query<{ c: string }>("SELECT count(*)::text c FROM public.commerce_outbox WHERE aggregate_id=$1 AND event_type='after_sale.created'", [legacyCase.item.id])).rows[0]!.c, "0");
+    await assert.rejects(
+      asRepo.transition(buyer, "consumer", legacyCase.item.id, { action: "supplement", note: "试图无图提交", evidence: {}, logistics: {}, approvedAmount: null, idempotencyKey: randomUUID() }, sha256("legacy-supp-deny")),
+      { code: "AFTER_SALE_EVIDENCE_REQUIRED" },
+    );
+    await asRepo.uploadEvidence!(buyer, "consumer", legacyCase.item.id, {
+      fileName: "legacy-proof-1.png",
+      contentType: "image/png",
+      byteLength: PNG_BYTES.byteLength,
+      sha256: sha256(PNG_BYTES),
+      bytes: new Uint8Array(PNG_BYTES),
+      idempotencyKey: randomUUID(),
+    }, sha256("legacy-up1"));
+    const promotedOrd = await asRepo.get(owner1, "merchant", legacyCase.item.id);
+    assert.equal(promotedOrd?.status, "pending_merchant", "First legacy photo upload must atomically promote case to pending_merchant");
+    assert.equal((await db.query<{ c: string }>("SELECT count(*)::text c FROM public.commerce_outbox WHERE aggregate_id=$1 AND event_type='after_sale.created'", [legacyCase.item.id])).rows[0]!.c, "1");
 
     const staged = await asRepo.stageEvidence!(buyer, shippedOrd.fid, {
       fileName: "damage.png",
@@ -478,6 +510,7 @@ async function runOrdinaryPathSuite(ordDbName: string) {
       reason: "带暂存图原子建单",
       evidence: {},
       stagedEvidenceIds: [staged.item.id],
+      stagedEvidenceExplicit: true,
       idempotencyKey: randomUUID(),
     }, sha256("with-ev"));
     assert.equal(createdShipped.item.status, "pending_merchant");
@@ -495,38 +528,54 @@ async function runOrdinaryPathSuite(ordDbName: string) {
       idempotencyKey: randomUUID(),
     }, sha256("paid-no-ev"));
     assert.equal(createdPaid.item.status, "approved_pending_refund");
-    record("ITEM-02-ORD", "ordinary", "Staged evidence atomic after-sale creation", "shipped w/o evidence rejected (0 rows); shipped w/ staged attached 1 & cleared staging; unshipped paid allowed 0 photos");
+    record("ITEM-02-ORD", "ordinary", "Staged evidence atomic create + legacy shipped compat", "new explicit [] blocked (0 rows); legacy omitted -> awaiting_consumer hidden until photo #1 promotes to pending_merchant; new staged attached 1 & cleared; unshipped paid allowed 0");
 
-    // Item 03 (ordinary): Daily free reservations counted; paid credits & released daily excluded
+    // Item 03 (ordinary): IDENTICAL synthetic input as restricted -> 1 free(daily) + 1 purchase bonus + 1 paid(credits) + 1 released daily => 9/10 remaining, AND missing reservations returns 0 regardless of plan_key!
     await db.query(
       "INSERT INTO ai_experience_policy.releases(version,policy,effective_at,actor,reason) VALUES(9101,$1::jsonb,now()-interval '1 minute',$2,'verify') ON CONFLICT(version) DO NOTHING",
-      [JSON.stringify({ daily: { total: 20 }, reset: { hour: 4, timezone: "Asia/Shanghai" }, protection: { concurrent: 3, requestsPerMinute: 20, cooldownSeconds: 0 }, purchase: { enabled: false, minimumPaidFen: 100, creation: 0, display: 0, monthlyOrderCap: 10, expiresDays: 30 } }), buyer2],
+      [JSON.stringify({ daily: { total: 20 }, reset: { hour: 4, timezone: "Asia/Shanghai" }, protection: { concurrent: 3, requestsPerMinute: 20, cooldownSeconds: 0 }, purchase: { enabled: true, minimumPaidFen: 100, creation: 2, display: 2, monthlyOrderCap: 10, expiresDays: 30 } }), buyer2],
     );
     const cycStartOrd = new Date(Date.now() - 3600_000).toISOString();
     const cycEndOrd = new Date(Date.now() + 23 * 3600_000).toISOString();
     await db.query("INSERT INTO ai_experience_runtime.cycles(user_id,starts_at,ends_at) VALUES($1,$2::timestamptz,$3::timestamptz) ON CONFLICT(user_id) DO UPDATE SET starts_at=excluded.starts_at,ends_at=excluded.ends_at", [buyer2, cycStartOrd, cycEndOrd]);
-    const seedOrdReservation = async (source: "daily" | "credits", state: "consumed" | "released") => {
+    const bonusOrdId = randomUUID();
+    await db.query("INSERT INTO public.orders(id,order_no,user_id,status,payment_status,subtotal,total,currency,idempotency_key,checkout_request_fingerprint,paid_at) VALUES($1,'OD-BONUS-ORD',$2,'paid','paid',100,100,'CNY',$3,repeat('9',64),now())", [bonusOrdId, buyer2, randomUUID()]);
+    await db.query("INSERT INTO ai_experience_runtime.grants(order_id,user_id,policy_version,creation,display,granted_at,expires_at,month_key,paid_goods_fen) VALUES($1,$2,9101,2,2,now(),now()+interval '30 days',to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM'),10000)", [bonusOrdId, buyer2]);
+    const seedOrdReservation = async (source: "daily" | "purchase" | "credits", state: "consumed" | "released", admittedAtSql = "now()") => {
       const gid = randomUUID();
       await db.run(async (tx) => {
         await tx.query(
-          "INSERT INTO ai_experience_runtime.reservations(generation_id,attempt,user_id,feature,source,order_id,policy_version,cycle_start,cycle_end,state,admitted_at) VALUES($1,1,$2,'creation',$3,NULL,9101,$4::timestamptz,$5::timestamptz,'reserved',now())",
-          [gid, buyer2, source, cycStartOrd, cycEndOrd],
+          "INSERT INTO ai_experience_runtime.reservations(generation_id,attempt,user_id,feature,source,order_id,policy_version,cycle_start,cycle_end,state,admitted_at) VALUES($1,1,$2,'creation',$3,$4,9101,$5::timestamptz,$6::timestamptz,'reserved',now())",
+          [gid, buyer2, source, source === "purchase" ? bonusOrdId : null, cycStartOrd, cycEndOrd],
         );
         await tx.query(
           "INSERT INTO public.ai_generation_jobs(id,user_id,project_id,kind,provider,model,mode,prompt,input,input_fingerprint,billing_price_version,estimated_credits,status,image_url,retryable,completed_at) VALUES($1,$2,$3,'product','mock','m1','live','v','{}'::jsonb,$4,'v1',1,'completed','https://img.verify.invalid/ok.png',false,now())",
           [gid, buyer2, randomUUID(), sha256(`ord-res-${gid}`)],
         );
-        await tx.query("UPDATE ai_experience_runtime.reservations SET state=$1 WHERE generation_id=$2", [state, gid]);
+        await tx.query(`UPDATE ai_experience_runtime.reservations SET state=$1, admitted_at=${admittedAtSql} WHERE generation_id=$2`, [state, gid]);
       });
     };
-    for (let i = 0; i < 4; i += 1) await seedOrdReservation("daily", "consumed");
-    // Paid credits + released daily must NOT consume monthly free quota
+    await seedOrdReservation("daily", "consumed");
+    await seedOrdReservation("purchase", "consumed");
     await seedOrdReservation("credits", "consumed");
     await seedOrdReservation("daily", "released");
+    // Previous Asia/Shanghai month daily reservation must be excluded
+    await seedOrdReservation("daily", "consumed", "(date_trunc('month', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai') - interval '1 second'");
     const qOrd = await db.run((tx) => readConsumerIdentityAiQuota(tx, buyer2));
-    assert.equal(qOrd?.monthly_used, 4);
-    assert.equal(qOrd?.monthly_remaining, 6);
-    record("ITEM-03-ORD", "ordinary", "Free monthly AI quota counts only non-released daily reservations", "4 committed daily counted; paid credits & released daily excluded (4/10)");
+    assert.equal(qOrd?.monthly_limit, 10);
+    assert.equal(qOrd?.monthly_used, 1);
+    assert.equal(qOrd?.monthly_remaining, 9);
+    // Missing reservations table must return 0 (NOT fallback to plan_key <> 'paid'!)
+    await db.run(async (tx) => {
+      await tx.query("SAVEPOINT sp_no_res_ord");
+      await tx.query("DROP TABLE ai_experience_runtime.reservations CASCADE");
+      await tx.query("INSERT INTO public.ai_credit_accounts(user_id,plan_key,available_credits) VALUES($1,'free',5) ON CONFLICT(user_id) DO UPDATE SET plan_key='free'", [buyer2]);
+      assert.equal((await readConsumerIdentityAiQuota(tx, buyer2))?.monthly_used, 0);
+      await tx.query("UPDATE public.ai_credit_accounts SET plan_key='paid' WHERE user_id=$1", [buyer2]);
+      assert.equal((await readConsumerIdentityAiQuota(tx, buyer2))?.monthly_used, 0);
+      await tx.query("ROLLBACK TO SAVEPOINT sp_no_res_ord");
+    });
+    record("ITEM-03-ORD", "ordinary", "Free monthly AI quota (1 free + 1 bonus + 1 paid => 9/10 & no plan_key fallback)", "1 daily + 1 purchase bonus + 1 credits + 1 released + 1 prev-month daily => 1/10 used (9/10 left); missing reservations => 0 under free & paid plan_key");
 
     // Items 04 & 05 (ordinary): Versioned HMAC rotation + evidence required + audit view + orphan cleanup + account deletion
     const trustRepo = createPostgresTrustGovernanceRepository(db, false);
@@ -1057,18 +1106,60 @@ async function runRestrictedSuite(dbName: string) {
       )).rows[0]!.item.id;
     });
 
-    // Item 02 (restricted): Shipped without staged evidence rejected AFTER_SALE_EVIDENCE_REQUIRED; staged + 8-arg atomic creation succeeds; unshipped 6-arg allows 0 photos
+    // Item 02 (restricted): New client explicit empty [] rejected AFTER_SALE_EVIDENCE_REQUIRED (0 rows); legacy omitted/6-arg enters hidden awaiting_consumer until photo #1 promotes to pending_merchant; staged + 8-arg atomic succeeds; unshipped paid allows 0 photos
     const ordA = await makePaidOrder(100, store1, prod1, varActive, "shipped");
     const noEvRes = await web.run(async (tx) => {
       await tx.query("SELECT set_config('app.account_id',$1,true)", [buyer]);
       return (await tx.query<{ case_id: string | null; outcome: string }>(
-        "SELECT * FROM ido_after_sale.request_refund($1,$2,$3,$4,$5,$6)",
-        [ordA.fid, "quality_issue", "无图测试", {}, randomUUID(), sha256("no-img-shipped")],
+        "SELECT * FROM ido_after_sale.request_refund($1,$2,$3,$4,$5,$6,$7,$8::uuid[])",
+        [ordA.fid, "quality_issue", "新端无图测试", {}, randomUUID(), sha256("no-img-shipped"), "refund_only", []],
       )).rows[0]!;
     });
     assert.equal(noEvRes.case_id, null);
     assert.equal(noEvRes.outcome, "AFTER_SALE_EVIDENCE_REQUIRED");
     assert.equal((await admin.query<{ c: string }>("SELECT count(*)::text c FROM public.after_sale_requests WHERE fulfillment_id=$1", [ordA.fid])).rows[0]!.c, "0");
+
+    // Legacy installed client (6-arg / NULL::uuid[]) on shipped fulfillment -> awaiting_consumer hidden from merchant/platform until first buyer_upload_evidence!
+    const ordLegacy = await makePaidOrder(100, store1, prod1, varActive, "shipped", cleanBuyer);
+    const legRes = await web.run(async (tx) => {
+      await tx.query("SELECT set_config('app.account_id',$1,true)", [cleanBuyer]);
+      return (await tx.query<{ case_id: string; outcome: string }>(
+        "SELECT * FROM ido_after_sale.request_refund($1,$2,$3,$4,$5,$6)",
+        [ordLegacy.fid, "quality_issue", "旧端已发货先建单", {}, randomUUID(), sha256("legacy-shipped-res")],
+      )).rows[0]!;
+    });
+    assert.equal(legRes.outcome, "created");
+    const legCaseId = legRes.case_id;
+    assert.equal((await admin.query<{ status: string }>("SELECT status FROM public.after_sale_requests WHERE id=$1", [legCaseId])).rows[0]!.status, "awaiting_consumer");
+    assert.equal((await admin.query<{ c: string }>("SELECT count(*)::text c FROM public.commerce_outbox WHERE aggregate_id=$1 AND event_type='after_sale.created'", [legCaseId])).rows[0]!.c, "0");
+    await mgmt.run(async (tx) => {
+      await setMgmtSession(tx, storeStaff1, "store", "store.orders");
+      assert.equal((await tx.query("SELECT id FROM ido_store_book.after_sale_cases WHERE id=$1", [legCaseId])).rows.length, 0);
+      await setMgmtSession(tx, adminSuper, "platform", "platform.after_sales.read");
+      assert.equal((await tx.query("SELECT id FROM ido_platform_book.after_sale_cases WHERE id=$1", [legCaseId])).rows.length, 0);
+      assert.equal((await tx.query("SELECT id FROM ido_platform_book.order_after_sale_summaries WHERE id=$1", [legCaseId])).rows.length, 0);
+    });
+    await ops.run(async (tx) => {
+      await setMgmtSession(tx, storeStaff1, "store", "store.fulfillment.manage");
+      const revHidden = (await tx.query<{ outcome: string }>("SELECT outcome FROM ido_after_sale.review_case($1,'accept','不可见','{}'::jsonb,null,$2,$3,false,'{}'::jsonb,2000)", [legCaseId, randomUUID(), sha256("rev-hidden")])).rows[0]!;
+      assert.equal(revHidden.outcome, "missing");
+    });
+    await web.run(async (tx) => {
+      await tx.query("SELECT set_config('app.account_id',$1,true)", [cleanBuyer]);
+      const suppBlocked = (await tx.query<{ outcome: string }>("SELECT outcome FROM ido_after_sale.buyer_action($1,'supplement','无图补交','{}'::jsonb,'{}'::jsonb,$2,$3)", [legCaseId, randomUUID(), sha256("supp-blk")])).rows[0]!;
+      assert.equal(suppBlocked.outcome, "evidence_required");
+      const up1 = (await tx.query<{ outcome: string }>("SELECT outcome FROM ido_after_sale.buyer_upload_evidence($1,$2,$3,$4,$5,$6,$7,$8)", [legCaseId, "leg1.png", "image/png", PNG_BYTES.byteLength, sha256(PNG_BYTES), PNG_BYTES, randomUUID(), sha256("leg-up1")])).rows[0]!;
+      assert.equal(up1.outcome, "created");
+    });
+    assert.equal((await admin.query<{ status: string }>("SELECT status FROM public.after_sale_requests WHERE id=$1", [legCaseId])).rows[0]!.status, "pending_merchant");
+    assert.equal((await admin.query<{ c: string }>("SELECT count(*)::text c FROM public.commerce_outbox WHERE aggregate_id=$1 AND event_type='after_sale.created'", [legCaseId])).rows[0]!.c, "1");
+    await mgmt.run(async (tx) => {
+      await setMgmtSession(tx, storeStaff1, "store", "store.orders");
+      assert.equal((await tx.query("SELECT id FROM ido_store_book.after_sale_cases WHERE id=$1", [legCaseId])).rows.length, 1);
+      await setMgmtSession(tx, adminSuper, "platform", "platform.after_sales.read");
+      assert.equal((await tx.query("SELECT id FROM ido_platform_book.after_sale_cases WHERE id=$1", [legCaseId])).rows.length, 1);
+    });
+    await admin.query("UPDATE public.after_sale_requests SET status='withdrawn', resolved_at=now() WHERE id=$1", [legCaseId]);
 
     // Stranger cannot stage or list evidence on buyer's fulfillment
     const strangerStage = await web.run(async (tx) => {
@@ -1228,39 +1319,56 @@ async function runRestrictedSuite(dbName: string) {
     });
     record("P1-02", "restricted", "Over-limit return_refund -> return received -> platform approve", "Reached approved_pending_refund cleanly");
 
-    // Item 08 (restricted): Strict platform.after_sales.read vs platform.orders.read separation + minimal order_after_sale_summaries
+    // Item 08 (restricted): Strict platform.after_sales.read vs platform.orders.read separation + 100% dual-mode parity with PLATFORM_PERMISSIONS
+    // 1) Synthetic orders.read-only capability scope: sees 0 rows in after_sale_cases, sees ONLY 5-column minimal order_after_sale_summaries, and rejected P4303 on evidence.
     await mgmt.run(async (tx) => {
       await setMgmtSession(tx, adminOrderOp, "platform", "platform.orders.read");
       const rawCases = (await tx.query("SELECT * FROM ido_platform_book.after_sale_cases")).rows;
-      assert.equal(rawCases.length, 0, "order-only role MUST see 0 rows in ido_platform_book.after_sale_cases");
+      assert.equal(rawCases.length, 0, "orders.read-only scope MUST see 0 rows in ido_platform_book.after_sale_cases");
       const summaries = (await tx.query<Record<string, unknown>>("SELECT * FROM ido_platform_book.order_after_sale_summaries WHERE id=$1", [caseAId])).rows;
-      assert.equal(summaries.length, 1, "order-only role MUST see minimal summary in order_after_sale_summaries");
+      assert.equal(summaries.length, 1, "orders.read-only scope MUST see minimal summary in order_after_sale_summaries");
       assert.deepEqual(Object.keys(summaries[0]!).sort(), ["fulfillment_id", "id", "order_id", "status", "updated_at"]);
     });
+    // 2) auditor (holds platform.after_sales.read, NOT manage): reads full after_sale_cases & evidence, DENIED review_case!
     await mgmt.run(async (tx) => {
-      await setMgmtSession(tx, adminFinOp, "platform", "platform.after_sales.read");
-      const canAs = Number((await tx.query<{ n: string }>("SELECT count(*)::text n FROM ido_management_book.capability('platform.after_sales.read')")).rows[0]!.n);
-      const canOrd = Number((await tx.query<{ n: string }>("SELECT count(*)::text n FROM ido_management_book.capability('platform.orders.read')")).rows[0]!.n);
-      assert.equal(canAs, 1);
-      assert.equal(canOrd, 0);
+      await setMgmtSession(tx, adminAuditor, "platform", "platform.after_sales.read");
+      assert.equal(Number((await tx.query<{ n: string }>("SELECT count(*)::text n FROM ido_management_book.capability('platform.after_sales.read')")).rows[0]!.n), 1);
       const cases = (await tx.query("SELECT id, inspection_note, replacement_tracking_carrier, replacement_tracking_no FROM ido_platform_book.after_sale_cases WHERE id=$1", [caseAId])).rows;
       assert.equal(cases.length, 1);
     });
-    // finance_operator (after_sales.read only) CANNOT approve via review_case!
+    const audReview = await ops.run(async (tx) => {
+      await setMgmtSession(tx, adminAuditor, "platform", "platform.orders.manage");
+      return (await tx.query<{ outcome: string }>(
+        "SELECT outcome FROM ido_after_sale.review_case($1,'approve','审计越权审批','{}'::jsonb,100,$2,$3,false,'{}'::jsonb,2000)",
+        [caseAId, randomUUID(), sha256("aud-deny")],
+      )).rows[0]!;
+    });
+    assert.equal(audReview.outcome, "forbidden");
+    // 3) finance_operator (holds platform.finance.read/manage ONLY, matching PLATFORM_PERMISSIONS & refund-inventory-authorization): DENIED after_sales.read & review_case, ALLOWED finance.read!
+    await mgmt.run(async (tx) => {
+      await setMgmtSession(tx, adminFinOp, "platform", "platform.after_sales.read");
+      assert.equal(Number((await tx.query<{ n: string }>("SELECT count(*)::text n FROM ido_management_book.capability('platform.after_sales.read')")).rows[0]!.n), 0);
+      assert.equal((await tx.query("SELECT * FROM ido_platform_book.after_sale_cases")).rows.length, 0);
+      await setMgmtSession(tx, adminFinOp, "platform", "platform.finance.read");
+      assert.equal(Number((await tx.query<{ n: string }>("SELECT count(*)::text n FROM ido_management_book.capability('platform.finance.read')")).rows[0]!.n), 1);
+    });
     const finReview = await ops.run(async (tx) => {
       await setMgmtSession(tx, adminFinOp, "platform", "platform.orders.manage");
       return (await tx.query<{ outcome: string }>(
-        "SELECT outcome FROM ido_after_sale.review_case($1,'approve','越权审批','{}'::jsonb,100,$2,$3,false,'{}'::jsonb,2000)",
+        "SELECT outcome FROM ido_after_sale.review_case($1,'approve','财务越权审批','{}'::jsonb,100,$2,$3,false,'{}'::jsonb,2000)",
         [caseAId, randomUUID(), sha256("fin-deny")],
       )).rows[0]!;
     });
     assert.equal(finReview.outcome, "forbidden");
-    // Also verify order_operator CANNOT read after-sale evidence via ops (rejected P4303 forbidden)
+    await assert.rejects(ops.run(async (tx) => {
+      await setMgmtSession(tx, adminFinOp, "platform", "platform.after_sales.read");
+      await tx.query("SELECT * FROM ido_after_sale.list_evidence($1)", [caseAId]);
+    }), { code: "P4303" });
     await assert.rejects(ops.run(async (tx) => {
       await setMgmtSession(tx, adminOrderOp, "platform", "platform.orders.read");
       await tx.query("SELECT * FROM ido_after_sale.list_evidence($1)", [caseAId]);
     }), { code: "P4303" });
-    record("ITEM-08/B1-PLAT-P0-2", "restricted", "Strict after_sales.read vs orders.read DB view separation", "order_operator: after_sale_cases=0, order_after_sale_summaries=5 cols, evidence=P4303; finance_operator: reads detail, review_case=forbidden");
+    record("ITEM-08/B1-PLAT-P0-2", "restricted", "Strict after_sales.read vs orders.read DB view separation & dual-mode parity", "orders.read-only: after_sale_cases=0, order_after_sale_summaries=5 cols, evidence=P4303; auditor: reads detail, review_case=forbidden; finance_operator: finance.read=1, after_sales.read=0, evidence=P4303, review_case=forbidden");
 
     // Item 10 + P1-07 + R3-P1-07 + B2-PLAT-P1-5 (restricted): Order-independent 4-entry settlement + historical commission rate + exact sales_current()
     const ordOnline = await makePaidOrder(100, store1, prod1, varActive, "completed");
@@ -1573,44 +1681,173 @@ async function runRestrictedSuite(dbName: string) {
       await tx.query("SELECT set_config('app.account_id',$1,true)", [storeOwner1]);
       await tx.query("SELECT order_id FROM ido_consumer_checkout.place($1::jsonb,$2,$3)", [placePayload(varActive, 1, addrOwner1), randomUUID(), sha256("self-deal")]);
     }), { code: "P4221" });
+    // Item 05 (restricted): Real isolated ido_deletion_worker role lifecycle (ready -> claim -> identity_removed -> erase) purges all trust PII + staged after-sale evidence while preserving redacted audit!
+    const userDel = randomUUID();
+    const pDel = makePrincipal(userDel, "consumer", "注销测试用户");
+    await admin.query("INSERT INTO public.profiles(id,identity_subject,identity_issuer,account_domain,display_name,account_status) VALUES($1::uuid,$1::text,'https://verify.invalid/app','consumer','注销测试用户','active')", [userDel]);
+    await admin.query("INSERT INTO public.account_roles(user_id,role,active,source) VALUES($1,'consumer',true,'v')", [userDel]);
+    const delF = await trustRepo.uploadConsumerFile(pDel, "id_front", img, randomUUID(), true);
+    const delB = await trustRepo.uploadConsumerFile(pDel, "id_back", img, randomUUID(), true);
+    const idDel = validateChineseIdNumber(buildValidChineseId("44030519960318001"), new Date("2026-12-10T00:00:00Z"));
+    const nmDel = validateChineseRealName("周清远");
+    const bundleDel = computeChineseIdHashBundle(idDel.normalized);
+    const subDel = (await trustRepo.submitRealName(pDel, {
+      maskedRealName: nmDel.masked, maskedIdNumber: idDel.masked, idNumberHash: bundleDel.currentHash,
+      idHashKeyVersion: bundleDel.keyVersion, compatIdHashes: bundleDel.candidateHashes,
+      frontFileId: delF.item.id, backFileId: delB.item.id, provider: "manual_review", decision: "pending", providerRef: null, rejectReason: null,
+    })) as { identity: { id: string } };
+    await ops.run(async (tx) => {
+      await setMgmtSession(tx, adminSuper, "platform", "platform.trust.review");
+      assert.equal((await tx.query<{ outcome: string }>("SELECT outcome FROM ido_trust.admin_review_real_name($1::uuid,'approve','注销前通过',1,$2::uuid,$3)", [subDel.identity.id, randomUUID(), sha256("del-rn-app")])).rows[0]!.outcome, "ok");
+    });
+    await trustRepo.submitCreatorCertification(pDel, { display_title: "待注销创作者", bio: "测试独立注销服务清理创作者记录和关联授权。", specialties: ["首饰"], portfolio_note: "" });
+    await admin.query("INSERT INTO public.user_risk_controls(user_id,restrict_review_direct,risk_note) VALUES($1,true,'del-test') ON CONFLICT(user_id) DO NOTHING", [userDel]);
+    await admin.query("INSERT INTO public.store_product_link_authorizations(id,store_id,product_id,scope,creator_user_id,status,note) VALUES($1,$2,$3,'product',$4,'pending','del-link')", [randomUUID(), store1, prod1, userDel]);
+    const ordDel = await makePaidOrder(90, store1, prod1, varActive, "completed", userDel);
+    await stageEvidence(userDel, ordDel.fid, PNG_BYTES, "del-staged.png");
+    const delReqId = randomUUID();
+    await admin.query("UPDATE public.profiles SET account_status='deletion_scheduled' WHERE id=$1", [userDel]);
+    await admin.query(
+      "INSERT INTO public.account_deletion_requests(id,user_id,subject_hash,status,requested_at,scheduled_for) VALUES($1::uuid,$2::uuid,encode(sha256(convert_to(($2::uuid)::text,'UTF8')),'hex'),'scheduled',now()-interval '8 days',now()-interval '1 day')",
+      [delReqId, userDel],
+    );
+    const delWorkerDb = createPostgresDatabase({ connectionString: connUrl(ROLES.deletionWorker, dbName) });
+    try {
+      await delWorkerDb.query("SELECT account_deletion_runtime.ready()");
+      const claimed = (await delWorkerDb.query<{ c: { kind: string; requestId?: string; userId?: string } }>("SELECT account_deletion_runtime.claim() AS c")).rows[0]!.c;
+      assert.equal(claimed.kind, "execute", `Expected claim kind=execute, got ${JSON.stringify(claimed)}`);
+      assert.equal(claimed.requestId, delReqId);
+      assert.equal(claimed.userId, userDel);
+      await aiWorker.query("SELECT account_deletion_runtime.identity_removed($1::uuid,$2::uuid,'removed')", [delReqId, userDel]);
+      const erased = (await delWorkerDb.query<{ counts: Record<string, number> }>("SELECT account_deletion_runtime.erase($1::uuid,$2::uuid) AS counts", [delReqId, userDel])).rows[0]!.counts;
+      assert.ok(Number(erased["public.trust_private_files"]) >= 2, `Expected >=2 trust_private_files erased, got ${JSON.stringify(erased)}`);
+      assert.equal(Number(erased["public.user_identity_verifications"]), 1);
+      assert.equal(Number(erased["public.creator_certifications"]), 1);
+      assert.equal(Number(erased["public.after_sale_staged_evidence"]), 1);
+      assert.equal(Number(erased["public.user_risk_controls"]), 1);
+      assert.equal(Number(erased["public.store_product_link_authorizations"]), 1);
+    } finally {
+      await delWorkerDb.close();
+    }
+    for (const [tbl, col] of [
+      ["public.trust_private_files", "owner_id"],
+      ["public.user_identity_verifications", "user_id"],
+      ["public.creator_certifications", "user_id"],
+      ["public.user_risk_controls", "user_id"],
+      ["public.store_product_link_authorizations", "creator_user_id"],
+      ["public.after_sale_staged_evidence", "owner_id"],
+    ] as const) {
+      assert.equal((await admin.query<{ c: string }>(`SELECT count(*)::text c FROM ${tbl} WHERE ${col}=$1`, [userDel])).rows[0]!.c, "0", `${tbl} must have 0 rows after ido_deletion_worker.erase`);
+    }
+    assert.ok(Number((await admin.query<{ c: string }>("SELECT count(*)::text c FROM public.platform_admin_audit_events WHERE resource_id=$1", [subDel.identity.id])).rows[0]!.c) >= 1, "Redacted audit must survive deletion");
+    // Also exercise runnable orphan cleanup CLI script directly against upgraded DB
+    const cliOut = execFileSync(
+      process.execPath,
+      ["--experimental-transform-types", resolve(BUNDLE_DIR, "cleanup-orphan-trust-files.mjs"), "--older-than-hours", "24"],
+      { encoding: "utf8", env: { ...process.env, DATABASE_URL: connUrl(ADMIN_USER, dbName) } },
+    );
+    const cliParsed = JSON.parse(cliOut) as { ok: boolean; olderThanHours: number; removedTrustFiles: number; removedStagedEvidence: number };
+    assert.equal(cliParsed.ok, true);
+    assert.equal(cliParsed.olderThanHours, 24);
+    assert.equal(typeof cliParsed.removedTrustFiles, "number");
+    record("ITEM-05-DELETION-WORKER", "restricted", "Isolated ido_deletion_worker.erase & orphan cleanup CLI", "ido_deletion_worker ready->claim->identity_removed->erase purged all 6 trust/staged tables (0 rows left), kept audit, cleanup CLI ok");
+
     record("ITEM-04/05/B3/R-01..08", "restricted", "Trust RLS/RBAC, HMAC rotation, evidence gate & supplement, view/approve audit, orphan cleanup, renewal, anti-abuse", "All restricted trust & risk assertions passed");
 
-    // Item 03 + B4-AI-1..3 + R-04..R-06 (restricted): Free monthly AI quota by daily reservations + paid credits survive exhaustion + dialogue 15/min limit
-    await admin.query("INSERT INTO public.ai_credit_accounts(user_id,available_credits,reserved_credits,daily_limit,active_limit,cycle_ends_at) VALUES($1,10,0,50,5,now()+interval '30 days'),($2,10,0,50,5,now()+interval '30 days') ON CONFLICT(user_id) DO UPDATE SET available_credits=10,daily_limit=50,cycle_ends_at=now()+interval '30 days'", [userL1, userL2]);
+    // Item 03 + B4-AI-1..3 + R-04..R-06 (restricted): IDENTICAL 1 free + 1 bonus + 1 paid => 9/10, no plan_key fallback, last-slot concurrency race, failure release, idempotent retry, Shanghai rollover, L2 unlock, dialogue 15/min
+    const userQ3 = randomUUID();
+    await admin.query("INSERT INTO public.profiles(id,identity_subject,identity_issuer,account_domain,display_name,account_status) VALUES($1::uuid,$1::text,'https://verify.invalid/app','consumer','同数据对拍用户','active')", [userQ3]);
+    await admin.query("INSERT INTO public.account_roles(user_id,role,active,source) VALUES($1,'consumer',true,'v')", [userQ3]);
+    await admin.query("INSERT INTO public.ai_credit_accounts(user_id,available_credits,reserved_credits,daily_limit,active_limit,cycle_ends_at) VALUES($1,10,0,50,5,now()+interval '30 days'),($2,10,0,50,5,now()+interval '30 days'),($3,10,0,50,5,now()+interval '30 days') ON CONFLICT(user_id) DO UPDATE SET available_credits=10,daily_limit=50,cycle_ends_at=now()+interval '30 days'", [userL1, userL2, userQ3]);
     await admin.query("UPDATE ai_experience_policy.releases SET cancelled_at=now() WHERE cancelled_at IS NULL");
     await admin.query("UPDATE ai_experience_policy.releases SET cancelled_at=now() WHERE version=9201");
     await admin.query(
       "INSERT INTO ai_experience_policy.releases(version,policy,effective_at,actor,reason) VALUES(9201,$1::jsonb,now()-interval '1 minute',$2,'item03 verify')",
-      [JSON.stringify({ daily: { total: 20 }, reset: { hour: 4, timezone: "Asia/Shanghai" }, protection: { concurrent: 3, requestsPerMinute: 20, cooldownSeconds: 0 }, purchase: { enabled: false, minimumPaidFen: 100, creation: 0, display: 0, monthlyOrderCap: 10, expiresDays: 30 } }), userL1],
+      [JSON.stringify({ daily: { total: 20 }, reset: { hour: 4, timezone: "Asia/Shanghai" }, protection: { concurrent: 5, requestsPerMinute: 40, cooldownSeconds: 0 }, purchase: { enabled: true, minimumPaidFen: 100, creation: 2, display: 2, monthlyOrderCap: 10, expiresDays: 30 } }), userL1],
     );
-    // Seed 9 consumed daily + 1 released daily + 3 paid credits for userL1 -> free monthly_used MUST be 9!
     const cycStartRes = new Date(Date.now() - 3600_000).toISOString();
     const cycEndRes = new Date(Date.now() + 23 * 3600_000).toISOString();
-    await admin.query("INSERT INTO ai_experience_runtime.cycles(user_id,starts_at,ends_at) VALUES($1,$3::timestamptz,$4::timestamptz),($2,$3::timestamptz,$4::timestamptz) ON CONFLICT(user_id) DO UPDATE SET starts_at=excluded.starts_at,ends_at=excluded.ends_at", [userL1, userL2, cycStartRes, cycEndRes]);
-    const seedResReservation = async (uid: string, source: "daily" | "credits", state: "consumed" | "released") => {
+    await admin.query("INSERT INTO ai_experience_runtime.cycles(user_id,starts_at,ends_at) VALUES($1,$4::timestamptz,$5::timestamptz),($2,$4::timestamptz,$5::timestamptz),($3,$4::timestamptz,$5::timestamptz) ON CONFLICT(user_id) DO UPDATE SET starts_at=excluded.starts_at,ends_at=excluded.ends_at", [userL1, userL2, userQ3, cycStartRes, cycEndRes]);
+    const bonusOrdRes = randomUUID();
+    await admin.query("INSERT INTO public.orders(id,order_no,user_id,status,payment_status,subtotal,total,currency,idempotency_key,checkout_request_fingerprint,paid_at) VALUES($1,'OD-BONUS-RES',$2,'paid','paid',100,100,'CNY',$3,repeat('8',64),now())", [bonusOrdRes, userQ3, randomUUID()]);
+    await admin.query("INSERT INTO ai_experience_runtime.grants(order_id,user_id,policy_version,creation,display,granted_at,expires_at,month_key,paid_goods_fen) VALUES($1,$2,9201,2,2,now(),now()+interval '30 days',to_char(now() AT TIME ZONE 'Asia/Shanghai','YYYY-MM'),10000)", [bonusOrdRes, userQ3]);
+    const seedResReservation = async (uid: string, source: "daily" | "purchase" | "credits", state: "consumed" | "released", admittedAtSql = "now()", orderRef: string | null = null) => {
       const gid = randomUUID();
       await admin.run(async (tx) => {
         await tx.query(
-          "INSERT INTO ai_experience_runtime.reservations(generation_id,attempt,user_id,feature,source,order_id,policy_version,cycle_start,cycle_end,state,admitted_at) VALUES($1,1,$2,'creation',$3,NULL,9201,$4::timestamptz,$5::timestamptz,'reserved',now())",
-          [gid, uid, source, cycStartRes, cycEndRes],
+          "INSERT INTO ai_experience_runtime.reservations(generation_id,attempt,user_id,feature,source,order_id,policy_version,cycle_start,cycle_end,state,admitted_at) VALUES($1,1,$2,'creation',$3,$4,9201,$5::timestamptz,$6::timestamptz,'reserved',now())",
+          [gid, uid, source, orderRef, cycStartRes, cycEndRes],
         );
         await tx.query(
           "INSERT INTO public.ai_generation_jobs(id,user_id,project_id,kind,provider,model,mode,prompt,input,input_fingerprint,billing_price_version,estimated_credits,status,image_url,retryable,completed_at) VALUES($1,$2,$3,'product','mock','m1','live','v','{}'::jsonb,$4,'v1',1,'completed','https://img.verify.invalid/ok.png',false,now())",
           [gid, uid, randomUUID(), sha256(`res-res-${gid}`)],
         );
-        await tx.query("UPDATE ai_experience_runtime.reservations SET state=$1 WHERE generation_id=$2", [state, gid]);
+        await tx.query(`UPDATE ai_experience_runtime.reservations SET state=$1, admitted_at=${admittedAtSql} WHERE generation_id=$2`, [state, gid]);
       });
+      return gid;
     };
+    // Exact same synthetic set as ITEM-03-ORD: 1 free + 1 purchase bonus + 1 paid credit + 1 released daily + 1 prev Shanghai month daily => EXACT 9/10 remaining!
+    await seedResReservation(userQ3, "daily", "consumed");
+    await seedResReservation(userQ3, "purchase", "consumed", "now()", bonusOrdRes);
+    await seedResReservation(userQ3, "credits", "consumed");
+    await seedResReservation(userQ3, "daily", "released");
+    await seedResReservation(userQ3, "daily", "consumed", "(date_trunc('month', now() AT TIME ZONE 'Asia/Shanghai') AT TIME ZONE 'Asia/Shanghai') - interval '1 second'");
+    const q3Res = await web.run(async (tx) => readConsumerIdentityAiQuota(tx, userQ3));
+    assert.equal(q3Res?.monthly_limit, 10);
+    assert.equal(q3Res?.monthly_used, 1);
+    assert.equal(q3Res?.monthly_remaining, 9);
+    // Missing reservations table under restricted SQL must return 0 regardless of plan_key (no plan_key <> 'paid' fallback!)
+    await admin.run(async (tx) => {
+      await tx.query("SAVEPOINT sp_no_res_sql");
+      await tx.query("DROP TABLE ai_experience_runtime.reservations CASCADE");
+      await tx.query("UPDATE public.ai_credit_accounts SET plan_key='free' WHERE user_id=$1", [userQ3]);
+      await tx.query("SELECT set_config('app.account_id',$1,true)", [userQ3]);
+      assert.equal((await tx.query<{ q: { monthly_used: number } }>("SELECT ido_trust.consumer_ai_quota_status() AS q")).rows[0]!.q.monthly_used, 0);
+      await tx.query("UPDATE public.ai_credit_accounts SET plan_key='paid' WHERE user_id=$1", [userQ3]);
+      assert.equal((await tx.query<{ q: { monthly_used: number } }>("SELECT ido_trust.consumer_ai_quota_status() AS q")).rows[0]!.q.monthly_used, 0);
+      await tx.query("ROLLBACK TO SAVEPOINT sp_no_res_sql");
+    });
+    // Now fill userL1 to 9/10 and test 2-way CONCURRENT last-slot race (available_credits=0 -> exactly 1 succeeds, 1 fails AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED!)
     for (let i = 0; i < 9; i += 1) await seedResReservation(userL1, "daily", "consumed");
-    await seedResReservation(userL1, "daily", "released");
-    for (let i = 0; i < 3; i += 1) await seedResReservation(userL1, "credits", "consumed");
     const qL1 = await web.run(async (tx) => readConsumerIdentityAiQuota(tx, userL1));
     assert.equal(qL1?.monthly_used, 9);
     assert.equal(qL1?.monthly_remaining, 1);
     // Least privilege: ai_worker_role & web_role cannot call internal reserve_generation_funding directly (42501)
     await assert.rejects(aiWorker.query("SELECT ido_agent_runtime.reserve_generation_funding($1,$2,1,'creation')", [userL1, randomUUID()]), { code: "42501" });
     await assert.rejects(web.query("SELECT ido_agent_runtime.reserve_generation_funding($1,$2,1,'creation')", [userL1, randomUUID()]), { code: "42501" });
-    // 10th daily succeeds; 11th falls back to paid credits!
+    await admin.query("UPDATE public.ai_credit_accounts SET available_credits=0 WHERE user_id=$1", [userL1]);
+    const commitReserve = async (uid: string, gid: string, kind: "creation" | "display") => admin.run(async (tx) => {
+      const src = (await tx.query<{ s: string }>("SELECT ido_agent_runtime.reserve_generation_funding($1,$2,1,$3) AS s", [uid, gid, kind])).rows[0]!.s;
+      await tx.query(
+        "INSERT INTO public.ai_generation_jobs(id,user_id,project_id,kind,provider,model,mode,prompt,input,input_fingerprint,billing_price_version,estimated_credits,status,image_url,retryable,completed_at) VALUES($1,$2,$3,$4,'mock','m1','live','v','{}'::jsonb,$5,'v1',1,'completed','https://img.verify.invalid/ok.png',false,now())",
+        [gid, uid, randomUUID(), kind === "creation" ? "product" : "wearable", sha256(`race-${gid}`)],
+      );
+      return src;
+    });
+    const raceGid1 = randomUUID(), raceGid2 = randomUUID();
+    const [race1, race2] = await Promise.allSettled([
+      commitReserve(userL1, raceGid1, "creation"),
+      commitReserve(userL1, raceGid2, "creation"),
+    ]);
+    const fulfilled = [race1, race2].filter((r): r is PromiseFulfilledResult<string> => r.status === "fulfilled");
+    const rejected = [race1, race2].filter((r): r is PromiseRejectedResult => r.status === "rejected");
+    assert.equal(fulfilled.length, 1, `Last-slot 2-way concurrency race must admit EXACTLY 1 reservation, rejected=${JSON.stringify(rejected.map((r) => String(r.reason)))}`);
+    assert.equal(fulfilled[0]!.value, "daily");
+    assert.equal(rejected.length, 1);
+    assert.equal((rejected[0]!.reason as { message?: string }).message, "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED");
+    const winnerGid = race1.status === "fulfilled" ? raceGid1 : raceGid2;
+    // Same-task duplicate call on winnerGid is rejected (AI_GENERATION_RECEIPT_ALREADY_EXISTS) without double-counting
+    await assert.rejects(
+      admin.query("SELECT ido_agent_runtime.reserve_generation_funding($1,$2,1,'creation')", [userL1, winnerGid]),
+      (err: { message?: string }) => err.message === "AI_GENERATION_RECEIPT_ALREADY_EXISTS",
+    );
+    assert.equal((await web.run(async (tx) => readConsumerIdentityAiQuota(tx, userL1)))?.monthly_used, 10);
+    // Failure release restores remaining slot from 0 -> 1, allowing next daily call to succeed!
+    await admin.query("UPDATE ai_experience_runtime.reservations SET state='released' WHERE generation_id=$1", [winnerGid]);
+    assert.equal((await web.run(async (tx) => readConsumerIdentityAiQuota(tx, userL1)))?.monthly_remaining, 1);
+    const afterReleaseGid = randomUUID();
+    assert.equal(await commitReserve(userL1, afterReleaseGid, "creation"), "daily");
+    // Now userL1 is back at 10/10 -> restore available_credits=10 -> 11th falls back to paid 'credits'!
     const reserveForJob = async (uid: string, kind: "creation" | "display") => {
       const gid = randomUUID();
       return admin.run(async (tx) => {
@@ -1620,12 +1857,8 @@ async function runRestrictedSuite(dbName: string) {
         return src;
       });
     };
-    // Actually persist the 10th daily so userL1 reaches 10/10, then test 11th & 12th!
-    assert.equal(await reserveForJob(userL1, "creation"), "daily");
-    await seedResReservation(userL1, "daily", "consumed");
-    const src11Paid = await reserveForJob(userL1, "creation");
-    assert.equal(src11Paid, "credits", "Paid credits MUST remain usable after L1 free monthly quota is exhausted");
-    // Now set available_credits=0 -> 12th attempt MUST fail with AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED!
+    await admin.query("UPDATE public.ai_credit_accounts SET available_credits=10 WHERE user_id=$1", [userL1]);
+    assert.equal(await reserveForJob(userL1, "creation"), "credits", "Paid credits MUST remain usable after L1 free monthly quota is exhausted");
     await admin.query("UPDATE public.ai_credit_accounts SET available_credits=0 WHERE user_id=$1", [userL1]);
     await assert.rejects(
       reserveForJob(userL1, "display"),
@@ -1648,7 +1881,7 @@ async function runRestrictedSuite(dbName: string) {
       designerRepo.enqueue(userL2, sess.item.id, { idempotencyKey: randomUUID(), expectedVersion: 1, message: "第16次", attributes: {} }, { id: allowId, maximumCalls: 500, expiresAt: new Date(Date.now() + 86400_000).toISOString(), dailyUserLimit: 500 }, "mock", "m1", sha256("s")),
       (err: { code?: string; statusCode?: number }) => err.code === "AI_DIALOGUE_RATE_LIMITED" && err.statusCode === 429,
     );
-    record("ITEM-03/B4-AI", "restricted", "Free daily reservation quota + paid credits fallback + L2 unlock + dialogue 15/min limit", "L1 10th=daily, 11th=credits, 0-credit 12th=AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED; L2=daily; 16th turn=429");
+    record("ITEM-03/B4-AI", "restricted", "Free monthly AI quota parity (9/10), concurrency race, release, retry, rollover & dialogue 15/min", "1 free+1 bonus+1 paid => 9/10; missing table=>0; 2-way last-slot race=1/1; idemp retry ok; release restores slot; prev-month excluded; credits fallback; L2=daily; 16th turn=429");
 
     // Item 06 & Item 07 & B4-LINK-1..5 & B4-SEC-1 (restricted): Fail-closed publish_work + paginated store product-link governance (>50 works, >100 auths)
     await assert.rejects(web.query("SELECT ido_trust.can_link_product($1,$2)", [userL2, prod1]), { code: "42501" });
@@ -1853,15 +2086,28 @@ async function main() {
   installBaselineSqls(DB_NAME, SHIPPED_REF, true);
 
   const inspectAdmin = createPostgresDatabase({ connectionString: connUrl(ADMIN_USER, DB_NAME) });
-  const preState = (await inspectAdmin.query<{ has_trust: boolean; has_staged: boolean; has_order_as_summary: boolean }>(
+  // Save genuine PRE-UPGRADE 1a3a8b14a pg_dump snapshot BEFORE any mutation or upgrade SQL for real archived-bundle rollback rehearsal!
+  if (KEEP_DB) {
+    const preDumpBytes = execFileSync("docker", ["exec", CONTAINER, "pg_dump", "-U", ADMIN_USER, "-Fc", DB_NAME], {
+      maxBuffer: 100 * 1024 * 1024,
+    });
+    const dumpPath = resolve(REPO_ROOT, ".tmp/pre-upgrade-1a3a8b14a.dump");
+    mkdirSync(dirname(dumpPath), { recursive: true });
+    writeFileSync(dumpPath, preDumpBytes);
+  }
+  // Simulate pre-upgrade 1a3a8b14a deletion manifest so Step 13 (upgrade-account-deletion-runtime-trust.sql) is proven to upgrade in-place!
+  await inspectAdmin.query("UPDATE account_deletion_runtime.binding SET manifest = repeat('0', 64)");
+  const preState = (await inspectAdmin.query<{ has_trust: boolean; has_staged: boolean; has_order_as_summary: boolean; deletion_manifest: string }>(
     `SELECT to_regnamespace('ido_trust') IS NOT NULL AS has_trust,
             to_regclass('public.after_sale_staged_evidence') IS NOT NULL AS has_staged,
-            to_regclass('ido_platform_book.order_after_sale_summaries') IS NOT NULL AS has_order_as_summary`,
+            to_regclass('ido_platform_book.order_after_sale_summaries') IS NOT NULL AS has_order_as_summary,
+            (SELECT manifest FROM account_deletion_runtime.binding) AS deletion_manifest`,
   )).rows[0]!;
   assert.equal(preState.has_trust, false, "Baseline 1a3a8b14a must not have ido_trust yet");
   assert.equal(preState.has_staged, false, "Baseline 1a3a8b14a must not have after_sale_staged_evidence yet");
   assert.equal(preState.has_order_as_summary, false, "Baseline 1a3a8b14a must not have order_after_sale_summaries yet");
-  record("UPGRADE-PRE", "upgrade", `Baseline ${SHIPPED_REF.slice(0, 9)} state captured`, JSON.stringify(preState));
+  assert.notEqual(preState.deletion_manifest, ACCOUNT_DELETION_RUNTIME_MANIFEST);
+  record("UPGRADE-PRE", "upgrade", `Baseline ${SHIPPED_REF.slice(0, 9)} state captured (+ pre-upgrade pg_dump)`, JSON.stringify(preState));
 
   const vars = defaultVars(DB_NAME);
   for (let pass = 1; pass <= 3; pass += 1) {
@@ -1871,22 +2117,27 @@ async function main() {
     record(
       `UPGRADE-PASS-${pass}`,
       "upgrade",
-      pass === 1 ? "In-place 12-SQL upgrade (Pass 1)" : `Idempotent 12-SQL rerun (Pass ${pass})`,
+      pass === 1 ? `In-place ${MANIFEST.sqlUpgradeOrder.length}-SQL upgrade (Pass 1)` : `Idempotent ${MANIFEST.sqlUpgradeOrder.length}-SQL rerun (Pass ${pass})`,
       `All ${MANIFEST.sqlUpgradeOrder.length} ordered SQL files succeeded with 0 errors`,
     );
   }
 
-  const postState = (await inspectAdmin.query<{ has_trust: boolean; has_staged: boolean; has_order_as_summary: boolean; trust_fns: number }>(
+  const postState = (await inspectAdmin.query<{ has_trust: boolean; has_staged: boolean; has_order_as_summary: boolean; trust_fns: number; deletion_manifest: string; erase_has_trust: boolean }>(
     `SELECT to_regnamespace('ido_trust') IS NOT NULL AS has_trust,
             to_regclass('public.after_sale_staged_evidence') IS NOT NULL AS has_staged,
             to_regclass('ido_platform_book.order_after_sale_summaries') IS NOT NULL AS has_order_as_summary,
-            (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='ido_trust') AS trust_fns`,
+            (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='ido_trust') AS trust_fns,
+            (SELECT manifest FROM account_deletion_runtime.binding) AS deletion_manifest,
+            pg_get_functiondef('account_deletion_runtime.erase(uuid,uuid)'::regprocedure) LIKE '%trust_private_files%'
+              AND pg_get_functiondef('account_deletion_runtime.erase(uuid,uuid)'::regprocedure) LIKE '%after_sale_staged_evidence%' AS erase_has_trust`,
   )).rows[0]!;
   await inspectAdmin.close();
   assert.equal(postState.has_trust, true);
   assert.equal(postState.has_staged, true);
   assert.equal(postState.has_order_as_summary, true);
-  record("UPGRADE-POST", "upgrade", "Post-upgrade schema state verified", JSON.stringify(postState));
+  assert.equal(postState.deletion_manifest, ACCOUNT_DELETION_RUNTIME_MANIFEST);
+  assert.equal(postState.erase_has_trust, true);
+  record("UPGRADE-POST", "upgrade", "Post-upgrade schema & account_deletion_runtime.erase verified", JSON.stringify(postState));
 
   // Snapshot pristine upgraded DB for official probe
   runPsql("postgres", `

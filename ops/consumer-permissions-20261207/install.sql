@@ -1400,7 +1400,7 @@ BEGIN
           (select count(*) from public.order_fulfillments where store_id=bound_id::uuid and status not in ('completed','cancelled','refunded')) as fulfillments,
           (select count(*) from public.policy_governance_resources where resource_type='ip_license' and payload->>'licensee_store_id'=bound_id::text and status='active' and (payload->>'starts_at')::timestamptz<=now() and (payload->>'expires_at')::timestamptz>now()) as licenses,
           (select count(*) from public.order_fulfillments where store_id=bound_id::uuid and status in ('paid','processing')) as awaiting_shipment,
-          (select count(*) from public.after_sale_requests where store_id=bound_id::uuid and status not in ('refund_confirmed','resolved','rejected','withdrawn')) as open_after_sales,
+          (select count(*) from public.after_sale_requests where store_id=bound_id::uuid and status not in ('refund_confirmed','resolved','rejected','withdrawn') and coalesce(consumer_evidence->>'_awaiting_initial_evidence','false')<>'true') as open_after_sales,
           (select count(*) from public.products where store_id=bound_id::uuid and status='rejected') as rejected_products,
           (select count(*) from public.order_fulfillments f join public.orders o on o.id=f.order_id where f.store_id=bound_id::uuid and o.created_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai')) as today_orders,
           (select coalesce(sum(f.subtotal),0) from public.order_fulfillments f join public.orders o on o.id=f.order_id where f.store_id=bound_id::uuid and o.paid_at>=(date_trunc('day',now() at time zone 'Asia/Shanghai') at time zone 'Asia/Shanghai') and f.status not in ('cancelled','refunded')) as today_sales,
@@ -1438,7 +1438,7 @@ BEGIN
    (select count(*) from public.crowdfunding_campaigns where status='reviewing') as pending_crowdfunding,
    pending_reviews as pending_order_reviews,
    (select count(*) from public.orders where status not in('completed','cancelled','refunded')) as active_orders,
-   (select count(*) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn')) as active_after_sales,
+   (select count(*) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn') and coalesce(consumer_evidence->>'_awaiting_initial_evidence','false')<>'true') as active_after_sales,
    (select count(*) from public.after_sale_requests where status in('pending_platform','approved_pending_refund','refund_failed')) as platform_after_sales,
    ((select count(*) from public.content_reports where status in('pending','under_review'))+(select count(*) from public.content_moderation_appeals where status='pending')) as content_cases,
    (select count(*) from public.ai_manual_tasks where status in('open','in_progress')) as ai_tasks,
@@ -1654,7 +1654,7 @@ RETURNS TABLE(actor_id uuid,store_id uuid,roles text[]) LANGUAGE sql STABLE SECU
    OR (scope IN ('platform.ai.read','platform.ai.tickets.read','platform.ai.experience.read') AND rights.roles && ARRAY['super_admin','ai_operator','auditor'])
    OR (scope IN ('platform.ai.manage','platform.ai.tickets.manage','platform.ai.experience.edit') AND rights.roles && ARRAY['super_admin','ai_operator'])
    OR (scope='platform.orders.manage' AND rights.roles && ARRAY['super_admin','order_operator'])
-   OR (scope='platform.after_sales.read' AND rights.roles && ARRAY['super_admin','order_operator','finance_operator','auditor'])
+   OR (scope='platform.after_sales.read' AND rights.roles && ARRAY['super_admin','order_operator','auditor'])
    OR (scope='platform.store_options.read' AND rights.roles && ARRAY['super_admin','merchant_reviewer','catalog_reviewer','catalog_operator','finance_operator','order_operator','auditor'])
    OR (scope='platform.inventory.effects.manage' AND rights.roles && ARRAY['super_admin','order_operator'])
    OR (scope='platform.inventory.effects.read' AND rights.roles && ARRAY['super_admin','order_operator','auditor'])
@@ -3309,16 +3309,8 @@ BEGIN
            AND NOT EXISTS (SELECT 1 FROM public.ai_generation_jobs j WHERE j.id=r.generation_id AND j.status IN ('cancelled','failed'));
      END IF;
    ELSE
-     IF trust_is_l2 THEN
-       SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
-         JOIN public.ai_credit_accounts a ON a.user_id=j.user_id AND coalesce(a.plan_key,'')<>'paid'
-         WHERE j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed')
-           AND (j.user_id=target OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash=trust_hash AND v.status='approved'));
-     ELSE
-       SELECT count(*)::integer INTO trust_monthly_used FROM public.ai_generation_jobs j
-         JOIN public.ai_credit_accounts a ON a.user_id=j.user_id AND coalesce(a.plan_key,'')<>'paid'
-         WHERE j.user_id=target AND j.created_at>=trust_month_start AND j.status NOT IN ('cancelled','failed');
-     END IF;
+     -- Pre-experience-runtime legacy DB lacks verifiable reservation provenance; never infer from current plan_key.
+     trust_monthly_used:=0;
    END IF;
    trust_monthly_remaining:=greatest(0,(CASE WHEN trust_is_l2 THEN trust_verified ELSE trust_unverified END)-trust_monthly_used);
    effective_daily_remaining:=least(effective_daily_remaining,trust_monthly_remaining);
@@ -3906,8 +3898,8 @@ select
  coalesce((select extract(epoch from now()-min(created_at)) from public.ai_generation_jobs where status='queued'),0) ai_oldest,
  (select count(*) from public.ai_credit_reservations where status='reserved') credit_reserved,
  (select count(*) from public.ai_credit_reservations where status='reserved' and created_at<now()-interval '30 minutes') credit_stale,
- (select count(*) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn')) after_backlog,
- coalesce((select extract(epoch from now()-min(created_at)) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn')),0) after_oldest,
+ (select count(*) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn') and coalesce(consumer_evidence->>'_awaiting_initial_evidence','false')<>'true') after_backlog,
+ coalesce((select extract(epoch from now()-min(created_at)) from public.after_sale_requests where status not in('refund_confirmed','resolved','rejected','withdrawn') and coalesce(consumer_evidence->>'_awaiting_initial_evidence','false')<>'true'),0) after_oldest,
  (select count(*) from public.payment_refunds where status in('pending','processing')) refund_processing,
  (select count(*) from public.payment_refunds where status in('pending','processing') and updated_at<now()-interval '30 minutes') refund_stale,
  (select count(*) from public.payment_refunds where status='failed' and updated_at>now()-interval '24 hours') refund_failed,
@@ -4465,7 +4457,7 @@ BEGIN
   SELECT jsonb_build_object(
    'id',r.id,'request_no',r.request_no,'request_type',r.request_type,'status',r.status,
    'requested_amount',r.requested_amount,'reason_code',r.reason_code,'created_at',r.created_at
-  ) INTO as_ctx FROM public.after_sale_requests r WHERE r.id=as_id AND r.store_id=shop;
+  ) INTO as_ctx FROM public.after_sale_requests r WHERE r.id=as_id AND r.store_id=shop AND coalesce(r.consumer_evidence->>'_awaiting_initial_evidence','false')<>'true';
  END IF;
  RETURN jsonb_build_object('conversation',conv,'items',msgs,'through_sequence',max_seq,'next_before',next_before_seq,'order_context',ord,'after_sale_context',as_ctx);
 END $$;
@@ -4927,22 +4919,8 @@ BEGIN
      );
   END IF;
  ELSE
-  IF is_l2 THEN
-   SELECT count(*)::integer INTO used_count
-   FROM public.ai_generation_jobs j
-   JOIN public.ai_credit_accounts a ON a.user_id = j.user_id AND coalesce(a.plan_key, '') <> 'paid'
-   WHERE j.created_at >= month_start
-     AND j.status NOT IN ('cancelled', 'failed')
-     AND (
-       j.user_id = actor
-       OR j.user_id IN (SELECT v.user_id FROM public.user_identity_verifications v WHERE v.id_number_hash = id_row.id_number_hash AND v.status = 'approved')
-     );
-  ELSE
-   SELECT count(*)::integer INTO used_count
-   FROM public.ai_generation_jobs j
-   JOIN public.ai_credit_accounts a ON a.user_id = j.user_id AND coalesce(a.plan_key, '') <> 'paid'
-   WHERE j.user_id = actor AND j.created_at >= month_start AND j.status NOT IN ('cancelled', 'failed');
-  END IF;
+  -- Pre-experience-runtime legacy DB lacks verifiable reservation provenance; never infer from current plan_key.
+  used_count := 0;
  END IF;
  RETURN jsonb_build_object(
   'level', CASE WHEN is_l2 THEN 'L2' ELSE 'L1' END,

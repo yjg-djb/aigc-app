@@ -17,7 +17,8 @@ FROM public.after_sale_requests a
 JOIN ido_store_book.order_fulfillments f
   ON f.id = a.fulfillment_id AND f.order_id = a.order_id AND f.store_id = a.store_id
 JOIN public.orders o ON o.id = a.order_id
-LEFT JOIN public.profiles bp ON bp.id = a.user_id;
+LEFT JOIN public.profiles bp ON bp.id = a.user_id
+WHERE coalesce(a.consumer_evidence->>'_awaiting_initial_evidence', 'false') <> 'true';
 REVOKE ALL ON ido_store_book.after_sale_cases FROM PUBLIC;
 GRANT SELECT ON ido_store_book.after_sale_cases TO :"management_role";
 COMMIT;

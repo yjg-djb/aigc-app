@@ -9,6 +9,7 @@ import {
   normalizeUserRiskControlInput,
   requireTrustUuid,
   resolveIdentityVerificationProvider,
+  resolveTrustIdHashConfig,
   trustError,
   validateChineseIdNumber,
   validateChineseRealName,
@@ -66,6 +67,10 @@ export function createTrustGovernanceService(
       return repository.getConsumerSnapshot(principal);
     },
 
+    assertRealNameUploadConfigured() {
+      resolveTrustIdHashConfig();
+    },
+
     async uploadConsumerIdFile(
       principal: IdentityPrincipal,
       purposeRaw: unknown,
@@ -77,6 +82,8 @@ export function createTrustGovernanceService(
     ) {
       assertConsumer(principal);
       assertTrustConsentHeader(consentHeaderRaw);
+      // Fail closed BEFORE accepting or storing any raw personal ID photo if HMAC key is missing/invalid.
+      resolveTrustIdHashConfig();
       const purpose = validateTrustPrivateFilePurpose(purposeRaw);
       if (purpose !== "id_front" && purpose !== "id_back") {
         throw trustError("实名证件上传仅支持身份证人像面或国徽面", 400, "TRUST_FILE_PURPOSE_INVALID");
@@ -241,6 +248,22 @@ export function createTrustGovernanceService(
       const file = await repository.adminReadFile(principal.accountId, requireTrustUuid(fileIdRaw, "证件文件"), kind);
       if (!file) throw trustError("证件文件不存在或无权查看", 404, "TRUST_FILE_NOT_FOUND");
       return file;
+    },
+
+    async adminCleanupOrphanFiles(principal: IdentityPrincipal, bodyRaw: unknown) {
+      await requireAdmin(principal, "platform.trust.review");
+      if (!repository.cleanupOrphanFiles) {
+        throw trustError("孤立证件附件清理服务暂不可用", 503, "TRUST_CLEANUP_UNAVAILABLE");
+      }
+      const body = bodyRaw && typeof bodyRaw === "object" && !Array.isArray(bodyRaw) ? (bodyRaw as Record<string, unknown>) : {};
+      const rawHours = body.older_than_hours ?? body.olderThanHours ?? 24;
+      const parsed = Number(rawHours);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 24 * 365) {
+        throw trustError("清理保留小时数无效（限 0 至 8760 小时）", 400, "TRUST_CLEANUP_HOURS_INVALID");
+      }
+      const olderThanHours = Math.floor(parsed);
+      const removedCount = await repository.cleanupOrphanFiles(olderThanHours);
+      return { removed_count: removedCount, older_than_hours: olderThanHours };
     },
 
     async adminGetUserTrust(principal: IdentityPrincipal, userIdRaw: string) {

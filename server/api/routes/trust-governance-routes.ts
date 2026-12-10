@@ -23,6 +23,7 @@ interface TrustRouteService {
   getPublicStoreCompliance(storeIdRaw: string): Promise<unknown>;
   getPublicCreatorBadge(userIdRaw: string): Promise<unknown>;
   getConsumerTrust(principal: Principal): Promise<unknown>;
+  assertRealNameUploadConfigured?(): void;
   uploadConsumerIdFile(principal: Principal, purposeRaw: unknown, fileName: unknown, contentType: unknown, bytes: Uint8Array, idempotencyKeyRaw: unknown, consentHeaderRaw?: unknown): Promise<{ readonly replayed: boolean; readonly item: unknown }>;
   readConsumerIdFile(principal: Principal, fileIdRaw: string): Promise<BinaryImage>;
   submitRealName(principal: Principal, bodyRaw: unknown): Promise<unknown>;
@@ -39,6 +40,7 @@ interface TrustRouteService {
   adminListCreatorCerts(principal: Principal, statusRaw: string | null, limitRaw: string | null): Promise<unknown>;
   adminReviewCreatorCert(principal: Principal, idRaw: string, bodyRaw: unknown, headerKey: unknown): Promise<unknown>;
   adminReadFile(principal: Principal, fileIdRaw: string, kind: "identity" | "license"): Promise<BinaryImage>;
+  adminCleanupOrphanFiles?(principal: Principal, bodyRaw: unknown): Promise<unknown>;
   adminGetUserTrust(principal: Principal, userIdRaw: string): Promise<unknown>;
   adminSetUserRiskControls(principal: Principal, userIdRaw: string, bodyRaw: unknown, headerKey: unknown): Promise<unknown>;
   adminListStoreRenewals(principal: Principal, storeIdRaw: string): Promise<unknown>;
@@ -127,6 +129,8 @@ export function createTrustGovernanceRoutes({ service, authenticate, readJsonBod
       if (String(Array.isArray(consentHeader) ? consentHeader[0] : consentHeader ?? "").trim().toLowerCase() !== "accepted") {
         throw routeError("请先阅读并勾选同意实名认证隐私保护协议后再上传证件照片", 400, "REAL_NAME_CONSENT_REQUIRED");
       }
+      // Check HMAC key availability BEFORE reading or storing raw personal ID photo bytes.
+      service.assertRealNameUploadConfigured?.();
       const bytes = await readBinaryImage(req);
       const fileName = decodeHeaderFileName(req, "id-card.jpg");
       const purpose = req.headers["x-file-purpose"] ?? url.searchParams.get("purpose");
@@ -237,6 +241,16 @@ export function createTrustGovernanceRoutes({ service, authenticate, readJsonBod
     const adminLicFile = path.match(/^\/api\/admin\/trust\/license-files\/([^/]+)\/content$/u);
     if (adminLicFile && method === "GET") {
       sendPrivateImage(res, await service.adminReadFile(await authenticate(req), decodeURIComponent(adminLicFile[1] || ""), "license"));
+      return true;
+    }
+    if (path === "/api/admin/trust/orphan-files/cleanup" && method === "POST") {
+      if (!service.adminCleanupOrphanFiles) {
+        throw routeError("孤立证件附件清理服务暂不可用", 503, "TRUST_CLEANUP_UNAVAILABLE");
+      }
+      const principal = await authenticate(req);
+      const body = Number(req.headers["content-length"] ?? 0) > 0 ? await readJsonBody(req, 8192) : {};
+      res.setHeader("Cache-Control", "no-store");
+      send(res, 200, await service.adminCleanupOrphanFiles(principal, body));
       return true;
     }
     const adminUserTrust = path.match(/^\/api\/admin\/trust\/users\/([^/]+)$/u);

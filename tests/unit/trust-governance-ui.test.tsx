@@ -78,18 +78,25 @@ describe("Items 04 & 05: RealNameReviewQueue on-demand audited image view and ev
     expect((approveButtons[0] as HTMLButtonElement).disabled).toBe(false);
     expect((approveButtons[49] as HTMLButtonElement).disabled).toBe(true);
 
-    // Item 05: clicking reveal on row 1 downloads ONLY row 1's front + back images (2 requests total)
-    const revealButtons = screen.getAllByRole("button", { name: /查看证件原图/ });
-    expect(revealButtons).toHaveLength(49);
-    fireEvent.click(revealButtons[0]!);
+    // Item 05: per-side on-demand reveal downloads ONLY the clicked side (1 request for front, 2nd only when clicking back)
+    const frontButtons = screen.getAllByRole("button", { name: /查看人像面/ });
+    const backButtons = screen.getAllByRole("button", { name: /查看国徽面/ });
+    expect(frontButtons).toHaveLength(49);
+    expect(backButtons).toHaveLength(49);
+    fireEvent.click(frontButtons[0]!);
 
     await waitFor(() => {
-      expect(fetchIdentityImageMock).toHaveBeenCalledTimes(2);
+      expect(fetchIdentityImageMock).toHaveBeenCalledTimes(1);
     });
     expect(fetchIdentityImageMock).toHaveBeenCalledWith(
       `/api/admin/trust/identity-files/${rows[0]!.front_file_id}/content`,
       expect.anything(),
     );
+
+    fireEvent.click(backButtons[0]!);
+    await waitFor(() => {
+      expect(fetchIdentityImageMock).toHaveBeenCalledTimes(2);
+    });
     expect(fetchIdentityImageMock).toHaveBeenCalledWith(
       `/api/admin/trust/identity-files/${rows[0]!.back_file_id}/content`,
       expect.anything(),

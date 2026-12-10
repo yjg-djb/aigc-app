@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { BackHandler, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { BackHandler, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 
-import { AfterSaleClientError, type AfterSaleRequest, type AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
+import { AfterSaleClientError, type AfterSaleRequest, type AfterSaleStagedEvidence, type AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
-import { pickAlbumFile, readAlbumImageBytes, type AlbumFile } from "../../platform/media/materials/albumPicker.ts";
+import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createMobileAfterSaleApplication, listAccountAfterSales } from "../../shared/afterSales/afterSalesRepository.ts";
@@ -12,7 +12,7 @@ import { formatMoney } from "../../shared/commerce/money.ts";
 import type { CommerceOrderFulfillment, CommerceOrderSummary } from "../../shared/commerce/commerceTypes.ts";
 import { afterSalesLifecycle } from "../../shared/messages/afterSales.ts";
 import { consumerPages } from "../../shared/messages/consumerPages";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { colors } from "../../shared/theme/tokens";
 import { CompactChip } from "../../shared/ui/CompactChip";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
@@ -20,7 +20,9 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useCommerceOrder, useCommerceOrders } from "../commerce/useCommerceReads.ts";
 import { AfterSaleChatScreen } from "./AfterSaleChatScreen.tsx";
+import { clearAfterSaleDraft, readAfterSaleDraft, writeAfterSaleDraft, type AfterSaleEvidenceDraftItem } from "./afterSaleDraftStore.ts";
 import { AfterSaleRequestCard } from "./AfterSaleRequestCard.tsx";
+import { afterSalesStyles as styles } from "./afterSalesStyles.ts";
 
 const copy = consumerPages.afterSales;
 const emptyOrderId = "00000000-0000-4000-8000-000000000000";
@@ -57,6 +59,42 @@ const eligibilityReasonLabels: Readonly<Record<string, string>> = {
 function formatEligibilityReason(reason: string | null): string | null {
   if (!reason) return null;
   return eligibilityReasonLabels[reason] ?? reason;
+}
+function reconcileRecoveredStagedEvidence(
+  current: readonly AfterSaleEvidenceDraftItem[],
+  remote: readonly AfterSaleStagedEvidence[],
+  fulfillmentId: string,
+  dismissed: readonly string[],
+): readonly AfterSaleEvidenceDraftItem[] {
+  const remoteById = new Map(remote.map(item => [item.id, item] as const));
+  const dismissedSet = new Set(dismissed);
+  const next: AfterSaleEvidenceDraftItem[] = [];
+  const seenRemote = new Set<string>();
+  for (const entry of current) {
+    if (entry.stagedId && entry.stagedFulfillmentId === fulfillmentId) {
+      if (dismissedSet.has(entry.stagedId)) continue;
+      if (remoteById.has(entry.stagedId)) {
+        seenRemote.add(entry.stagedId);
+        next.push(entry);
+      } else if (entry.file) {
+        next.push({ ...entry, stagedId: null, stagedFulfillmentId: null });
+      }
+    } else if (entry.file) {
+      next.push(entry);
+    }
+  }
+  const recovered: AfterSaleEvidenceDraftItem[] = [];
+  for (const item of remote) {
+    if (dismissedSet.has(item.id) || seenRemote.has(item.id)) continue;
+    recovered.push({
+      key: `staged:${item.id}`,
+      name: item.file_name,
+      file: null,
+      stagedId: item.id,
+      stagedFulfillmentId: fulfillmentId,
+    });
+  }
+  return [...recovered, ...next].slice(0, MAX_EVIDENCE_PHOTOS);
 }
 
 type Props = { readonly orderId: string; readonly requestId?: string; readonly initialChat?: boolean; readonly onBack: () => void };
@@ -117,7 +155,9 @@ function AfterSalesOrderScreen({
   const [reasonCode, setReasonCode] = useState<string | null>(null);
   const reason = reasonOptions.find(option => option.value === reasonCode)?.label ?? "";
   const [description, setDescription] = useState("");
-  const [evidenceItems, setEvidenceItems] = useState<readonly { readonly file: AlbumFile; readonly stagedId: string | null; readonly stagedFulfillmentId: string | null }[]>([]);
+  const [evidenceItems, setEvidenceItems] = useState<readonly AfterSaleEvidenceDraftItem[]>([]);
+  const [dismissedStagedIds, setDismissedStagedIds] = useState<readonly string[]>([]);
+  const [draftHydratedKey, setDraftHydratedKey] = useState<string | null>(null);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [eligibility, setEligibility] = useState<{ eligible: boolean; available: number | null; currency: string; message: string | null } | null>(null);
   const [existing, setExisting] = useState<readonly AfterSaleRequest[]>([]);
@@ -225,6 +265,43 @@ function AfterSalesOrderScreen({
     return () => { active = false; };
   }, [controller, selectedFulfillment?.id, order?.currency, gate.revision, focusedRequestId]);
 
+  useEffect(() => {
+    const binding = session.sessionBinding;
+    const fulfillmentId = selectedFulfillment?.id ?? null;
+    if (!binding || !fulfillmentId || focusedRequestId) return;
+    const scopeKey = `${binding}:${fulfillmentId}`;
+    const saved = readAfterSaleDraft(binding, fulfillmentId);
+    const initialDismissed = saved?.dismissedStagedIds ?? [];
+    const initialItems = saved?.evidenceItems ?? [];
+    setTypeChoice(saved?.type ? { fulfillmentId, value: saved.type } : null);
+    setReasonCode(saved?.reasonCode ?? null);
+    setDescription(saved?.description ?? "");
+    setEvidenceItems(initialItems);
+    setDismissedStagedIds(initialDismissed);
+    setDraftHydratedKey(scopeKey);
+    if (!controller || typeof controller.listStagedEvidence !== "function") return;
+    let active = true;
+    void controller.listStagedEvidence(fulfillmentId).then(remote => {
+      if (!active || !mounted.current) return;
+      setEvidenceItems(current => reconcileRecoveredStagedEvidence(current, remote, fulfillmentId, initialDismissed));
+    }).catch(() => { /* best-effort server recovery; keep local draft intact */ });
+    return () => { active = false; };
+  }, [controller, focusedRequestId, selectedFulfillment?.id, session.sessionBinding, gate.revision]);
+
+  useEffect(() => {
+    const binding = session.sessionBinding;
+    const fulfillmentId = selectedFulfillment?.id ?? null;
+    if (!binding || !fulfillmentId || focusedRequestId) return;
+    if (draftHydratedKey !== `${binding}:${fulfillmentId}`) return;
+    writeAfterSaleDraft(binding, fulfillmentId, {
+      type: typeChoice?.fulfillmentId === fulfillmentId ? typeChoice.value : null,
+      reasonCode,
+      description,
+      evidenceItems,
+      dismissedStagedIds,
+    });
+  }, [description, dismissedStagedIds, draftHydratedKey, evidenceItems, focusedRequestId, reasonCode, selectedFulfillment?.id, session.sessionBinding, typeChoice]);
+
   async function refresh(older = false) {
     if (!controller) return;
     setReading(true); setListError(null);
@@ -253,7 +330,13 @@ function AfterSalesOrderScreen({
     try {
       const value = await pickAlbumFile(true);
       if (mounted.current && value) {
-        setEvidenceItems(current => [...current, { file: value, stagedId: null, stagedFulfillmentId: null }].slice(0, MAX_EVIDENCE_PHOTOS));
+        setEvidenceItems(current => [...current, {
+          key: `local:${value.uri}:${current.length}`,
+          name: value.name,
+          file: value,
+          stagedId: null,
+          stagedFulfillmentId: null,
+        }].slice(0, MAX_EVIDENCE_PHOTOS));
       }
     } catch (error) {
       if (mounted.current) setFeedback({ kind: "error", message: error instanceof Error ? error.message : afterSalesLifecycle.evidenceUploadFailed });
@@ -272,8 +355,19 @@ function AfterSalesOrderScreen({
     }
     setBusy(true); setFeedback(null);
     const fulfillmentId = selectedFulfillment.id;
+    const binding = session.sessionBinding;
     const workingItems = [...evidenceItems];
     const stagedIds: string[] = [];
+    const persistWorkingDraft = (items: readonly AfterSaleEvidenceDraftItem[]) => {
+      if (!binding) return;
+      writeAfterSaleDraft(binding, fulfillmentId, {
+        type,
+        reasonCode,
+        description,
+        evidenceItems: items,
+        dismissedStagedIds,
+      });
+    };
     try {
       if (workingItems.length > 0) {
         setEvidenceBusy(true);
@@ -284,6 +378,7 @@ function AfterSalesOrderScreen({
               if (!stagedIds.includes(entry.stagedId)) stagedIds.push(entry.stagedId);
               continue;
             }
+            if (!entry.file) continue;
             const bytes = await readAlbumImageBytes(entry.file);
             try {
               const staged = await controller.stageEvidence(
@@ -292,14 +387,22 @@ function AfterSalesOrderScreen({
                 entry.file.contentType as "image/jpeg" | "image/png" | "image/webp",
                 entry.file.name,
               );
-              workingItems[index] = { file: entry.file, stagedId: staged.id, stagedFulfillmentId: fulfillmentId };
+              workingItems[index] = {
+                key: `staged:${staged.id}`,
+                name: entry.file.name,
+                file: entry.file,
+                stagedId: staged.id,
+                stagedFulfillmentId: fulfillmentId,
+              };
               if (!stagedIds.includes(staged.id)) stagedIds.push(staged.id);
+              persistWorkingDraft([...workingItems]);
               if (mounted.current) setEvidenceItems([...workingItems]);
             } finally {
               bytes.fill(0);
             }
           }
         } catch (stageError) {
+          persistWorkingDraft([...workingItems]);
           if (!mounted.current) return;
           const stageMessage = isMobileApiError(stageError) || stageError instanceof Error
             ? stageError.message
@@ -319,18 +422,22 @@ function AfterSalesOrderScreen({
         requestType: type,
         reason: reason + (description.trim() ? "：" + description.trim() : ""),
         reasonCode: reasonCode ?? "other",
-        ...(stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
+        ...(photoRequired || stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
       });
+      if (binding) clearAfterSaleDraft(binding, fulfillmentId);
       if (!mounted.current) return;
       setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
       setEvidenceItems([]);
+      setDismissedStagedIds([]);
       setFeedback({ kind: "success", message: copy.submitSuccess });
       setReasonCode(null); setDescription(""); setFocusedRequestId(value.id);
     } catch (error) {
       if (!mounted.current) return;
       const errCode = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
       if (errCode === "AFTER_SALE_STAGED_EVIDENCE_EXPIRED" || errCode === "AFTER_SALE_STAGED_EVIDENCE_INVALID") {
-        setEvidenceItems(current => current.map(entry => ({ file: entry.file, stagedId: null, stagedFulfillmentId: null })));
+        setEvidenceItems(current => current
+          .filter(entry => entry.file !== null)
+          .map(entry => ({ ...entry, stagedId: null, stagedFulfillmentId: null })));
       }
       let message = isMobileApiError(error) || error instanceof Error ? error.message : copy.submitFailure;
       if (controller) {
@@ -563,13 +670,18 @@ function AfterSalesOrderScreen({
                   </Text>
                   <View style={styles.photoGrid}>
                     {evidenceItems.map((entry, index) => (
-                      <View key={`${entry.file.uri}:${index}`} style={styles.photoTile}>
+                      <View key={`${entry.key}:${index}`} style={styles.photoTile}>
                         <OutlineIcon name="image" size={18} color={colors.ink} />
-                        <Text numberOfLines={1} style={styles.photoName}>{entry.file.name}</Text>
+                        <Text numberOfLines={1} style={styles.photoName}>{entry.name}</Text>
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`移除图片 ${entry.file.name}`}
-                          onPress={() => setEvidenceItems(current => current.filter((_, i) => i !== index))}
+                          accessibilityLabel={`移除图片 ${entry.name}`}
+                          onPress={() => {
+                            if (entry.stagedId) {
+                              setDismissedStagedIds(prev => prev.includes(entry.stagedId!) ? prev : [...prev, entry.stagedId!]);
+                            }
+                            setEvidenceItems(current => current.filter((_, i) => i !== index));
+                          }}
                           style={styles.removePhoto}
                         >
                           <Text style={styles.removePhotoText}>×</Text>
@@ -722,80 +834,3 @@ function RecordsList({ records, loading, error, hasMore, onLoadMore, onOpen }: {
     </ScrollView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
-  entryTabs: { height: 46, flexDirection: "row", alignItems: "center", gap: 24, paddingHorizontal: spacing.md, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  entryTab: { minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", position: "relative" },
-  entryTabText: { ...typography.body, color: colors.muted, fontWeight: "600" },
-  entryTabTextActive: { color: colors.ink, fontWeight: "800" },
-  entryTabLine: { position: "absolute", bottom: 0, width: 22, height: 2.5, borderRadius: 2, backgroundColor: colors.ink },
-  content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
-  selector: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.sm },
-  orderSummaryCard: { padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  summaryThumb: { width: 52, height: 52, borderRadius: radii.xs, backgroundColor: colors.softFill },
-  orderSummaryCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
-  card: { padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, gap: spacing.xs },
-  sectionHeading: { ...typography.body, color: colors.ink, fontWeight: "800" },
-  requiredMark: { color: colors.rose },
-  optionalTag: { ...typography.caption, color: colors.muted, fontWeight: "500" },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginVertical: spacing.xs },
-  types: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
-  reasonPickerRow: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  reasonValue: { ...typography.body, color: colors.ink, fontWeight: "700" },
-  reasonPlaceholder: { color: colors.muted, fontWeight: "500" },
-  reasonList: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.xs },
-  reasonSheetItem: { minHeight: touchTargets.minimum, borderRadius: radii.sm, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: colors.raisedSurface },
-  reasonSheetItemSelected: { backgroundColor: colors.softFill, borderWidth: 1, borderColor: colors.ink },
-  reasonSheetText: { ...typography.body, color: colors.ink },
-  reasonSheetTextSelected: { fontWeight: "800" },
-  reasonCheck: { ...typography.body, color: colors.ink, fontWeight: "900" },
-  photoBadge: { borderRadius: radii.xs, paddingHorizontal: spacing.xs, paddingVertical: 2 },
-  photoBadgeRequired: { backgroundColor: colors.roseSoft },
-  photoBadgeOptional: { backgroundColor: colors.softFill },
-  photoBadgeText: { ...typography.caption, fontWeight: "700" },
-  photoBadgeTextRequired: { color: colors.rose },
-  photoBadgeTextOptional: { color: colors.muted },
-  photoGrid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.xxs },
-  photoTile: { minHeight: 54, minWidth: 96, maxWidth: "48%", borderRadius: radii.sm, backgroundColor: colors.softFill, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  photoName: { flex: 1, ...typography.caption, color: colors.ink, fontWeight: "600" },
-  removePhoto: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  removePhotoText: { fontSize: 14, lineHeight: 16, fontWeight: "800", color: colors.muted },
-  addPhotoTile: { minHeight: 54, flexGrow: 1, minWidth: 132, borderRadius: radii.sm, borderWidth: 1, borderStyle: "dashed", borderColor: colors.strongLine, backgroundColor: colors.raisedSurface, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.xs },
-  addPhotoLabel: { ...typography.caption, color: colors.secondaryInk, fontWeight: "700" },
-  description: { minHeight: 72, ...typography.body, color: colors.ink, paddingVertical: spacing.xs },
-  count: { ...typography.caption, textAlign: "right", color: colors.muted },
-  errorCopy: { ...typography.small, color: colors.rose },
-  orderOptionCard: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  optionTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: spacing.xs, marginBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  optionStatus: { ...typography.small, fontWeight: "700" },
-  optionMid: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm },
-  optionThumb: { width: 64, height: 64, borderRadius: radii.xs, backgroundColor: colors.softFill },
-  orderCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
-  orderTitle: { ...typography.body, color: colors.ink, fontWeight: "700" },
-  optionPriceCol: { alignItems: "flex-end", flexShrink: 0 },
-  optionPrice: { fontSize: 15, lineHeight: 20, fontWeight: "800", color: colors.ink },
-  optionFoot: { minHeight: touchTargets.minimum, marginTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  applyPill: { minHeight: 30, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: 12, alignItems: "center", justifyContent: "center" },
-  retryPill: { marginTop: spacing.sm, minHeight: touchTargets.minimum, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" },
-  loadMore: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  applyPillText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
-  recordMid: { gap: spacing.xxs },
-  emptyBox: { minHeight: 220, alignItems: "center", justifyContent: "center", padding: spacing.xl },
-  emptyTitle: { ...typography.body, color: colors.muted, fontWeight: "600" },
-  caption: { ...typography.caption, color: colors.muted },
-  info: { ...typography.body, color: colors.muted, textAlign: "center", padding: spacing.md },
-  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
-  feedback: { borderRadius: radii.sm, padding: spacing.md },
-  success: { backgroundColor: colors.softFill },
-  error: { backgroundColor: colors.roseSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.rose },
-  feedbackText: { ...typography.small, color: colors.ink },
-  footer: { padding: spacing.md, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  submit: { minHeight: touchTargets.minimum, borderRadius: radii.xs, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  disabled: { backgroundColor: colors.subduedFill },
-  moreButton: { minHeight: touchTargets.minimum, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  buttonText: { ...typography.label, color: colors.ink },
-  submitText: { ...typography.label, color: colors.inverse },
-  chevron: { ...typography.caption, color: colors.muted, fontWeight: "600" },
-  pressed: { opacity: 0.65 },
-});
