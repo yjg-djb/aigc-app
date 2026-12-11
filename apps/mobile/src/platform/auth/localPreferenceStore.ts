@@ -25,8 +25,21 @@ export class LocalPreferencePersistError extends Error {
   }
 }
 
+export class LocalPreferenceReadError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "LocalPreferenceReadError";
+    this.code = code;
+  }
+}
+
 let overrideStore: SecureStoreApi | null = null;
 const sessionDraftListeners = new Set<SessionDraftScopeListener>();
+/** Authoritative session draft scope & generation owned solely by session lifecycle transitions.
+ * `undefined` = standalone pre-session state; `null` = signed-out; string = authenticated scope digest. */
+let boundSessionScopeDigest: string | null | undefined = undefined;
+let sessionScopeGeneration = 0;
 
 async function resolveStore(): Promise<SecureStoreApi | null> {
   if (overrideStore) return overrideStore;
@@ -58,6 +71,19 @@ export function computeSessionDraftScopeDigest(scope: string): string {
   return bytesToHex(sha256(new TextEncoder().encode(scope))).slice(0, 24);
 }
 
+export function getSessionDraftGeneration(): number {
+  return sessionScopeGeneration;
+}
+
+export function getBoundSessionDraftScopeDigest(): string | null | undefined {
+  return boundSessionScopeDigest;
+}
+
+export function resetSessionDraftScopeStateForTests(): void {
+  boundSessionScopeDigest = undefined;
+  sessionScopeGeneration += 1;
+}
+
 export function registerSessionDraftScopeListener(listener: SessionDraftScopeListener): () => void {
   sessionDraftListeners.add(listener);
   return () => {
@@ -76,6 +102,21 @@ export async function readLocalPreference(key: string): Promise<string | null> {
     return await store.getItemAsync(key, storeOptions(store));
   } catch {
     return null;
+  }
+}
+
+/** Strict read for safety-critical drafts: distinguishes absent (`null`) from transient device read failure (throws). */
+export async function readLocalPreferenceStrict(key: string): Promise<string | null> {
+  const store = await resolveStore();
+  if (!store?.getItemAsync) return null;
+  try {
+    return await store.getItemAsync(key, storeOptions(store));
+  } catch (cause) {
+    throw new LocalPreferenceReadError(
+      "LOCAL_PREFERENCE_READ_FAILED",
+      "读取本机暂存售后草稿失败，请重试恢复后再提交。",
+      { cause },
+    );
   }
 }
 
@@ -141,6 +182,10 @@ export async function deleteLocalPreference(key: string): Promise<void> {
 /** Purges persisted after-sale drafts from a signed-out or prior account even when AfterSalesScreen was never opened. */
 export async function notifySessionDraftScopeChanged(nextScope: string | null): Promise<void> {
   const nextScopeDigest = nextScope ? computeSessionDraftScopeDigest(nextScope) : null;
+  if (nextScopeDigest === null || boundSessionScopeDigest !== nextScopeDigest) {
+    sessionScopeGeneration += 1;
+  }
+  boundSessionScopeDigest = nextScopeDigest;
   if (sessionDraftListeners.size > 0) {
     const tasks: Promise<void>[] = [];
     for (const listener of sessionDraftListeners) {
@@ -149,7 +194,13 @@ export async function notifySessionDraftScopeChanged(nextScope: string | null): 
     await Promise.all(tasks);
     return;
   }
-  const raw = await readLocalPreference(AFTER_SALE_DRAFT_INDEX_KEY);
+  let raw: string | null;
+  try {
+    raw = await readLocalPreferenceStrict(AFTER_SALE_DRAFT_INDEX_KEY);
+  } catch {
+    // Keep index intact for retry on transient read failure rather than orphaning entries.
+    return;
+  }
   if (!raw) return;
   try {
     const parsed = JSON.parse(raw) as { readonly v?: unknown; readonly scopeDigest?: unknown; readonly keys?: unknown };

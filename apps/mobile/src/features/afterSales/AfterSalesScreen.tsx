@@ -24,12 +24,14 @@ import { AfterSaleChatScreen } from "./AfterSaleChatScreen.tsx";
 import {
   buildPendingAfterSaleSubmit,
   clearAfterSaleDraft,
+  getAfterSaleDraftSessionGeneration,
   loadAfterSaleDraft,
   persistPendingAfterSaleSubmit,
   reconcileRecoveredStagedEvidence,
   resolveAfterSaleDraftScope,
   writeAfterSaleDraft,
   type AfterSaleEvidenceDraftItem,
+  type AfterSaleFormDraft,
   type AfterSalePendingSubmit,
 } from "./afterSaleDraftStore.ts";
 import { AfterSaleRequestCard } from "./AfterSaleRequestCard.tsx";
@@ -133,7 +135,9 @@ function AfterSalesOrderScreen({
   const [pendingSubmit, setPendingSubmit] = useState<AfterSalePendingSubmit | null>(null);
   const dismissedRef = useRef<readonly string[]>([]);
   useEffect(() => { dismissedRef.current = dismissedStagedIds; }, [dismissedStagedIds]);
-  const [draftHydratedKey, setDraftHydratedKey] = useState<string | null>(null);
+  const [draftHydrated, setDraftHydrated] = useState<{ readonly key: string; readonly gen: number } | null>(null);
+  const [draftReadError, setDraftReadError] = useState<string | null>(null);
+  const [draftReloadTick, setDraftReloadTick] = useState(0);
   const draftScope = resolveAfterSaleDraftScope(session);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [eligibility, setEligibility] = useState<{ eligible: boolean; available: number | null; currency: string; message: string | null } | null>(null);
@@ -247,10 +251,27 @@ function AfterSalesOrderScreen({
     if (!draftScope || !fulfillmentId || focusedRequestId) return;
     let active = true;
     const scopeKey = `${draftScope}:${fulfillmentId}`;
-    setDraftHydratedKey(null);
+    const startGen = getAfterSaleDraftSessionGeneration();
+    setDraftHydrated(null);
+    setDraftReadError(null);
     void (async () => {
-      const saved = await loadAfterSaleDraft(draftScope, fulfillmentId);
-      if (!active || !mounted.current) return;
+      let saved: AfterSaleFormDraft | null;
+      try {
+        saved = await loadAfterSaleDraft(draftScope, fulfillmentId);
+      } catch (readError) {
+        if (!active || !mounted.current || getAfterSaleDraftSessionGeneration() !== startGen) return;
+        // Preserve untouched disk state and block overwrites/new creates until recovery succeeds.
+        setDraftReadError(readError instanceof Error ? readError.message : "读取本机暂存草稿失败，请重试恢复。");
+        if (controller && typeof controller.listStagedEvidence === "function") {
+          try {
+            const remote = await controller.listStagedEvidence(fulfillmentId);
+            if (!active || !mounted.current) return;
+            setEvidenceItems(current => reconcileRecoveredStagedEvidence(current, remote, fulfillmentId, dismissedRef.current));
+          } catch { /* read-only server lookup failed; local disk stays untouched */ }
+        }
+        return;
+      }
+      if (!active || !mounted.current || getAfterSaleDraftSessionGeneration() !== startGen) return;
       const initialDismissed = saved?.dismissedStagedIds ?? [];
       const initialItems = saved?.evidenceItems ?? [];
       dismissedRef.current = initialDismissed;
@@ -260,21 +281,22 @@ function AfterSalesOrderScreen({
       setEvidenceItems(initialItems);
       setDismissedStagedIds(initialDismissed);
       setPendingSubmit(saved?.pendingSubmit ?? null);
-      setDraftHydratedKey(scopeKey);
+      setDraftReadError(null);
+      setDraftHydrated({ key: scopeKey, gen: startGen });
       if (!controller || typeof controller.listStagedEvidence !== "function") return;
       try {
         const remote = await controller.listStagedEvidence(fulfillmentId);
-        if (!active || !mounted.current) return;
+        if (!active || !mounted.current || getAfterSaleDraftSessionGeneration() !== startGen) return;
         setEvidenceItems(current => reconcileRecoveredStagedEvidence(current, remote, fulfillmentId, dismissedRef.current));
       } catch { /* best-effort server recovery; keep persisted draft intact */ }
     })();
     return () => { active = false; };
-  }, [controller, draftScope, focusedRequestId, selectedFulfillment?.id, gate.revision]);
+  }, [controller, draftReloadTick, draftScope, focusedRequestId, selectedFulfillment?.id, gate.revision]);
 
   useEffect(() => {
     const fulfillmentId = selectedFulfillment?.id ?? null;
-    if (!draftScope || !fulfillmentId || focusedRequestId) return;
-    if (draftHydratedKey !== `${draftScope}:${fulfillmentId}`) return;
+    if (!draftScope || !fulfillmentId || focusedRequestId || draftReadError) return;
+    if (!draftHydrated || draftHydrated.key !== `${draftScope}:${fulfillmentId}`) return;
     void writeAfterSaleDraft(draftScope, fulfillmentId, {
       type: typeChoice?.fulfillmentId === fulfillmentId ? typeChoice.value : null,
       reasonCode,
@@ -282,10 +304,11 @@ function AfterSalesOrderScreen({
       evidenceItems,
       dismissedStagedIds,
       pendingSubmit,
-    });
-  }, [description, dismissedStagedIds, draftHydratedKey, draftScope, evidenceItems, focusedRequestId, pendingSubmit, reasonCode, selectedFulfillment?.id, typeChoice]);
+    }, Date.now(), draftHydrated.gen);
+  }, [description, dismissedStagedIds, draftHydrated, draftReadError, draftScope, evidenceItems, focusedRequestId, pendingSubmit, reasonCode, selectedFulfillment?.id, typeChoice]);
 
   async function refresh(older = false) {
+    if (draftReadError) setDraftReloadTick(n => n + 1);
     if (!controller) return;
     setReading(true); setListError(null);
     try {
@@ -329,6 +352,13 @@ function AfterSalesOrderScreen({
   const submit = async () => {
     if (!controller || !selectedFulfillment || busy || evidenceBusy) return;
     const fulfillmentId = selectedFulfillment.id;
+    const draftReady = !draftScope || (!draftReadError && draftHydrated?.key === `${draftScope}:${fulfillmentId}`);
+    if (!draftReady) {
+      setFeedback({ kind: "error", message: draftReadError ?? "正在恢复本机草稿，请稍后再试。" });
+      return;
+    }
+    const startSessionGen = draftHydrated?.gen ?? getAfterSaleDraftSessionGeneration();
+    const sessionCurrent = () => getAfterSaleDraftSessionGeneration() === startSessionGen;
     const pendingToReplay = pendingSubmit && pendingSubmit.input.fulfillmentId === fulfillmentId ? pendingSubmit : null;
     if (!pendingToReplay) {
       if (!reasonCode) return;
@@ -347,7 +377,7 @@ function AfterSalesOrderScreen({
     const stagedIds: string[] = [];
     let currentPending = pendingToReplay;
     const persistWorkingDraft = (items: readonly AfterSaleEvidenceDraftItem[], nextPending: AfterSalePendingSubmit | null = currentPending) => {
-      if (!draftScope) return Promise.resolve();
+      if (!draftScope || !sessionCurrent()) return Promise.resolve();
       return writeAfterSaleDraft(draftScope, fulfillmentId, {
         type,
         reasonCode,
@@ -355,11 +385,11 @@ function AfterSalesOrderScreen({
         evidenceItems: items,
         dismissedStagedIds,
         pendingSubmit: nextPending,
-      });
+      }, Date.now(), startSessionGen);
     };
     const adoptExistingRequest = async (items: readonly AfterSaleRequest[], found: AfterSaleRequest) => {
-      if (draftScope) await clearAfterSaleDraft(draftScope, fulfillmentId);
-      if (!mounted.current) return;
+      if (draftScope && sessionCurrent()) await clearAfterSaleDraft(draftScope, fulfillmentId, startSessionGen);
+      if (!mounted.current || !sessionCurrent()) return;
       setExisting(items);
       setPendingSubmit(null);
       setEvidenceItems([]);
@@ -374,13 +404,14 @@ function AfterSalesOrderScreen({
       if (pendingToReplay) {
         try {
           const preCheck = await controller.list();
-          if (!mounted.current) return;
+          if (!mounted.current || !sessionCurrent()) return;
           const existingActive = preCheck.items.find(item => item.fulfillment_id === fulfillmentId && !terminalStatuses.includes(item.status));
           if (existingActive) {
             await adoptExistingRequest(preCheck.items, existingActive);
             return;
           }
         } catch { /* proceed directly to same-key replay without requiring photos or eligibility */ }
+        if (!sessionCurrent()) return;
         value = await controller.submit(pendingToReplay.input, {
           idempotencyKey: pendingToReplay.idempotencyKey,
           replayPending: true,
@@ -390,6 +421,7 @@ function AfterSalesOrderScreen({
           setEvidenceBusy(true);
           try {
             for (let index = 0; index < workingItems.length; index += 1) {
+              if (!sessionCurrent()) return;
               const entry = workingItems[index]!;
               if (entry.stagedId && entry.stagedFulfillmentId === fulfillmentId) {
                 if (!stagedIds.includes(entry.stagedId)) stagedIds.push(entry.stagedId);
@@ -398,12 +430,14 @@ function AfterSalesOrderScreen({
               if (!entry.file) continue;
               const bytes = await readAlbumImageBytes(entry.file);
               try {
+                if (!sessionCurrent()) return;
                 const staged = await controller.stageEvidence(
                   fulfillmentId,
                   bytes,
                   entry.file.contentType as "image/jpeg" | "image/png" | "image/webp",
                   entry.file.name,
                 );
+                if (!sessionCurrent()) return;
                 workingItems[index] = {
                   key: `staged:${staged.id}`,
                   name: entry.file.name,
@@ -413,14 +447,15 @@ function AfterSalesOrderScreen({
                 };
                 if (!stagedIds.includes(staged.id)) stagedIds.push(staged.id);
                 await persistWorkingDraft([...workingItems], null);
-                if (mounted.current) setEvidenceItems([...workingItems]);
+                if (mounted.current && sessionCurrent()) setEvidenceItems([...workingItems]);
               } finally {
                 bytes.fill(0);
               }
             }
           } catch (stageError) {
+            if (!sessionCurrent()) return;
             await persistWorkingDraft([...workingItems], null);
-            if (!mounted.current) return;
+            if (!mounted.current || !sessionCurrent()) return;
             const stageMessage = isMobileApiError(stageError) || stageError instanceof Error
               ? stageError.message
               : afterSalesLifecycle.evidenceUploadFailed;
@@ -430,8 +465,9 @@ function AfterSalesOrderScreen({
             if (mounted.current) setEvidenceBusy(false);
           }
         }
+        if (!sessionCurrent()) return;
         if (photoRequired && stagedIds.length === 0) {
-          setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
+          if (mounted.current) setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
           return;
         }
         const createInput = {
@@ -442,7 +478,7 @@ function AfterSalesOrderScreen({
           ...(photoRequired || stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
         };
         if (!draftScope || !binding || binding.length < 16) {
-          setFeedback({ kind: "error", message: "登录状态未就绪，本次未提交，请重新进入页面后再试。" });
+          if (mounted.current) setFeedback({ kind: "error", message: "登录状态未就绪，本次未提交，请重新进入页面后再试。" });
           return;
         }
         const idempotencyKey = createSessionBoundIdempotencyKey(binding, "after-sale-create");
@@ -455,19 +491,20 @@ function AfterSalesOrderScreen({
             evidenceItems: [...workingItems],
             dismissedStagedIds,
             pendingSubmit: nextPending,
-          });
+          }, Date.now(), startSessionGen);
         } catch (persistError) {
-          if (!mounted.current) return;
+          if (!mounted.current || !sessionCurrent()) return;
           const persistMsg = persistError instanceof Error ? persistError.message : "保存待确认申请记录失败，本次未提交，请稍后重试。";
           setFeedback({ kind: "error", message: persistMsg });
           return;
         }
+        if (!sessionCurrent()) return;
         currentPending = nextPending;
         if (mounted.current) setPendingSubmit(nextPending);
         value = await controller.submit(nextPending.input, { idempotencyKey: nextPending.idempotencyKey });
       }
-      if (draftScope) await clearAfterSaleDraft(draftScope, fulfillmentId);
-      if (!mounted.current) return;
+      if (draftScope && sessionCurrent()) await clearAfterSaleDraft(draftScope, fulfillmentId, startSessionGen);
+      if (!mounted.current || !sessionCurrent()) return;
       setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
       setPendingSubmit(null);
       setEvidenceItems([]);
@@ -475,7 +512,7 @@ function AfterSalesOrderScreen({
       setFeedback({ kind: "success", message: copy.submitSuccess });
       setReasonCode(null); setDescription(""); setFocusedRequestId(value.id);
     } catch (error) {
-      if (!mounted.current) return;
+      if (!mounted.current || !sessionCurrent()) return;
       const errCode = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
       const errStatus = error && typeof error === "object" && "status" in error ? Number((error as { status?: unknown }).status) : null;
       const isPendingError = error instanceof AfterSaleClientError && error.pending;
@@ -528,10 +565,11 @@ function AfterSalesOrderScreen({
   const lastAutoLoadCursorRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!draftScope || !selectedFulfillment?.id || !activeExisting) return;
+    if (!draftScope || !selectedFulfillment?.id || !activeExisting || draftReadError) return;
+    if (!draftHydrated || draftHydrated.key !== `${draftScope}:${selectedFulfillment.id}`) return;
     setPendingSubmit(null);
-    void clearAfterSaleDraft(draftScope, selectedFulfillment.id);
-  }, [activeExisting, draftScope, selectedFulfillment?.id]);
+    void clearAfterSaleDraft(draftScope, selectedFulfillment.id, draftHydrated.gen);
+  }, [activeExisting, draftHydrated, draftReadError, draftScope, selectedFulfillment?.id]);
 
   useEffect(() => {
     if (selectedOrderId || entryTab !== "eligible") return;
@@ -554,17 +592,23 @@ function AfterSalesOrderScreen({
     );
   }
 
-  const submitDisabled = hasPendingSubmit
-    ? (busy || evidenceBusy || !controller || !selectedFulfillment)
-    : (busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode || (photoRequired && evidenceItems.length === 0) || (!hasLoadedList && reading));
+  const draftReadyForFulfillment = !draftScope || !selectedFulfillment
+    || (!draftReadError && draftHydrated?.key === `${draftScope}:${selectedFulfillment.id}`);
+  const submitDisabled = !draftReadyForFulfillment
+    ? true
+    : hasPendingSubmit
+      ? (busy || evidenceBusy || !controller || !selectedFulfillment)
+      : (busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode || (photoRequired && evidenceItems.length === 0) || (!hasLoadedList && reading));
   const submitLabel = busy ? copy.submitting
-    : hasPendingSubmit ? "核对并继续原申请"
-      : evidenceBusy ? afterSalesLifecycle.uploadingEvidence
-        : !controller || !selectedFulfillment ? "暂不可提交"
-          : !reasonCode ? "请先选择申请原因"
-            : photoRequired && evidenceItems.length === 0 ? "请先上传图片凭证"
-              : !hasLoadedList && reading ? "正在同步售后记录…"
-                : copy.submitUnavailable;
+    : draftReadError ? "本地草稿待恢复，请先重试"
+      : hasPendingSubmit ? "核对并继续原申请"
+        : evidenceBusy ? afterSalesLifecycle.uploadingEvidence
+          : !controller || !selectedFulfillment ? "暂不可提交"
+            : !reasonCode ? "请先选择申请原因"
+              : photoRequired && evidenceItems.length === 0 ? "请先上传图片凭证"
+                : !draftReadyForFulfillment ? "正在恢复草稿…"
+                  : !hasLoadedList && reading ? "正在同步售后记录…"
+                    : copy.submitUnavailable;
   const capText = eligibility?.available != null
     ? `最多可退 ${formatMoney(eligibility.available, eligibility.currency)}`
     : order ? `实付 ${formatMoney(order.total, order.currency)}` : "—";
@@ -704,6 +748,14 @@ function AfterSalesOrderScreen({
 
             {showNewApplyForm ? (
               <>
+                {draftReadError ? (
+                  <View accessibilityRole="alert" style={[styles.feedback, styles.error]}>
+                    <Text style={styles.feedbackText}>{draftReadError}</Text>
+                    <Pressable accessibilityRole="button" onPress={() => setDraftReloadTick(n => n + 1)} style={styles.retryPill}>
+                      <Text style={styles.applyPillText}>重新读取本地草稿</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
                 {hasPendingSubmit ? (
                   <View accessibilityRole="alert" style={[styles.feedback, styles.success]}>
                     <Text style={styles.feedbackText}>检测到上一笔待确认售后申请，无需重新上传图片，可直接点击下方按钮核对结果或继续原申请。</Text>
