@@ -181,8 +181,10 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh, onBack 
   const heroSubtitle = order.status === "pending_payment" && countdown
     ? `剩 ${countdown} 自动关闭`
     : orderStatusHint(order);
-  const amountLabel = order.status === "pending_payment" ? "需付款" : "实付款";
-  const storeName = order.fulfillments[0]?.storeName ?? "具象定制工坊";
+  const unpaid = order.paymentStatus === "unpaid" || order.paymentStatus === "failed";
+  const amountLabel = order.status === "pending_payment" ? "需付款" : unpaid ? "应付金额" : "实付款";
+  const paymentMethod = order.status === "pending_payment" ? "待支付" : unpaid ? "未支付" : "支付宝";
+  const groups = groupOrderItems(order);
   const showFulfillmentSection = shippedFulfillments.length > 0 || Boolean(trackingNumber);
 
   const extraMetaRows: readonly { readonly label: string; readonly value: string }[] = [
@@ -273,27 +275,31 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh, onBack 
           ) : null}
 
           <View style={styles.card}>
-            <View style={styles.storeHeader}>
-              <View style={styles.storeLeft}>
-                <OutlineIcon name="store" size={16} color={colors.ink} />
-                <Text numberOfLines={1} style={styles.storeName}>{storeName}</Text>
-              </View>
-              <Text style={[styles.storeStatus, order.status === "pending_payment" && styles.storeStatusAmber]}>
-                {commerceOrderStatusLabel[order.status]}
-              </Text>
-            </View>
+            {groups.map(group => (
+              <View key={group.key}>
+                <View style={styles.storeHeader}>
+                  <View style={styles.storeLeft}>
+                    <OutlineIcon name="store" size={16} color={colors.ink} />
+                    <Text numberOfLines={1} style={styles.storeName}>{group.storeName}</Text>
+                  </View>
+                  <Text style={[styles.storeStatus, group.status === "pending_payment" && styles.storeStatusAmber]}>
+                    {commerceOrderStatusLabel[group.status]}
+                  </Text>
+                </View>
 
-            <View style={styles.itemsList}>
-              {order.items.map((item) => (
-                <OrderItemRow
-                  currency={order.currency}
-                  item={item}
-                  key={item.id}
-                  pendingReview={pendingByItemId.get(item.id) ?? null}
-                  onReview={setReviewTarget}
-                />
-              ))}
-            </View>
+                <View style={styles.itemsList}>
+                  {group.items.map((item) => (
+                    <OrderItemRow
+                      currency={order.currency}
+                      item={item}
+                      key={item.id}
+                      pendingReview={pendingByItemId.get(item.id) ?? null}
+                      onReview={setReviewTarget}
+                    />
+                  ))}
+                </View>
+              </View>
+            ))}
 
             {reviewStateForOrder?.status === "error" ? (
               <View accessibilityRole="alert" style={styles.reviewErrorBox}>
@@ -318,7 +324,7 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh, onBack 
           <View style={styles.card}>
             <MetaRow label="订单编号" value={order.number} selectable />
             <MetaRow label="下单时间" value={formatCommerceDate(order.createdAt)} />
-            <MetaRow label="支付方式" value="支付宝" />
+            <MetaRow label="支付方式" value={paymentMethod} />
             {moreInfoOpen ? extraMetaRows.map(row => (
               <MetaRow key={row.label} label={row.label} value={row.value} />
             )) : null}
@@ -479,6 +485,23 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh, onBack 
       <OrderReviewSheet target={reviewTarget} onClose={() => setReviewTarget(null)} onSubmitted={() => { setReviewTarget(null); setReviewReload(value => value + 1); }} />
     </View>
   );
+}
+
+function groupOrderItems(order: CommerceOrder) {
+  if (order.fulfillments.length <= 1) {
+    return [{ key: "order", storeName: order.fulfillments[0]?.storeName ?? "具象定制工坊", status: order.status, items: order.items }];
+  }
+  const groups = new Map<string, { key: string; storeName: string; status: CommerceOrderStatus; items: CommerceOrderItem[] }>();
+  for (const item of order.items) {
+    const storeMatches = order.fulfillments.filter(f => f.storeId === item.storeId);
+    const fulfillment = order.fulfillments.find(f => f.id === item.fulfillmentId)
+      ?? (storeMatches.length === 1 ? storeMatches[0] : undefined);
+    const key = fulfillment?.id ?? "unassigned";
+    const group = groups.get(key) ?? { key, storeName: fulfillment?.storeName || "商品明细", status: fulfillment?.status ?? order.status, items: [] };
+    group.items.push(item);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
 }
 
 function OrderItemRow({ currency, item, pendingReview, onReview }: {

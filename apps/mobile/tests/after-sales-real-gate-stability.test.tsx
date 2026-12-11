@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setLocalPreferenceStoreForTests } from "../src/platform/auth/localPreferenceStore.ts";
 import { clearAllAfterSaleDrafts, flushAfterSaleDraftWrites } from "../src/features/afterSales/afterSaleDraftStore.ts";
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus.tsx";
+import { pickAlbumFile, type AlbumFile } from "../src/platform/media/materials/albumPicker.ts";
 import { AfterSalesScreen } from "../src/features/afterSales/AfterSalesScreen.tsx";
 
 const orderId = "80000000-0000-4000-8000-000000000029";
 const fulfillmentId = "81000000-0000-4000-8000-000000000029";
 
+const otherFulfillment = "81000000-0000-4000-8000-000000000030";
 const fixture = vi.hoisted(() => ({
   get: vi.fn(),
   list: vi.fn(),
@@ -54,7 +56,7 @@ vi.mock("../src/features/commerce/useCommerceReads.ts", () => ({
           shippedAt: null,
           completedAt: null,
           updatedAt: "2026-12-11T07:40:00Z",
-        }],
+        }, { id: otherFulfillment, storeName: "第二家店", status: "paid" }],
       },
     },
     retry: vi.fn(),
@@ -83,6 +85,24 @@ vi.mock("../src/shared/afterSales/afterSalesRepository.ts", () => ({
   }),
   listAccountAfterSales: vi.fn(),
 }));
+
+function submittedRequest(fulfillment: string) {
+  return {
+    id: "85000000-0000-4000-8000-000000000029",
+    request_no: "AS20261211000029",
+    order_id: orderId,
+    fulfillment_id: fulfillment,
+    request_type: "cancel_refund",
+    status: "pending_merchant",
+    reason: "不想要了",
+    requested_amount: 0.1,
+    approved_amount: null,
+    currency: "CNY",
+    store_name: "测试工坊",
+    created_at: "2026-12-11T07:45:00Z",
+    updated_at: "2026-12-11T07:45:00Z",
+  };
+}
 
 const disk = new Map<string, string>();
 let diskReads = 0;
@@ -175,21 +195,7 @@ describe("AfterSalesScreen with real unmocked useScreenRequestGate (iOS freeze r
     expect(submitBtn.disabled).toBe(false);
 
     // End-to-end submit on unshipped paid order works cleanly
-    const created = {
-      id: "85000000-0000-4000-8000-000000000029",
-      request_no: "AS20261211000029",
-      order_id: orderId,
-      fulfillment_id: fulfillmentId,
-      request_type: "cancel_refund",
-      status: "pending_merchant",
-      reason: "不想要了",
-      requested_amount: 0.1,
-      approved_amount: null,
-      currency: "CNY",
-      store_name: "测试工坊",
-      created_at: "2026-12-11T07:45:00Z",
-      updated_at: "2026-12-11T07:45:00Z",
-    };
+    const created = submittedRequest(fulfillmentId);
     fixture.submit.mockResolvedValueOnce(created);
     fixture.get.mockResolvedValue(created);
     fireEvent.click(submitBtn);
@@ -201,6 +207,44 @@ describe("AfterSalesScreen with real unmocked useScreenRequestGate (iOS freeze r
       reason: "不想要了",
     });
     expect(await screen.findByText("售后详情")).toBeDefined();
+  });
+
+  it("isolates two stores' reasons and photos, including a late picker callback", async () => {
+    const photo: AlbumFile = { uri: "file:///store-a.jpg", name: "A店凭证.jpg", contentType: "image/jpeg", byteLength: 32, md5: "a".repeat(32) };
+    vi.mocked(pickAlbumFile).mockResolvedValueOnce(photo);
+    render(<AfterSalesScreen orderId={orderId} onBack={vi.fn()} />);
+    await waitFor(() => expect(fixture.listStagedEvidence).toHaveBeenCalledWith(fulfillmentId));
+    fireEvent.click(screen.getByRole("button", { name: "选择申请原因" }));
+    fireEvent.click(await screen.findByText("不想要了"));
+    fireEvent.click(screen.getByRole("button", { name: "添加图片凭证" }));
+    await screen.findByText(photo.name);
+    await flushAfterSaleDraftWrites();
+    let finishPicker!: (file: AlbumFile) => void;
+    vi.mocked(pickAlbumFile).mockImplementationOnce(() => new Promise(resolve => { finishPicker = resolve; }));
+    fireEvent.click(screen.getByRole("button", { name: "添加图片凭证" }));
+    fireEvent.click(screen.getByText("第二家店"));
+    await waitFor(() => expect(fixture.listStagedEvidence).toHaveBeenCalledWith(otherFulfillment));
+    finishPicker({ ...photo, name: "迟到的图片.jpg" });
+    fireEvent.click(screen.getByRole("button", { name: "选择申请原因" }));
+    fireEvent.click(await screen.findByText("质量问题"));
+    expect(screen.queryByText("不想要了")).toBeNull();
+    expect(screen.queryByText(photo.name)).toBeNull();
+    expect(screen.queryByText("迟到的图片.jpg")).toBeNull();
+    await flushAfterSaleDraftWrites();
+    fireEvent.click(screen.getByText("测试工坊"));
+    await screen.findByText("不想要了");
+    expect(screen.getByText(photo.name)).toBeDefined();
+    expect(screen.queryByText("质量问题")).toBeNull();
+    fireEvent.click(screen.getByText("第二家店"));
+    await screen.findByText("质量问题");
+    const created = submittedRequest(otherFulfillment);
+    fixture.submit.mockResolvedValueOnce(created);
+    fixture.get.mockResolvedValue(created);
+    fireEvent.click(screen.getByRole("button", { name: "提交售后申请" }));
+    await waitFor(() => expect(fixture.submit).toHaveBeenCalledOnce());
+    const [input] = fixture.submit.mock.calls[0]!;
+    expect(input).toMatchObject({ fulfillmentId: otherFulfillment, reasonCode: "quality_issue" });
+    expect(input.stagedEvidenceIds).toBeUndefined();
   });
 
   it("does not overwrite a freshly selected reason when a slow local draft read resolves later", async () => {

@@ -65,12 +65,18 @@ export function AfterSalesScreen({ orderId, requestId, initialChat = false, onBa
 }
 
 function AfterSalesSessionScreen({ orderId, requestId, initialChat, onBack }: Props) {
-  const [selected, setSelected] = useState<{ orderId: string; requestId?: string; chat?: boolean }>({
+  const [selected, setSelected] = useState<{ orderId: string; requestId?: string; chat?: boolean; fulfillmentId?: string }>({
     orderId, requestId, chat: Boolean(requestId && initialChat),
   });
+  const orderRead = useCommerceOrder(selected.orderId || emptyOrderId);
+  const fulfillments = orderRead.state.status === "content" ? orderRead.state.data.fulfillments : emptyFulfillments;
+  const fulfillment = fulfillments.find(item => item.id === selected.fulfillmentId) ?? fulfillments[0] ?? null;
   return (
     <AfterSalesOrderScreen
-      key={`${selected.orderId}:${selected.requestId ?? ""}`}
+      key={`${selected.orderId}:${selected.requestId ?? ""}:${fulfillment?.id ?? ""}`}
+      orderRead={orderRead}
+      selectedFulfillment={fulfillment}
+      onSelectFulfillment={fulfillmentId => setSelected(current => ({ ...current, fulfillmentId }))}
       orderId={selected.orderId}
       requestId={selected.requestId}
       initialChat={Boolean(selected.chat)}
@@ -89,8 +95,12 @@ function AfterSalesOrderScreen({
   requestId,
   initialChat,
   onBack,
-  onSelectOrder,
-}: Props & { readonly onSelectOrder: (id: string, reqId?: string) => void }) {
+  onSelectOrder, orderRead, selectedFulfillment, onSelectFulfillment,
+}: Props & {
+  readonly orderRead: ReturnType<typeof useCommerceOrder>;
+  readonly selectedFulfillment: CommerceOrderFulfillment | null;
+  readonly onSelectFulfillment: (id: string) => void;
+  readonly onSelectOrder: (id: string, reqId?: string) => void }) {
   const session = useMobileSession();
   const { client: gateClient, isActive: gateIsActive, revision: gateRevision } = useScreenRequestGate();
   const mounted = useRef(false);
@@ -101,8 +111,6 @@ function AfterSalesOrderScreen({
   const [chatOpen, setChatOpen] = useState(Boolean(requestId && initialChat));
   const [historyOpen, setHistoryOpen] = useState(false);
   const [reasonSheetOpen, setReasonSheetOpen] = useState(false);
-  const activeOrderId = selectedOrderId || emptyOrderId;
-  const [selectedFulfillmentId, setSelectedFulfillmentId] = useState<string | null>(null);
   const [typeChoice, setTypeChoice] = useState<{ readonly fulfillmentId: string | null; readonly value: AfterSaleType } | null>(null);
   const [reasonCode, setReasonCode] = useState<string | null>(null);
   const reason = reasonOptions.find(option => option.value === reasonCode)?.label ?? "";
@@ -140,7 +148,6 @@ function AfterSalesOrderScreen({
   const [hasLoadedList, setHasLoadedList] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const orders = useCommerceOrders();
-  const orderRead = useCommerceOrder(activeOrderId);
 
   const [entryTab, setEntryTab] = useState<"eligible" | "records">("eligible");
   const [allRecords, setAllRecords] = useState<readonly AfterSaleRequest[]>([]);
@@ -160,7 +167,6 @@ function AfterSalesOrderScreen({
 
   const order = orderRead.state.status === "content" ? orderRead.state.data : null;
   const fulfillments = order?.fulfillments ?? emptyFulfillments;
-  const selectedFulfillment = fulfillments.find(item => item.id === selectedFulfillmentId) ?? fulfillments[0] ?? null;
   const isUnshipped = selectedFulfillment?.status === "paid" || selectedFulfillment?.status === "processing";
   const availableTypeOptions = isUnshipped ? unshippedTypeOptions : typeOptions;
   const defaultType: AfterSaleType = isUnshipped ? "cancel_refund" : "refund_only";
@@ -175,9 +181,6 @@ function AfterSalesOrderScreen({
   const photoRequired = !isUnshipped;
 
   useEffect(() => { setSelectedOrderId(orderId); setFocusedRequestId(requestId); }, [orderId, requestId]);
-  useEffect(() => {
-    setSelectedFulfillmentId(current => (current && fulfillments.some(item => item.id === current) ? current : fulfillments[0]?.id ?? null));
-  }, [activeOrderId, fulfillments]);
 
   useEffect(() => {
     if (selectedOrderId || entryTab !== "records" || !session.sessionBinding) return;
@@ -268,20 +271,10 @@ function AfterSalesOrderScreen({
         : { scopeKey, type: false, reason: false, description: false, evidence: false };
       dismissedRef.current = initialDismissed;
       if (!edited.type) setTypeChoice(saved?.type ? { fulfillmentId, value: saved.type } : null);
-      if (!edited.reason) setReasonCode(current => current ?? (saved?.reasonCode ?? null));
-      if (!edited.description) setDescription(current => current || (saved?.description ?? ""));
-      if (!edited.evidence) {
-        setEvidenceItems(current => {
-          if (current.length === 0) return initialItems;
-          const merged = [...current];
-          for (const item of initialItems) {
-            if (item.stagedId && merged.some(existingItem => existingItem.stagedId === item.stagedId)) continue;
-            if (merged.length < MAX_EVIDENCE_PHOTOS) merged.push(item);
-          }
-          return merged;
-        });
-      }
-      setDismissedStagedIds(current => current.length ? [...new Set([...current, ...initialDismissed])] : initialDismissed);
+      if (!edited.reason) setReasonCode(saved?.reasonCode ?? null);
+      if (!edited.description) setDescription(saved?.description ?? "");
+      if (!edited.evidence) setEvidenceItems(initialItems);
+      setDismissedStagedIds(initialDismissed);
       setPendingSubmit(saved?.pendingSubmit ?? null);
       setDraftReadError(null);
       setDraftHydrated({ key: scopeKey, gen: startGen });
@@ -713,7 +706,7 @@ function AfterSalesOrderScreen({
             {fulfillments.length > 1 ? (
               <View style={styles.card}>
                 <Text style={styles.sectionHeading}>{copy.chooseFulfillment}</Text>
-                <View style={styles.types}>{fulfillments.map(item => <CompactChip key={item.id} label={item.storeName} selected={selectedFulfillment?.id === item.id} onPress={() => setSelectedFulfillmentId(item.id)} />)}</View>
+                <View style={styles.types}>{fulfillments.map(item => <CompactChip key={item.id} label={item.storeName} selected={selectedFulfillment?.id === item.id} onPress={() => onSelectFulfillment(item.id)} />)}</View>
               </View>
             ) : null}
 

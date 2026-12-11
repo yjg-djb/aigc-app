@@ -196,9 +196,17 @@ export async function deleteLocalPreference(key: string): Promise<void> {
   }
 }
 
+// Serialize native operations so a late write cannot outlive a later revocation.
+let alipayConsentQueue: Promise<void> = Promise.resolve();
+function enqueueConsent<T>(work: () => Promise<T>): Promise<T> {
+  const result = alipayConsentQueue.then(work);
+  alipayConsentQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
+
 export async function readRememberedAlipayConsent(scopeDigest: string, policyVersion: string): Promise<boolean> {
   if (!scopeDigest || !policyVersion) return false;
-  const raw = await readLocalPreference(ALIPAY_CONSENT_KEY);
+  const raw = await enqueueConsent(() => readLocalPreference(ALIPAY_CONSENT_KEY));
   if (!raw) return false;
   try {
     const parsed = JSON.parse(raw) as { v?: unknown; scopeDigest?: unknown; policyVersion?: unknown };
@@ -210,11 +218,15 @@ export async function readRememberedAlipayConsent(scopeDigest: string, policyVer
 
 export async function writeRememberedAlipayConsent(scopeDigest: string, policyVersion: string): Promise<void> {
   if (!scopeDigest || !policyVersion) return;
-  await writeLocalPreference(ALIPAY_CONSENT_KEY, JSON.stringify({ v: 1, scopeDigest, policyVersion }));
+  const generation = sessionScopeGeneration;
+  await enqueueConsent(async () => {
+    if (generation !== sessionScopeGeneration || (boundSessionScopeDigest !== undefined && boundSessionScopeDigest !== scopeDigest)) return;
+    await writeLocalPreference(ALIPAY_CONSENT_KEY, JSON.stringify({ v: 1, scopeDigest, policyVersion }));
+  });
 }
 
 export async function clearRememberedAlipayConsent(): Promise<void> {
-  await deleteLocalPreference(ALIPAY_CONSENT_KEY);
+  await enqueueConsent(() => deleteLocalPreference(ALIPAY_CONSENT_KEY));
 }
 
 async function clearStaleAlipayConsent(nextScopeDigest: string | null): Promise<void> {
@@ -345,9 +357,9 @@ export async function notifySessionDraftScopeChanged(nextScope: string | null): 
     sessionScopeGeneration += 1;
   }
   boundSessionScopeDigest = nextScopeDigest;
-  await clearStaleAlipayConsent(nextScopeDigest);
+  const consentCleanup = enqueueConsent(() => clearStaleAlipayConsent(nextScopeDigest));
   if (sessionDraftListeners.size > 0) {
-    const tasks: Promise<void>[] = [];
+    const tasks: Promise<void>[] = [consentCleanup];
     for (const listener of sessionDraftListeners) {
       // Invoke listeners synchronously so each listener enqueues into its FIFO queue in exact call order.
       try {
@@ -359,7 +371,7 @@ export async function notifySessionDraftScopeChanged(nextScope: string | null): 
     await Promise.all(tasks);
     return;
   }
-  await enqueueColdCleanup(async () => {
+  const draftsCleanup = enqueueColdCleanup(async () => {
     let raw: string | null;
     try {
       raw = await readLocalPreferenceStrict(AFTER_SALE_DRAFT_INDEX_KEY);
@@ -385,4 +397,5 @@ export async function notifySessionDraftScopeChanged(nextScope: string | null): 
     const nextIndexScope = remainingActive.length > 0 && nextScopeDigest ? nextScopeDigest : "";
     await reconcilePersistedDraftIndexAfterDeletions(nextIndexScope, remainingActive, remainingFailed, raw);
   });
+  await Promise.all([draftsCleanup, consentCleanup]);
 }

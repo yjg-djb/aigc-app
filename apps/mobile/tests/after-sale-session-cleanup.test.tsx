@@ -2,7 +2,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppState, nativeEvents } from "./native-test-boundary";
 import {
-  AFTER_SALE_DRAFT_INDEX_KEY,
+  AFTER_SALE_DRAFT_INDEX_KEY, ALIPAY_CONSENT_KEY, notifySessionDraftScopeChanged,
   setLocalPreferenceStoreForTests,
 } from "../src/platform/auth/localPreferenceStore.ts";
 import {
@@ -251,4 +251,31 @@ describe("After-sale draft cleanup on MobileSessionProvider lifecycle (A-3)", ()
     expect(restored?.description).toBe("同账号冷重启保留");
     expect(restored?.pendingSubmit?.idempotencyKey).toBe(pending.idempotencyKey);
   });
+});
+
+it("preserves B's pending request when A's native consent deletion finishes late", async () => {
+  const scope = `account:${accountB.accountId}`;
+  await notifySessionDraftScopeChanged(`account:${accountA.accountId}`);
+  let release!: () => void;
+  setLocalPreferenceStoreForTests({
+    getItemAsync: async key => persistedDisk.get(key) ?? null,
+    setItemAsync: async (key, value) => { persistedDisk.set(key, value); },
+    deleteItemAsync: async key => {
+      if (key === ALIPAY_CONSENT_KEY) await new Promise<void>(resolve => { release = resolve; });
+      persistedDisk.delete(key);
+    },
+  });
+  const logout = notifySessionDraftScopeChanged(null);
+  await waitFor(() => expect(release).toBeTypeOf("function"));
+  const login = notifySessionDraftScopeChanged(scope);
+  const pending = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000088", {
+    fulfillmentId, requestType: "cancel_refund", reason: "不想要了", reasonCode: "no_longer_needed",
+  });
+  await persistPendingAfterSaleSubmit(scope, fulfillmentId, {
+    type: "cancel_refund", reasonCode: "no_longer_needed", description: "", evidenceItems: [], dismissedStagedIds: [], pendingSubmit: pending,
+  });
+  release();
+  await Promise.all([logout, login]);
+  resetInMemoryAfterSaleDraftCacheForTests();
+  expect((await loadAfterSaleDraft(scope, fulfillmentId))?.pendingSubmit?.idempotencyKey).toBe(pending.idempotencyKey);
 });

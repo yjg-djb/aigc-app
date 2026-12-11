@@ -17,6 +17,7 @@ vi.mock("../src/shared/api/mobileApi", () => ({ mobileApi: {
 } }));
 // The controller, typed API client, cancellation and private-image stream decoder are real.
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus";
+import { MessageGenerationScreen } from "../src/features/messages/MessageGenerationScreen.tsx";
 import { useAiPrivateResult } from "../src/features/create/useAiPrivateResult";
 
 type Preview = ReturnType<typeof useAiPrivateResult>;
@@ -285,4 +286,17 @@ it("keeps callbacks from uncommitted and hidden focus snapshots inactive after r
   act(() => { hidden.load(); hidden.askRemoval(); hidden.remove(); hidden.cancelRemoval(); hidden.imageFailed(); }); await flush();
   expect(current().state).toBe(returned); expect(calls("GET")).toHaveLength(1); expect(calls("DELETE")).toHaveLength(0);
   act(() => current().load()); await flush(); expect(current().state.phase).toBe("ready"); expect(calls("GET")).toHaveLength(2);
+});
+
+it("auto-loads a notification preview once the real result controller connects", async () => {
+  const page = <MessageGenerationScreen binding={accountA} id={idA} onBack={() => undefined} />;
+  const view = render(<ScreenFocusContext.Provider value={false}>{page}</ScreenFocusContext.Provider>);
+  expect(calls("GET")).toHaveLength(0);
+  view.rerender(<ScreenFocusContext.Provider value={true}><MessageGenerationScreen binding={accountA} id={idB} onBack={() => undefined} /></ScreenFocusContext.Provider>);
+  await view.findByText("生成结果已就绪");
+  expect(calls("GET")).toHaveLength(1);
+  expect(view.queryByText("正在加载预览")).toBeNull();
+  view.rerender(<ScreenFocusContext.Provider value={true}><MessageGenerationScreen binding={accountA} id={idB} onBack={() => undefined} /></ScreenFocusContext.Provider>);
+  await flush();
+  expect(calls("GET")).toHaveLength(1);
 });

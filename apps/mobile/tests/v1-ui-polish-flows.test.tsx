@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { candidate } from "../config/alipay-main-candidate.cjs";
 import {
   ALIPAY_CONSENT_KEY,
+  resetSessionDraftScopeStateForTests,
   notifySessionDraftScopeChanged,
   setLocalPreferenceStoreForTests,
 } from "../src/platform/auth/localPreferenceStore.ts";
@@ -55,6 +56,7 @@ vi.mock("../src/platform/payments/mainAlipayBridge.ts", () => ({
 vi.mock("../src/platform/payments/alipayPrivacy.ts", () => ({ openAlipayPrivacy: h.privacy }));
 vi.mock("../src/features/create/useAiPrivateResult.ts", () => ({
   useAiPrivateResult: () => ({
+    canLoad: true,
     state: h.privateResultState,
     load: h.privateResultLoad,
     remove: vi.fn(),
@@ -135,6 +137,9 @@ function setupPaymentAuthority() {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now);
+  resetSessionDraftScopeStateForTests();
   disk.clear();
   setLocalPreferenceStoreForTests({
     getItemAsync: async key => disk.get(key) ?? null,
@@ -153,6 +158,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   setLocalPreferenceStoreForTests(null);
 });
 
@@ -225,6 +231,33 @@ describe("v1.0 UI & UX polish regressions", () => {
     );
     await waitFor(() => expect(screen.getByRole("button", { name: "我已阅读并同意支付宝支付服务隐私说明。" })).toBeDefined());
     expect((screen.getByRole("button", { name: "支付宝支付" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("removes an in-flight consent write before the next login can restore it", async () => {
+    await notifySessionDraftScopeChanged(`account:${h.accountId}`);
+    let finishWrite!: () => void;
+    setLocalPreferenceStoreForTests({
+      getItemAsync: async key => disk.get(key) ?? null,
+      setItemAsync: async (key, value) => {
+        await new Promise<void>(resolve => { finishWrite = resolve; });
+        disk.set(key, value);
+      },
+      deleteItemAsync: async key => { disk.delete(key); },
+    });
+    const mount = () => render(<AlipayCandidateSessionProvider binding={h.binding}>
+      <OrderPaymentStatusCard compact order={order} onRefreshOrder={vi.fn()} />
+    </AlipayCandidateSessionProvider>);
+    const first = mount();
+    fireEvent.click(await screen.findByRole("button", { name: "我已阅读并同意支付宝支付服务隐私说明。" }));
+    await waitFor(() => expect(finishWrite).toBeTypeOf("function"));
+    first.unmount();
+    const logout = notifySessionDraftScopeChanged(null);
+    finishWrite();
+    await logout;
+    await notifySessionDraftScopeChanged(`account:${h.accountId}`);
+    mount();
+    expect(await screen.findByRole("button", { name: "我已阅读并同意支付宝支付服务隐私说明。" })).toBeDefined();
+    expect(disk.has(ALIPAY_CONSENT_KEY)).toBe(false);
   });
 
   it("MessageGenerationScreen auto-loads on mount and routes to creation drafts (never wrong My Works)", async () => {

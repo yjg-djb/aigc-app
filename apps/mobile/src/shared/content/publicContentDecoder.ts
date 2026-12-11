@@ -63,6 +63,7 @@ export function decodePublicContent(value: unknown, path = "content"): PublicCon
   const author = record(source.author, `${path}.author`);
   return {
     id: nonEmptyText(source.id, `${path}.id`),
+    ...(source.ai_generated === undefined ? {} : { aiGenerated: booleanValue(source.ai_generated, `${path}.ai_generated`) }),
     kind: enumValue<PublicContentKind>(source.kind, ["product", "scene", "video"], `${path}.kind`),
     title: nonEmptyText(source.title, `${path}.title`),
     body: text(source.body, `${path}.body`),

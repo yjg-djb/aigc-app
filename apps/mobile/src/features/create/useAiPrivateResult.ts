@@ -58,6 +58,7 @@ export function useAiPrivateResult(binding: string, id: string) {
   const scope = snapshot.scope?.binding === binding && snapshot.scope.id === id && snapshot.scope.active() ? snapshot.scope : null;
   const current = () => focused && scope && store.isCurrent(scope) && visible.current && AppState.currentState === "active" ? scope.controller : null;
   return {
+    canLoad: Boolean(focused && scope),
     state: focused && scope ? snapshot.state : initialPrivateResultState,
     load: () => { void current()?.load(); }, remove: () => { void current()?.remove(); },
     askRemoval: () => current()?.askRemoval(), cancelRemoval: () => current()?.cancelRemoval(),

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useAiPrivateResult } from "../create/useAiPrivateResult.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
@@ -22,18 +22,11 @@ export function MessageGenerationScreen({
 }) {
   const result = useAiPrivateResult(binding, id);
   const { phase, dataUri } = result.state;
-  const loadRef = useRef(result.load);
-  useLayoutEffect(() => {
-    loadRef.current = result.load;
-  });
-  const autoLoadedKeyRef = useRef<string | null>(null);
-  const scopeKey = `${binding}:${id}`;
-
+  const { canLoad, load } = result;
   useEffect(() => {
-    if (phase !== "idle" || autoLoadedKeyRef.current === scopeKey) return;
-    autoLoadedKeyRef.current = scopeKey;
-    loadRef.current();
-  }, [phase, scopeKey]);
+    // The controller synchronously leaves idle when it accepts the request.
+    if (canLoad && phase === "idle") load();
+  }, [canLoad, load, phase]);
 
   const isLoading = phase === "loading" || phase === "idle";
   const isExpiredOrUnavailable = phase === "unavailable" || phase === "revoked";

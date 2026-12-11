@@ -62,13 +62,14 @@ export function AlipayCandidateSessionProvider({ binding, children }: { readonly
   }, [binding, enabled, gate, scopeDigest]);
 
   const setAccepted = useCallback((value: boolean) => {
+    if (!binding || gate.state.currentSessionBinding() !== binding) return;
     const next = value === true;
     manualToggleRef.current = { gate, toggled: true };
     gate.state.setConsent(next);
     setAcceptedState({ gate, value: next, remembered: false });
     if (next && scopeDigest) void writeRememberedAlipayConsent(scopeDigest, LEGAL_POLICY_VERSION);
     else if (!next) void clearRememberedAlipayConsent();
-  }, [gate, scopeDigest]);
+  }, [binding, gate, scopeDigest]);
 
   const contextValue = useMemo(() => ({ enabled, accepted, remembered, setAccepted }), [accepted, enabled, remembered, setAccepted]);
   return <AlipayConsentContext.Provider value={contextValue}>

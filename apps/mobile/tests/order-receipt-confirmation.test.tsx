@@ -176,3 +176,43 @@ describe("buyer unpaid order cancellation", () => {
     expect(screen.queryByRole("button", { name: "取消订单" })).toBeNull();
   });
 });
+
+describe("order detail payment labels and store grouping", () => {
+  it.each([
+    ["pending_payment", "unpaid", "需付款", "待支付"],
+    ["cancelled", "unpaid", "应付金额", "未支付"],
+    ["cancelled", "failed", "应付金额", "未支付"],
+    ["paid", "paid", "实付款", "支付宝"],
+    ["refunded", "refunded", "实付款", "支付宝"],
+  ])("shows %s / %s using the recorded payment status", (status, paymentStatus, amount, method) => {
+    h.order = { id: orderId, number: "TEST", status, paymentStatus, items: [], fulfillments: [], currency: "CNY",
+      subtotal: 20, shippingFee: 0, discount: 0, total: 20, createdAt: stamp, updatedAt: stamp };
+    render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.getAllByText(amount)).toHaveLength(2);
+    expect(screen.getByText("支付方式").parentElement?.textContent).toContain(method);
+    if (method !== "支付宝") expect(screen.getByText("支付方式").parentElement?.textContent).not.toContain("支付宝");
+  });
+
+  it("groups by fulfillment, falls back to store, and keeps unassigned items separate", () => {
+    const a = fulfillment("processing"), b = { ...a, id: "fulfillment-b", storeId: "store-b", storeName: "第二家店", status: "paid" };
+    const items = [
+      { id: "1", fulfillmentId: a.id, storeId: b.storeId, productName: "甲商品" },
+      { id: "2", fulfillmentId: null, storeId: b.storeId, productName: "乙商品" },
+      { id: "3", fulfillmentId: "old-id", storeId: null, productName: "旧商品" },
+    ].map(item => ({ ...item, lineTotal: 10, quantity: 1 }));
+    h.order = { id: orderId, number: "TEST", status: "paid", paymentStatus: "paid", items, fulfillments: [a,b],
+      currency: "CNY", subtotal: 30, shippingFee: 0, discount: 0, total: 30, createdAt: stamp, updatedAt: stamp };
+    render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
+    for (const [product, store, state, other] of [
+      ["甲商品", "收货测试店", "制作中", "乙商品"],
+      ["乙商品", "第二家店", "已支付", "旧商品"],
+      ["旧商品", "商品明细", "已支付", "甲商品"],
+    ] as const) {
+      const productList = screen.getByText(product).parentElement?.parentElement?.parentElement;
+      const group = productList?.parentElement;
+      expect(group?.textContent).toContain(store);
+      expect(group?.textContent).toContain(state);
+      expect(group?.textContent).not.toContain(other);
+    }
+  });
+});

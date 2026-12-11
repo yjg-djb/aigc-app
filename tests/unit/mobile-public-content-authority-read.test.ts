@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { MobileApiClient, MobileApiResponse } from "../../apps/mobile/src/platform/network/apiClient.ts";
+import { decodePublicContent } from "../../apps/mobile/src/shared/content/publicContentDecoder.ts";
 import { createPublicContentRepository } from "../../apps/mobile/src/shared/content/publicContentRepository.ts";
 
 const contentId = "50000000-0000-4000-8000-000000000001";
@@ -165,4 +166,10 @@ describe("mobile public-content authority reads", () => {
       details: { requestedCursor: cursor, nextCursor: cursor },
     });
   });
+});
+
+it("decodes explicit AI provenance and omits it for legacy responses", () => {
+  expect(decodePublicContent(content)).not.toHaveProperty("aiGenerated");
+  for (const flag of [false, true]) expect(decodePublicContent({ ...content, ai_generated: flag }).aiGenerated).toBe(flag);
+  for (const value of ["true", 1, null]) expect(() => decodePublicContent({ ...content, ai_generated: value })).toThrow();
 });
