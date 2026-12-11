@@ -22,6 +22,20 @@ export interface GenerationBudget{
   readonly experience?: import("../../shared/ai-experience-policy.ts").ExperienceAvailability;
   readonly identityQuota?: {
     readonly level: "L1" | "L2";
+    readonly tier?: "unverified" | "verified" | "buyer" | "vip" | "restricted";
+    readonly tierLabel?: string;
+    readonly dailyLimit?: number;
+    readonly dailyUsed?: number;
+    readonly dailyRemaining?: number;
+    readonly day?: string;
+    readonly unverifiedDailyLimit?: number;
+    readonly verifiedDailyLimit?: number;
+    readonly buyerDailyLimit?: number;
+    readonly vipDailyLimit?: number;
+    readonly isBuyer?: boolean;
+    readonly requiresRealNameForQuota?: boolean;
+    readonly zeroOrderRiskFlagged?: boolean;
+    readonly riskDegraded?: boolean;
     readonly monthlyLimit: number;
     readonly monthlyUsed: number;
     readonly monthlyRemaining: number;
@@ -30,7 +44,7 @@ export interface GenerationBudget{
     readonly month: string;
     readonly canUpgradeByRealName: boolean;
   };
-  readonly canGenerate:boolean;readonly blockedReason:"AI_CREDITS_INSUFFICIENT"|"AI_DAILY_QUOTA_EXCEEDED"|"AI_ACTIVE_LIMIT_EXCEEDED"|"AI_EXPERIENCE_LIMIT"|"AI_EXPERIENCE_RATE_LIMIT"|"AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"|null;readonly refreshedAt:string;
+  readonly canGenerate:boolean;readonly blockedReason:"AI_CREDITS_INSUFFICIENT"|"AI_DAILY_QUOTA_EXCEEDED"|"AI_ACTIVE_LIMIT_EXCEEDED"|"AI_EXPERIENCE_LIMIT"|"AI_EXPERIENCE_RATE_LIMIT"|"AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"|"AI_DAILY_IDENTITY_QUOTA_EXCEEDED"|"AI_REAL_NAME_REQUIRED_FOR_QUOTA"|null;readonly refreshedAt:string;
 }
 export interface SafetyAssessment{readonly decision:"allow"|"review"|"block";readonly categories:readonly string[];readonly ruleIds:readonly string[];readonly policyVersion:string;readonly fingerprint:string;}
 export interface GenerationAdmission{readonly id:string;readonly kind:GenerationKind;readonly prompt:string;readonly input:Readonly<Record<string,unknown>>;readonly fingerprint:string;readonly priceVersion:string;readonly estimatedCredits:number;readonly provider:string;readonly model:string;readonly mode:"live"|"demo";readonly safety:SafetyAssessment;}

@@ -31,6 +31,21 @@ export interface ConsumerCreatorStatus {
 
 export interface ConsumerAiQuotaInfo {
   readonly level: "L1" | "L2";
+  readonly tier?: "unverified" | "verified" | "buyer" | "vip" | "restricted";
+  readonly tier_label?: string;
+  readonly daily_limit?: number;
+  readonly daily_used?: number;
+  readonly daily_remaining?: number;
+  readonly day?: string;
+  readonly resets_at?: string;
+  readonly unverified_daily_limit?: number;
+  readonly verified_daily_limit?: number;
+  readonly buyer_daily_limit?: number;
+  readonly vip_daily_limit?: number;
+  readonly is_buyer?: boolean;
+  readonly requires_real_name_for_quota?: boolean;
+  readonly zero_order_risk_flagged?: boolean;
+  readonly risk_degraded?: boolean;
   readonly monthly_limit: number;
   readonly monthly_used: number;
   readonly monthly_remaining: number;

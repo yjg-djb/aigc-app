@@ -157,7 +157,16 @@ export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
       ? null
       : enumValue<NonNullable<AiGenerationBudget["blockedReason"]>>(
           source.blockedReason,
-          ["AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"],
+          [
+            "AI_CREDITS_INSUFFICIENT",
+            "AI_DAILY_QUOTA_EXCEEDED",
+            "AI_ACTIVE_LIMIT_EXCEEDED",
+            "AI_EXPERIENCE_LIMIT",
+            "AI_EXPERIENCE_RATE_LIMIT",
+            "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED",
+            "AI_DAILY_IDENTITY_QUOTA_EXCEEDED",
+            "AI_REAL_NAME_REQUIRED_FOR_QUOTA",
+          ],
           "budget.blockedReason",
         ),
     refreshedAt: dateText(source.refreshedAt, "budget.refreshedAt"),
@@ -169,22 +178,33 @@ export function decodeAiGenerationBudget(value: unknown): AiGenerationBudget {
   const rawIdentityQuota = source.identityQuota && typeof source.identityQuota === "object" && !Array.isArray(source.identityQuota)
     ? source.identityQuota as Record<string, unknown>
     : null;
-  const monthlyExhausted = rawIdentityQuota !== null
+  const requiresRealNameForQuota = rawIdentityQuota?.requiresRealNameForQuota === true;
+  const hasDailyIdentityField = rawIdentityQuota !== null && typeof rawIdentityQuota.dailyRemaining === "number";
+  const dailyIdentityExhausted = hasDailyIdentityField && Number(rawIdentityQuota.dailyRemaining) <= 0;
+  const legacyMonthlyExhausted = !hasDailyIdentityField
+    && rawIdentityQuota !== null
     && typeof rawIdentityQuota.monthlyRemaining === "number"
     && rawIdentityQuota.monthlyRemaining <= 0;
+  const identityBlockedCode: NonNullable<AiGenerationBudget["blockedReason"]> | null = requiresRealNameForQuota
+    ? "AI_REAL_NAME_REQUIRED_FOR_QUOTA"
+    : dailyIdentityExhausted
+      ? "AI_DAILY_IDENTITY_QUOTA_EXCEEDED"
+      : legacyMonthlyExhausted
+        ? "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"
+        : null;
   const hasPaidCredits = budget.availableCredits >= budget.estimatedCredits && Date.parse(budget.cycleEndsAt) > Date.parse(budget.refreshedAt);
   const expectedBlockedReason = experience
     ? experience.blockedReason ?? (experience.dailyRemaining + experience.bonusRemaining > 0 || hasPaidCredits
       ? null
-      : monthlyExhausted ? "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED" : "AI_EXPERIENCE_LIMIT")
+      : identityBlockedCode ?? "AI_EXPERIENCE_LIMIT")
     : budget.availableCredits < budget.estimatedCredits
       ? "AI_CREDITS_INSUFFICIENT"
       : budget.dailyUsed >= budget.dailyLimit
         ? "AI_DAILY_QUOTA_EXCEEDED"
         : budget.activeCount >= budget.activeLimit
           ? "AI_ACTIVE_LIMIT_EXCEEDED"
-          : monthlyExhausted && budget.planKey !== "paid"
-            ? "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"
+          : identityBlockedCode && budget.planKey !== "paid"
+            ? identityBlockedCode
             : null;
   if (budget.blockedReason !== expectedBlockedReason || budget.canGenerate !== (expectedBlockedReason === null) || !experience && new Date(budget.cycleEndsAt).getTime() <= new Date(budget.refreshedAt).getTime()) {
     invalid("budget.authority");

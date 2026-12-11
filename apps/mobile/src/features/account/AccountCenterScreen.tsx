@@ -138,12 +138,12 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
                 label="实名认证"
                 detail={
                   trust?.identity.status === "approved"
-                    ? `L2 已实名 · ${trust.ai_quota ? `${trust.ai_quota.monthly_limit}次/月` : "已升级"}`
+                    ? `已实名 · ${trust.ai_quota ? `${trust.ai_quota.daily_limit ?? trust.ai_quota.monthly_limit}次/天` : "已认证"}`
                     : trust?.identity.status === "pending"
                       ? "审核中"
                       : trust?.identity.status === "rejected"
                         ? "未通过 · 点击重提"
-                        : `未实名 · 认证升至 ${trust?.ai_quota?.verified_monthly_limit ?? 30} 次/月`
+                        : `未实名 · 认证享 ${trust?.ai_quota?.verified_daily_limit ?? trust?.ai_quota?.verified_monthly_limit ?? 30} 次/天`
                 }
                 onPress={() => setView("real-name")}
               />

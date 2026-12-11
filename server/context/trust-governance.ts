@@ -1,9 +1,26 @@
 import { createHash, createHmac } from "node:crypto";
 import type { IdentityPrincipal } from "./account.ts";
+import {
+  TRUST_DEFAULT_UNVERIFIED_AI_DAILY_LIMIT,
+  TRUST_DEFAULT_VERIFIED_AI_DAILY_LIMIT,
+  TRUST_MAX_AI_DAILY_LIMIT,
+  parseAiDailyLimitOverride,
+  parseAiQuotaTierOverride,
+  type AiQuotaAlertKind,
+  type AiQuotaAlertStatus,
+  type AiQuotaTierOverride,
+  type TrustAiQuotaAlertHandleInput,
+  type TrustAiQuotaAlertRecord,
+  type TrustAiQuotaSettings,
+  type TrustAiQuotaUpdateInput,
+} from "./trust-ai-quota.ts";
 
-export const TRUST_DEFAULT_UNVERIFIED_AI_MONTHLY_LIMIT = 10;
-export const TRUST_DEFAULT_VERIFIED_AI_MONTHLY_LIMIT = 30;
-export const TRUST_MAX_AI_MONTHLY_LIMIT = 10_000;
+export * from "./trust-ai-quota.ts";
+
+/** Legacy constant aliases kept for backward compatibility with older callers/tests. */
+export const TRUST_DEFAULT_UNVERIFIED_AI_MONTHLY_LIMIT = TRUST_DEFAULT_UNVERIFIED_AI_DAILY_LIMIT;
+export const TRUST_DEFAULT_VERIFIED_AI_MONTHLY_LIMIT = TRUST_DEFAULT_VERIFIED_AI_DAILY_LIMIT;
+export const TRUST_MAX_AI_MONTHLY_LIMIT = TRUST_MAX_AI_DAILY_LIMIT;
 export const TRUST_ID_HMAC_MIN_KEY_LENGTH = 32;
 export const TRUST_ID_LEGACY_DEFAULT_SALT = "ido-trust-identity-v1-salt";
 const TRUST_ID_KEY_VERSION_PATTERN = /^[a-zA-Z0-9_-]{1,16}$/u;
@@ -423,59 +440,6 @@ export function validateTrustPrivateFilePurpose(raw: unknown): TrustPrivateFileP
   throw trustError("证件文件用途无效", 400, "TRUST_FILE_PURPOSE_INVALID");
 }
 
-export interface TrustAiQuotaSettings {
-  readonly unverified_monthly_limit: number;
-  readonly verified_monthly_limit: number;
-  readonly version: number;
-  readonly updated_at: string;
-}
-
-export interface TrustAiQuotaUpdateInput {
-  readonly unverified_monthly_limit: number;
-  readonly verified_monthly_limit: number;
-  readonly expected_version: number;
-  readonly reason: string;
-  readonly idempotency_key: string;
-}
-
-export function normalizeTrustAiQuotaUpdate(body: unknown, headerKey?: unknown): TrustAiQuotaUpdateInput {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    throw trustError("AI 实名额度配置格式无效", 400, "TRUST_AI_QUOTA_INVALID");
-  }
-  const source = body as Record<string, unknown>;
-  const unverified = Number(source.unverified_monthly_limit);
-  const verified = Number(source.verified_monthly_limit);
-  const expectedVersion = Number(source.expected_version);
-  const reason = String(source.reason ?? "").normalize("NFKC").trim();
-  const bodyKey = requireTrustUuid(source.idempotency_key, "幂等键");
-  const normalizedHeader = headerKey ? requireTrustUuid(Array.isArray(headerKey) ? headerKey[0] : headerKey, "请求头幂等键") : bodyKey;
-  if (normalizedHeader !== bodyKey) {
-    throw trustError("请求头与请求体的幂等键不一致", 400, "TRUST_IDEMPOTENCY_KEY_MISMATCH");
-  }
-  if (!Number.isSafeInteger(unverified) || unverified < 0 || unverified > TRUST_MAX_AI_MONTHLY_LIMIT) {
-    throw trustError(`未实名用户每月免费 AI 次数须为 0 至 ${TRUST_MAX_AI_MONTHLY_LIMIT} 的整数`, 400, "TRUST_AI_QUOTA_INVALID");
-  }
-  if (!Number.isSafeInteger(verified) || verified < 0 || verified > TRUST_MAX_AI_MONTHLY_LIMIT) {
-    throw trustError(`已实名用户每月免费 AI 次数须为 0 至 ${TRUST_MAX_AI_MONTHLY_LIMIT} 的整数`, 400, "TRUST_AI_QUOTA_INVALID");
-  }
-  if (verified < unverified) {
-    throw trustError("已实名用户每月免费 AI 次数不能低于未实名用户", 400, "TRUST_AI_QUOTA_INVALID");
-  }
-  if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 1) {
-    throw trustError("配置版本号无效，请刷新后重试", 400, "TRUST_AI_QUOTA_VERSION_INVALID");
-  }
-  if (reason.length < 4 || reason.length > 500) {
-    throw trustError("变更原因须为 4 至 500 个字符", 400, "TRUST_REASON_INVALID");
-  }
-  return {
-    unverified_monthly_limit: unverified,
-    verified_monthly_limit: verified,
-    expected_version: expectedVersion,
-    reason,
-    idempotency_key: bodyKey,
-  };
-}
-
 export interface CreatorCertificationInput {
   readonly display_title: string;
   readonly bio: string;
@@ -559,6 +523,9 @@ export interface UserRiskControlInput {
   readonly restrict_fast_refund: boolean;
   readonly restrict_checkout: boolean;
   readonly risk_note: string;
+  readonly ai_quota_tier?: AiQuotaTierOverride;
+  readonly ai_daily_limit_override?: number | null;
+  readonly ai_risk_exempt?: boolean;
   readonly expected_version: number;
   readonly reason: string;
   readonly idempotency_key: string;
@@ -582,11 +549,17 @@ export function normalizeUserRiskControlInput(body: unknown, headerKey?: unknown
   if (normalizedHeader !== bodyKey) {
     throw trustError("请求头与请求体的幂等键不一致", 400, "TRUST_IDEMPOTENCY_KEY_MISMATCH");
   }
+  const hasTier = source.ai_quota_tier !== undefined;
+  const hasDailyOverride = source.ai_daily_limit_override !== undefined;
+  const hasRiskExempt = source.ai_risk_exempt !== undefined;
   return {
     restrict_review_direct: Boolean(source.restrict_review_direct),
     restrict_fast_refund: Boolean(source.restrict_fast_refund),
     restrict_checkout: Boolean(source.restrict_checkout),
     risk_note: String(source.risk_note ?? "").normalize("NFKC").trim().slice(0, 500),
+    ...(hasTier ? { ai_quota_tier: parseAiQuotaTierOverride(source.ai_quota_tier) } : {}),
+    ...(hasDailyOverride ? { ai_daily_limit_override: parseAiDailyLimitOverride(source.ai_daily_limit_override) } : {}),
+    ...(hasRiskExempt ? { ai_risk_exempt: Boolean(source.ai_risk_exempt) } : {}),
     expected_version: expectedVersion,
     reason,
     idempotency_key: bodyKey,
@@ -686,6 +659,12 @@ export interface TrustGovernanceRepository {
   submitStoreRenewal(principal: IdentityPrincipal, input: StoreQualificationRenewalInput): Promise<unknown>;
   adminGetAiQuota(): Promise<TrustAiQuotaSettings>;
   adminUpdateAiQuota(actorId: string, input: TrustAiQuotaUpdateInput): Promise<{ readonly replayed: boolean; readonly settings: TrustAiQuotaSettings }>;
+  adminListAiQuotaAlerts?(query: {
+    readonly kind: AiQuotaAlertKind | "all";
+    readonly status: AiQuotaAlertStatus | "all";
+    readonly limit: number;
+  }): Promise<{ readonly items: readonly TrustAiQuotaAlertRecord[]; readonly counts: { readonly open_buyer_boost: number; readonly open_zero_order_risk: number; readonly open_total: number } }>;
+  adminHandleAiQuotaAlert?(actorId: string, alertId: string, input: TrustAiQuotaAlertHandleInput): Promise<{ readonly replayed: boolean; readonly item: TrustAiQuotaAlertRecord }>;
   adminListRealName(status: string, limit: number): Promise<unknown>;
   adminReviewRealName(actorId: string, id: string, decision: "approve" | "reject", reason: string, expectedVersion: number, idempotencyKey: string): Promise<{ readonly replayed: boolean; readonly item: unknown }>;
   adminListCreatorCerts(status: string, limit: number): Promise<unknown>;

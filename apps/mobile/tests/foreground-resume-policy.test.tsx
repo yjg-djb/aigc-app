@@ -204,14 +204,39 @@ describe("mobile foreground resume policy (15-minute threshold)", () => {
     ).toEqual({ reset: true, refreshFeed: true, reason: "away-threshold-exceeded" });
   });
 
-  it("formats L1/L2 monthly quota and dialogue rate limit messages cleanly", () => {
+  it("formats 4-tier daily quota, zero-order real-name gate, buyer boost notice, and dialogue rate limit messages cleanly", () => {
     const l1QuotaErr = {
-      code: "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED",
+      code: "AI_DAILY_IDENTITY_QUOTA_EXCEEDED",
       message: "raw",
-      details: { can_upgrade_by_real_name: true, monthly_limit: 10, verified_monthly_limit: 30 },
+      details: { can_upgrade_by_real_name: true, daily_limit: 15, verified_daily_limit: 30 },
     };
     expect(isMonthlyIdentityQuotaError(l1QuotaErr)).toBe(true);
-    expect(experienceLimitMessage(l1QuotaErr)).toContain("30");
+    expect(experienceLimitMessage(l1QuotaErr)).toContain("30 次/天");
+
+    const requireRnErr = {
+      code: "AI_REAL_NAME_REQUIRED_FOR_QUOTA",
+      message: "raw",
+      details: { requires_real_name_for_quota: true, daily_limit: 15, verified_daily_limit: 30 },
+    };
+    expect(isMonthlyIdentityQuotaError(requireRnErr)).toBe(true);
+    expect(experienceLimitMessage(requireRnErr)).toContain("请先完成实名认证");
+
+    const buyerErr = {
+      code: "AI_DAILY_IDENTITY_QUOTA_EXCEEDED",
+      message: "raw",
+      details: { is_buyer: true, daily_limit: 50 },
+    };
+    expect(experienceLimitMessage(buyerErr)).toContain("提示平台");
+
+    // Backward-compatible legacy monthly code still formats cleanly
+    const legacyErr = {
+      code: "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED",
+      message: "raw",
+      details: { can_upgrade_by_real_name: true, monthly_limit: 15, verified_monthly_limit: 30 },
+    };
+    expect(isMonthlyIdentityQuotaError(legacyErr)).toBe(true);
+    expect(experienceLimitMessage(legacyErr)).toContain("30");
+
     expect(experienceLimitMessage({ code: "AI_DIALOGUE_RATE_LIMITED", message: "" })).toContain("频繁");
   });
 

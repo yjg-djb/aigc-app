@@ -67,23 +67,45 @@ export function createAgentAppCandidateRoutes(dependencies: {
       const code = typeof source.code === "string" && /^(AI_[A-Z0-9_]{1,90}|UNAUTHORIZED|ACCOUNT_ACCESS_DISABLED)$/u.test(source.code) ? source.code : "AI_AGENT_APP_REQUEST_FAILED";
       const detail = source.details && typeof source.details === "object" ? source.details as Record<string, unknown> : {};
       const recovery = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T[0-9:.]+Z$/u.test(value) && Number.isFinite(Date.parse(value)) ? value : null;
+      const isIdentityQuotaCode = code === "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED" || code === "AI_DAILY_IDENTITY_QUOTA_EXCEEDED" || code === "AI_REAL_NAME_REQUIRED_FOR_QUOTA";
+      const dailyLimit = typeof detail.daily_limit === "number" ? detail.daily_limit : typeof detail.monthly_limit === "number" ? detail.monthly_limit : null;
+      const dailyUsed = typeof detail.daily_used === "number" ? detail.daily_used : typeof detail.monthly_used === "number" ? detail.monthly_used : null;
+      const verifiedDaily = typeof detail.verified_daily_limit === "number" ? detail.verified_daily_limit : typeof detail.verified_monthly_limit === "number" ? detail.verified_monthly_limit : null;
       const details = status === 429 && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT"].includes(code)
         ? { retryAt: recovery(detail.retryAt), resetsAt: recovery(detail.resetsAt) }
-        : status === 429 && code === "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"
+        : status === 429 && isIdentityQuotaCode
         ? {
             level: detail.level === "L2" ? "L2" : "L1",
-            monthly_limit: typeof detail.monthly_limit === "number" ? detail.monthly_limit : null,
-            monthly_used: typeof detail.monthly_used === "number" ? detail.monthly_used : null,
-            monthly_remaining: typeof detail.monthly_remaining === "number" ? detail.monthly_remaining : 0,
-            verified_monthly_limit: typeof detail.verified_monthly_limit === "number" ? detail.verified_monthly_limit : null,
+            tier: typeof detail.tier === "string" ? detail.tier : undefined,
+            daily_limit: dailyLimit,
+            daily_used: dailyUsed,
+            daily_remaining: typeof detail.daily_remaining === "number" ? detail.daily_remaining : 0,
+            verified_daily_limit: verifiedDaily,
+            is_buyer: detail.is_buyer === true,
+            requires_real_name_for_quota: code === "AI_REAL_NAME_REQUIRED_FOR_QUOTA" || detail.requires_real_name_for_quota === true,
+            risk_degraded: detail.risk_degraded === true,
+            monthly_limit: dailyLimit,
+            monthly_used: dailyUsed,
+            monthly_remaining: typeof detail.daily_remaining === "number" ? detail.daily_remaining : 0,
+            verified_monthly_limit: verifiedDaily,
             can_upgrade_by_real_name: detail.can_upgrade_by_real_name === true,
+            retryAt: recovery(detail.retryAt),
             resetsAt: recovery(detail.resetsAt),
           }
         : undefined;
-      const message = code === "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"
-        ? (detail.can_upgrade_by_real_name === true
-            ? `本月免费 AI 次数（${typeof detail.monthly_limit === "number" ? detail.monthly_limit : 10} 次）已用完，完成实名认证可立即提升至 ${typeof detail.verified_monthly_limit === "number" ? detail.verified_monthly_limit : 30} 次/月。`
-            : `本月免费 AI 次数（${typeof detail.monthly_limit === "number" ? detail.monthly_limit : 10} 次）已用完，将于下月 1 日自动恢复。`)
+      const requireRn = code === "AI_REAL_NAME_REQUIRED_FOR_QUOTA" || detail.requires_real_name_for_quota === true;
+      const effLimit = dailyLimit ?? 15;
+      const effVerified = verifiedDaily ?? 30;
+      const message = isIdentityQuotaCode
+        ? (requireRn
+            ? `您已免费体验多次，请先完成实名认证继续使用；认证通过后即可解锁每日 ${effVerified} 次免费 AI 额度。`
+            : detail.is_buyer === true
+              ? `今日免费 AI 次数（${effLimit} 次）已用完，明天 00:00 自动恢复；已同步提示平台为您评估提升定制额度。`
+              : detail.can_upgrade_by_real_name === true
+                ? `今日免费 AI 次数（${effLimit} 次）已用完，完成实名认证可立即提升至 ${effVerified} 次/天，或明天 00:00 自动恢复。`
+                : detail.risk_degraded === true
+                  ? `当前账号今日免费 AI 次数（${effLimit} 次）已用完，明天 00:00 自动恢复；完成任意有效商品下单后可立即恢复更高每日额度。`
+                  : `今日免费 AI 次数（${effLimit} 次）已用完，将于明天 00:00 自动恢复。`)
         : "Agent 请求未完成，请按原任务编号查询状态。";
       throw Object.assign(new Error(message, { cause }), { statusCode: status, code, retryable: false, expose: true, ...(details ? { details } : {}) });
     } finally { req.removeListener("aborted", stop); res.removeListener("close", stop); }

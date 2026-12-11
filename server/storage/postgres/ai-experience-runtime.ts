@@ -1,8 +1,9 @@
 import type { QueryExecutor } from "../../core/database.ts";
 import { aiGenerationError, type GenerationKind } from "../../context/ai-generation.ts";
+import { formatAiQuotaBlockMessage } from "../../context/trust-governance.ts";
 import { normalizeExperiencePolicy, validateExperiencePolicy, type ExperiencePolicy, type ExperienceAvailability } from "../../../shared/ai-experience-policy.ts";
 import { experienceRuntimeInstalled } from "./ai-experience-runtime-schema.ts";
-import { readConsumerIdentityAiQuota } from "./trust-governance-guards.ts";
+import { readConsumerIdentityAiQuota, recordConsumerAiQuotaAlerts } from "./trust-governance-guards.ts";
 
 export type ExperienceFeature = "creation" | "display";
 type Clock = { at: Date; starts: Date; ends: Date };
@@ -64,9 +65,16 @@ async function inspect(tx: QueryExecutor, user: string, kind: GenerationKind, lo
     retryAt = new Date(Math.max(cooldownUntil, usage.recent >= policy.protection.requestsPerMinute && usage.oldest_at ? usage.oldest_at.getTime() + 60000 : 0)).toISOString();
   }
   const rawDailyRemaining = Math.max(0, policy.daily.total - used);
-  const effectiveDailyRemaining = identityQuota ? Math.min(rawDailyRemaining, identityQuota.monthly_remaining) : rawDailyRemaining;
-  const availability: ExperienceAvailability = { version, feature, dailyLimit: policy.daily.total, dailyRemaining: effectiveDailyRemaining,
-    bonusRemaining: grants.reduce((sum, g) => sum + Math.max(0, g.remaining), 0), resetsAt: clock.ends.toISOString(),
+  // Global policy.daily.total === 0 acts as an emergency free-tier kill-switch.
+  // Otherwise, the user's 4-tier daily identity quota (L1 15 / L2 30 / L3 50 / L4 100 / custom) is authoritative.
+  const effectiveDailyLimit = identityQuota
+    ? (policy.daily.total === 0 ? 0 : identityQuota.daily_limit)
+    : policy.daily.total;
+  const effectiveDailyRemaining = identityQuota
+    ? (policy.daily.total === 0 ? 0 : identityQuota.daily_remaining)
+    : rawDailyRemaining;
+  const availability: ExperienceAvailability = { version, feature, dailyLimit: effectiveDailyLimit, dailyRemaining: effectiveDailyRemaining,
+    bonusRemaining: grants.reduce((sum, g) => sum + Math.max(0, g.remaining), 0), resetsAt: identityQuota?.resets_at ?? clock.ends.toISOString(),
     activeCount: usage.active, activeLimit, blockedReason, retryAt };
   return { availability, grants, clock, identityQuota };
 }
@@ -89,15 +97,15 @@ export async function reserveExperience(tx: QueryExecutor, user: string, id: str
   const grant = grants.find(g => g.remaining > 0);
   const source = a.dailyRemaining > 0 ? "daily" : grant ? "purchase" : "credits";
   if (source === "credits" && !(await tx.query("select 1 from ai_credit_accounts where user_id=$1 and available_credits>=$2 and cycle_ends_at>$3", [user, credits, clock.at])).rows.length) {
-    if (identityQuota && identityQuota.monthly_remaining <= 0) {
-      const shanghaiMs = clock.at.getTime() + 8 * 3600_000;
-      const shanghaiNow = new Date(shanghaiMs);
-      const nextMonthResetAt = new Date(Date.UTC(shanghaiNow.getUTCFullYear(), shanghaiNow.getUTCMonth() + 1, 1, 0, 0, 0) - 8 * 3600_000).toISOString();
-      const msg = identityQuota.can_upgrade_by_real_name
-        ? `本月免费 AI 次数（${identityQuota.monthly_limit} 次）已用完，完成实名认证可立即提升至 ${identityQuota.verified_monthly_limit} 次/月。`
-        : `本月免费 AI 次数（${identityQuota.monthly_limit} 次）已用完，将于下月 1 日自动恢复。`;
-      throw Object.assign(aiGenerationError(msg, 429, "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"), {
-        details: { ...identityQuota, retryAt: null, resetsAt: nextMonthResetAt },
+    if (identityQuota && (identityQuota.requires_real_name_for_quota || identityQuota.daily_remaining <= 0)) {
+      const code = identityQuota.requires_real_name_for_quota ? "AI_REAL_NAME_REQUIRED_FOR_QUOTA" : "AI_DAILY_IDENTITY_QUOTA_EXCEEDED";
+      const msg = formatAiQuotaBlockMessage(identityQuota);
+      throw Object.assign(aiGenerationError(msg, 429, code), {
+        details: {
+          ...identityQuota,
+          retryAt: identityQuota.requires_real_name_for_quota ? null : identityQuota.resets_at,
+          resetsAt: identityQuota.resets_at,
+        },
         retryable: false,
       });
     }
@@ -107,6 +115,9 @@ export async function reserveExperience(tx: QueryExecutor, user: string, id: str
     set starts_at=excluded.starts_at,ends_at=excluded.ends_at`, [user, clock.starts, clock.ends]);
   await tx.query(`insert into ai_experience_runtime.reservations(generation_id,attempt,user_id,feature,source,order_id,policy_version,cycle_start,cycle_end,admitted_at)
     values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [id, attempt, user, a.feature, source, source === "purchase" ? grant!.order_id : null, a.version, clock.starts, clock.ends, clock.at]);
+  if (source === "daily" && identityQuota) {
+    await recordConsumerAiQuotaAlerts(tx, user, identityQuota, { usedDelta: 1 });
+  }
   return { enabled: true, sponsored: source !== "credits" };
 }
 

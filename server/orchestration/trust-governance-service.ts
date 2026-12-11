@@ -5,6 +5,7 @@ import {
   computeChineseIdHashBundle,
   normalizeCreatorCertificationInput,
   normalizeStoreRenewalInput,
+  normalizeTrustAiQuotaAlertHandleInput,
   normalizeTrustAiQuotaUpdate,
   normalizeUserRiskControlInput,
   requireTrustUuid,
@@ -195,6 +196,27 @@ export function createTrustGovernanceService(
       await requireAdmin(principal, "platform.ai.manage");
       const input = normalizeTrustAiQuotaUpdate(bodyRaw, headerKey);
       return repository.adminUpdateAiQuota(principal.accountId, input);
+    },
+
+    async adminListAiQuotaAlerts(principal: IdentityPrincipal, kindRaw: string | null, statusRaw: string | null, limitRaw: string | null) {
+      await requireAdmin(principal, "platform.ai.read");
+      const kind = kindRaw === "zero_order_risk" || kindRaw === "buyer_quota_boost" ? kindRaw : "all";
+      const status = statusRaw === "open" || statusRaw === "handled" || statusRaw === "dismissed" ? statusRaw : "all";
+      const limit = Math.max(1, Math.min(100, Number(limitRaw ?? 50) || 50));
+      if (!repository.adminListAiQuotaAlerts) {
+        return { items: [], counts: { open_buyer_boost: 0, open_zero_order_risk: 0, open_total: 0 } };
+      }
+      return repository.adminListAiQuotaAlerts({ kind, status, limit });
+    },
+
+    async adminHandleAiQuotaAlert(principal: IdentityPrincipal, alertIdRaw: string, bodyRaw: unknown, headerKey: unknown) {
+      await requireAdmin(principal, "platform.ai.manage");
+      if (!repository.adminHandleAiQuotaAlert) {
+        throw trustError("AI 额度提醒处置服务暂不可用", 503, "TRUST_ALERT_SERVICE_UNAVAILABLE");
+      }
+      const alertId = requireTrustUuid(alertIdRaw, "额度提醒记录");
+      const input = normalizeTrustAiQuotaAlertHandleInput(bodyRaw, headerKey);
+      return repository.adminHandleAiQuotaAlert(principal.accountId, alertId, input);
     },
 
     async adminListRealName(principal: IdentityPrincipal, statusRaw: string | null, limitRaw: string | null) {

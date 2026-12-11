@@ -50,6 +50,8 @@ export type AiGenerationBudget = {
     | "AI_EXPERIENCE_LIMIT"
     | "AI_EXPERIENCE_RATE_LIMIT"
     | "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED"
+    | "AI_DAILY_IDENTITY_QUOTA_EXCEEDED"
+    | "AI_REAL_NAME_REQUIRED_FOR_QUOTA"
     | null;
   readonly refreshedAt: string;
 };

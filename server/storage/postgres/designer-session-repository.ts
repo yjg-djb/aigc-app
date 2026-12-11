@@ -11,6 +11,7 @@ import { captureDesignerCreate, captureDesignerGenerate, captureDesignerTurn, de
 import type { AgentAppCommand } from "../../context/agent-app-task.ts";
 import { runDesignerContinuation } from "./designer-worker-admission.ts";
 import { generateForConsumer } from "./designer-consumer-generation.ts";
+import { recordConsumerAiQuotaAlertBestEffort } from "./trust-governance-guards.ts";
 import {composeDesignerDialogue,enqueueConsumerDialogue} from "./designer-consumer-dialogue.ts";
 import { prepareDesignerDecision } from "./designer-continuation-input.ts";
 import { resolveProductVariantSelection, type ProductVariantSpecRow } from "../../context/product-variant-matching.ts";
@@ -324,7 +325,8 @@ export function createPostgresDesignerRepository(database: Database, operationsE
     },
     async generate(user:string,id:string,input:ReturnType<typeof captureDesignerGenerate>,admit:(tx:QueryExecutor,command:AgentAppCommand)=>Promise<{id:string;replayed:boolean}>,enabled=false) {
       const fingerprint=designerFingerprint({sessionId:id,...input});
-      return database.run(async tx=>{
+      try {
+      return await database.run(async tx=>{
         if(ordinaryWeb){await webActor(tx,user);return generateForConsumer(tx,user,id,input,enabled);}
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))",[`designer-generate:${input.idempotencyKey}`]);
         const row=await session(tx,user,id);
@@ -434,6 +436,13 @@ export function createPostgresDesignerRepository(database: Database, operationsE
           values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)`,[receipt.id,user,id,row.version,fingerprint,JSON.stringify(decision.snapshot)]);
         return receipt;
       });
+      } catch (error) {
+        const code = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+        if (["AI_DAILY_IDENTITY_QUOTA_EXCEEDED", "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED", "AI_EXPERIENCE_LIMIT", "AI_DAILY_QUOTA_EXCEEDED"].includes(code)) {
+          await recordConsumerAiQuotaAlertBestEffort(database, user, { hitLimit: true });
+        }
+        throw error;
+      }
     },
   };
   return repository;

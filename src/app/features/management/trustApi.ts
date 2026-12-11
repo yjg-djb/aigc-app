@@ -1,10 +1,57 @@
 import { apiRequest } from "../../services/httpClient";
 
+export type AiQuotaTier = "unverified" | "verified" | "buyer" | "vip" | "restricted";
+export type AiQuotaTierOverride = "auto" | AiQuotaTier;
+export type AiQuotaAlertKind = "zero_order_risk" | "buyer_quota_boost";
+export type AiQuotaAlertStatus = "open" | "handled" | "dismissed";
+export type AiQuotaAlertAction = "upgrade_vip" | "custom_limit" | "degrade_risk" | "exempt_risk" | "dismiss";
+
 export interface TrustAiQuotaSettings {
+  unverified_daily_limit: number;
+  verified_daily_limit: number;
+  buyer_daily_limit: number;
+  vip_daily_limit: number;
+  zero_order_window_days: number;
+  unverified_zero_order_real_name_threshold: number;
+  verified_zero_order_risk_alert_threshold: number;
+  auto_degrade_zero_order_risk: boolean;
+  risk_degraded_daily_limit: number;
+  buyer_alert_usage_percent: number;
   unverified_monthly_limit: number;
   verified_monthly_limit: number;
   version: number;
   updated_at: string;
+}
+
+export interface TrustAiQuotaAlertRecord {
+  id: string;
+  user_id: string;
+  display_name: string;
+  kind: AiQuotaAlertKind;
+  alert_day: string;
+  status: AiQuotaAlertStatus;
+  tier: AiQuotaTier;
+  daily_used: number;
+  daily_limit: number;
+  window_used: number;
+  valid_paid_orders: number;
+  paid_amount_fen: number;
+  message: string;
+  handle_action: AiQuotaAlertAction | null;
+  handle_note: string;
+  handled_at: string | null;
+  version: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TrustAiQuotaAlertsResponse {
+  items: TrustAiQuotaAlertRecord[];
+  counts: {
+    open_buyer_boost: number;
+    open_zero_order_risk: number;
+    open_total: number;
+  };
 }
 
 export interface RealNameReviewItem {
@@ -63,11 +110,31 @@ export interface AdminUserTrustSummary {
     reviewed_at?: string | null;
     version?: number;
   };
+  ai_quota?: {
+    level: "L1" | "L2";
+    tier: AiQuotaTier;
+    tier_label: string;
+    daily_limit: number;
+    daily_used: number;
+    daily_remaining: number;
+    day: string;
+    window_days: number;
+    window_used: number;
+    valid_paid_orders: number;
+    paid_amount_fen: number;
+    is_buyer: boolean;
+    requires_real_name_for_quota: boolean;
+    zero_order_risk_flagged: boolean;
+    risk_degraded: boolean;
+  } | null;
   risk_controls: {
     restrict_review_direct: boolean;
     restrict_fast_refund: boolean;
     restrict_checkout: boolean;
     risk_note: string;
+    ai_quota_tier?: AiQuotaTierOverride;
+    ai_daily_limit_override?: number | null;
+    ai_risk_exempt?: boolean;
     version: number;
     updated_at: string | null;
   };
@@ -136,14 +203,41 @@ export async function submitStoreRenewal(input: {
 }
 
 export async function getTrustAiQuota(): Promise<TrustAiQuotaSettings | null> {
-  const data = await apiRequest<{ settings?: TrustAiQuotaSettings }>("/api/admin/trust/ai-quota");
-  if (!data?.settings || typeof data.settings.unverified_monthly_limit !== "number") return null;
-  return data.settings;
+  const data = await apiRequest<{ settings?: Partial<TrustAiQuotaSettings> }>("/api/admin/trust/ai-quota");
+  const s = data?.settings;
+  if (!s) return null;
+  const unverified = typeof s.unverified_daily_limit === "number" ? s.unverified_daily_limit : typeof s.unverified_monthly_limit === "number" ? s.unverified_monthly_limit : null;
+  const verified = typeof s.verified_daily_limit === "number" ? s.verified_daily_limit : typeof s.verified_monthly_limit === "number" ? s.verified_monthly_limit : null;
+  if (unverified === null || verified === null) return null;
+  return {
+    unverified_daily_limit: unverified,
+    verified_daily_limit: verified,
+    buyer_daily_limit: typeof s.buyer_daily_limit === "number" ? s.buyer_daily_limit : Math.max(verified, 50),
+    vip_daily_limit: typeof s.vip_daily_limit === "number" ? s.vip_daily_limit : Math.max(verified, 100),
+    zero_order_window_days: typeof s.zero_order_window_days === "number" ? s.zero_order_window_days : 30,
+    unverified_zero_order_real_name_threshold: typeof s.unverified_zero_order_real_name_threshold === "number" ? s.unverified_zero_order_real_name_threshold : 45,
+    verified_zero_order_risk_alert_threshold: typeof s.verified_zero_order_risk_alert_threshold === "number" ? s.verified_zero_order_risk_alert_threshold : 150,
+    auto_degrade_zero_order_risk: Boolean(s.auto_degrade_zero_order_risk),
+    risk_degraded_daily_limit: typeof s.risk_degraded_daily_limit === "number" ? s.risk_degraded_daily_limit : 5,
+    buyer_alert_usage_percent: typeof s.buyer_alert_usage_percent === "number" ? s.buyer_alert_usage_percent : 80,
+    unverified_monthly_limit: unverified,
+    verified_monthly_limit: verified,
+    version: typeof s.version === "number" ? s.version : 1,
+    updated_at: typeof s.updated_at === "string" ? s.updated_at : new Date().toISOString(),
+  };
 }
 
 export async function updateTrustAiQuota(input: {
-  unverified_monthly_limit: number;
-  verified_monthly_limit: number;
+  unverified_daily_limit: number;
+  verified_daily_limit: number;
+  buyer_daily_limit: number;
+  vip_daily_limit: number;
+  zero_order_window_days: number;
+  unverified_zero_order_real_name_threshold: number;
+  verified_zero_order_risk_alert_threshold: number;
+  auto_degrade_zero_order_risk: boolean;
+  risk_degraded_daily_limit: number;
+  buyer_alert_usage_percent: number;
   expected_version: number;
   reason: string;
   idempotency_key: string;
@@ -151,7 +245,48 @@ export async function updateTrustAiQuota(input: {
   return apiRequest("/api/admin/trust/ai-quota", {
     method: "PATCH",
     headers: { "Idempotency-Key": input.idempotency_key },
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      ...input,
+      unverified_monthly_limit: input.unverified_daily_limit,
+      verified_monthly_limit: input.verified_daily_limit,
+    }),
+  });
+}
+
+export async function listTrustAiQuotaAlerts(params?: {
+  kind?: AiQuotaAlertKind | "all";
+  status?: AiQuotaAlertStatus | "all";
+  limit?: number;
+}): Promise<TrustAiQuotaAlertsResponse> {
+  const qs = new URLSearchParams();
+  qs.set("kind", params?.kind ?? "all");
+  qs.set("status", params?.status ?? "open");
+  qs.set("limit", String(params?.limit ?? 50));
+  const data = await apiRequest<Partial<TrustAiQuotaAlertsResponse>>(`/api/admin/trust/ai-quota-alerts?${qs.toString()}`);
+  return {
+    items: Array.isArray(data?.items) ? data.items : [],
+    counts: {
+      open_buyer_boost: Number(data?.counts?.open_buyer_boost ?? 0),
+      open_zero_order_risk: Number(data?.counts?.open_zero_order_risk ?? 0),
+      open_total: Number(data?.counts?.open_total ?? 0),
+    },
+  };
+}
+
+export async function handleTrustAiQuotaAlert(
+  alertId: string,
+  body: {
+    action: AiQuotaAlertAction;
+    daily_limit?: number | null;
+    reason: string;
+    expected_version: number;
+    idempotency_key: string;
+  },
+): Promise<{ replayed: boolean; item: TrustAiQuotaAlertRecord }> {
+  return apiRequest(`/api/admin/trust/ai-quota-alerts/${encodeURIComponent(alertId)}`, {
+    method: "PATCH",
+    headers: { "Idempotency-Key": body.idempotency_key },
+    body: JSON.stringify(body),
   });
 }
 
@@ -200,6 +335,9 @@ export async function updateAdminUserRiskControls(
     restrict_fast_refund: boolean;
     restrict_checkout: boolean;
     risk_note: string;
+    ai_quota_tier?: AiQuotaTierOverride;
+    ai_daily_limit_override?: number | null;
+    ai_risk_exempt?: boolean;
     expected_version: number;
     reason: string;
     idempotency_key: string;

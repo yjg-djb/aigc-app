@@ -253,7 +253,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         const rejectedSelection = stage === "submit" && command.agent === "display"
           && displayAdmissionRejected(error, "mode" in command.body.input ? "try_on" : "work");
         const rejectedQuota = stage === "submit" && failure.kind === "server" && failure.status === 429
-          && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED", "AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_OPERATIONS_MONTHLY_LIMIT"].includes(code);
+          && ["AI_EXPERIENCE_LIMIT", "AI_EXPERIENCE_RATE_LIMIT", "AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED", "AI_DAILY_IDENTITY_QUOTA_EXCEEDED", "AI_REAL_NAME_REQUIRED_FOR_QUOTA", "AI_CREDITS_EXPIRED", "AI_CREDITS_INSUFFICIENT", "AI_DAILY_QUOTA_EXCEEDED", "AI_ACTIVE_LIMIT_EXCEEDED", "AI_OPERATIONS_MONTHLY_LIMIT"].includes(code);
         const rejectedPause = stage === "submit" && failure.kind === "server" && failure.status === 503 && code === "AI_OPERATIONS_PAUSED";
         // Lost receipts and errors from later reads never authorize a new command/key.
         if (!priorSubmissionUncertain && (refreshTerms || rejectedSelection || rejectedQuota || rejectedPause)) {

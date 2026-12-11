@@ -3,12 +3,13 @@ import type { Database, QueryExecutor } from "../../core/database.ts";
 import type { IdentityPrincipal } from "../../context/account.ts";
 import {
   maskCreditCode,
-  TRUST_DEFAULT_UNVERIFIED_AI_MONTHLY_LIMIT,
-  TRUST_DEFAULT_VERIFIED_AI_MONTHLY_LIMIT,
   TRUST_RISK_LIMITS,
   trustError,
+  type AiQuotaAlertKind,
+  type AiQuotaAlertStatus,
   type CreatorCertificationInput,
   type StoreQualificationRenewalInput,
+  type TrustAiQuotaAlertHandleInput,
   type TrustAiQuotaSettings,
   type TrustAiQuotaUpdateInput,
   type TrustGovernanceRepository,
@@ -19,6 +20,12 @@ import {
 } from "../../context/trust-governance.ts";
 import { trustGovernanceSchemaAvailable } from "./trust-governance-schema.ts";
 import { mapTrustPgError, readConsumerIdentityAiQuota } from "./trust-governance-guards.ts";
+import {
+  adminGetTrustAiQuota,
+  adminHandleTrustAiQuotaAlert,
+  adminListTrustAiQuotaAlerts,
+  adminUpdateTrustAiQuota,
+} from "./trust-ai-quota-admin-repository.ts";
 import { synchronizeWebConsumer } from "./web-consumer-identity.ts";
 import { lockIdentityProfile } from "./identity-profile-sync.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
@@ -38,7 +45,14 @@ function nullableIso(value: unknown): string | null {
   return value == null ? null : iso(value);
 }
 
-export { readConsumerIdentityAiQuota, assertCheckoutTrustRisk, evaluateOrderReviewTrustRisk, evaluateAfterSaleFastRefundTrustRisk } from "./trust-governance-guards.ts";
+export {
+  readConsumerIdentityAiQuota,
+  recordConsumerAiQuotaAlerts,
+  recordConsumerAiQuotaAlertBestEffort,
+  assertCheckoutTrustRisk,
+  evaluateOrderReviewTrustRisk,
+  evaluateAfterSaleFastRefundTrustRisk,
+} from "./trust-governance-guards.ts";
 export type { ConsumerIdentityAiQuotaStatus } from "./trust-governance-guards.ts";
 export type { TrustPrivateFileRecord, TrustGovernanceRepository } from "../../context/trust-governance.ts";
 
@@ -676,65 +690,19 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
     },
 
     async adminGetAiQuota(): Promise<TrustAiQuotaSettings> {
-      return database.run(async tx => {
-        if (managed) {
-          const row = (await tx.query<{ cfg: TrustAiQuotaSettings }>("select ido_trust.admin_get_ai_quota() as cfg")).rows[0];
-          return row?.cfg ?? { unverified_monthly_limit: 10, verified_monthly_limit: 30, version: 1, updated_at: new Date().toISOString() };
-        }
-        if (!(await trustGovernanceSchemaAvailable(tx))) {
-          return { unverified_monthly_limit: 10, verified_monthly_limit: 30, version: 1, updated_at: new Date().toISOString() };
-        }
-        const row = (await tx.query<Row>("select unverified_monthly_limit,verified_monthly_limit,version,updated_at from public.trust_ai_quota_settings where singleton=true")).rows[0];
-        return {
-          unverified_monthly_limit: Number(row?.unverified_monthly_limit ?? 10),
-          verified_monthly_limit: Number(row?.verified_monthly_limit ?? 30),
-          version: Number(row?.version ?? 1),
-          updated_at: row?.updated_at ? iso(row.updated_at) : new Date().toISOString(),
-        };
-      });
+      return database.run(tx => adminGetTrustAiQuota(tx, managed));
     },
 
     async adminUpdateAiQuota(actorId: string, input: TrustAiQuotaUpdateInput) {
-      const fp = createHash("sha256").update(JSON.stringify(input)).digest("hex");
-      return database.run(async tx => {
-        if (managed) {
-          const row = (await tx.query<{ outcome: string; snapshot: TrustAiQuotaSettings }>(
-            "select * from ido_trust.admin_update_ai_quota($1,$2,$3,$4,$5::uuid,$6)",
-            [input.unverified_monthly_limit, input.verified_monthly_limit, input.expected_version, input.reason, input.idempotency_key, fp],
-          )).rows[0];
-          if (row?.outcome === "ok" || row?.outcome === "replay") return { replayed: row.outcome === "replay", settings: row.snapshot };
-          if (row?.outcome === "stale") throw trustError("实名 AI 额度配置已变化，请刷新后再保存", 409, "TRUST_AI_QUOTA_VERSION_CONFLICT");
-          if (row?.outcome === "conflict") throw trustError("同一幂等键不能更改配置内容", 409, "TRUST_IDEMPOTENCY_CONFLICT");
-          throw trustError("实名 AI 额度配置保存失败", 500, "TRUST_AI_QUOTA_SAVE_FAILED");
-        }
-        const eventKey = `trust-ai-quota:${actorId}:${input.idempotency_key}`;
-        await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [eventKey]);
-        const prior = (await tx.query<{ metadata: { fingerprint?: string; snapshot?: TrustAiQuotaSettings } }>("select metadata from public.platform_admin_audit_events where source_event_key=$1", [eventKey])).rows[0];
-        if (prior) {
-          if (prior.metadata?.fingerprint !== fp) throw trustError("同一幂等键不能更改配置内容", 409, "TRUST_IDEMPOTENCY_CONFLICT");
-          return { replayed: true, settings: prior.metadata.snapshot! };
-        }
-        const oldRow = (await tx.query<Row>("select * from public.trust_ai_quota_settings where singleton=true for update")).rows[0];
-        if (!oldRow || Number(oldRow.version) !== input.expected_version) {
-          throw trustError("实名 AI 额度配置已变化，请刷新后再保存", 409, "TRUST_AI_QUOTA_VERSION_CONFLICT");
-        }
-        const updated = (await tx.query<Row>(
-          "update public.trust_ai_quota_settings set unverified_monthly_limit=$1,verified_monthly_limit=$2,version=version+1,updated_by=$3::uuid,updated_at=now() where singleton=true returning unverified_monthly_limit,verified_monthly_limit,version,updated_at",
-          [input.unverified_monthly_limit, input.verified_monthly_limit, actorId],
-        )).rows[0]!;
-        const snap: TrustAiQuotaSettings = {
-          unverified_monthly_limit: Number(updated.unverified_monthly_limit),
-          verified_monthly_limit: Number(updated.verified_monthly_limit),
-          version: Number(updated.version),
-          updated_at: iso(updated.updated_at),
-        };
-        await tx.query(
-          `insert into public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)
-           values($1::uuid,'platform.ai.manage','trust.ai_quota.update','trust_ai_quota','global',$2,$3,$4::jsonb,$5::jsonb,$6::jsonb)`,
-          [actorId, eventKey, input.reason, JSON.stringify(oldRow), JSON.stringify(snap), JSON.stringify({ fingerprint: fp, snapshot: snap })],
-        );
-        return { replayed: false, settings: snap };
-      });
+      return database.run(tx => adminUpdateTrustAiQuota(tx, managed, actorId, input));
+    },
+
+    async adminListAiQuotaAlerts(query: { readonly kind: AiQuotaAlertKind | "all"; readonly status: AiQuotaAlertStatus | "all"; readonly limit: number }) {
+      return database.run(tx => adminListTrustAiQuotaAlerts(tx, managed, query));
+    },
+
+    async adminHandleAiQuotaAlert(actorId: string, alertId: string, input: TrustAiQuotaAlertHandleInput) {
+      return database.run(tx => adminHandleTrustAiQuotaAlert(tx, managed, actorId, alertId, input));
     },
 
     async adminListRealName(statusFilter: string, limit: number) {
@@ -1042,6 +1010,7 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
         )).rows[0];
         const as30 = Number(m?.as_30d ?? 0);
         const ord30 = Number(m?.ord_30d ?? 0);
+        const aiQuota = await readConsumerIdentityAiQuota(tx, userId);
         return {
           user_id: userId,
           identity: idRow
@@ -1070,11 +1039,15 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
                 version: Number(crRow.version),
               }
             : { status: "none" },
+          ai_quota: aiQuota,
           risk_controls: {
             restrict_review_direct: Boolean(rcRow?.restrict_review_direct),
             restrict_fast_refund: Boolean(rcRow?.restrict_fast_refund),
             restrict_checkout: Boolean(rcRow?.restrict_checkout),
             risk_note: String(rcRow?.risk_note ?? ""),
+            ai_quota_tier: String(rcRow?.ai_quota_tier ?? "auto"),
+            ai_daily_limit_override: rcRow?.ai_daily_limit_override == null ? null : Number(rcRow.ai_daily_limit_override),
+            ai_risk_exempt: Boolean(rcRow?.ai_risk_exempt),
             version: Number(rcRow?.version ?? 1),
             updated_at: nullableIso(rcRow?.updated_at),
           },
@@ -1093,10 +1066,33 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
       const fp = createHash("sha256").update(JSON.stringify({ userId, ...input })).digest("hex");
       return database.run(async tx => {
         if (managed) {
-          const row = (await tx.query<{ outcome: string; snapshot: unknown }>(
-            "select * from ido_trust.admin_set_user_risk_controls($1::uuid,$2,$3,$4,$5,$6,$7,$8::uuid,$9)",
-            [userId, input.restrict_review_direct, input.restrict_fast_refund, input.restrict_checkout, input.risk_note, input.expected_version, input.reason, input.idempotency_key, fp],
-          )).rows[0];
+          const hasV2 = (await tx.query<{ ok: boolean }>(
+            "select to_regprocedure('ido_trust.admin_set_user_risk_controls_v2(uuid,jsonb,integer,text,uuid,text)') is not null as ok",
+          )).rows[0]?.ok === true;
+          const row = hasV2
+            ? (await tx.query<{ outcome: string; snapshot: unknown }>(
+                "select * from ido_trust.admin_set_user_risk_controls_v2($1::uuid,$2::jsonb,$3,$4,$5::uuid,$6)",
+                [
+                  userId,
+                  JSON.stringify({
+                    restrict_review_direct: input.restrict_review_direct,
+                    restrict_fast_refund: input.restrict_fast_refund,
+                    restrict_checkout: input.restrict_checkout,
+                    risk_note: input.risk_note,
+                    ...(input.ai_quota_tier !== undefined ? { ai_quota_tier: input.ai_quota_tier } : {}),
+                    ...(input.ai_daily_limit_override !== undefined ? { ai_daily_limit_override: input.ai_daily_limit_override } : {}),
+                    ...(input.ai_risk_exempt !== undefined ? { ai_risk_exempt: input.ai_risk_exempt } : {}),
+                  }),
+                  input.expected_version,
+                  input.reason,
+                  input.idempotency_key,
+                  fp,
+                ],
+              )).rows[0]
+            : (await tx.query<{ outcome: string; snapshot: unknown }>(
+                "select * from ido_trust.admin_set_user_risk_controls($1::uuid,$2,$3,$4,$5,$6,$7,$8::uuid,$9)",
+                [userId, input.restrict_review_direct, input.restrict_fast_refund, input.restrict_checkout, input.risk_note, input.expected_version, input.reason, input.idempotency_key, fp],
+              )).rows[0];
           if (row?.outcome === "ok" || row?.outcome === "replay") return { replayed: row.outcome === "replay", risk_controls: row.snapshot };
           if (row?.outcome === "missing") throw trustError("用户不存在", 404, "USER_NOT_FOUND");
           if (row?.outcome === "stale") throw trustError("风控配置已变化，请刷新后再保存", 409, "USER_RISK_CONTROL_VERSION_CONFLICT");
@@ -1115,10 +1111,19 @@ export function createPostgresTrustGovernanceRepository(database: Database, mana
         await tx.query("insert into public.user_risk_controls(user_id) values($1::uuid) on conflict(user_id) do nothing", [userId]);
         const oldRow = (await tx.query<Row>("select * from public.user_risk_controls where user_id=$1::uuid for update", [userId])).rows[0]!;
         if (Number(oldRow.version) !== input.expected_version) throw trustError("风控配置已变化，请刷新后再保存", 409, "USER_RISK_CONTROL_VERSION_CONFLICT");
+        const nextTier = input.ai_quota_tier ?? String(oldRow.ai_quota_tier ?? "auto");
+        const nextOverride = input.ai_daily_limit_override === undefined
+          ? (oldRow.ai_daily_limit_override == null ? null : Number(oldRow.ai_daily_limit_override))
+          : input.ai_daily_limit_override;
+        const nextExempt = input.ai_risk_exempt === undefined ? Boolean(oldRow.ai_risk_exempt) : input.ai_risk_exempt;
         const updated = (await tx.query<Row>(
-          `update public.user_risk_controls set restrict_review_direct=$2,restrict_fast_refund=$3,restrict_checkout=$4,risk_note=$5,version=version+1,updated_by=$6::uuid,updated_at=now()
-           where user_id=$1::uuid returning restrict_review_direct,restrict_fast_refund,restrict_checkout,risk_note,version,updated_at`,
-          [userId, input.restrict_review_direct, input.restrict_fast_refund, input.restrict_checkout, input.risk_note, actorId],
+          `update public.user_risk_controls
+           set restrict_review_direct=$2,restrict_fast_refund=$3,restrict_checkout=$4,risk_note=$5,
+               ai_quota_tier=$6,ai_daily_limit_override=$7,ai_risk_exempt=$8,
+               version=version+1,updated_by=$9::uuid,updated_at=now()
+           where user_id=$1::uuid
+           returning restrict_review_direct,restrict_fast_refund,restrict_checkout,risk_note,ai_quota_tier,ai_daily_limit_override,ai_risk_exempt,version,updated_at`,
+          [userId, input.restrict_review_direct, input.restrict_fast_refund, input.restrict_checkout, input.risk_note, nextTier, nextOverride, nextExempt, actorId],
         )).rows[0]!;
         await tx.query(
           `insert into public.platform_admin_audit_events(actor_id,permission,action,resource_type,resource_id,source_event_key,reason,before_state,after_state,metadata)

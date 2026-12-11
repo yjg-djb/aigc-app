@@ -22,7 +22,7 @@ export function CanvasGenerationStatus({ busy, error, primaryError, task, uncert
   // A new command's explicit rejection must not be hidden by an older task.
   // Unrelated preview errors, in contrast, never mask the task's terminal state.
   const message = heldFailure ? copy.failureHeld : primaryError ?? (terminal ? canvasTaskFailureMessage(task) ?? copy[task!.state] : error ?? (uncertain ? copy.confirmingSubmission : progress));
-  const showRealNameCta = Boolean(onOpenRealName && message && /实名认证|免费 AI 次数|AI_MONTHLY_IDENTITY_QUOTA_EXCEEDED/u.test(message));
+  const showRealNameCta = Boolean(onOpenRealName && message && /实名认证|AI_REAL_NAME_REQUIRED_FOR_QUOTA/u.test(message));
   const canReload = !showRealNameCta && (taskFailure || (primaryError ? primaryErrorCanReload : !!error || uncertain && !busy));
   const key = `${task?.id ?? ""}:${task?.state ?? ""}:${message}`;
   if (!message || dismissed === key) return null;

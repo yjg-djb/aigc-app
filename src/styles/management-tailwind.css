@@ -101,6 +101,7 @@
 @source '../app/features/management/StoreOnboarding.tsx';
 @source '../app/features/management/StoreProductLinkGovernance.tsx';
 @source '../app/features/management/StoreProfile.tsx';
+@source '../app/features/management/TrustAiQuotaPanel.tsx';
 @source '../app/features/management/UserManagement.tsx';
 @source '../app/features/management/UserRoleEditor.tsx';
 @source '../app/features/management/UserTrustWorkspace.tsx';

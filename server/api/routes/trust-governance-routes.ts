@@ -35,6 +35,8 @@ interface TrustRouteService {
   submitStoreRenewal(principal: Principal, bodyRaw: unknown): Promise<unknown>;
   adminGetAiQuota(principal: Principal): Promise<unknown>;
   adminUpdateAiQuota(principal: Principal, bodyRaw: unknown, headerKey: unknown): Promise<unknown>;
+  adminListAiQuotaAlerts?(principal: Principal, kindRaw: string | null, statusRaw: string | null, limitRaw: string | null): Promise<unknown>;
+  adminHandleAiQuotaAlert?(principal: Principal, alertIdRaw: string, bodyRaw: unknown, headerKey: unknown): Promise<unknown>;
   adminListRealName(principal: Principal, statusRaw: string | null, limitRaw: string | null): Promise<unknown>;
   adminReviewRealName(principal: Principal, idRaw: string, bodyRaw: unknown, headerKey: unknown): Promise<unknown>;
   adminListCreatorCerts(principal: Principal, statusRaw: string | null, limitRaw: string | null): Promise<unknown>;
@@ -210,6 +212,41 @@ export function createTrustGovernanceRoutes({ service, authenticate, readJsonBod
         send(res, 200, await service.adminUpdateAiQuota(principal, await readJsonBody(req, 65536), req.headers["idempotency-key"]));
         return true;
       }
+    }
+    if (path === "/api/admin/trust/ai-quota-alerts" && method === "GET") {
+      if (!service.adminListAiQuotaAlerts) {
+        throw routeError("AI 额度提醒服务暂不可用", 503, "TRUST_ALERT_SERVICE_UNAVAILABLE");
+      }
+      res.setHeader("Cache-Control", "no-store");
+      send(
+        res,
+        200,
+        await service.adminListAiQuotaAlerts(
+          await authenticate(req),
+          url.searchParams.get("kind"),
+          url.searchParams.get("status"),
+          url.searchParams.get("limit"),
+        ),
+      );
+      return true;
+    }
+    const aiAlertHandle = path.match(/^\/api\/admin\/trust\/ai-quota-alerts\/([^/]+)$/u);
+    if (aiAlertHandle && method === "PATCH") {
+      if (!service.adminHandleAiQuotaAlert) {
+        throw routeError("AI 额度提醒处置服务暂不可用", 503, "TRUST_ALERT_SERVICE_UNAVAILABLE");
+      }
+      res.setHeader("Cache-Control", "no-store");
+      send(
+        res,
+        200,
+        await service.adminHandleAiQuotaAlert(
+          await authenticate(req),
+          decodeURIComponent(aiAlertHandle[1] || ""),
+          await readJsonBody(req, 65536),
+          req.headers["idempotency-key"],
+        ),
+      );
+      return true;
     }
     if (path === "/api/admin/trust/real-name-verifications" && method === "GET") {
       res.setHeader("Cache-Control", "no-store");

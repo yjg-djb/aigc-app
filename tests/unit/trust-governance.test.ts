@@ -4,14 +4,27 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildAccountDeletionEraseUpgradeSql } from "../../server/storage/postgres/account-deletion-runtime-schema";
 import {
+  TRUST_DEFAULT_AUTO_DEGRADE_ZERO_ORDER_RISK,
+  TRUST_DEFAULT_BUYER_AI_DAILY_LIMIT,
+  TRUST_DEFAULT_BUYER_ALERT_USAGE_PERCENT,
+  TRUST_DEFAULT_RISK_DEGRADED_DAILY_LIMIT,
+  TRUST_DEFAULT_UNVERIFIED_AI_DAILY_LIMIT,
   TRUST_DEFAULT_UNVERIFIED_AI_MONTHLY_LIMIT,
+  TRUST_DEFAULT_UNVERIFIED_ZERO_ORDER_REAL_NAME_THRESHOLD,
+  TRUST_DEFAULT_VERIFIED_AI_DAILY_LIMIT,
   TRUST_DEFAULT_VERIFIED_AI_MONTHLY_LIMIT,
+  TRUST_DEFAULT_VERIFIED_ZERO_ORDER_RISK_ALERT_THRESHOLD,
+  TRUST_DEFAULT_VIP_AI_DAILY_LIMIT,
+  TRUST_DEFAULT_ZERO_ORDER_WINDOW_DAYS,
   TRUST_ID_LEGACY_DEFAULT_SALT,
   TRUST_RISK_LIMITS,
   assertTrustConsentHeader,
   computeChineseIdHashBundle,
+  defaultTrustAiQuotaSettings,
   evaluateAfterSaleFastRefundRisk,
   evaluateReviewRisk,
+  evaluateUserAiQuotaPolicy,
+  formatAiQuotaBlockMessage,
   hashChineseIdNumber,
   manualReviewIdentityProvider,
   maskChineseIdNumber,
@@ -19,6 +32,7 @@ import {
   maskCreditCode,
   normalizeCreatorCertificationInput,
   normalizeStoreRenewalInput,
+  normalizeTrustAiQuotaAlertHandleInput,
   normalizeTrustAiQuotaUpdate,
   normalizeUserRiskControlInput,
   resolveIdentityVerificationProvider,
@@ -117,39 +131,93 @@ describe("trust-governance domain core", () => {
     expect(() => validateTrustPrivateImage("tiny.png", "image/png", new Uint8Array([1, 2, 3]))).toThrow(/16 字节/);
   });
 
-  it("enforces default 10/30 AI monthly limits and validates dynamic admin updates", () => {
-    expect(TRUST_DEFAULT_UNVERIFIED_AI_MONTHLY_LIMIT).toBe(10);
+  it("enforces default 15/30/50/100 4-tier daily AI limits, double zero-order thresholds, and validates dynamic admin updates", () => {
+    expect(TRUST_DEFAULT_UNVERIFIED_AI_DAILY_LIMIT).toBe(15);
+    expect(TRUST_DEFAULT_VERIFIED_AI_DAILY_LIMIT).toBe(30);
+    expect(TRUST_DEFAULT_BUYER_AI_DAILY_LIMIT).toBe(50);
+    expect(TRUST_DEFAULT_VIP_AI_DAILY_LIMIT).toBe(100);
+    expect(TRUST_DEFAULT_ZERO_ORDER_WINDOW_DAYS).toBe(30);
+    expect(TRUST_DEFAULT_UNVERIFIED_ZERO_ORDER_REAL_NAME_THRESHOLD).toBe(45);
+    expect(TRUST_DEFAULT_VERIFIED_ZERO_ORDER_RISK_ALERT_THRESHOLD).toBe(150);
+    expect(TRUST_DEFAULT_AUTO_DEGRADE_ZERO_ORDER_RISK).toBe(false);
+    expect(TRUST_DEFAULT_RISK_DEGRADED_DAILY_LIMIT).toBe(5);
+    expect(TRUST_DEFAULT_BUYER_ALERT_USAGE_PERCENT).toBe(80);
+    // Legacy aliases remain synced with unverified/verified daily defaults
+    expect(TRUST_DEFAULT_UNVERIFIED_AI_MONTHLY_LIMIT).toBe(15);
     expect(TRUST_DEFAULT_VERIFIED_AI_MONTHLY_LIMIT).toBe(30);
 
     const normalized = normalizeTrustAiQuotaUpdate(
       {
-        unverified_monthly_limit: 12,
-        verified_monthly_limit: 40,
+        unverified_daily_limit: 18,
+        verified_daily_limit: 35,
+        buyer_daily_limit: 60,
+        vip_daily_limit: 120,
+        zero_order_window_days: 30,
+        unverified_zero_order_real_name_threshold: 45,
+        verified_zero_order_risk_alert_threshold: 160,
+        auto_degrade_zero_order_risk: false,
+        risk_degraded_daily_limit: 5,
+        buyer_alert_usage_percent: 80,
         expected_version: 1,
-        reason: "暑期活动提升实名用户免费额度",
+        reason: "提升定制用户每日免费体验额度",
         idempotency_key: sampleUuid,
       },
       sampleUuid,
     );
-    expect(normalized).toMatchObject({ unverified_monthly_limit: 12, verified_monthly_limit: 40, expected_version: 1 });
+    expect(normalized).toMatchObject({
+      unverified_daily_limit: 18,
+      verified_daily_limit: 35,
+      buyer_daily_limit: 60,
+      vip_daily_limit: 120,
+      unverified_monthly_limit: 18,
+      verified_monthly_limit: 35,
+      expected_version: 1,
+    });
 
     // Verified cannot be lower than unverified
     expect(() =>
       normalizeTrustAiQuotaUpdate({
-        unverified_monthly_limit: 20,
-        verified_monthly_limit: 10,
+        unverified_daily_limit: 20,
+        verified_daily_limit: 10,
+        buyer_daily_limit: 50,
+        vip_daily_limit: 100,
         expected_version: 1,
         reason: "错误倒挂配置",
         idempotency_key: sampleUuid,
       }),
     ).toThrow(/不能低于未实名/);
 
+    // Buyer cannot be lower than verified; VIP cannot be lower than buyer
+    expect(() =>
+      normalizeTrustAiQuotaUpdate({
+        unverified_daily_limit: 15,
+        verified_daily_limit: 30,
+        buyer_daily_limit: 25,
+        vip_daily_limit: 100,
+        expected_version: 1,
+        reason: "错误倒挂配置",
+        idempotency_key: sampleUuid,
+      }),
+    ).toThrow(/不能低于已实名/);
+
+    expect(() =>
+      normalizeTrustAiQuotaUpdate({
+        unverified_daily_limit: 15,
+        verified_daily_limit: 30,
+        buyer_daily_limit: 50,
+        vip_daily_limit: 40,
+        expected_version: 1,
+        reason: "错误倒挂配置",
+        idempotency_key: sampleUuid,
+      }),
+    ).toThrow(/不能低于真实下单/);
+
     // Header/body idempotency mismatch
     expect(() =>
       normalizeTrustAiQuotaUpdate(
         {
-          unverified_monthly_limit: 10,
-          verified_monthly_limit: 30,
+          unverified_daily_limit: 15,
+          verified_daily_limit: 30,
           expected_version: 1,
           reason: "正常变更说明",
           idempotency_key: sampleUuid,
@@ -157,6 +225,144 @@ describe("trust-governance domain core", () => {
         "22222222-2222-4222-8222-222222222222",
       ),
     ).toThrow(/幂等键不一致/);
+  });
+
+  it("evaluates 4-tier daily quotas, zero-order real-name gating, verified risk alerts, and real-buyer boost prompts", () => {
+    const settings = defaultTrustAiQuotaSettings();
+
+    // 1. Fresh L1 unverified user: 15/day, no risk trigger
+    const freshL1 = evaluateUserAiQuotaPolicy({
+      settings,
+      isL2: false,
+      validPaidOrders: 0,
+      paidAmountFen: 0,
+      dailyUsed: 5,
+      windowUsed: 20,
+    });
+    expect(freshL1.tier).toBe("unverified");
+    expect(freshL1.daily_limit).toBe(15);
+    expect(freshL1.daily_remaining).toBe(10);
+    expect(freshL1.requires_real_name_for_quota).toBe(false);
+    expect(freshL1.should_alert_zero_order_risk).toBe(false);
+
+    // 2. Parameter 1: L1 unverified user with 0 paid orders reaching 45 generations -> blocked, requires real-name verification
+    const blockedL1 = evaluateUserAiQuotaPolicy({
+      settings,
+      isL2: false,
+      validPaidOrders: 0,
+      paidAmountFen: 0,
+      dailyUsed: 2,
+      windowUsed: 45,
+    });
+    expect(blockedL1.requires_real_name_for_quota).toBe(true);
+    expect(blockedL1.daily_remaining).toBe(0);
+    expect(blockedL1.can_upgrade_by_real_name).toBe(true);
+    expect(formatAiQuotaBlockMessage({ ...blockedL1, verified_daily_limit: 30 })).toContain("请先完成实名认证");
+
+    // 3. Same user completes real-name verification -> unlocked to L2 30/day
+    const upgradedL2 = evaluateUserAiQuotaPolicy({
+      settings,
+      isL2: true,
+      validPaidOrders: 0,
+      paidAmountFen: 0,
+      dailyUsed: 2,
+      windowUsed: 45,
+    });
+    expect(upgradedL2.tier).toBe("verified");
+    expect(upgradedL2.daily_limit).toBe(30);
+    expect(upgradedL2.daily_remaining).toBe(28);
+    expect(upgradedL2.requires_real_name_for_quota).toBe(false);
+    expect(upgradedL2.zero_order_risk_flagged).toBe(false);
+
+    // 4. Parameter 2 (Option 2A default: auto_degrade=false): L2 0-order hits 150 -> alerts platform without cutting quota
+    const flaggedL2 = evaluateUserAiQuotaPolicy({
+      settings,
+      isL2: true,
+      validPaidOrders: 0,
+      paidAmountFen: 0,
+      dailyUsed: 10,
+      windowUsed: 150,
+    });
+    expect(flaggedL2.zero_order_risk_flagged).toBe(true);
+    expect(flaggedL2.should_alert_zero_order_risk).toBe(true);
+    expect(flaggedL2.tier).toBe("verified");
+    expect(flaggedL2.daily_limit).toBe(30);
+
+    // 5. Parameter 2 with auto_degrade=true -> automatically caps to 5/day restricted tier
+    const degradedL2 = evaluateUserAiQuotaPolicy({
+      settings: { ...settings, auto_degrade_zero_order_risk: true },
+      isL2: true,
+      validPaidOrders: 0,
+      paidAmountFen: 0,
+      dailyUsed: 5,
+      windowUsed: 150,
+    });
+    expect(degradedL2.tier).toBe("restricted");
+    expect(degradedL2.risk_degraded).toBe(true);
+    expect(degradedL2.daily_limit).toBe(5);
+    expect(degradedL2.daily_remaining).toBe(0);
+
+    // 6. Real buyer (>= 1 valid paid order) -> auto-promoted to L3 50/day, immune to zero-order risk, triggers platform boost alert at >= 80% (40/50)
+    const realBuyer = evaluateUserAiQuotaPolicy({
+      settings,
+      isL2: false,
+      validPaidOrders: 2,
+      paidAmountFen: 39800,
+      dailyUsed: 40,
+      windowUsed: 220,
+    });
+    expect(realBuyer.tier).toBe("buyer");
+    expect(realBuyer.daily_limit).toBe(50);
+    expect(realBuyer.daily_remaining).toBe(10);
+    expect(realBuyer.requires_real_name_for_quota).toBe(false);
+    expect(realBuyer.zero_order_risk_flagged).toBe(false);
+    expect(realBuyer.should_alert_buyer_boost).toBe(true);
+    expect(formatAiQuotaBlockMessage({ ...realBuyer, daily_limit: 50 })).toContain("提示平台");
+
+    // 7. Admin promotes buyer to L4 VIP (100/day) or sets custom daily limit (180/day)
+    const vipBuyer = evaluateUserAiQuotaPolicy({
+      settings,
+      isL2: true,
+      validPaidOrders: 5,
+      paidAmountFen: 150000,
+      dailyUsed: 12,
+      windowUsed: 200,
+      aiQuotaTierOverride: "vip",
+    });
+    expect(vipBuyer.tier).toBe("vip");
+    expect(vipBuyer.daily_limit).toBe(100);
+    expect(vipBuyer.daily_remaining).toBe(88);
+
+    const customBuyer = evaluateUserAiQuotaPolicy({
+      settings,
+      isL2: true,
+      validPaidOrders: 5,
+      paidAmountFen: 150000,
+      dailyUsed: 10,
+      windowUsed: 200,
+      aiQuotaTierOverride: "vip",
+      aiDailyLimitOverride: 180,
+    });
+    expect(customBuyer.daily_limit).toBe(180);
+
+    // 8. Alert handle input validation
+    const handleVip = normalizeTrustAiQuotaAlertHandleInput(
+      { action: "upgrade_vip", reason: "高复购客户升级 VIP 每日额度", expected_version: 1, idempotency_key: sampleUuid },
+      sampleUuid,
+    );
+    expect(handleVip.action).toBe("upgrade_vip");
+    expect(() =>
+      normalizeTrustAiQuotaAlertHandleInput({ action: "custom_limit", reason: "自定义每日额度", expected_version: 1, idempotency_key: sampleUuid }),
+    ).toThrow(/每日 AI 次数/);
+
+    // 9. Additive SQL upgrade artifact stays least-privilege & blocks full-refund gaming
+    const upgradeSql = readFileSync(resolve(process.cwd(), "ops/production-daily-quota-20261212/upgrade.sql"), "utf8");
+    expect(upgradeSql).toContain("CREATE TABLE IF NOT EXISTS public.trust_ai_quota_alerts");
+    expect(upgradeSql).toContain("REVOKE ALL ON FUNCTION");
+    expect(upgradeSql).toContain("ido_trust.eval_user_ai_quota");
+    expect(upgradeSql).toContain("AI_REAL_NAME_REQUIRED_FOR_QUOTA");
+    expect(upgradeSql).toContain("AI_DAILY_IDENTITY_QUOTA_EXCEEDED");
+    expect(upgradeSql).toContain("after_sale_requests");
   });
 
   it("normalizes creator certifications, store renewals, store onboarding, and user risk controls", () => {

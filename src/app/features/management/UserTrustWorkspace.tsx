@@ -8,6 +8,7 @@ import {
   reviewRealNameVerification,
   updateAdminUserRiskControls,
   type AdminUserTrustSummary,
+  type AiQuotaTierOverride,
   type CreatorCertReviewItem,
   type RealNameReviewItem,
 } from "./trustApi";
@@ -524,6 +525,9 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
   const [restrictReview, setRestrictReview] = useState(false);
   const [restrictFastRefund, setRestrictFastRefund] = useState(false);
   const [restrictCheckout, setRestrictCheckout] = useState(false);
+  const [aiQuotaTier, setAiQuotaTier] = useState<AiQuotaTierOverride>("auto");
+  const [aiDailyOverride, setAiDailyOverride] = useState("");
+  const [aiRiskExempt, setAiRiskExempt] = useState(false);
   const [riskNote, setRiskNote] = useState("");
   const [auditReason, setAuditReason] = useState("");
   const [busy, setBusy] = useState(false);
@@ -538,6 +542,13 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
       setRestrictReview(summary.risk_controls.restrict_review_direct);
       setRestrictFastRefund(summary.risk_controls.restrict_fast_refund);
       setRestrictCheckout(summary.risk_controls.restrict_checkout);
+      setAiQuotaTier(summary.risk_controls.ai_quota_tier ?? "auto");
+      setAiDailyOverride(
+        typeof summary.risk_controls.ai_daily_limit_override === "number"
+          ? String(summary.risk_controls.ai_daily_limit_override)
+          : "",
+      );
+      setAiRiskExempt(Boolean(summary.risk_controls.ai_risk_exempt));
       setRiskNote(summary.risk_controls.risk_note || "");
     }
   };
@@ -583,10 +594,23 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
 
   const saveRisk = async () => {
     if (!canManage || busy || auditReason.trim().length < 4) return;
+    const trimmedOverride = aiDailyOverride.trim();
+    let parsedOverride: number | null = null;
+    if (trimmedOverride !== "") {
+      const n = Number(trimmedOverride);
+      if (!Number.isSafeInteger(n) || n < 0 || n > 10_000) {
+        setError("自定义每日 AI 额度须为 0 至 10000 的整数，或留空按等级生效");
+        return;
+      }
+      parsedOverride = n;
+    }
     const payload = {
       restrict_review_direct: restrictReview,
       restrict_fast_refund: restrictFastRefund,
       restrict_checkout: restrictCheckout,
+      ai_quota_tier: aiQuotaTier,
+      ai_daily_limit_override: parsedOverride,
+      ai_risk_exempt: aiRiskExempt,
       risk_note: riskNote.trim(),
       expected_version: trust.risk_controls.version,
       reason: auditReason.trim(),
@@ -625,6 +649,19 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
           实名认证、创作者与风控状态
         </h3>
         <div className="flex flex-wrap gap-1.5">
+          {trust.ai_quota && (
+            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+              trust.ai_quota.tier === "vip"
+                ? "border-amber-200 bg-amber-50 text-amber-800"
+                : trust.ai_quota.tier === "buyer"
+                  ? "border-sky-200 bg-sky-50 text-sky-700"
+                  : trust.ai_quota.tier === "restricted"
+                    ? "border-rose-200 bg-rose-50 text-rose-700"
+                    : "border-slate-200 bg-slate-100 text-slate-700"
+            }`}>
+              AI 等级：{trust.ai_quota.tier_label}（{trust.ai_quota.daily_used}/{trust.ai_quota.daily_limit} 次/天）
+            </span>
+          )}
           <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${trust.identity.level === "L2" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-600"}`}>
             {trust.identity.level === "L2" ? "L2 已实名" : "L1 未实名"}
           </span>
@@ -639,6 +676,19 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
         <p><strong>实名脱敏信息：</strong>{trust.identity.masked_real_name ? `${trust.identity.masked_real_name} · ${trust.identity.masked_id_number || ""}` : "未提交"}</p>
         <p><strong>创作者头衔：</strong>{trust.creator.display_title || "未认证"}</p>
         <p><strong>擅长方向：</strong>{trust.creator.specialties?.length ? trust.creator.specialties.join(" / ") : "--"}</p>
+        {trust.ai_quota && (
+          <>
+            <p>
+              <strong>AI 每日免费额度：</strong>
+              {trust.ai_quota.tier_label} · 今日已用 {trust.ai_quota.daily_used}/{trust.ai_quota.daily_limit} 次（近 {trust.ai_quota.window_days} 天 {trust.ai_quota.window_used} 次）
+            </p>
+            <p>
+              <strong>历史有效支付订单：</strong>
+              {trust.ai_quota.valid_paid_orders} 笔（¥{(trust.ai_quota.paid_amount_fen / 100).toFixed(2)}）
+              {trust.ai_quota.requires_real_name_for_quota ? " · 已触发未实名无单拦截" : trust.ai_quota.zero_order_risk_flagged ? " · 已触发无单风控提示" : ""}
+            </p>
+          </>
+        )}
       </div>
 
       <IdentitySideViewer
@@ -688,6 +738,42 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
             <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5">
               <input type="checkbox" disabled={busy} checked={restrictCheckout} onChange={e => setRestrictCheckout(e.target.checked)} />
               <span>暂时限制提交新订单</span>
+            </label>
+          </div>
+          <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-3">
+            <label className="flex flex-col gap-1 font-semibold text-slate-700">
+              AI 额度等级划分
+              <select
+                disabled={busy}
+                value={aiQuotaTier}
+                onChange={e => setAiQuotaTier(e.target.value as AiQuotaTierOverride)}
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal outline-none focus:border-slate-400"
+              >
+                <option value="auto">自动判定（未实名 / 已实名 / 真实下单）</option>
+                <option value="unverified">固定 L1 未实名体验档</option>
+                <option value="verified">固定 L2 已实名档</option>
+                <option value="buyer">固定 L3 真实下单客户档</option>
+                <option value="vip">固定 L4 核心 VIP 定制档</option>
+                <option value="restricted">风控限流档（低频体验）</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 font-semibold text-slate-700">
+              单人专属每日次数（留空按等级）
+              <input
+                type="number"
+                min={0}
+                max={10000}
+                step={1}
+                disabled={busy}
+                value={aiDailyOverride}
+                onChange={e => setAiDailyOverride(e.target.value)}
+                placeholder="如 80 或 150，留空按等级"
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal outline-none focus:border-slate-400"
+              />
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 self-end rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+              <input type="checkbox" disabled={busy} checked={aiRiskExempt} onChange={e => setAiRiskExempt(e.target.checked)} />
+              <span>豁免只生图未下单风控</span>
             </label>
           </div>
           <label className="flex flex-col gap-1 font-semibold text-slate-700">
