@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -44,6 +45,9 @@ import {
   type TrustGovernanceRepository,
 } from "../../server/context/trust-governance";
 import { createTrustGovernanceService } from "../../server/orchestration/trust-governance-service";
+import { managementOperation } from "../../server/candidates/management-store-operations";
+import { managementBookScope } from "../../server/candidates/management-book-reader";
+import { recordConsumerAiQuotaAlerts, type ConsumerIdentityAiQuotaStatus } from "../../server/storage/postgres/trust-governance-guards";
 import { normalizeStoreApplication } from "../../server/context/merchant-catalog";
 import { managementAccountId } from "../../server/context/management-account";
 import { permissionsFor } from "../../server/context/platform-governance";
@@ -355,7 +359,7 @@ describe("trust-governance domain core", () => {
       normalizeTrustAiQuotaAlertHandleInput({ action: "custom_limit", reason: "自定义每日额度", expected_version: 1, idempotency_key: sampleUuid }),
     ).toThrow(/每日 AI 次数/);
 
-    // 9. Additive SQL upgrade artifact stays least-privilege & blocks full-refund gaming
+    // 9. Additive SQL upgrade artifact stays least-privilege, avoids post-insert double count, & blocks full-refund gaming
     const upgradeSql = readFileSync(resolve(process.cwd(), "ops/production-daily-quota-20261212/upgrade.sql"), "utf8");
     expect(upgradeSql).toContain("CREATE TABLE IF NOT EXISTS public.trust_ai_quota_alerts");
     expect(upgradeSql).toContain("REVOKE ALL ON FUNCTION");
@@ -363,6 +367,191 @@ describe("trust-governance domain core", () => {
     expect(upgradeSql).toContain("AI_REAL_NAME_REQUIRED_FOR_QUOTA");
     expect(upgradeSql).toContain("AI_DAILY_IDENTITY_QUOTA_EXCEEDED");
     expect(upgradeSql).toContain("after_sale_requests");
+    expect(upgradeSql).toContain("PERFORM ido_trust.upsert_user_ai_quota_alerts(actor, 0, false, instant);");
+  });
+
+  it("registers AI quota alert routes in independent management-book scope and enforces read vs manage permissions", async () => {
+    const alertId = "33333333-3333-4333-8333-333333333333";
+    expect(managementOperation("GET", "/api/admin/trust/ai-quota")).toBe("platform.ai.read");
+    expect(managementOperation("GET", "/api/admin/trust/ai-quota-alerts")).toBe("platform.ai.read");
+    expect(managementOperation("PATCH", `/api/admin/trust/ai-quota-alerts/${alertId}`)).toBe("platform.ai.manage");
+    expect(managementBookScope("GET", "/api/admin/trust/ai-quota-alerts")).toBe("platform.ai.read");
+    expect(managementBookScope("PATCH", `/api/admin/trust/ai-quota-alerts/${alertId}`)).toBe("platform.ai.manage");
+    // Unmatched verbs stay denied (null)
+    expect(managementOperation("DELETE", `/api/admin/trust/ai-quota-alerts/${alertId}`)).toBeNull();
+    expect(managementOperation("POST", "/api/admin/trust/ai-quota-alerts")).toBeNull();
+
+    const handledKeys = new Map<string, unknown>();
+    const fakeRepo = {
+      adminListAiQuotaAlerts: vi.fn(async () => ({ items: [], counts: { open_buyer_boost: 0, open_zero_order_risk: 0, open_total: 0 } })),
+      adminHandleAiQuotaAlert: vi.fn(async (_actorId: string, id: string, input: { idempotency_key: string; action: string }) => {
+        if (handledKeys.has(input.idempotency_key)) {
+          return { replayed: true, item: handledKeys.get(input.idempotency_key) };
+        }
+        const item = { id, status: "handled", handle_action: input.action, version: 2 };
+        handledKeys.set(input.idempotency_key, item);
+        return { replayed: false, item };
+      }),
+    } as unknown as TrustGovernanceRepository;
+
+    const makePrincipal = (id: string) => ({
+      accountId: id,
+      subject: id,
+      issuer: "https://auth.example/realms/ido-platform",
+      email: "admin@example.com",
+      displayName: "Admin",
+      avatarUrl: null,
+      role: "admin" as const,
+      accountDomain: "platform" as const,
+      assuranceLevel: "aal2" as const,
+      authenticationMethods: [{ method: "pwd", timestamp: Date.now() }],
+    });
+
+    const platformFor = (roles: ("auditor" | "super_admin")[]) => ({
+      ensurePrincipal: vi.fn(async () => undefined),
+      access: vi.fn(async (uid: string) => ({ userId: uid, roles, permissions: permissionsFor(roles), source: "postgres" as const })),
+    }) as unknown as Parameters<typeof createTrustGovernanceService>[1];
+
+    // Read-only auditor can list alerts, but CANNOT handle/mutate alerts (403)
+    const auditorService = createTrustGovernanceService(fakeRepo, platformFor(["auditor"]));
+    const auditorPrincipal = makePrincipal("44444444-4444-4444-8444-444444444444");
+    await expect(auditorService.adminListAiQuotaAlerts(auditorPrincipal, "all", "open", "20")).resolves.toMatchObject({ items: [] });
+    await expect(
+      auditorService.adminHandleAiQuotaAlert(
+        auditorPrincipal,
+        alertId,
+        { action: "upgrade_vip", reason: "尝试越权升级 VIP", expected_version: 1, idempotency_key: sampleUuid },
+        sampleUuid,
+      ),
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    // Super admin with platform.ai.manage can handle alert, and retry with same idempotency_key replays without double-applying
+    const superService = createTrustGovernanceService(fakeRepo, platformFor(["super_admin"]));
+    const superPrincipal = makePrincipal("55555555-5555-4555-8555-555555555555");
+    const first = await superService.adminHandleAiQuotaAlert(
+      superPrincipal,
+      alertId,
+      { action: "upgrade_vip", reason: "高复购客户升级 VIP", expected_version: 1, idempotency_key: sampleUuid },
+      sampleUuid,
+    );
+    const second = await superService.adminHandleAiQuotaAlert(
+      superPrincipal,
+      alertId,
+      { action: "upgrade_vip", reason: "高复购客户升级 VIP", expected_version: 1, idempotency_key: sampleUuid },
+      sampleUuid,
+    );
+    expect(first).toMatchObject({ replayed: false, item: { id: alertId, status: "handled" } });
+    expect(second).toMatchObject({ replayed: true, item: { id: alertId, status: "handled" } });
+  });
+
+  it("emits exact post-reservation alert counts in ordinary mode (buyer 39->40/50 and verified zero-order 149->150)", async () => {
+    const prevRestricted = process.env.WEB_CONSUMER_IDENTITY_SYNC;
+    delete process.env.WEB_CONSUMER_IDENTITY_SYNC;
+    try {
+      const inserts: Array<{ kind: string; dailyUsed: number; dailyLimit: number; windowUsed: number; message: string }> = [];
+      const mockTx = {
+        query: vi.fn(async (sql: string, params?: unknown[]) => {
+          if (sql.includes("to_regclass('public.trust_ai_quota_alerts')")) {
+            return { rows: [{ ok: true }], rowCount: 1 };
+          }
+          if (sql.includes("insert into public.trust_ai_quota_alerts")) {
+            inserts.push({
+              kind: String(params?.[1]),
+              dailyUsed: Number(params?.[4]),
+              dailyLimit: Number(params?.[5]),
+              windowUsed: Number(params?.[6]),
+              message: String(params?.[9]),
+            });
+            return { rows: [], rowCount: 1 };
+          }
+          return { rows: [], rowCount: 0 };
+        }),
+      } as unknown as Parameters<typeof recordConsumerAiQuotaAlerts>[0];
+
+      const baseQuota = (overrides: Partial<ConsumerIdentityAiQuotaStatus>): ConsumerIdentityAiQuotaStatus => ({
+        level: "L2",
+        tier: "verified",
+        tier_label: "L2 已实名用户",
+        daily_limit: 30,
+        daily_used: 0,
+        daily_remaining: 30,
+        day: "2026-12-12",
+        resets_at: "2026-12-12T16:00:00.000Z",
+        unverified_daily_limit: 15,
+        verified_daily_limit: 30,
+        buyer_daily_limit: 50,
+        vip_daily_limit: 100,
+        valid_paid_orders: 0,
+        paid_amount_fen: 0,
+        window_days: 30,
+        window_used: 0,
+        is_buyer: false,
+        requires_real_name_for_quota: false,
+        zero_order_risk_flagged: false,
+        risk_degraded: false,
+        can_upgrade_by_real_name: false,
+        should_alert_zero_order_risk: false,
+        should_alert_buyer_boost: false,
+        ai_quota_tier_override: "auto",
+        ai_daily_limit_override: null,
+        ai_risk_exempt: false,
+        verified_zero_order_risk_alert_threshold: 150,
+        buyer_alert_usage_percent: 80,
+        monthly_limit: 30,
+        monthly_used: 0,
+        monthly_remaining: 30,
+        unverified_monthly_limit: 15,
+        verified_monthly_limit: 30,
+        month: "2026-12",
+        ...overrides,
+      });
+
+      const userId = "66666666-6666-4666-8666-666666666666";
+
+      // Buyer 38 -> 39 (below 40 cutoff): 0 alerts
+      await recordConsumerAiQuotaAlerts(mockTx, userId, baseQuota({
+        tier: "buyer", is_buyer: true, valid_paid_orders: 2, paid_amount_fen: 29900,
+        daily_limit: 50, daily_used: 38, daily_remaining: 12,
+      }), { usedDelta: 1 });
+      expect(inserts).toHaveLength(0);
+
+      // Buyer 39 -> 40 (exact 80% cutoff): 1 alert showing 40/50
+      await recordConsumerAiQuotaAlerts(mockTx, userId, baseQuota({
+        tier: "buyer", is_buyer: true, valid_paid_orders: 2, paid_amount_fen: 29900,
+        daily_limit: 50, daily_used: 39, daily_remaining: 11,
+      }), { usedDelta: 1 });
+      expect(inserts).toHaveLength(1);
+      expect(inserts[0]).toMatchObject({ kind: "buyer_quota_boost", dailyUsed: 40, dailyLimit: 50 });
+      expect(inserts[0]!.message).toContain("40/50");
+
+      // Buyer 49 -> 50 (at cap): updates to exact 50/50 (never 51/50)
+      await recordConsumerAiQuotaAlerts(mockTx, userId, baseQuota({
+        tier: "buyer", is_buyer: true, valid_paid_orders: 2, paid_amount_fen: 29900,
+        daily_limit: 50, daily_used: 49, daily_remaining: 1,
+      }), { usedDelta: 1 });
+      expect(inserts).toHaveLength(2);
+      expect(inserts[1]).toMatchObject({ kind: "buyer_quota_boost", dailyUsed: 50, dailyLimit: 50 });
+      expect(inserts[1]!.message).toContain("50/50");
+
+      // Verified zero-order 148 -> 149: 0 zero_order_risk alerts
+      inserts.length = 0;
+      await recordConsumerAiQuotaAlerts(mockTx, userId, baseQuota({
+        level: "L2", tier: "verified", is_buyer: false, valid_paid_orders: 0,
+        daily_limit: 30, daily_used: 10, daily_remaining: 20, window_used: 148,
+      }), { usedDelta: 1 });
+      expect(inserts).toHaveLength(0);
+
+      // Verified zero-order 149 -> 150 (exact threshold): MUST emit 1 zero_order_risk alert immediately on the 150th request!
+      await recordConsumerAiQuotaAlerts(mockTx, userId, baseQuota({
+        level: "L2", tier: "verified", is_buyer: false, valid_paid_orders: 0,
+        daily_limit: 30, daily_used: 11, daily_remaining: 19, window_used: 149,
+      }), { usedDelta: 1 });
+      expect(inserts).toHaveLength(1);
+      expect(inserts[0]).toMatchObject({ kind: "zero_order_risk", windowUsed: 150, dailyLimit: 30 });
+      expect(inserts[0]!.message).toContain("150 次");
+    } finally {
+      if (prevRestricted !== undefined) process.env.WEB_CONSUMER_IDENTITY_SYNC = prevRestricted;
+    }
   });
 
   it("normalizes creator certifications, store renewals, store onboarding, and user risk controls", () => {

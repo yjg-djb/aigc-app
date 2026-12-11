@@ -85,6 +85,7 @@ export interface ConsumerIdentityAiQuotaStatus {
   readonly ai_quota_tier_override: AiQuotaTierOverride;
   readonly ai_daily_limit_override: number | null;
   readonly ai_risk_exempt: boolean;
+  readonly verified_zero_order_risk_alert_threshold: number;
   readonly buyer_alert_usage_percent: number;
   /** Backward-compatible aliases kept in sync with daily tier quotas. */
   readonly monthly_limit: number;
@@ -142,6 +143,7 @@ function normalizeQuotaRow(raw: Record<string, unknown> | null | undefined): Con
     ai_quota_tier_override: overrideTier,
     ai_daily_limit_override: typeof raw.ai_daily_limit_override === "number" ? raw.ai_daily_limit_override : null,
     ai_risk_exempt: raw.ai_risk_exempt === true,
+    verified_zero_order_risk_alert_threshold: Number(raw.verified_zero_order_risk_alert_threshold ?? TRUST_DEFAULT_VERIFIED_ZERO_ORDER_RISK_ALERT_THRESHOLD),
     buyer_alert_usage_percent: Number(raw.buyer_alert_usage_percent ?? TRUST_DEFAULT_BUYER_ALERT_USAGE_PERCENT),
     monthly_limit: dailyLimit,
     monthly_used: dailyUsed,
@@ -295,6 +297,7 @@ export async function readConsumerIdentityAiQuota(
     verified_daily_limit: settings.verified_daily_limit,
     buyer_daily_limit: settings.buyer_daily_limit,
     vip_daily_limit: settings.vip_daily_limit,
+    verified_zero_order_risk_alert_threshold: settings.verified_zero_order_risk_alert_threshold,
     buyer_alert_usage_percent: settings.buyer_alert_usage_percent,
     monthly_limit: evaluated.daily_limit,
     monthly_used: evaluated.daily_used,
@@ -319,7 +322,16 @@ export async function recordConsumerAiQuotaAlerts(
     ? Math.max(1, Math.ceil((quota.daily_limit * quota.buyer_alert_usage_percent) / 100))
     : 0;
   const emitBuyerBoost = quota.is_buyer && (options?.hitLimit === true || (quota.daily_limit > 0 && dailyUsedAfter >= buyerCutoff));
-  const emitZeroOrderRisk = quota.should_alert_zero_order_risk;
+  const emitZeroOrderRisk = quota.should_alert_zero_order_risk
+    || (
+      quota.level === "L2"
+      && !quota.is_buyer
+      && !quota.ai_risk_exempt
+      && quota.tier !== "vip"
+      && quota.tier !== "buyer"
+      && quota.verified_zero_order_risk_alert_threshold > 0
+      && windowUsedAfter >= quota.verified_zero_order_risk_alert_threshold
+    );
   if (!emitBuyerBoost && !emitZeroOrderRisk) return;
 
   if (restrictedConsumer()) {

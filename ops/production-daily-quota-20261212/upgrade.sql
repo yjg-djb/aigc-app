@@ -311,6 +311,7 @@ BEGIN
     'ai_quota_tier_override', tier_override,
     'ai_daily_limit_override', limit_override,
     'ai_risk_exempt', risk_exempt,
+    'verified_zero_order_risk_alert_threshold', verified_zero_thr,
     'buyer_alert_usage_percent', buyer_alert_pct,
     'monthly_limit', eff_limit,
     'monthly_used', daily_used,
@@ -335,6 +336,8 @@ DECLARE
   p_fen bigint;
   b_pct integer;
   b_cutoff integer;
+  ver_thr integer;
+  emit_zero_risk boolean := false;
   day_val date;
   tier_val text;
   msg text;
@@ -348,10 +351,21 @@ BEGIN
   v_orders := coalesce((q->>'valid_paid_orders')::integer, 0);
   p_fen := coalesce((q->>'paid_amount_fen')::bigint, 0);
   b_pct := coalesce((q->>'buyer_alert_usage_percent')::integer, 80);
+  ver_thr := coalesce((q->>'verified_zero_order_risk_alert_threshold')::integer, 150);
   day_val := (q->>'day')::date;
   tier_val := coalesce(q->>'tier', 'verified');
 
-  IF (q->>'zero_order_risk_flagged')::boolean IS TRUE THEN
+  emit_zero_risk := ((q->>'zero_order_risk_flagged')::boolean IS TRUE)
+    OR (
+      (q->>'level') = 'L2'
+      AND coalesce((q->>'is_buyer')::boolean, false) IS FALSE
+      AND coalesce((q->>'ai_risk_exempt')::boolean, false) IS FALSE
+      AND tier_val NOT IN ('vip', 'buyer')
+      AND ver_thr > 0
+      AND w_used >= ver_thr
+    );
+
+  IF emit_zero_risk THEN
     msg := '实名用户近 ' || w_days || ' 天免费生图 ' || w_used || ' 次且无有效支付订单，已触发只生图未下单风控提示';
     INSERT INTO public.trust_ai_quota_alerts(
       user_id, kind, alert_day, status, tier, daily_used, daily_limit, window_used, valid_paid_orders, paid_amount_fen, message
@@ -403,9 +417,15 @@ CREATE OR REPLACE FUNCTION ido_trust.record_ai_quota_alert(
 ) RETURNS void LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog, pg_temp AS $fn$
 DECLARE
   actor uuid := nullif(current_setting('app.account_id', true), '')::uuid;
+  now_ts timestamptz := clock_timestamp();
+  q jsonb;
+  actually_hit_limit boolean := false;
 BEGIN
   IF actor IS NULL OR kind_in NOT IN ('zero_order_risk', 'buyer_quota_boost') THEN RETURN; END IF;
-  PERFORM ido_trust.upsert_user_ai_quota_alerts(actor, 0, kind_in = 'buyer_quota_boost', clock_timestamp());
+  q := ido_trust.eval_user_ai_quota(actor, now_ts);
+  IF q IS NULL THEN RETURN; END IF;
+  actually_hit_limit := (kind_in = 'buyer_quota_boost') AND coalesce((q->>'daily_remaining')::integer, 1) <= 0;
+  PERFORM ido_trust.upsert_user_ai_quota_alerts(actor, 0, actually_hit_limit, now_ts);
 END $fn$;
 
 -- 4. Platform Admin restricted functions
@@ -1067,7 +1087,8 @@ BEGIN
         VALUES (generation, 1, actor, feature_kind, source_name, purchase_id, revision, start_ts, end_ts, instant);
 
         IF source_name = 'daily' AND trust_enabled THEN
-          PERFORM ido_trust.upsert_user_ai_quota_alerts(actor, 1, false, instant);
+          -- Reservation is already inserted above; use delta=0 so ledger counts are never double-counted.
+          PERFORM ido_trust.upsert_user_ai_quota_alerts(actor, 0, false, instant);
         END IF;
         RETURN source_name;
       END $fn$;
