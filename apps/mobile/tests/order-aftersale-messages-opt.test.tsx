@@ -179,8 +179,12 @@ vi.mock("../src/features/messages/MessageCenterProvider.tsx", () => {
 import { OrderCenterScreen } from "../src/features/orders/OrderCenterScreen.tsx";
 import { AfterSalesScreen } from "../src/features/afterSales/AfterSalesScreen.tsx";
 import { AfterSaleRequestCard } from "../src/features/afterSales/AfterSaleRequestCard.tsx";
+import { clearAllAfterSaleDrafts } from "../src/features/afterSales/afterSaleDraftStore.ts";
+import { setLocalPreferenceStoreForTests } from "../src/platform/auth/localPreferenceStore.ts";
 import { MessageCenterScreen } from "../src/features/messages/MessageCenterScreen.tsx";
 import { TradeNotificationsScreen } from "../src/features/messages/TradeNotificationsScreen.tsx";
+
+const testStorage = new Map<string, string>();
 
 const sku = (id: string, color: string, size: string, stock: number, salePaused = false): PublicProductVariant => ({
   id,
@@ -194,8 +198,15 @@ const sku = (id: string, color: string, size: string, stock: number, salePaused 
   priceVersion: `${id}-v1`,
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
+  testStorage.clear();
+  setLocalPreferenceStoreForTests({
+    getItemAsync: async (key) => testStorage.get(key) ?? null,
+    setItemAsync: async (key, value) => { testStorage.set(key, value); },
+    deleteItemAsync: async (key) => { testStorage.delete(key); },
+  });
+  await clearAllAfterSaleDrafts(true);
   mockNav.orders = [];
   mockNav.afterSalesItems = [];
   mockNav.inboxItems = [];
@@ -208,7 +219,10 @@ beforeEach(() => {
   mockNav.evidence.mockResolvedValue([]);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setLocalPreferenceStoreForTests(null);
+});
 
 describe("Marketplace paused-SKU hiding & checkout conflict copy", () => {
   it("completely hides paused SKUs while retaining active out-of-stock SKUs", () => {

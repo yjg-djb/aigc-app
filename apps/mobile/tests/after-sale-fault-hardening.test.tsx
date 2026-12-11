@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AFTER_SALE_DRAFT_INDEX_KEY,
   notifySessionDraftScopeChanged,
+  readLocalPreferenceStrict,
   setLocalPreferenceStoreForTests,
 } from "../src/platform/auth/localPreferenceStore.ts";
 import {
   buildPendingAfterSaleSubmit,
+  clearAfterSaleDraft,
   clearAllAfterSaleDrafts,
   flushAfterSaleDraftWrites,
   loadAfterSaleDraft,
@@ -122,7 +124,7 @@ const sampleTicket = {
 };
 
 beforeEach(async () => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   persistedDisk.clear();
   setLocalPreferenceStoreForTests({
     getItemAsync: async (key) => persistedDisk.get(key) ?? null,
@@ -391,8 +393,6 @@ describe("AfterSalesScreen & draft store fault hardening (Round 5)", () => {
     fixture.readAlbumImageBytes.mockResolvedValueOnce(new Uint8Array([9, 10, 11, 12]));
     fixture.stageEvidence.mockResolvedValueOnce(sameAcctPhoto);
     fixture.listStagedEvidence.mockResolvedValue([sameAcctPhoto]);
-    // Pause submit before leaving so we verify same-account staged photo & form survive unmount/remount
-    fixture.submit.mockRejectedValueOnce(new Error("temporary submit error"));
 
     const aPage3 = render(<AfterSalesScreen orderId={orderId} onBack={() => {}} />);
     await waitFor(() => expect(screen.getByText("same-account-photo.jpg")).toBeDefined());
@@ -487,5 +487,159 @@ describe("AfterSalesScreen & draft store fault hardening (Round 5)", () => {
     resetInMemoryAfterSaleDraftCacheForTests();
     const restored = await loadAfterSaleDraft(accountAScope, fulfillmentId);
     expect(restored?.pendingSubmit).toEqual(intent);
+  });
+
+  it("R5-1: throws LOCAL_PREFERENCE_STORE_UNAVAILABLE when read adapter is missing during cold hydration, preserves disk untouched, blocks submit, and replays once storage recovers", async () => {
+    const stagedId = "86000000-0000-4000-8000-000000000444";
+    const pending = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000444", {
+      fulfillmentId,
+      requestType: "return_refund",
+      reason: "质量问题：适配器暂缺恢复测试",
+      reasonCode: "quality_issue",
+      stagedEvidenceIds: [stagedId],
+    });
+    await notifySessionDraftScopeChanged(accountAScope);
+    await persistPendingAfterSaleSubmit(accountAScope, fulfillmentId, {
+      type: "return_refund",
+      reasonCode: "quality_issue",
+      description: "适配器暂缺恢复测试",
+      evidenceItems: [],
+      dismissedStagedIds: [],
+      pendingSubmit: pending,
+    });
+    const diskBefore = new Map(persistedDisk);
+    const payloadKey = [...diskBefore.keys()].find(k => k !== AFTER_SALE_DRAFT_INDEX_KEY)!;
+
+    // Cold restart with adapter temporarily lacking getItemAsync ({}) and recovering right as listStagedEvidence resolves
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(accountAScope);
+    setLocalPreferenceStoreForTests({});
+    await expect(readLocalPreferenceStrict(payloadKey)).rejects.toMatchObject({ code: "LOCAL_PREFERENCE_STORE_UNAVAILABLE" });
+
+    fixture.listStagedEvidence.mockImplementationOnce(async () => {
+      setLocalPreferenceStoreForTests({
+        getItemAsync: async (k) => persistedDisk.get(k) ?? null,
+        setItemAsync: async (k, v) => { persistedDisk.set(k, v); },
+        deleteItemAsync: async (k) => { persistedDisk.delete(k); },
+      });
+      return [];
+    });
+
+    const view = render(<AfterSalesScreen orderId={orderId} onBack={() => {}} />);
+    await waitFor(() => expect(fixture.listStagedEvidence).toHaveBeenCalledOnce());
+    await flushAfterSaleDraftWrites();
+
+    // Disk MUST stay byte-for-byte identical, submit=0, retry button visible!
+    expect(persistedDisk).toEqual(diskBefore);
+    expect(fixture.submit).toHaveBeenCalledTimes(0);
+    const retryBtn = await screen.findByRole("button", { name: "重新读取本地草稿" });
+    const blockedSubmit = screen.getByRole("button", { name: "本地草稿待恢复，请先重试" }) as HTMLButtonElement;
+    expect(blockedSubmit.disabled).toBe(true);
+
+    // Retry reads from recovered store -> replays exact original key and input once!
+    fireEvent.click(retryBtn);
+    const replayBtn = await screen.findByRole("button", { name: "核对并继续原申请" }) as HTMLButtonElement;
+    expect(replayBtn.disabled).toBe(false);
+    fireEvent.click(replayBtn);
+    expect(await screen.findByText(/申请已提交/u)).toBeDefined();
+    expect(fixture.submit).toHaveBeenCalledTimes(1);
+    expect(fixture.submit).toHaveBeenCalledWith(
+      {
+        fulfillmentId,
+        requestType: "return_refund",
+        reason: "质量问题：适配器暂缺恢复测试",
+        reasonCode: "quality_issue",
+        stagedEvidenceIds: [stagedId],
+      },
+      { idempotencyKey: pending.idempotencyKey, replayPending: true },
+    );
+    await flushAfterSaleDraftWrites();
+    expect(persistedDisk.size).toBe(0);
+    view.unmount();
+
+    // Also verify missing store altogether (null override in jsdom/Node) throws identically
+    setLocalPreferenceStoreForTests(null);
+    await expect(readLocalPreferenceStrict(payloadKey)).rejects.toMatchObject({ code: "LOCAL_PREFERENCE_STORE_UNAVAILABLE" });
+  });
+
+  it("R5-2: retains failed payload deletions in pendingDeleteKeys across logout/clear/B-writes, blocks A resurrection, and drains to 0 once storage recovers", async () => {
+    const aIntent = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000555", {
+      fulfillmentId,
+      requestType: "refund_only",
+      reason: "质量问题：A待删申请",
+      reasonCode: "quality_issue",
+      stagedEvidenceIds: ["86000000-0000-4000-8000-000000000555"],
+    });
+    const bIntent = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000666", {
+      fulfillmentId,
+      requestType: "return_refund",
+      reason: "尺码不合适：B的新申请",
+      reasonCode: "size_mismatch",
+      stagedEvidenceIds: ["86000000-0000-4000-8000-000000000666"],
+    });
+    const aForm = { type: "refund_only" as const, reasonCode: "quality_issue", description: "A待删申请", evidenceItems: [], dismissedStagedIds: [], pendingSubmit: aIntent };
+    const bForm = { type: "return_refund" as const, reasonCode: "size_mismatch", description: "B的新申请", evidenceItems: [], dismissedStagedIds: [], pendingSubmit: bIntent };
+
+    // 1. A persists draft; logout encounters transient delete failure on A's payload key
+    await notifySessionDraftScopeChanged(accountAScope);
+    await persistPendingAfterSaleSubmit(accountAScope, fulfillmentId, aForm);
+    const keyA = [...persistedDisk.keys()].find(k => k !== AFTER_SALE_DRAFT_INDEX_KEY)!;
+
+    let failDeleteKeyA = true;
+    setLocalPreferenceStoreForTests({
+      getItemAsync: async (k) => persistedDisk.get(k) ?? null,
+      setItemAsync: async (k, v) => { persistedDisk.set(k, v); },
+      deleteItemAsync: async (k) => {
+        if (k === keyA && failDeleteKeyA) throw new Error("transient delete failure");
+        persistedDisk.delete(k);
+      },
+    });
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(null);
+
+    // Payload A is still on disk AND MUST remain discoverable in DRAFT_INDEX_KEY!
+    expect(persistedDisk.has(keyA)).toBe(true);
+    expect(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY)).toContain(keyA);
+
+    // 2. Even if A logs back in while delete still fails, A CANNOT resurrect the tombstoned logged-out draft!
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(accountAScope);
+    expect(await loadAfterSaleDraft(accountAScope, fulfillmentId)).toBeNull();
+    expect(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY)).toContain(keyA);
+
+    // 3. B logs in and persists B's own pending submit while A's delete is STILL failing -> B is saved AND A's key stays tracked!
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(accountBScope);
+    await persistPendingAfterSaleSubmit(accountBScope, fulfillmentId, bForm);
+    const keyB = [...persistedDisk.keys()].find(k => k !== AFTER_SALE_DRAFT_INDEX_KEY && k !== keyA)!;
+    expect(persistedDisk.has(keyB)).toBe(true);
+    expect(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY)).toContain(keyA);
+    expect(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY)).toContain(keyB);
+
+    // 4. Storage delete recovers -> cold restart as B drains A's stale key while keeping B's pending submit intact!
+    failDeleteKeyA = false;
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(accountBScope);
+    expect(persistedDisk.has(keyA)).toBe(false);
+    expect(persistedDisk.has(keyB)).toBe(true);
+    const restoredB = await loadAfterSaleDraft(accountBScope, fulfillmentId);
+    expect(restoredB?.pendingSubmit).toEqual(bIntent);
+
+    // 5. Clearing B's draft when deleteItemAsync fails once retains keyB in pendingDeleteKeys, then logout drains to 0!
+    let failDeleteKeyBOnce = true;
+    setLocalPreferenceStoreForTests({
+      getItemAsync: async (k) => persistedDisk.get(k) ?? null,
+      setItemAsync: async (k, v) => { persistedDisk.set(k, v); },
+      deleteItemAsync: async (k) => {
+        if (k === keyB && failDeleteKeyBOnce) { failDeleteKeyBOnce = false; throw new Error("delete B failed once"); }
+        persistedDisk.delete(k);
+      },
+    });
+    await clearAfterSaleDraft(accountBScope, fulfillmentId);
+    expect(persistedDisk.has(keyB)).toBe(true);
+    expect(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY)).toContain(keyB);
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(null);
+    expect(persistedDisk.size).toBe(0);
   });
 });

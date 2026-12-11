@@ -6,6 +6,8 @@ import { bytesToHex } from "@noble/hashes/utils";
 
 export const AFTER_SALE_DRAFT_KEY_PREFIX = "ido_as_draft_v1_";
 export const AFTER_SALE_DRAFT_INDEX_KEY = "ido_as_draft_idx_v1";
+const MAX_ACTIVE_INDEX_KEYS = 16;
+const MAX_PENDING_DELETE_KEYS = 32;
 
 type SecureStoreApi = {
   readonly WHEN_UNLOCKED_THIS_DEVICE_ONLY?: unknown;
@@ -13,6 +15,13 @@ type SecureStoreApi = {
   setItemAsync?: (key: string, value: string, options?: Record<string, unknown>) => Promise<void>;
   deleteItemAsync?: (key: string, options?: Record<string, unknown>) => Promise<void>;
 };
+
+export interface AfterSaleDraftIndexRecord {
+  readonly v: 1;
+  readonly scopeDigest: string;
+  readonly keys: readonly string[];
+  readonly pendingDeleteKeys: readonly string[];
+}
 
 type SessionDraftScopeListener = (nextScopeDigest: string | null) => Promise<void> | void;
 
@@ -105,10 +114,16 @@ export async function readLocalPreference(key: string): Promise<string | null> {
   }
 }
 
-/** Strict read for safety-critical drafts: distinguishes absent (`null`) from transient device read failure (throws). */
+/** Strict read for safety-critical drafts: returns `null` ONLY when a working store positively reports absence;
+ *  throws `LocalPreferenceReadError` when the store/read method is unavailable or rejects. */
 export async function readLocalPreferenceStrict(key: string): Promise<string | null> {
   const store = await resolveStore();
-  if (!store?.getItemAsync) return null;
+  if (!store?.getItemAsync) {
+    throw new LocalPreferenceReadError(
+      "LOCAL_PREFERENCE_STORE_UNAVAILABLE",
+      "本机安全存储暂不可用，无法读取暂存售后草稿，请重试恢复后再提交。",
+    );
+  }
   try {
     return await store.getItemAsync(key, storeOptions(store));
   } catch (cause) {
@@ -179,7 +194,103 @@ export async function deleteLocalPreference(key: string): Promise<void> {
   }
 }
 
-/** Purges persisted after-sale drafts from a signed-out or prior account even when AfterSalesScreen was never opened. */
+/** Confirmed deletion for indexed drafts: returns true ONLY when deletion succeeded and optional readback confirms key is gone. */
+export async function deleteLocalPreferenceConfirmed(key: string): Promise<boolean> {
+  const store = await resolveStore();
+  if (!store?.deleteItemAsync) return false;
+  const options = storeOptions(store);
+  try {
+    await store.deleteItemAsync(key, options);
+  } catch {
+    return false;
+  }
+  if (typeof store.getItemAsync === "function") {
+    try {
+      const remaining = await store.getItemAsync(key, options);
+      if (remaining !== null) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
+}
+
+function sanitizeDraftKeys(raw: unknown, max: number): readonly string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "string" || !entry.startsWith(AFTER_SALE_DRAFT_KEY_PREFIX) || seen.has(entry)) continue;
+    seen.add(entry);
+    out.push(entry);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+export function parseAfterSaleDraftIndex(raw: string | null): AfterSaleDraftIndexRecord | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<AfterSaleDraftIndexRecord>;
+    if (!parsed || parsed.v !== 1 || typeof parsed.scopeDigest !== "string" || !Array.isArray(parsed.keys)) return null;
+    const pendingDeleteKeys = sanitizeDraftKeys(parsed.pendingDeleteKeys, MAX_PENDING_DELETE_KEYS);
+    const pendingSet = new Set(pendingDeleteKeys);
+    const keys = sanitizeDraftKeys(parsed.keys, MAX_ACTIVE_INDEX_KEYS).filter(k => !pendingSet.has(k));
+    return { v: 1, scopeDigest: parsed.scopeDigest, keys, pendingDeleteKeys };
+  } catch {
+    return null;
+  }
+}
+
+export function serializeAfterSaleDraftIndex(
+  scopeDigest: string,
+  activeKeys: readonly string[],
+  pendingDeleteKeys: readonly string[],
+): string {
+  const cleanPending = sanitizeDraftKeys(pendingDeleteKeys, MAX_PENDING_DELETE_KEYS);
+  const pendingSet = new Set(cleanPending);
+  const cleanActive = sanitizeDraftKeys(activeKeys, MAX_ACTIVE_INDEX_KEYS).filter(k => !pendingSet.has(k));
+  return JSON.stringify(
+    cleanPending.length > 0
+      ? { v: 1, scopeDigest, keys: cleanActive, pendingDeleteKeys: cleanPending }
+      : { v: 1, scopeDigest, keys: cleanActive },
+  );
+}
+
+/** Attempts confirmed deletion for each draft key; returns keys that could NOT be confirmed deleted. */
+export async function drainAfterSaleDraftDeletions(keys: Iterable<string>): Promise<readonly string[]> {
+  const targets = sanitizeDraftKeys([...keys], MAX_PENDING_DELETE_KEYS + MAX_ACTIVE_INDEX_KEYS);
+  const failed: string[] = [];
+  for (const key of targets) {
+    const deleted = await deleteLocalPreferenceConfirmed(key);
+    if (!deleted) failed.push(key);
+  }
+  return failed.slice(0, MAX_PENDING_DELETE_KEYS);
+}
+
+/** Updates or deletes the draft index ONLY after payload deletions are confirmed; retains any failed keys in pendingDeleteKeys. */
+export async function reconcilePersistedDraftIndexAfterDeletions(
+  scopeDigest: string,
+  activeKeys: readonly string[],
+  failedDeleteKeys: readonly string[],
+): Promise<void> {
+  const cleanPending = sanitizeDraftKeys(failedDeleteKeys, MAX_PENDING_DELETE_KEYS);
+  const pendingSet = new Set(cleanPending);
+  const cleanActive = sanitizeDraftKeys(activeKeys, MAX_ACTIVE_INDEX_KEYS).filter(k => !pendingSet.has(k));
+  if (cleanActive.length === 0 && cleanPending.length === 0) {
+    await deleteLocalPreferenceConfirmed(AFTER_SALE_DRAFT_INDEX_KEY);
+    return;
+  }
+  const serialized = serializeAfterSaleDraftIndex(scopeDigest, cleanActive, cleanPending);
+  try {
+    await writeLocalPreferenceStrict(AFTER_SALE_DRAFT_INDEX_KEY, serialized);
+  } catch {
+    await writeLocalPreference(AFTER_SALE_DRAFT_INDEX_KEY, serialized);
+  }
+}
+
+/** Purges persisted after-sale drafts from a signed-out or prior account even when AfterSalesScreen was never opened.
+ *  Any payload whose deletion fails stays recorded in `pendingDeleteKeys` so future restarts/transitions retry until clean. */
 export async function notifySessionDraftScopeChanged(nextScope: string | null): Promise<void> {
   const nextScopeDigest = nextScope ? computeSessionDraftScopeDigest(nextScope) : null;
   if (nextScopeDigest === null || boundSessionScopeDigest !== nextScopeDigest) {
@@ -198,21 +309,24 @@ export async function notifySessionDraftScopeChanged(nextScope: string | null): 
   try {
     raw = await readLocalPreferenceStrict(AFTER_SALE_DRAFT_INDEX_KEY);
   } catch {
-    // Keep index intact for retry on transient read failure rather than orphaning entries.
+    // Keep index intact for retry on transient read/adapter failure rather than orphaning entries.
     return;
   }
-  if (!raw) return;
-  try {
-    const parsed = JSON.parse(raw) as { readonly v?: unknown; readonly scopeDigest?: unknown; readonly keys?: unknown };
-    if (!parsed || parsed.v !== 1 || typeof parsed.scopeDigest !== "string" || !Array.isArray(parsed.keys)) return;
-    if (nextScopeDigest !== null && parsed.scopeDigest === nextScopeDigest) return;
-    for (const entry of parsed.keys) {
-      if (typeof entry === "string" && entry.startsWith(AFTER_SALE_DRAFT_KEY_PREFIX)) {
-        await deleteLocalPreference(entry);
-      }
-    }
-    await deleteLocalPreference(AFTER_SALE_DRAFT_INDEX_KEY);
-  } catch {
-    await deleteLocalPreference(AFTER_SALE_DRAFT_INDEX_KEY);
+  const parsed = parseAfterSaleDraftIndex(raw);
+  if (!parsed) {
+    if (raw !== null) await deleteLocalPreferenceConfirmed(AFTER_SALE_DRAFT_INDEX_KEY);
+    return;
   }
+  const isDifferentOrSignedOut = nextScopeDigest === null || parsed.scopeDigest !== nextScopeDigest;
+  const targets = [
+    ...parsed.pendingDeleteKeys,
+    ...(isDifferentOrSignedOut ? parsed.keys : []),
+  ];
+  if (targets.length === 0 && !isDifferentOrSignedOut) return;
+  const remainingFailed = await drainAfterSaleDraftDeletions(targets);
+  const remainingActive = isDifferentOrSignedOut
+    ? []
+    : parsed.keys.filter(k => !remainingFailed.includes(k));
+  const nextIndexScope = remainingActive.length > 0 && nextScopeDigest ? nextScopeDigest : "";
+  await reconcilePersistedDraftIndexAfterDeletions(nextIndexScope, remainingActive, remainingFailed);
 }
