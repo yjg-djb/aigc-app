@@ -8,14 +8,21 @@ import {
   type AfterSaleType,
 } from "../../../../../clients/after-sales/contract.ts";
 import {
+  AFTER_SALE_DRAFT_INDEX_KEY,
+  AFTER_SALE_DRAFT_KEY_PREFIX,
+  computeSessionDraftScopeDigest,
   deleteLocalPreference,
+  LocalPreferencePersistError,
   readLocalPreference,
+  registerSessionDraftScopeListener,
+  resolveSessionDraftScope,
   writeLocalPreference,
+  writeLocalPreferenceStrict,
 } from "../../platform/auth/localPreferenceStore.ts";
 import type { AlbumFile } from "../../platform/media/materials/albumPicker.ts";
 
-const DRAFT_KEY_PREFIX = "ido_as_draft_v1_";
-const DRAFT_INDEX_KEY = "ido_as_draft_idx_v1";
+const DRAFT_KEY_PREFIX = AFTER_SALE_DRAFT_KEY_PREFIX;
+const DRAFT_INDEX_KEY = AFTER_SALE_DRAFT_INDEX_KEY;
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_EVIDENCE_PHOTOS = 3;
 const MAX_DISMISSED_IDS = 12;
@@ -35,6 +42,7 @@ export interface AfterSaleEvidenceDraftItem {
 export interface AfterSalePendingSubmit {
   readonly idempotencyKey: string;
   readonly fingerprint: string;
+  readonly input: AfterSaleCreateInput;
   readonly createdAt: number;
 }
 
@@ -70,7 +78,9 @@ interface PersistedDraftIndex {
 }
 
 const memoryDrafts = new Map<string, AfterSaleFormDraft>();
+const trackedDiskKeys = new Set<string>();
 let activeScopeDigest: string | null = null;
+let scopeGeneration = 0;
 let ioQueue: Promise<void> = Promise.resolve();
 
 function digestHex(value: string): string {
@@ -78,7 +88,7 @@ function digestHex(value: string): string {
 }
 
 function scopeDigestOf(scope: string): string {
-  return digestHex(scope).slice(0, 24);
+  return computeSessionDraftScopeDigest(scope);
 }
 
 function storageKey(scope: string, fulfillmentId: string): string {
@@ -93,15 +103,41 @@ export function resolveAfterSaleDraftScope(session: {
   readonly sessionBinding?: string | null;
   readonly account?: { readonly accountId?: string | null } | null;
 }): string | null {
-  const accountId = session.account?.accountId?.trim();
-  if (accountId) return `account:${accountId}`;
-  const binding = session.sessionBinding?.trim();
-  return binding ? `session:${binding}` : null;
+  return resolveSessionDraftScope(session);
 }
 
 export function computeAfterSaleSubmitFingerprint(input: AfterSaleCreateInput): string {
   const normalized = normalizeAfterSaleInput(input);
   return digestHex(JSON.stringify(normalized));
+}
+
+function canonicalCreateInput(input: AfterSaleCreateInput): AfterSaleCreateInput {
+  const normalized = normalizeAfterSaleInput(input);
+  return {
+    fulfillmentId: normalized.fulfillmentId,
+    requestType: normalized.requestType,
+    reason: normalized.reason,
+    reasonCode: normalized.reasonCode,
+    ...(normalized.stagedEvidenceIds !== undefined ? { stagedEvidenceIds: [...normalized.stagedEvidenceIds] } : {}),
+  };
+}
+
+export function buildPendingAfterSaleSubmit(
+  idempotencyKey: string,
+  input: AfterSaleCreateInput,
+  now = Date.now(),
+): AfterSalePendingSubmit {
+  const normalizedKey = idempotencyKey.trim().toLowerCase();
+  if (!UUID_RE.test(normalizedKey)) {
+    throw new LocalPreferencePersistError("AFTER_SALE_PENDING_INVALID", "幂等标识无效，本次未提交。");
+  }
+  const canonical = canonicalCreateInput(input);
+  return {
+    idempotencyKey: normalizedKey,
+    fingerprint: computeAfterSaleSubmitFingerprint(canonical),
+    input: canonical,
+    createdAt: now,
+  };
 }
 
 function hasMeaningfulContent(draft: AfterSaleFormDraft): boolean {
@@ -128,14 +164,22 @@ function sanitizeUuidList(raw: unknown, max: number): readonly string[] {
   return out;
 }
 
-function sanitizePendingSubmit(raw: unknown): AfterSalePendingSubmit | null {
+function sanitizePendingSubmit(raw: unknown, expectedFulfillmentId: string): AfterSalePendingSubmit | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
   const idempotencyKey = typeof obj.idempotencyKey === "string" ? obj.idempotencyKey.trim().toLowerCase() : "";
   const fingerprint = typeof obj.fingerprint === "string" ? obj.fingerprint.trim().toLowerCase() : "";
   const createdAt = typeof obj.createdAt === "number" && Number.isFinite(obj.createdAt) ? obj.createdAt : 0;
   if (!UUID_RE.test(idempotencyKey) || !SHA256_RE.test(fingerprint) || createdAt <= 0) return null;
-  return { idempotencyKey, fingerprint, createdAt };
+  if (!obj.input || typeof obj.input !== "object" || Array.isArray(obj.input)) return null;
+  try {
+    const canonical = canonicalCreateInput(obj.input as AfterSaleCreateInput);
+    if (canonical.fulfillmentId !== expectedFulfillmentId.trim().toLowerCase()) return null;
+    if (computeAfterSaleSubmitFingerprint(canonical) !== fingerprint) return null;
+    return { idempotencyKey, fingerprint, input: canonical, createdAt };
+  } catch {
+    return null;
+  }
 }
 
 function serializeDraft(scope: string, fulfillmentId: string, draft: AfterSaleFormDraft, now: number): PersistedDraftPayload {
@@ -161,7 +205,7 @@ function serializeDraft(scope: string, fulfillmentId: string, draft: AfterSaleFo
     description: draft.description.slice(0, 300),
     stagedItems,
     dismissedStagedIds: sanitizeUuidList(draft.dismissedStagedIds, MAX_DISMISSED_IDS),
-    pendingSubmit: sanitizePendingSubmit(draft.pendingSubmit),
+    pendingSubmit: sanitizePendingSubmit(draft.pendingSubmit, fulfillmentId),
     updatedAt: now,
     expiresAt,
   };
@@ -198,7 +242,7 @@ function deserializeDraft(raw: string, expectedScopeDigest: string, expectedFulf
         if (evidenceItems.length >= MAX_EVIDENCE_PHOTOS) break;
       }
     }
-    const pendingSubmit = sanitizePendingSubmit(parsed.pendingSubmit);
+    const pendingSubmit = sanitizePendingSubmit(parsed.pendingSubmit, expectedFulfillmentId);
     const draft: AfterSaleFormDraft = {
       type,
       reasonCode,
@@ -234,6 +278,7 @@ async function reconcileDiskScope(expectedScopeDigest: string): Promise<Persiste
   if (existing.scopeDigest !== expectedScopeDigest) {
     for (const oldKey of existing.keys) {
       await deleteLocalPreference(oldKey);
+      trackedDiskKeys.delete(oldKey);
     }
     const fresh: PersistedDraftIndex = { v: 1, scopeDigest: expectedScopeDigest, keys: [] };
     await writeLocalPreference(DRAFT_INDEX_KEY, JSON.stringify(fresh));
@@ -245,16 +290,53 @@ async function reconcileDiskScope(expectedScopeDigest: string): Promise<Persiste
 function ensureMemoryScope(scope: string): string {
   const digest = scopeDigestOf(scope);
   if (activeScopeDigest !== null && activeScopeDigest !== digest) {
+    scopeGeneration += 1;
     memoryDrafts.clear();
   }
   activeScopeDigest = digest;
   return digest;
 }
 
-function enqueueIo(work: () => Promise<void>): Promise<void> {
-  ioQueue = ioQueue.then(work, work);
-  return ioQueue;
+function enqueueIoResult<T>(work: () => Promise<T>): Promise<T> {
+  const run = ioQueue.then(work, work);
+  ioQueue = run.then(() => undefined, () => undefined);
+  return run;
 }
+
+function enqueueIo(work: () => Promise<void>): Promise<void> {
+  return enqueueIoResult(work);
+}
+
+function handleSessionScopeChange(nextScopeDigest: string | null): Promise<void> {
+  const changed = nextScopeDigest === null || (activeScopeDigest !== null && activeScopeDigest !== nextScopeDigest);
+  if (changed) {
+    scopeGeneration += 1;
+    memoryDrafts.clear();
+  }
+  activeScopeDigest = nextScopeDigest;
+  const cleanupGen = scopeGeneration;
+  return enqueueIo(async () => {
+    const idx = await readIndex();
+    const diskMismatch = idx !== null && (nextScopeDigest === null || idx.scopeDigest !== nextScopeDigest);
+    if (!changed && !diskMismatch) return;
+    const keysToDelete = new Set<string>();
+    if (diskMismatch) {
+      for (const key of idx.keys) keysToDelete.add(key);
+    }
+    if (changed || diskMismatch) {
+      for (const key of trackedDiskKeys) keysToDelete.add(key);
+    }
+    for (const key of keysToDelete) {
+      await deleteLocalPreference(key);
+      trackedDiskKeys.delete(key);
+    }
+    if (cleanupGen === scopeGeneration && (nextScopeDigest === null || diskMismatch)) {
+      await deleteLocalPreference(DRAFT_INDEX_KEY);
+    }
+  });
+}
+
+registerSessionDraftScopeListener(handleSessionScopeChange);
 
 export function readAfterSaleDraft(scope: string, fulfillmentId: string, now = Date.now()): AfterSaleFormDraft | null {
   ensureMemoryScope(scope);
@@ -279,6 +361,7 @@ export async function loadAfterSaleDraft(scope: string, fulfillmentId: string, n
   if (decoded.expired || !decoded.draft) {
     if (decoded.expired) {
       await deleteLocalPreference(key);
+      trackedDiskKeys.delete(key);
     }
     return null;
   }
@@ -286,15 +369,71 @@ export async function loadAfterSaleDraft(scope: string, fulfillmentId: string, n
   return decoded.draft;
 }
 
+/** Verifiable persistence required before firing a first-time create POST; throws on storage failure or scope switch. */
+export function persistPendingAfterSaleSubmit(
+  scope: string,
+  fulfillmentId: string,
+  draft: AfterSaleFormDraft,
+  now = Date.now(),
+): Promise<AfterSalePendingSubmit> {
+  const digest = ensureMemoryScope(scope);
+  const validatedPending = sanitizePendingSubmit(draft.pendingSubmit, fulfillmentId);
+  if (!validatedPending) {
+    return Promise.reject(new LocalPreferencePersistError("AFTER_SALE_PENDING_INVALID", "待确认申请内容无效，本次未提交。"));
+  }
+  const writeGen = scopeGeneration;
+  const memKey = memoryKey(scope, fulfillmentId);
+  const diskKey = storageKey(scope, fulfillmentId);
+  const normalized: AfterSaleFormDraft = {
+    ...draft,
+    pendingSubmit: validatedPending,
+    updatedAt: now,
+    expiresAt: draft.expiresAt ?? now + DRAFT_TTL_MS,
+  };
+  const payload = serializeDraft(scope, fulfillmentId, normalized, now);
+  const payloadJson = JSON.stringify(payload);
+  return enqueueIoResult(async () => {
+    if (writeGen !== scopeGeneration) {
+      throw new LocalPreferencePersistError("LOCAL_PREFERENCE_SCOPE_CHANGED", "登录状态已变化，本次未提交，请重新确认。");
+    }
+    const idx = await reconcileDiskScope(digest);
+    const nextKeys = [diskKey, ...idx.keys.filter(k => k !== diskKey)].slice(0, MAX_INDEX_ENTRIES);
+    const evicted = idx.keys.filter(k => k !== diskKey && !nextKeys.includes(k));
+    for (const staleKey of evicted) {
+      await deleteLocalPreference(staleKey);
+      trackedDiskKeys.delete(staleKey);
+    }
+    trackedDiskKeys.add(diskKey);
+    await writeLocalPreferenceStrict(diskKey, payloadJson);
+    if (writeGen !== scopeGeneration) {
+      await deleteLocalPreference(diskKey);
+      trackedDiskKeys.delete(diskKey);
+      throw new LocalPreferencePersistError("LOCAL_PREFERENCE_SCOPE_CHANGED", "登录状态已变化，本次未提交，请重新确认。");
+    }
+    await writeLocalPreferenceStrict(DRAFT_INDEX_KEY, JSON.stringify({ v: 1, scopeDigest: digest, keys: nextKeys }));
+    if (writeGen !== scopeGeneration) {
+      await deleteLocalPreference(diskKey);
+      trackedDiskKeys.delete(diskKey);
+      await deleteLocalPreference(DRAFT_INDEX_KEY);
+      throw new LocalPreferencePersistError("LOCAL_PREFERENCE_SCOPE_CHANGED", "登录状态已变化，本次未提交，请重新确认。");
+    }
+    memoryDrafts.set(memKey, normalized);
+    return validatedPending;
+  });
+}
+
 export function writeAfterSaleDraft(scope: string, fulfillmentId: string, draft: AfterSaleFormDraft, now = Date.now()): Promise<void> {
   const digest = ensureMemoryScope(scope);
+  const writeGen = scopeGeneration;
   const memKey = memoryKey(scope, fulfillmentId);
   const diskKey = storageKey(scope, fulfillmentId);
   if (!hasMeaningfulContent(draft)) {
     memoryDrafts.delete(memKey);
     return enqueueIo(async () => {
+      if (writeGen !== scopeGeneration) return;
       const idx = await reconcileDiskScope(digest);
       await deleteLocalPreference(diskKey);
+      trackedDiskKeys.delete(diskKey);
       const nextKeys = idx.keys.filter(k => k !== diskKey);
       if (nextKeys.length !== idx.keys.length) {
         if (nextKeys.length === 0) await deleteLocalPreference(DRAFT_INDEX_KEY);
@@ -310,25 +449,37 @@ export function writeAfterSaleDraft(scope: string, fulfillmentId: string, draft:
   memoryDrafts.set(memKey, normalized);
   const payload = serializeDraft(scope, fulfillmentId, normalized, now);
   return enqueueIo(async () => {
+    if (writeGen !== scopeGeneration) return;
     const idx = await reconcileDiskScope(digest);
+    if (writeGen !== scopeGeneration) return;
     const nextKeys = [diskKey, ...idx.keys.filter(k => k !== diskKey)].slice(0, MAX_INDEX_ENTRIES);
     const evicted = idx.keys.filter(k => k !== diskKey && !nextKeys.includes(k));
     for (const staleKey of evicted) {
       await deleteLocalPreference(staleKey);
+      trackedDiskKeys.delete(staleKey);
     }
+    trackedDiskKeys.add(diskKey);
     await writeLocalPreference(diskKey, JSON.stringify(payload));
+    if (writeGen !== scopeGeneration) {
+      await deleteLocalPreference(diskKey);
+      trackedDiskKeys.delete(diskKey);
+      return;
+    }
     await writeLocalPreference(DRAFT_INDEX_KEY, JSON.stringify({ v: 1, scopeDigest: digest, keys: nextKeys }));
   });
 }
 
 export function clearAfterSaleDraft(scope: string, fulfillmentId: string): Promise<void> {
   const digest = ensureMemoryScope(scope);
+  const writeGen = scopeGeneration;
   const memKey = memoryKey(scope, fulfillmentId);
   const diskKey = storageKey(scope, fulfillmentId);
   memoryDrafts.delete(memKey);
   return enqueueIo(async () => {
+    if (writeGen !== scopeGeneration) return;
     const idx = await reconcileDiskScope(digest);
     await deleteLocalPreference(diskKey);
+    trackedDiskKeys.delete(diskKey);
     const nextKeys = idx.keys.filter(k => k !== diskKey);
     if (nextKeys.length === 0) await deleteLocalPreference(DRAFT_INDEX_KEY);
     else await writeLocalPreference(DRAFT_INDEX_KEY, JSON.stringify({ v: 1, scopeDigest: digest, keys: nextKeys }));
@@ -336,15 +487,19 @@ export function clearAfterSaleDraft(scope: string, fulfillmentId: string): Promi
 }
 
 export function clearAllAfterSaleDrafts(includeDisk = false): Promise<void> {
+  scopeGeneration += 1;
   memoryDrafts.clear();
   activeScopeDigest = null;
   if (!includeDisk) return Promise.resolve();
   return enqueueIo(async () => {
     const idx = await readIndex();
+    const keysToDelete = new Set<string>(trackedDiskKeys);
     if (idx) {
-      for (const key of idx.keys) {
-        await deleteLocalPreference(key);
-      }
+      for (const key of idx.keys) keysToDelete.add(key);
+    }
+    for (const key of keysToDelete) {
+      await deleteLocalPreference(key);
+      trackedDiskKeys.delete(key);
     }
     await deleteLocalPreference(DRAFT_INDEX_KEY);
   });
@@ -352,7 +507,9 @@ export function clearAllAfterSaleDrafts(includeDisk = false): Promise<void> {
 
 /** Simulates a cold process restart in tests without wiping persisted device storage. */
 export function resetInMemoryAfterSaleDraftCacheForTests(): void {
+  scopeGeneration += 1;
   memoryDrafts.clear();
+  trackedDiskKeys.clear();
   activeScopeDigest = null;
 }
 

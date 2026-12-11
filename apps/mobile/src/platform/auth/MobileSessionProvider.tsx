@@ -27,6 +27,10 @@ import {
   mobileOidcAdapter,
   type PasswordAccount,
 } from "./mobileOidcAdapter.ts";
+import {
+  notifySessionDraftScopeChanged,
+  resolveSessionDraftScope,
+} from "./localPreferenceStore.ts";
 import { createMobileSessionLifecycle } from "./mobileSessionLifecycle.ts";
 import { nativeSignInErrors } from "../../shared/messages/nativeSignIn.ts";
 import { assertAccountEditable, canEditAccount } from "../../shared/account/accountEditingPolicy.ts";
@@ -134,6 +138,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         const summary = await mobileOidcAdapter.readSummary();
         if (!active()) return;
         if (!summary.present) {
+          await notifySessionDraftScopeChanged(null);
           if (active()) setState({
             ...initialState,
             status: "signed-out",
@@ -144,10 +149,12 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         }
         try {
           const verified = await verifiedState(summary, null, cleanup => lifecycle.own(lease, cleanup));
+          await notifySessionDraftScopeChanged(resolveSessionDraftScope(verified));
           if (active()) setState(verified);
         } catch (error) {
           if (active()) {
             const retained = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }));
+            if (!retained.present) await notifySessionDraftScopeChanged(null);
             if (!active()) return;
             const message = describeMobileSessionError(error);
             setState({
@@ -206,12 +213,14 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
       const verified = await verifiedState(summary, null, cleanup => lifecycle.own(lease, cleanup));
       if (signal?.aborted) throw new Error("登录已取消。");
       if (!active() && propagateFailure) throw new Error("登录操作已结束。");
+      await notifySessionDraftScopeChanged(resolveSessionDraftScope(verified));
       if (active()) setState(verified);
     } catch (error) {
       if (!active()) { if (propagateFailure) throw error; return; }
       const currentSummary = await mobileOidcAdapter.readSummary().catch(
         (): SessionSummary => summary ?? { present: false, expiresAt: null, sessionBinding: null },
       );
+      if (!currentSummary.present) await notifySessionDraftScopeChanged(null);
       if (!active()) { if (propagateFailure) throw error; return; }
       const message = describeMobileSessionError(error);
       setState({
@@ -264,6 +273,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     setState((current) => ({ ...current, operation: "sign-out", message: "正在结束远端会话并撤销凭据…" }));
     try {
       const result = await mobileOidcAdapter.signOut();
+      await notifySessionDraftScopeChanged(null);
       if (!active()) return;
       setState({
         ...initialState,
@@ -317,6 +327,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (active()) {
         const summary = await mobileOidcAdapter.readSummary().catch((): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }));
+        if (!summary.present) await notifySessionDraftScopeChanged(null);
         if (active()) {
           const code = error instanceof Error && "code" in error ? error.code : null;
           const passwordUnconfirmed = code === "PASSWORD_CHANGED_CONFIRMATION_REQUIRED" || code === "PASSWORD_RESULT_UNCONFIRMED" || code === "PASSWORD_SESSION_CLEANUP_FAILED" || code === "PASSWORD_ACCOUNT_MISMATCH";
@@ -441,6 +452,7 @@ export function MobileSessionProvider({ children }: { children: ReactNode }) {
         const summary = await mobileOidcAdapter.readSummary().catch(
           (): SessionSummary => ({ present: false, expiresAt: null, sessionBinding: null }),
         );
+        if (!summary.present) await notifySessionDraftScopeChanged(null);
         if (!current()) throw error;
         setState({
           ...initialState,

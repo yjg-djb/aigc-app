@@ -21,7 +21,7 @@
     "gatewaySha256": "7c8eb2073db7d92af487ebdea93e7ae82183e56bc24b86e6b83a258dccc5ad21",
     "webManifestSha256": "9f7be1742c95c4fe8dc6f584db6859735e170f7c5cce364c20dd190ad0ed3cb6"
   },
-  "sourceTreeDigest": "74fe8210598ddea01b8590573693410faed2f086eaebe77982f3e951520f3ed6",
+  "sourceTreeDigest": "432553ef223f6f7431cc97de6c7e7bfd53c2a7bc84bf6a4e324115475562e39e",
   "requiredConfigNames": {
     "api": [
       "DATABASE_URL",
@@ -76,8 +76,8 @@
     "prepare-management-url.py": "dc390b41dac9b97f3802c32359ed0ff02966383ffd9c8961917c1a099c358138",
     "public_photo_base.py": "51d5189169d99fc47956485017a8feab0055a1c0a110958408eb424d8faeb82d",
     "release-compose.py": "7e6caf15f026742a17749af1b41bd77bd34c3909392f58a2e5669dca4074a15a",
-    "remote-edge.independent.mjs": "dafc722918f8260b6f3abfbca389f6933d17b518df1e0dffcde7035531dc65e2",
-    "management-web-manifest.json": "8d122384d4b5852dcc999eeb4b7ba5a0fb2158d91b951032fdf26352bd0eff9c"
+    "remote-edge.independent.mjs": "57f953569f922b0d1540c534a1c1a22876227fc9cadec8155584da8be51a8a2c",
+    "management-web-manifest.json": "1bf4f54e4489c67baea150884ead2255cb2b160df5be64add12b284f31124316"
   },
   "sqlUpgradeOrder": [
     {
@@ -387,9 +387,9 @@
   "managementWeb": {
     "origin": "https://staging.fcztcx.com",
     "basePath": "/manage/",
-    "sourceDigest": "382d315ba2b252566f798b210aafb9491af62d24d2f194cc4bfc0d1963acb7e5",
+    "sourceDigest": "2c08c58ca8b896714d1ac82b31aba5a9793fc6a3d6f595937a1c7b134bae4b1c",
     "manifestPath": "ops/consumer-permissions-20261210/management-web-manifest.json",
-    "manifestSha256": "8d122384d4b5852dcc999eeb4b7ba5a0fb2158d91b951032fdf26352bd0eff9c",
+    "manifestSha256": "1bf4f54e4489c67baea150884ead2255cb2b160df5be64add12b284f31124316",
     "assetCount": 62,
     "files": {
       ".vite/manifest.json": "6925cb08a53f170b83a3e2ae875b8368f6abaa00976349e793424fe0a6c12aa5",

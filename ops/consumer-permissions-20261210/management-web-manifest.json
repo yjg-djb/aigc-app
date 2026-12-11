@@ -1,6 +1,6 @@
 {
   "format": "ido-management-web-v1",
-  "sourceCommit": "382d315ba2b252566f798b210aafb9491af62d24d2f194cc4bfc0d1963acb7e5",
+  "sourceCommit": "2c08c58ca8b896714d1ac82b31aba5a9793fc6a3d6f595937a1c7b134bae4b1c",
   "origin": "https://staging.fcztcx.com",
   "basePath": "/manage/",
   "environment": {

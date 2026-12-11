@@ -109,4 +109,18 @@ describe("explicit after-sale application", () => {
     const s = setup(); s.read.mockResolvedValueOnce(eligibility).mockResolvedValueOnce({ ...request, ...value });
     await expect(s.controller.submit(input)).rejects.toMatchObject({ pending: true });
   });
+  it("skips refund-eligibility preflight when replaying a persisted pending submit across a restarted controller", async () => {
+    const s = setup();
+    // Simulate restarted process where server already created the ticket (so eligibility reports AFTER_SALE_ALREADY_ACTIVE)
+    s.read.mockImplementation(async (path: string) =>
+      path.endsWith("refund-eligibility")
+        ? { ...eligibility, eligible: false, reason: "AFTER_SALE_ALREADY_ACTIVE", active_request_id: id, available_amount: 0 }
+        : request,
+    );
+    s.write.mockResolvedValueOnce({ data: request, status: 200, idempotencyKey: key, idempotencyReplayed: true });
+    await expect(s.controller.submit(input, { idempotencyKey: key, replayPending: true })).resolves.toEqual(request);
+    expect(s.read.mock.calls.filter(call => call[0].endsWith("refund-eligibility"))).toHaveLength(0);
+    expect(s.write).toHaveBeenCalledTimes(1);
+    expect(s.write).toHaveBeenCalledWith("/api/after-sales", { ...input, reasonCode: "other", evidence: {}, idempotency_key: key }, key);
+  });
 });

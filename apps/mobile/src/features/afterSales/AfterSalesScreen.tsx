@@ -8,9 +8,9 @@ import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createMobileAfterSaleApplication, listAccountAfterSales } from "../../shared/afterSales/afterSalesRepository.ts";
-import { afterSaleApplyEligible, commerceOrderStatusLabel, formatCommerceDate } from "../../shared/commerce/commercePresentation.ts";
+import { afterSaleApplyEligible } from "../../shared/commerce/commercePresentation.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
-import type { CommerceOrderFulfillment, CommerceOrderSummary } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceOrderFulfillment } from "../../shared/commerce/commerceTypes.ts";
 import { afterSalesLifecycle } from "../../shared/messages/afterSales.ts";
 import { consumerPages } from "../../shared/messages/consumerPages";
 import { colors } from "../../shared/theme/tokens";
@@ -22,9 +22,10 @@ import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useCommerceOrder, useCommerceOrders } from "../commerce/useCommerceReads.ts";
 import { AfterSaleChatScreen } from "./AfterSaleChatScreen.tsx";
 import {
+  buildPendingAfterSaleSubmit,
   clearAfterSaleDraft,
-  computeAfterSaleSubmitFingerprint,
   loadAfterSaleDraft,
+  persistPendingAfterSaleSubmit,
   reconcileRecoveredStagedEvidence,
   resolveAfterSaleDraftScope,
   writeAfterSaleDraft,
@@ -32,6 +33,7 @@ import {
   type AfterSalePendingSubmit,
 } from "./afterSaleDraftStore.ts";
 import { AfterSaleRequestCard } from "./AfterSaleRequestCard.tsx";
+import { OrderSelector, RecordsList } from "./AfterSalesListViews.tsx";
 import { afterSalesStyles as styles } from "./afterSalesStyles.ts";
 
 const copy = consumerPages.afterSales;
@@ -55,9 +57,6 @@ const reasonOptions: readonly { readonly value: string; readonly label: string }
   { value: "quality_issue", label: "质量问题" }, { value: "not_as_described", label: "与描述不符" },
   { value: "wrong_item", label: "商家发错货" }, { value: "not_received", label: "未收到货" }, { value: "other", label: "其他原因" },
 ];
-const typeLabels: Readonly<Record<AfterSaleType, string>> = {
-  cancel_refund: "取消退款", refund_only: copy.refund, return_refund: copy.returnRefund, exchange: copy.exchange, reship: copy.replace,
-};
 const eligibilityReasonLabels: Readonly<Record<string, string>> = {
   AFTER_SALE_INELIGIBLE: "当前订单状态暂不可申请售后",
   AFTER_SALE_ALREADY_ACTIVE: "该商品已有处理中的售后，请先查看原申请",
@@ -328,21 +327,25 @@ function AfterSalesOrderScreen({
   }
 
   const submit = async () => {
-    if (!controller || !selectedFulfillment || !reasonCode || busy || evidenceBusy) return;
-    if (photoRequired && evidenceItems.length === 0) {
-      setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
-      return;
-    }
-    if (!eligibility?.eligible && (type === "cancel_refund" || type === "refund_only" || type === "return_refund")) {
-      setFeedback({ kind: "error", message: eligibility?.message ?? copy.eligibilityUnavailable });
-      return;
+    if (!controller || !selectedFulfillment || busy || evidenceBusy) return;
+    const fulfillmentId = selectedFulfillment.id;
+    const pendingToReplay = pendingSubmit && pendingSubmit.input.fulfillmentId === fulfillmentId ? pendingSubmit : null;
+    if (!pendingToReplay) {
+      if (!reasonCode) return;
+      if (photoRequired && evidenceItems.length === 0) {
+        setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
+        return;
+      }
+      if (!eligibility?.eligible && (type === "cancel_refund" || type === "refund_only" || type === "return_refund")) {
+        setFeedback({ kind: "error", message: eligibility?.message ?? copy.eligibilityUnavailable });
+        return;
+      }
     }
     setBusy(true); setFeedback(null);
-    const fulfillmentId = selectedFulfillment.id;
     const binding = session.sessionBinding;
     const workingItems = [...evidenceItems];
     const stagedIds: string[] = [];
-    let currentPending = pendingSubmit;
+    let currentPending = pendingToReplay;
     const persistWorkingDraft = (items: readonly AfterSaleEvidenceDraftItem[], nextPending: AfterSalePendingSubmit | null = currentPending) => {
       if (!draftScope) return Promise.resolve();
       return writeAfterSaleDraft(draftScope, fulfillmentId, {
@@ -367,64 +370,8 @@ function AfterSalesOrderScreen({
       setFeedback({ kind: "success", message: copy.submitSuccess });
     };
     try {
-      if (workingItems.length > 0) {
-        setEvidenceBusy(true);
-        try {
-          for (let index = 0; index < workingItems.length; index += 1) {
-            const entry = workingItems[index]!;
-            if (entry.stagedId && entry.stagedFulfillmentId === fulfillmentId) {
-              if (!stagedIds.includes(entry.stagedId)) stagedIds.push(entry.stagedId);
-              continue;
-            }
-            if (!entry.file) continue;
-            const bytes = await readAlbumImageBytes(entry.file);
-            try {
-              const staged = await controller.stageEvidence(
-                fulfillmentId,
-                bytes,
-                entry.file.contentType as "image/jpeg" | "image/png" | "image/webp",
-                entry.file.name,
-              );
-              workingItems[index] = {
-                key: `staged:${staged.id}`,
-                name: entry.file.name,
-                file: entry.file,
-                stagedId: staged.id,
-                stagedFulfillmentId: fulfillmentId,
-              };
-              if (!stagedIds.includes(staged.id)) stagedIds.push(staged.id);
-              await persistWorkingDraft([...workingItems]);
-              if (mounted.current) setEvidenceItems([...workingItems]);
-            } finally {
-              bytes.fill(0);
-            }
-          }
-        } catch (stageError) {
-          await persistWorkingDraft([...workingItems]);
-          if (!mounted.current) return;
-          const stageMessage = isMobileApiError(stageError) || stageError instanceof Error
-            ? stageError.message
-            : afterSalesLifecycle.evidenceUploadFailed;
-          setFeedback({ kind: "error", message: `${stageMessage}（已保留已选凭证，请点击重新提交）` });
-          return;
-        } finally {
-          if (mounted.current) setEvidenceBusy(false);
-        }
-      }
-      if (photoRequired && stagedIds.length === 0) {
-        setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
-        return;
-      }
-      const createInput = {
-        fulfillmentId,
-        requestType: type,
-        reason: reason + (description.trim() ? "：" + description.trim() : ""),
-        reasonCode: reasonCode ?? "other",
-        ...(photoRequired || stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
-      };
-      const fingerprint = computeAfterSaleSubmitFingerprint(createInput);
-      let idempotencyKey: string | undefined;
-      if (currentPending) {
+      let value: AfterSaleRequest;
+      if (pendingToReplay) {
         try {
           const preCheck = await controller.list();
           if (!mounted.current) return;
@@ -433,19 +380,92 @@ function AfterSalesOrderScreen({
             await adoptExistingRequest(preCheck.items, existingActive);
             return;
           }
-        } catch { /* proceed with persisted idempotency key replay */ }
-        if (currentPending.fingerprint !== fingerprint) {
-          if (mounted.current) setFeedback({ kind: "error", message: "上一笔售后申请尚未确认，请先使用原内容重试。" });
+        } catch { /* proceed directly to same-key replay without requiring photos or eligibility */ }
+        value = await controller.submit(pendingToReplay.input, {
+          idempotencyKey: pendingToReplay.idempotencyKey,
+          replayPending: true,
+        });
+      } else {
+        if (workingItems.length > 0) {
+          setEvidenceBusy(true);
+          try {
+            for (let index = 0; index < workingItems.length; index += 1) {
+              const entry = workingItems[index]!;
+              if (entry.stagedId && entry.stagedFulfillmentId === fulfillmentId) {
+                if (!stagedIds.includes(entry.stagedId)) stagedIds.push(entry.stagedId);
+                continue;
+              }
+              if (!entry.file) continue;
+              const bytes = await readAlbumImageBytes(entry.file);
+              try {
+                const staged = await controller.stageEvidence(
+                  fulfillmentId,
+                  bytes,
+                  entry.file.contentType as "image/jpeg" | "image/png" | "image/webp",
+                  entry.file.name,
+                );
+                workingItems[index] = {
+                  key: `staged:${staged.id}`,
+                  name: entry.file.name,
+                  file: entry.file,
+                  stagedId: staged.id,
+                  stagedFulfillmentId: fulfillmentId,
+                };
+                if (!stagedIds.includes(staged.id)) stagedIds.push(staged.id);
+                await persistWorkingDraft([...workingItems], null);
+                if (mounted.current) setEvidenceItems([...workingItems]);
+              } finally {
+                bytes.fill(0);
+              }
+            }
+          } catch (stageError) {
+            await persistWorkingDraft([...workingItems], null);
+            if (!mounted.current) return;
+            const stageMessage = isMobileApiError(stageError) || stageError instanceof Error
+              ? stageError.message
+              : afterSalesLifecycle.evidenceUploadFailed;
+            setFeedback({ kind: "error", message: `${stageMessage}（已保留已选凭证，请点击重新提交）` });
+            return;
+          } finally {
+            if (mounted.current) setEvidenceBusy(false);
+          }
+        }
+        if (photoRequired && stagedIds.length === 0) {
+          setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
           return;
         }
-        idempotencyKey = currentPending.idempotencyKey;
-      } else if (binding && binding.length >= 16) {
-        idempotencyKey = createSessionBoundIdempotencyKey(binding, "after-sale-create");
-        currentPending = { idempotencyKey, fingerprint, createdAt: Date.now() };
-        if (mounted.current) setPendingSubmit(currentPending);
-        await persistWorkingDraft([...workingItems], currentPending);
+        const createInput = {
+          fulfillmentId,
+          requestType: type,
+          reason: reason + (description.trim() ? "：" + description.trim() : ""),
+          reasonCode: reasonCode ?? "other",
+          ...(photoRequired || stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
+        };
+        if (!draftScope || !binding || binding.length < 16) {
+          setFeedback({ kind: "error", message: "登录状态未就绪，本次未提交，请重新进入页面后再试。" });
+          return;
+        }
+        const idempotencyKey = createSessionBoundIdempotencyKey(binding, "after-sale-create");
+        const nextPending = buildPendingAfterSaleSubmit(idempotencyKey, createInput);
+        try {
+          await persistPendingAfterSaleSubmit(draftScope, fulfillmentId, {
+            type,
+            reasonCode,
+            description,
+            evidenceItems: [...workingItems],
+            dismissedStagedIds,
+            pendingSubmit: nextPending,
+          });
+        } catch (persistError) {
+          if (!mounted.current) return;
+          const persistMsg = persistError instanceof Error ? persistError.message : "保存待确认申请记录失败，本次未提交，请稍后重试。";
+          setFeedback({ kind: "error", message: persistMsg });
+          return;
+        }
+        currentPending = nextPending;
+        if (mounted.current) setPendingSubmit(nextPending);
+        value = await controller.submit(nextPending.input, { idempotencyKey: nextPending.idempotencyKey });
       }
-      const value = await controller.submit(createInput, idempotencyKey ? { idempotencyKey } : undefined);
       if (draftScope) await clearAfterSaleDraft(draftScope, fulfillmentId);
       if (!mounted.current) return;
       setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
@@ -498,8 +518,9 @@ function AfterSalesOrderScreen({
   const isDetailMode = Boolean(selectedOrderId && focusedRequestId);
   const scopedExisting = selectedFulfillment ? existing.filter(item => item.fulfillment_id === selectedFulfillment.id) : existing;
   const activeExisting = scopedExisting.find(item => !terminalStatuses.includes(item.status)) ?? null;
+  const hasPendingSubmit = Boolean(pendingSubmit && selectedFulfillment && pendingSubmit.input.fulfillmentId === selectedFulfillment.id);
   const orderFullyClosed = Boolean(order?.status === "refunded" || (scopedExisting.length > 0 && eligibility?.available === 0));
-  const hideNewApplyForm = Boolean(activeExisting || orderFullyClosed);
+  const hideNewApplyForm = Boolean(activeExisting || (orderFullyClosed && !hasPendingSubmit));
   const showNewApplyForm = !hideNewApplyForm;
   const eligibleOrders = useMemo(() => (orders.state.status === "content" ? orders.state.data.items.filter(afterSaleApplyEligible) : []), [orders.state]);
   const nextOrdersCursor = orders.state.status === "content" ? orders.state.data.nextCursor : null;
@@ -533,14 +554,17 @@ function AfterSalesOrderScreen({
     );
   }
 
-  const submitDisabled = busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode || (photoRequired && evidenceItems.length === 0) || (!hasLoadedList && reading);
+  const submitDisabled = hasPendingSubmit
+    ? (busy || evidenceBusy || !controller || !selectedFulfillment)
+    : (busy || evidenceBusy || !controller || !selectedFulfillment || !reasonCode || (photoRequired && evidenceItems.length === 0) || (!hasLoadedList && reading));
   const submitLabel = busy ? copy.submitting
-    : evidenceBusy ? afterSalesLifecycle.uploadingEvidence
-      : !controller || !selectedFulfillment ? "暂不可提交"
-        : !reasonCode ? "请先选择申请原因"
-          : photoRequired && evidenceItems.length === 0 ? "请先上传图片凭证"
-            : !hasLoadedList && reading ? "正在同步售后记录…"
-              : copy.submitUnavailable;
+    : hasPendingSubmit ? "核对并继续原申请"
+      : evidenceBusy ? afterSalesLifecycle.uploadingEvidence
+        : !controller || !selectedFulfillment ? "暂不可提交"
+          : !reasonCode ? "请先选择申请原因"
+            : photoRequired && evidenceItems.length === 0 ? "请先上传图片凭证"
+              : !hasLoadedList && reading ? "正在同步售后记录…"
+                : copy.submitUnavailable;
   const capText = eligibility?.available != null
     ? `最多可退 ${formatMoney(eligibility.available, eligibility.currency)}`
     : order ? `实付 ${formatMoney(order.total, order.currency)}` : "—";
@@ -680,6 +704,11 @@ function AfterSalesOrderScreen({
 
             {showNewApplyForm ? (
               <>
+                {hasPendingSubmit ? (
+                  <View accessibilityRole="alert" style={[styles.feedback, styles.success]}>
+                    <Text style={styles.feedbackText}>检测到上一笔待确认售后申请，无需重新上传图片，可直接点击下方按钮核对结果或继续原申请。</Text>
+                  </View>
+                ) : null}
                 <View style={styles.card}>
                   <Text accessibilityRole="header" style={styles.sectionHeading}>{copy.type}</Text>
                   <View accessibilityRole="radiogroup" style={styles.types}>
@@ -803,77 +832,5 @@ function AfterSalesOrderScreen({
         </>
       )}
     </View>
-  );
-}
-
-function orderStatusTone(status: CommerceOrderSummary["status"]): string {
-  if (status === "paid" || status === "processing") return colors.teal;
-  if (status === "shipped") return colors.info;
-  if (status === "completed") return colors.ink;
-  return colors.muted;
-}
-
-function OrderSelector({ orders, loading, error, hasMore, onLoadMore, onRetry, onSelect }: {
-  readonly orders: readonly CommerceOrderSummary[]; readonly loading: boolean; readonly error: string | null;
-  readonly hasMore: boolean; readonly onLoadMore: () => void; readonly onRetry: () => void; readonly onSelect: (id: string) => void;
-}) {
-  return (
-    <ScrollView contentContainerStyle={styles.selector} showsVerticalScrollIndicator={false}>
-      {orders.map(order => (
-        <Pressable key={order.id} accessibilityRole="button" onPress={() => onSelect(order.id)} style={({ pressed }) => [styles.orderOptionCard, pressed && styles.pressed]}>
-          <View style={styles.optionTop}>
-            <Text style={styles.caption}>{formatCommerceDate(order.createdAt)}</Text>
-            <Text style={[styles.optionStatus, { color: orderStatusTone(order.status) }]}>{commerceOrderStatusLabel[order.status]}</Text>
-          </View>
-          <View style={styles.optionMid}>
-            {order.firstItem?.productImage ? <RemoteImage uri={order.firstItem.productImage} label={order.firstItem.productName} usage="thumbnail" resizeMode="cover" style={styles.optionThumb} /> : <View style={styles.optionThumb} />}
-            <View style={styles.orderCopy}>
-              <Text numberOfLines={2} style={styles.orderTitle}>{order.firstItem?.productName ?? order.number}</Text>
-              <Text style={styles.caption}>{order.itemCount > 1 ? `共 ${order.itemCount} 件商品` : "共 1 件"}</Text>
-            </View>
-            <View style={styles.optionPriceCol}>
-              <Text style={styles.optionPrice}>{formatMoney(order.total, order.currency)}</Text>
-              <Text style={styles.caption}>实付</Text>
-            </View>
-          </View>
-          <View style={styles.optionFoot}>
-            <Text style={styles.caption}>单号 {order.number.slice(-8)}</Text>
-            <View style={styles.applyPill}><Text style={styles.applyPillText}>申请售后</Text></View>
-          </View>
-        </Pressable>
-      ))}
-      {loading ? <Text style={styles.info}>{copy.loadingOrder}</Text> : null}
-      {error ? <View accessibilityRole="alert" style={styles.emptyBox}><Text style={styles.emptyTitle}>{error}</Text><Pressable accessibilityRole="button" onPress={onRetry} style={styles.retryPill}><Text style={styles.applyPillText}>重新读取</Text></Pressable></View> : null}
-      {!loading && !error && hasMore ? <Pressable accessibilityRole="button" onPress={onLoadMore} style={styles.loadMore}><Text style={styles.info}>加载更多订单</Text></Pressable> : null}
-      {!loading && !error && !hasMore && orders.length === 0 ? <View style={styles.emptyBox}><Text style={styles.emptyTitle}>{copy.noEligibleOrder}</Text></View> : null}
-    </ScrollView>
-  );
-}
-
-function RecordsList({ records, loading, error, hasMore, onLoadMore, onOpen }: {
-  readonly records: readonly AfterSaleRequest[]; readonly loading: boolean; readonly error: string | null;
-  readonly hasMore: boolean; readonly onLoadMore: () => void; readonly onOpen: (item: AfterSaleRequest) => void;
-}) {
-  return (
-    <ScrollView contentContainerStyle={styles.selector} showsVerticalScrollIndicator={false}>
-      {error ? <View accessibilityRole="alert" style={[styles.feedback, styles.error]}><Text style={styles.feedbackText}>{error}</Text></View> : null}
-      {loading && !records.length ? <Text style={styles.info}>{copy.loadingOrder}</Text> : records.length ? records.map(item => (
-        <Pressable key={item.id} accessibilityRole="button" onPress={() => onOpen(item)} style={({ pressed }) => [styles.orderOptionCard, pressed && styles.pressed]}>
-          <View style={styles.optionTop}>
-            <Text style={styles.caption}>售后单 {item.request_no}</Text>
-            <Text style={[styles.optionStatus, { color: item.status === "refund_confirmed" || item.status === "resolved" ? colors.teal : item.status === "merchant_rejected" || item.status === "rejected" ? colors.rose : colors.ink }]}>{afterSalesLifecycle.status[item.status]}</Text>
-          </View>
-          <View style={styles.recordMid}>
-            <Text numberOfLines={2} style={styles.orderTitle}>{typeLabels[item.request_type] ?? copy.title} · {formatMoney(item.requested_amount, "CNY")}</Text>
-            <Text numberOfLines={1} style={styles.caption}>{item.reason}</Text>
-          </View>
-          <View style={styles.optionFoot}>
-            <Text style={styles.caption}>{formatCommerceDate(item.updated_at)}</Text>
-            <View style={styles.applyPill}><Text style={styles.applyPillText}>查看进度</Text></View>
-          </View>
-        </Pressable>
-      )) : !loading && !error ? <View style={styles.emptyBox}><Text style={styles.emptyTitle}>{afterSalesLifecycle.noRequests}</Text></View> : null}
-      {hasMore ? <Pressable accessibilityRole="button" disabled={loading} onPress={onLoadMore} style={styles.moreButton}><Text style={styles.buttonText}>{loading ? copy.refreshing : afterSalesLifecycle.more}</Text></Pressable> : null}
-    </ScrollView>
   );
 }

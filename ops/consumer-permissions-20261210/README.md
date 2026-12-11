@@ -70,7 +70,7 @@ python3 ops/consumer-permissions-20261210/release-compose.py <base-compose.json>
 
 ## 6. 服务失败恢复步骤（无损切回 `20261207`）
 
-1. **升级前保留历史包与前置基础层**：不要删除或覆盖现有 `<base-compose.json>`（含升级前既有的前置基础覆盖层）及历史目录 [`ops/consumer-permissions-20261207/`](../consumer-permissions-20261207/)（包含其 71 项服务端覆盖文件、`remote-edge.independent.mjs` 与历史 `management-web/` 静态包）。
+1. **升级前保留历史包与前置基础层**：不要删除或覆盖现有 `<base-compose.json>`（含升级前既有的前置基础覆盖层）及历史交付目录 [`ops/consumer-permissions-20261207/`](../consumer-permissions-20261207/)（包含其 71 项服务端覆盖文件、未改写历史网关 `remote-edge.independent.mjs` `7c8eb2073db7d92af487ebdea93e7ae82183e56bc24b86e6b83a258dccc5ad21`，以及源自正式交付包 `ido-permissions-b746f48dbb09c095.zip` 的 58 文件历史 `management-web/` 静态包，静态清单 `9f7be1742c95c4fe8dc6f584db6859735e170f7c5cce364c20dd190ad0ed3cb6`、`index.html` `7d374e44b045f1d2105b2ca5c539210c1446b5a2415dc580028c1f83f090f63f`）。
 2. 停止当前 `20261210` 覆盖层启动的容器：`docker compose -f <base-compose.json> -f <override-20261210.json> down`。
 3. 使用保留未动的历史目录 [`ops/consumer-permissions-20261207/`](../consumer-permissions-20261207/) 重新渲染 `20261207` 覆盖文件（保留全部 71 项逐文件挂载与历史 `edge` 网关/静态包挂载）：
    `python3 ops/consumer-permissions-20261207/release-compose.py <base-compose.json> <override-20261207.json>`。

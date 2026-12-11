@@ -25,9 +25,15 @@ export function createAfterSaleApplicationController(client: AfterSaleClient, op
       actionFlights.set(scope, promise); return promise;
     } catch (error) { return Promise.reject(error); }
   }
-  async function execute(input: ReturnType<typeof normalizeAfterSaleInput>, fingerprint: string, explicitKey?: string) {
+  async function execute(input: ReturnType<typeof normalizeAfterSaleInput>, fingerprint: string, explicitKey?: string, replayPending = false) {
     check();
-    const intent = pending ?? { fingerprint, key: explicitKey ? afterSaleId(explicitKey) : options.createKey(), input, attempted: false }; pending = intent;
+    const intent = pending ?? {
+      fingerprint,
+      key: explicitKey ? afterSaleId(explicitKey) : options.createKey(),
+      input,
+      attempted: Boolean(replayPending && explicitKey),
+    };
+    pending = intent;
     try {
       if (!intent.attempted && ["cancel_refund", "refund_only", "return_refund"].includes(input.requestType)) {
         const eligibility = await client.eligibility(input.fulfillmentId); check(); assertRefundEligibility(eligibility);
@@ -70,12 +76,12 @@ export function createAfterSaleApplicationController(client: AfterSaleClient, op
         return mutate("after-sale-message:" + requestId, note, key => client.sendMessage(requestId, note, key));
       } catch (error) { return Promise.reject(error); }
     },
-    submit(input: AfterSaleCreateInput, submitOptions?: { readonly idempotencyKey?: string }): Promise<AfterSaleRequest> {
+    submit(input: AfterSaleCreateInput, submitOptions?: { readonly idempotencyKey?: string; readonly replayPending?: boolean }): Promise<AfterSaleRequest> {
       try {
         check(); const normalized = normalizeAfterSaleInput(input), fingerprint = JSON.stringify(normalized);
         if ((pending && pending.fingerprint !== fingerprint) || (flight && flight.fingerprint !== fingerprint)) throw new AfterSaleClientError("AFTER_SALE_PENDING_INTENT", "上一笔售后申请尚未确认，请先使用原内容重试。");
         if (flight) return flight.promise;
-        const promise = execute(normalized, fingerprint, submitOptions?.idempotencyKey).finally(() => { if (flight?.promise === promise) flight = null; });
+        const promise = execute(normalized, fingerprint, submitOptions?.idempotencyKey, Boolean(submitOptions?.replayPending)).finally(() => { if (flight?.promise === promise) flight = null; });
         flight = { fingerprint, promise }; return promise;
       } catch (error) { return Promise.reject(error); }
     },

@@ -16,9 +16,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { connect as tlsConnect } from "node:tls";
 import { fileURLToPath } from "node:url";
-import { build } from "vite";
-import { createManagementIdentityPackage } from "../../../scripts/management-identity-package.mjs";
-import { inspectBundleBudget } from "../../../scripts/verify-bundle-budget.mjs";
 import { verifyReleaseManifest } from "../verify-manifest.mjs";
 import { loadManagementWeb } from "../../management/web-assets.mjs";
 
@@ -35,6 +32,17 @@ const PG_DB = process.env.PG16_VERIFY_DB || "ido_verify_20261210";
 const WEB_DIR = resolve(REPO_ROOT, process.env.MANAGEMENT_WEB_DIR || ".tmp/management-web-20261210");
 const PRE_UPGRADE_DUMP = resolve(REPO_ROOT, process.env.PRE_UPGRADE_DUMP_PATH || ".tmp/pre-upgrade-1a3a8b14a.dump");
 const PYTHON_BIN = process.env.PYTHON_BIN || "python3";
+
+const HISTORICAL_20261207_PINNED = Object.freeze({
+  archiveFileName: "ido-permissions-b746f48dbb09c095.zip",
+  archiveSha256: "b746f48dbb09c0957e9b019545aedb7230f23eefc7d717e9dd77ab47efe8008b",
+  gatewaySha256: "7c8eb2073db7d92af487ebdea93e7ae82183e56bc24b86e6b83a258dccc5ad21",
+  manifestSha256: "eb1d511976cd34d4453f5c063249852274d3ae01244e3328cf6ccb7e65f29c39",
+  webManifestSha256: "9f7be1742c95c4fe8dc6f584db6859735e170f7c5cce364c20dd190ad0ed3cb6",
+  indexHtmlSha256: "7d374e44b045f1d2105b2ca5c539210c1446b5a2415dc580028c1f83f090f63f",
+  staticFileCount: 58,
+  managementOrigin: "https://staging.fcztcx.com",
+});
 
 const S3_DUMMY = Object.freeze({
   endpoint: "https://s3.verify.invalid/",
@@ -442,88 +450,125 @@ async function waitForManagementBook(composeProject, baseComposePath, overrideCo
   throw new Error(`MANAGEMENT_BOOK_START_TIMEOUT:\n${logs}`);
 }
 
-function walkFilesSorted(rootDir, baseDir = rootDir) {
-  const results = [];
-  for (const name of readdirSync(rootDir).sort()) {
-    const abs = join(rootDir, name);
-    const st = lstatSync(abs);
-    if (st.isDirectory()) {
-      results.push(...walkFilesSorted(abs, baseDir));
-    } else if (st.isFile()) {
-      const rel = abs.slice(baseDir.length + 1).replace(/\\/g, "/");
-      results.push(rel);
+function parseCliHistoricalArchive(argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--historical-archive" || arg === "--historical-zip") {
+      const next = argv[i + 1];
+      if (!next || next.startsWith("--")) {
+        throw new Error(`HISTORICAL_ARCHIVE_ARG_MISSING: ${arg} requires a file or directory path`);
+      }
+      return next;
     }
+    if (arg.startsWith("--historical-archive=")) return arg.slice("--historical-archive=".length);
+    if (arg.startsWith("--historical-zip=")) return arg.slice("--historical-zip=".length);
   }
-  return results;
+  return process.env.HISTORICAL_20261207_ARCHIVE || process.env.HISTORICAL_20261207_ZIP || null;
 }
 
-async function buildHistoricalManagementWeb(archiveDir, outDir, sourceCommit) {
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
-  const opts = {
-    managementOrigin: "https://staging.fcztcx.com",
-    identityBaseUrl: "https://staging.fcztcx.com/mobile-candidate/auth",
-    consumerIssuer: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
-  };
-  const pack = await createManagementIdentityPackage(opts);
-  const environment = {
-    ...pack.webEnvironment,
-    VITE_API_BASE_URL: `${opts.managementOrigin}/mobile-candidate/app-api`,
-    VITE_APP_RUNTIME_MODE: "staging",
-  };
-  const prev = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => k.startsWith("VITE_") || k === "MANAGEMENT_WEB_BUILD"),
-  );
-  try {
-    for (const k of Object.keys(prev)) delete process.env[k];
-    Object.assign(process.env, environment, { MANAGEMENT_WEB_BUILD: "1" });
-    await build({
-      root: archiveDir,
-      configFile: join(archiveDir, "vite.config.ts"),
-      mode: "management-staging",
-      logLevel: "warn",
-      build: { outDir, emptyOutDir: true, sourcemap: false },
-    });
-  } finally {
-    for (const k of Object.keys(process.env)) {
-      if (k.startsWith("VITE_") || k === "MANAGEMENT_WEB_BUILD") delete process.env[k];
+function findArchiveByDigestInDir(rootDir, expectedSha256, maxDepth = 4, depth = 0) {
+  if (!existsSync(rootDir) || depth > maxDepth) return null;
+  for (const name of readdirSync(rootDir).sort()) {
+    const abs = join(rootDir, name);
+    let st;
+    try {
+      st = lstatSync(abs);
+    } catch {
+      continue;
     }
-    Object.assign(process.env, prev);
+    if (st.isSymbolicLink()) continue;
+    if (st.isDirectory()) {
+      const found = findArchiveByDigestInDir(abs, expectedSha256, maxDepth, depth + 1);
+      if (found) return found;
+    } else if (st.isFile() && name.toLowerCase().endsWith(".zip")) {
+      const digest = sha256(readFileSync(abs));
+      if (digest === expectedSha256) return abs;
+    }
   }
-  const budget = inspectBundleBudget(outDir);
-  const mgmtHtml = join(outDir, "management.html");
-  const indexHtml = join(outDir, "index.html");
-  if (existsSync(mgmtHtml)) {
-    writeFileSync(indexHtml, readFileSync(mgmtHtml, "utf8").replace(/\r/g, ""), "utf8");
-    rmSync(mgmtHtml);
+  return null;
+}
+
+function verifyHistoricalArchiveBytes(bytes, label = "historical archive") {
+  const actualSha256 = sha256(bytes);
+  if (actualSha256 !== HISTORICAL_20261207_PINNED.archiveSha256) {
+    throw new Error(
+      `HISTORICAL_ARCHIVE_SHA256_MISMATCH (${label}): expected=${HISTORICAL_20261207_PINNED.archiveSha256} actual=${actualSha256}`,
+    );
   }
-  const files = [];
-  for (const rel of walkFilesSorted(outDir)) {
-    if (rel === "management-web-manifest.json") continue;
-    const bytes = readFileSync(join(outDir, rel));
-    files.push({ path: rel, bytes: bytes.length, sha256: sha256(bytes) });
+  return actualSha256;
+}
+
+function resolveAuthenticHistoricalArchive(argv) {
+  const explicit = parseCliHistoricalArchive(argv);
+  const candidates = explicit
+    ? [resolve(process.cwd(), explicit)]
+    : [resolve(REPO_ROOT, ".tmp", HISTORICAL_20261207_PINNED.archiveFileName)];
+
+  for (const candidate of candidates) {
+    if (!existsSync(candidate)) {
+      if (explicit) {
+        throw new Error(`HISTORICAL_ARCHIVE_NOT_FOUND: path does not exist (${candidate})`);
+      }
+      continue;
+    }
+    const st = lstatSync(candidate);
+    if (st.isDirectory()) {
+      const found = findArchiveByDigestInDir(candidate, HISTORICAL_20261207_PINNED.archiveSha256);
+      if (!found) {
+        throw new Error(
+          `HISTORICAL_ARCHIVE_NOT_FOUND: no ZIP matching SHA-256 ${HISTORICAL_20261207_PINNED.archiveSha256} found under directory`,
+        );
+      }
+      const bytes = readFileSync(found);
+      return { path: found, sha256: verifyHistoricalArchiveBytes(bytes, HISTORICAL_20261207_PINNED.archiveFileName), bytes: bytes.length };
+    }
+    if (st.isFile()) {
+      const bytes = readFileSync(candidate);
+      return { path: candidate, sha256: verifyHistoricalArchiveBytes(bytes, HISTORICAL_20261207_PINNED.archiveFileName), bytes: bytes.length };
+    }
   }
-  const webManifest = {
-    format: "ido-management-web-v1",
-    sourceCommit,
-    origin: opts.managementOrigin,
-    basePath: "/manage/",
-    environment,
-    files,
-    budget,
-    deploymentReady: false,
-  };
-  const webManifestText = `${JSON.stringify(webManifest, null, 2)}\n`;
-  writeFileSync(join(outDir, "management-web-manifest.json"), webManifestText, "utf8");
-  const webManifestSha256 = sha256(Buffer.from(webManifestText, "utf8"));
-  await loadManagementWeb(outDir, webManifestSha256, opts.managementOrigin);
-  const indexEntry = files.find((f) => f.path === "index.html");
-  assert.ok(indexEntry, "Historical management-web build must emit index.html");
-  return { webManifest, webManifestSha256, indexSha256: indexEntry.sha256, fileCount: files.length };
+
+  throw new Error(
+    `HISTORICAL_ARCHIVE_REQUIRED: supply authentic ${HISTORICAL_20261207_PINNED.archiveFileName} `
+    + `(SHA-256 ${HISTORICAL_20261207_PINNED.archiveSha256}) via --historical-archive <path> `
+    + `or HISTORICAL_20261207_ARCHIVE=<path> (or place it at .tmp/${HISTORICAL_20261207_PINNED.archiveFileName})`,
+  );
+}
+
+function extractHistoricalZipSafe(python, zipPath, destDir) {
+  rmSync(destDir, { recursive: true, force: true });
+  mkdirSync(destDir, { recursive: true });
+  const pyExtract = [
+    "import os, sys, zipfile",
+    "zpath, outdir = sys.argv[1], os.path.abspath(sys.argv[2])",
+    "with zipfile.ZipFile(zpath, 'r') as zf:",
+    "  for info in zf.infolist():",
+    "    name = info.filename.replace('\\\\', '/')",
+    "    if name.startswith('/') or '..' in name.split('/'):",
+    "      raise SystemExit('ZIP_PATH_TRAVERSAL:' + name)",
+    "    if (info.external_attr >> 16) & 0o170000 == 0o120000:",
+    "      raise SystemExit('ZIP_SYMLINK_FORBIDDEN:' + name)",
+    "    target = os.path.abspath(os.path.join(outdir, name))",
+    "    if target != outdir and not target.startswith(outdir + os.sep):",
+    "      raise SystemExit('ZIP_TARGET_ESCAPE:' + name)",
+    "    if info.is_dir():",
+    "      os.makedirs(target, exist_ok=True)",
+    "    else:",
+    "      os.makedirs(os.path.dirname(target), exist_ok=True)",
+    "      with zf.open(info, 'r') as src, open(target, 'wb') as dst:",
+    "        dst.write(src.read())",
+  ].join("\n");
+  execFileSync(python, ["-B", "-c", pyExtract, zipPath, destDir], { stdio: ["ignore", "pipe", "pipe"] });
 }
 
 async function main() {
   const python = resolvePython();
+  const historicalArchive = resolveAuthenticHistoricalArchive(process.argv.slice(2));
+  // Fail-closed self-check: tampered ZIP bytes MUST always fail verification
+  assert.throws(
+    () => verifyHistoricalArchiveBytes(Buffer.from("tampered-historical-archive"), "tamper-self-check"),
+    /HISTORICAL_ARCHIVE_SHA256_MISMATCH/u,
+  );
   const workDir = mkdtempSync(join(tmpdir(), "ido-cold-start-20261210-"));
   const archiveDir = resolve(REPO_ROOT, `.tmp/rb-1a3a8b14a-${randomBytes(4).toString("hex")}`);
   const composeProject = `ido-cs-${randomBytes(4).toString("hex")}`;
@@ -572,7 +617,15 @@ async function main() {
     const builtIndexBytes = readFileSync(join(WEB_DIR, "index.html"));
     assert.equal(builtIndexBytes.includes(0x0d), false, "index.html MUST be LF-only (zero CR bytes) across LF & CRLF checkouts");
     assert.equal(builtIndexBytes.length, 772, `Expected canonical 772-byte LF index.html, got ${builtIndexBytes.length}`);
-    report.checks.manifestVerify = { ...verifyRes, indexHasZeroCr: true };
+    const newGatewayLfSha256 = sha256(Buffer.from(readFileSync(join(BUNDLE_DIR, "remote-edge.independent.mjs"), "utf8").replace(/\r\n/g, "\n"), "utf8"));
+    report.checks.manifestVerify = {
+      ...verifyRes,
+      newManifestSha256: sha256(Buffer.from(readFileSync(MANIFEST_PATH, "utf8").replace(/\r\n/g, "\n"), "utf8")),
+      newGatewaySha256: newGatewayLfSha256,
+      newWebManifestSha256: MANIFEST.managementWeb.manifestSha256,
+      newIndexHtmlSha256: sha256(builtIndexBytes),
+      indexHasZeroCr: true,
+    };
 
     // 3. Tamper & Missing-File Rejection Drills (isolated temp copies; repo untouched!)
     const synthBasePath = join(workDir, "base-tamper.json");
@@ -1164,31 +1217,47 @@ createServer({ key, cert }, (req, res) => {
       ON CONFLICT DO NOTHING;
     `);
 
-    // 8.2 Extract genuine archived 1a3a8b14a server, frontend, and ops/consumer-permissions-20261207 bundle
+    // 8.2 Extract genuine archived 1a3a8b14a server overlays & verify authentic 20261207 delivery ZIP (ZERO gateway rewriting!)
     const archiveTarPath = join(workDir, "archive-1a3a8b14a.tar");
     rmSync(archiveDir, { recursive: true, force: true });
     mkdirSync(archiveDir, { recursive: true });
     execFileSync(
       "git",
       [
-        "-C", REPO_ROOT, "archive", "--format=tar", "-o", archiveTarPath, MANIFEST.shippedSqlBaseline, "--",
-        "server", "src", "clients", "shared", "scripts",
-        "ops/consumer-permissions-20261207", "ops/consumer-web-runtime-20261206",
-        "management.html", "vite.config.ts", "postcss.config.mjs",
-        "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json", "tsconfig.server.json", "package.json",
+        "-c", "core.autocrlf=false", "-C", REPO_ROOT, "archive", "--format=tar", "-o", archiveTarPath, MANIFEST.shippedSqlBaseline, "--",
+        "server", "ops/consumer-permissions-20261207", "ops/consumer-web-runtime-20261206",
       ],
       { stdio: ["ignore", "pipe", "pipe"] },
     );
     execFileSync(python, ["-B", "-c", "import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter='data')", archiveTarPath, archiveDir], {
       stdio: ["ignore", "pipe", "pipe"],
     });
+    const zipExtractDir = join(workDir, "authentic-20261207-zip");
+    extractHistoricalZipSafe(python, historicalArchive.path, zipExtractDir);
+
     const oldBundleDir = join(archiveDir, "ops/consumer-permissions-20261207");
     const oldManifestBytes = readFileSync(join(oldBundleDir, "manifest.json"));
     const oldManifestSha256 = sha256(oldManifestBytes);
+    const zipManifestSha256 = sha256(readFileSync(join(zipExtractDir, "manifest.json")));
+    assert.equal(oldManifestSha256, HISTORICAL_20261207_PINNED.manifestSha256, "Historical 20261207 manifest.json SHA-256 mismatch");
+    assert.equal(zipManifestSha256, HISTORICAL_20261207_PINNED.manifestSha256, "ZIP 20261207 manifest.json SHA-256 mismatch");
     const oldManifest = JSON.parse(oldManifestBytes.toString("utf8"));
+
     const originalOldGatewayPath = join(oldBundleDir, "remote-edge.independent.mjs");
-    const originalOldGatewayText = readFileSync(originalOldGatewayPath, "utf8");
-    const originalOldGatewaySha256 = sha256(Buffer.from(originalOldGatewayText, "utf8"));
+    const originalOldGatewayBytes = readFileSync(originalOldGatewayPath);
+    const originalOldGatewaySha256 = sha256(originalOldGatewayBytes);
+    const zipGatewaySha256 = sha256(readFileSync(join(zipExtractDir, "remote-edge.independent.mjs")));
+    assert.equal(
+      originalOldGatewaySha256,
+      HISTORICAL_20261207_PINNED.gatewaySha256,
+      `Historical git-archived gateway bytes mismatch: expected ${HISTORICAL_20261207_PINNED.gatewaySha256} got ${originalOldGatewaySha256}`,
+    );
+    assert.equal(
+      zipGatewaySha256,
+      HISTORICAL_20261207_PINNED.gatewaySha256,
+      `Authentic ZIP gateway bytes mismatch: expected ${HISTORICAL_20261207_PINNED.gatewaySha256} got ${zipGatewaySha256}`,
+    );
+    const originalOldGatewayText = originalOldGatewayBytes.toString("utf8");
     const old20261207ServerKeys = Object.keys(oldManifest.files).filter((rel) => rel.startsWith("server/")).sort();
     const old20261207ServerDigestHash = createHash("sha256");
     for (const rel of old20261207ServerKeys) {
@@ -1217,26 +1286,65 @@ createServer({ key, cert }, (req, res) => {
     }
     const historicalBaseOverlayDigest = historicalBaseOverlayHash.digest("hex");
 
-    // 8.3 Build genuine historical 1a3a8b14a management-web static bundle into oldBundleDir/management-web
+    // 8.3 Mount authentic delivered management-web from ido-permissions-b746f48dbb09c095.zip & FAIL CLOSED on any mismatch!
     const oldWebDir = join(oldBundleDir, "management-web");
-    const oldWeb = await buildHistoricalManagementWeb(archiveDir, oldWebDir, MANIFEST.shippedSqlBaseline);
+    rmSync(oldWebDir, { recursive: true, force: true });
+    cpSync(join(zipExtractDir, "management-web"), oldWebDir, { recursive: true });
     const originalPinMatch = originalOldGatewayText.match(/await q\("\/candidate-management-web","([a-f0-9]{64})","https:\/\/staging\.fcztcx\.com"\)/u);
     assert.ok(originalPinMatch, "Historical 20261207 gateway must contain management-web pin");
     const originalGatewayWebPin = originalPinMatch[1];
-    if (oldWeb.webManifestSha256 !== originalGatewayWebPin) {
-      // Prove historical gateway fails closed on mismatched static web bundle before pinning ephemeral rehearsal copy
-      await assert.rejects(
-        loadManagementWeb(oldWebDir, originalGatewayWebPin, "https://staging.fcztcx.com"),
-        /WEB_MANIFEST_MISMATCH/u,
-      );
-      const repinnedGateway = originalOldGatewayText.replace(
-        `await q("/candidate-management-web","${originalGatewayWebPin}","https://staging.fcztcx.com")`,
-        `await q("/candidate-management-web","${oldWeb.webManifestSha256}","https://staging.fcztcx.com")`,
-      );
-      writeFileSync(originalOldGatewayPath, repinnedGateway, "utf8");
-    }
+    assert.equal(originalGatewayWebPin, HISTORICAL_20261207_PINNED.webManifestSha256, "Historical gateway pin must match pinned 9f7be174...");
 
-    // 8.4 Render historical override via archived 1a3a8b14a ops/consumer-permissions-20261207/release-compose.py (KEEPING all 71 per-file server mounts & both edge mounts verbatim!)
+    const oldWebManifestBytes = readFileSync(join(oldWebDir, "management-web-manifest.json"));
+    const oldWebManifestSha256 = sha256(oldWebManifestBytes);
+    assert.equal(
+      oldWebManifestSha256,
+      originalGatewayWebPin,
+      `HISTORICAL_WEB_MANIFEST_MISMATCH: expected ${originalGatewayWebPin} got ${oldWebManifestSha256} (gateway is NEVER rewritten)`,
+    );
+    const oldWebManifest = JSON.parse(oldWebManifestBytes.toString("utf8"));
+    const oldIndexBytes = readFileSync(join(oldWebDir, "index.html"));
+    const oldIndexSha256 = sha256(oldIndexBytes);
+    assert.equal(oldIndexBytes.includes(0x0d), false, "Authentic historical index.html must have zero CR bytes");
+    assert.equal(oldIndexSha256, HISTORICAL_20261207_PINNED.indexHtmlSha256, "Authentic historical index.html SHA-256 mismatch");
+    await loadManagementWeb(oldWebDir, originalGatewayWebPin, HISTORICAL_20261207_PINNED.managementOrigin);
+    assert.equal(oldWebManifest.files.length, HISTORICAL_20261207_PINNED.staticFileCount, `Expected ${HISTORICAL_20261207_PINNED.staticFileCount} historical static files`);
+    const oldWeb = {
+      webManifest: oldWebManifest,
+      webManifestSha256: oldWebManifestSha256,
+      indexSha256: oldIndexSha256,
+      fileCount: oldWebManifest.files.length,
+    };
+
+    // 8.3b Negative fail-closed drill: tampered historical static manifest MUST be rejected by BOTH loadManagementWeb AND the unmodified 7c8eb207... gateway container!
+    const tamperedOldWebDir = join(workDir, "tampered-historical-web");
+    cpSync(oldWebDir, tamperedOldWebDir, { recursive: true });
+    writeFileSync(join(tamperedOldWebDir, "management-web-manifest.json"), `${oldWebManifestBytes.toString("utf8")}\n`, "utf8");
+    await assert.rejects(
+      loadManagementWeb(tamperedOldWebDir, originalGatewayWebPin, HISTORICAL_20261207_PINNED.managementOrigin),
+      /WEB_MANIFEST_MISMATCH/u,
+    );
+    const mismatchExit = await new Promise((resolveExit) => {
+      const probe = spawn("docker", [
+        "run", "--rm", "-i", "-u", "0",
+        "-e", `IDO_EDGE_ADMISSION_EXECUTION_ID=${executionId}`,
+        "-v", `${originalOldGatewayPath}:/candidate-edge.mjs:ro`,
+        "-v", `${tamperedOldWebDir}:/candidate-management-web:ro`,
+        baseImageRef, "sh", "-c",
+        `mkdir -p /candidate-admission && chmod 755 /candidate-admission && printf '%s' '${openJson}' > /candidate-admission/open.json && chmod 444 /candidate-admission/open.json && exec node /candidate-edge.mjs`,
+      ], { stdio: ["pipe", "pipe", "pipe"] });
+      let out = "";
+      probe.stdout.on("data", (d) => { out += d.toString("utf8"); });
+      probe.stderr.on("data", (d) => { out += d.toString("utf8"); });
+      probe.stdin.write(edgeStdin);
+      probe.stdin.end();
+      probe.once("exit", (code) => resolveExit({ code, out }));
+    });
+    assert.notEqual(mismatchExit.code, 0, "Unmodified historical gateway MUST fail closed (non-zero exit) on mismatched static manifest");
+    assert.match(mismatchExit.out, /MANAGEMENT_EDGE_START_FAILED|WEB_MANIFEST_MISMATCH/u, `Expected fail-closed startup failure from unmodified historical gateway, got: ${mismatchExit.out}`);
+    assert.equal(mismatchExit.out.includes("CANDIDATE_EDGE_READY"), false, "Unmodified historical gateway must not become ready on mismatched static manifest");
+
+    // 8.4 Render historical override via archived 1a3a8b14a ops/consumer-permissions-20261207/release-compose.py (KEEPING all 71 per-file server mounts & unmodified edge mounts verbatim!)
     const rbCredsDir = join(workDir, "rb-creds");
     const { edgeContract: rbContract, edgeContractSha256: rbContractSha } = writeSyntheticRuntimeFixtures(rbCredsDir, rollbackPreUpgradeDb, releaseSha, submissionScope, tlsCertPem);
     const rbBasePath = join(workDir, "rb-compose.base.json");
@@ -1301,7 +1409,13 @@ createServer({ key, cert }, (req, res) => {
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    // 8.5 Start historical 20261207 edge TLS gateway using the exact mounts emitted by 20261207/release-compose.py!
+    // 8.5 Start UNMODIFIED historical 20261207 edge TLS gateway using the exact mounts emitted by 20261207/release-compose.py!
+    const launchedOldGatewaySha256 = sha256(readFileSync(rbEdgeScriptVol.source));
+    assert.equal(
+      launchedOldGatewaySha256,
+      HISTORICAL_20261207_PINNED.gatewaySha256,
+      `Mounted historical gateway MUST remain unmodified (${HISTORICAL_20261207_PINNED.gatewaySha256}), got ${launchedOldGatewaySha256}`,
+    );
     rbEdgeProc = spawn("docker", [
       "run", "--rm", "-i", "-u", "0", "--name", rbEdgeContainer,
       "--network", dockerNet,
@@ -1401,9 +1515,18 @@ createServer({ key, cert }, (req, res) => {
       preUpgradeDbRestoredWithoutIdoTrust: true,
       restoredDeletionManifest: restoredDelManifest,
       restoredEraseHasTrust: false,
+      authenticHistoricalArchive: {
+        fileName: HISTORICAL_20261207_PINNED.archiveFileName,
+        sha256: historicalArchive.sha256,
+        bytes: historicalArchive.bytes,
+        tamperedArchiveFailClosedVerified: true,
+        tamperedWebManifestContainerFailClosedVerified: true,
+      },
       historicalOverlays: {
         old20261207ManifestSha256: oldManifestSha256,
         originalOldGatewaySha256,
+        launchedOldGatewaySha256,
+        gatewayUnmodified: launchedOldGatewaySha256 === originalOldGatewaySha256 && launchedOldGatewaySha256 === HISTORICAL_20261207_PINNED.gatewaySha256,
         originalGatewayWebPin,
         baseLayerOverlayFiles: historicalBaseServerVolumes.length,
         baseLayerOverlayDigest: historicalBaseOverlayDigest,
@@ -1431,7 +1554,7 @@ createServer({ key, cert }, (req, res) => {
       },
       rollbackManagementBookViewsVerified: true,
     };
-    console.log(`  [PASS] Real archived 1a3a8b14a + 20261207 TLS edge rollback drill (restored deletion_manifest=${restoredDelManifest.slice(0, 12)}..., ${historicalBaseServerVolumes.length} base + ${rbRenderedOverlayMounts} per-file mounts, /manage/store & /manage/platform & 3 JS chunks verified, health=200, ready=ready, /api/after-sales=200, /api/merchant/overview=200, /api/admin/overview=200)`);
+    console.log(`  [PASS] Authentic unmodified-gateway 1a3a8b14a + 20261207 TLS edge rollback drill (ZIP=${historicalArchive.sha256.slice(0, 12)}..., unmodified gateway=${launchedOldGatewaySha256.slice(0, 12)}..., ${oldWeb.fileCount} static files, restored deletion_manifest=${restoredDelManifest.slice(0, 12)}..., ${historicalBaseServerVolumes.length} base + ${rbRenderedOverlayMounts} per-file mounts, /manage/store & /manage/platform & 3 JS chunks verified, health=200, ready=ready, /api/after-sales=200, /api/merchant/overview=200, /api/admin/overview=200)`);
 
     report.ok = true;
     console.log("\n=== COLD-START MOUNT & RECOVERY DRILL SUMMARY ===");
