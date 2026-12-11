@@ -1,3 +1,4 @@
+import { allowedMediaPathPrefix } from "../context/ai-media-path.ts";
 import { createHash } from "node:crypto";
 import { aiGenerationError } from "../context/ai-generation.ts";
 import type { DisplayVehicleReference, DisplayVehicleReferenceIssuer, DisplayVehicleReferenceRepository } from "./display-vehicle-reference-service.ts";
@@ -15,7 +16,7 @@ export function createDisplayVehicleCatalog(options: {
   clock?: () => number;
 }) {
   const { origin, personal, assertViewer } = options, prefix = options.pathPrefix ?? "", clock = options.clock ?? Date.now;
-  if (new URL(origin).origin !== origin || !origin.startsWith("https://") || !["", "/mobile-candidate/app-api"].includes(prefix)
+  if (new URL(origin).origin !== origin || !origin.startsWith("https://") || !allowedMediaPathPrefix(origin, prefix)
     || options.bytes.byteLength !== 1_989_768 || createHash("sha256").update(options.bytes).digest("hex") !== SHA256) throw unavailable();
   const bytes = Buffer.from(options.bytes);
   const platform: DisplayVehicleReference = Object.freeze({ id: DEFAULT_VEHICLE_ID, kind: "platform", ownerId: null,

@@ -13,6 +13,23 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class NativeBoundariesTest {
+    @Test void nativeSetupLooksUpOnlyTheExactProductionOrCandidateRealm() {
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var session = mock(org.keycloak.models.KeycloakSession.class);
+        var realms = mock(org.keycloak.models.RealmProvider.class);
+        when(session.realms()).thenReturn(realms);
+        for (String name : java.util.List.of("ido-production", "ido-candidate-" + "a".repeat(32))) {
+            assertThrows(IllegalStateException.class, () ->
+                NativeRealmSetup.apply(session, mapper.createObjectNode().put("realm", name), mapper.createObjectNode()));
+            verify(realms).getRealmByName(name);
+        }
+        for (String name : java.util.List.of("ido-production-test", "ido-platform", "master")) {
+            assertThrows(IllegalStateException.class, () ->
+                NativeRealmSetup.apply(session, mapper.createObjectNode().put("realm", name), mapper.createObjectNode()));
+            verify(realms, never()).getRealmByName(name);
+        }
+    }
+
     private Response redirect(String value) {
         Response response = mock(Response.class);
         when(response.getStatus()).thenReturn(302);

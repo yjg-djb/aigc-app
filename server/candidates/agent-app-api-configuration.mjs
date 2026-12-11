@@ -4,17 +4,17 @@ import { selectDesignerOrderHostProfile } from "./designer-order-host-profile.ts
 import { loadDesignerOrderResourceConfiguration } from "./designer-order-configuration.ts";
 import { accountingConfiguration, paymentRuntimeKeys } from "./alipay-accounting-channel.ts";
 import { isAbsolute } from "node:path";
-import { deploymentKeys, designerDeploymentEnabled } from "./designer-deployment-profile.mjs";
+import { deploymentKeys, designerDeploymentEnabled, designerRuntimeModeAllowed } from "./designer-deployment-profile.mjs";
 export const AGENT_APP_API_SCHEMA = "0116_oss_private_storage_candidate";
 export const DESIGNER_APP_API_SCHEMA = "0117_designer_session_candidate";
 export const TRY_ON_APP_API_SCHEMA = "0119_display_try_on_candidate";
 export const HELD_APP_API_SCHEMA = "0120_agent_held_adjudication_candidate";
 export const TRY_ON_V2_APP_API_SCHEMA = "0121_display_try_on_v2_candidate";
-const fixed = Object.freeze({ APP_RUNTIME_MODE: "staging", SKIP_LOCAL_ENV_FILE: "true",
+const fixed = Object.freeze({ SKIP_LOCAL_ENV_FILE: "true",
   CANDIDATE_AGENT_APP_API_ENABLED: "local-acceptance-only",
   AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false", AI_ENGINE_ENABLED: "false", AI_INLINE_WORKER: "false",
   OBSERVABILITY_INLINE_WORKER: "false", PAYMENT_QUERY_INLINE_WORKER: "false", REFUND_COMMAND_INLINE_WORKER: "false" });
-const keys = [...Object.keys(fixed), "MANAGEMENT_SUPERVISION_ENABLED", "MANAGEMENT_ACCOUNTS_ENABLED", "APP_SCHEMA_VERSION", "AGENT_APP_DESIGNER_ENABLED", "AGENT_APP_TRY_ON_ENABLED", "AGENT_APP_TRY_ON_V2_ENABLED", "AGENT_APP_HELD_ADJUDICATION_ENABLED", "CANDIDATE_PRIVATE_OPERATIONS_SCOPE", "DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
+const keys = ["APP_RUNTIME_MODE", ...Object.keys(fixed), "MANAGEMENT_SUPERVISION_ENABLED", "MANAGEMENT_ACCOUNTS_ENABLED", "APP_SCHEMA_VERSION", "AGENT_APP_DESIGNER_ENABLED", "AGENT_APP_TRY_ON_ENABLED", "AGENT_APP_TRY_ON_V2_ENABLED", "AGENT_APP_HELD_ADJUDICATION_ENABLED", "CANDIDATE_PRIVATE_OPERATIONS_SCOPE", "DATABASE_URL", "OIDC_ISSUER_URL", "OIDC_AUDIENCE", "OIDC_JWKS_URL"];
 keys.push("CANDIDATE_DESIGNER_ORDER_HOST_PROFILE", "CANDIDATE_DESIGNER_ORDERS_ENABLED", "DESIGNER_ORDERS_STORAGE_IDENTITY", "AGENT_APP_STORAGE_IDENTITY");
 keys.push("CANDIDATE_DESIGNER_ORDER_API_ENABLED", "API_HOST", "API_PORT", "ALIPAY_SERVER_CONFIG_PATH", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET");
 keys.push("CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED", "CANDIDATE_AGENT_APP_ENABLED");
@@ -50,7 +50,7 @@ export function assertAgentAppApiProfileSupported(environment) {
   } else if (paymentProfile !== (deployed ? "alipay-edge-acceptance" : "alipay-loopback-acceptance")
     || (!external && !local) || environment.CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED !== "local-acceptance-only"
     || environment.CANDIDATE_AGENT_APP_ENABLED !== "local-acceptance-only") throw invalid();
-  if (Object.entries(fixed).some(([key, value]) => environment[key] !== value)
+  if (!designerRuntimeModeAllowed(environment) || Object.entries(fixed).some(([key, value]) => environment[key] !== value)
     || resources.databaseUrl !== environment.DATABASE_URL
     || resources.identity.issuer !== environment.OIDC_ISSUER_URL
     || resources.identity.audience !== environment.OIDC_AUDIENCE
@@ -65,7 +65,7 @@ export function validateAgentAppApiEnvironment(environment, requested, captured)
   try {
     assertAgentAppApiProfileSupported(environment);
     const profile = selectDesignerOrderHostProfile(environment);
-    if (!environment || Object.entries(fixed).some(([key, value]) => environment[key] !== value)) throw invalid();
+    if (!environment || !designerRuntimeModeAllowed(environment) || Object.entries(fixed).some(([key, value]) => environment[key] !== value)) throw invalid();
     const management = managementAppEnabled(environment);
     if (management && environment.AGENT_APP_TRY_ON_V2_ENABLED !== "true") throw invalid();
     const designer=environment.AGENT_APP_DESIGNER_ENABLED;

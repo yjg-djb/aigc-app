@@ -1,3 +1,4 @@
+import { allowedMediaPathPrefix } from "../context/ai-media-path.ts";
 import type { MaterialObjectStore } from "../context/creative-material.ts";
 import { createHash, randomBytes } from "node:crypto";
 import type { DesignerReferenceRepository, DesignerReferenceSource } from "../context/designer-reference.ts";
@@ -15,7 +16,7 @@ export function createDesignerReferenceService(options: {
 }) {
   const { repository, storage } = options, prefix = options.pathPrefix ?? "";
   if (new URL(options.origin).origin !== options.origin || !options.origin.startsWith("https://")
-    || !["", "/mobile-candidate/app-api"].includes(prefix) || !Number.isSafeInteger(options.ttlMs)
+    || !allowedMediaPathPrefix(options.origin, prefix) || !Number.isSafeInteger(options.ttlMs)
     || options.ttlMs < 60000 || options.ttlMs > 3600000) throw designerError("REFERENCE_CONFIGURATION_INVALID", 500);
   async function readSource(source: DesignerReferenceSource, signal: AbortSignal): Promise<Image> {
     if (source.kind === "catalog") return options.catalog(source.address, signal);

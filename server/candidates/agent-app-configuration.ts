@@ -1,3 +1,4 @@
+import { designerRuntimeModeAllowed } from "./designer-deployment-profile.mjs";
 import { loadAiServiceAdmission, type AiServiceAdmission } from "./ai-service-admission.ts";
 import { agentAppError, captureAgentAppPolicy, type AgentAppPolicy } from "../context/agent-app-task.ts";
 import { requirePrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
@@ -26,7 +27,7 @@ export interface AgentAppHostConfiguration {
 }
 const invalid = () => agentAppError("AI_AGENT_APP_HOST_CONFIGURATION_INVALID", 500);
 const required = Object.freeze({
-  APP_RUNTIME_MODE: "staging", SKIP_LOCAL_ENV_FILE: "true", CANDIDATE_AGENT_APP_ENABLED: "local-acceptance-only",
+  SKIP_LOCAL_ENV_FILE: "true", CANDIDATE_AGENT_APP_ENABLED: "local-acceptance-only",
   AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED: "false", AI_ENGINE_ENABLED: "false",
   AI_INLINE_WORKER: "false", OBSERVABILITY_INLINE_WORKER: "false", PAYMENT_QUERY_INLINE_WORKER: "false", REFUND_COMMAND_INLINE_WORKER: "false",
 });
@@ -35,7 +36,7 @@ const required = Object.freeze({
 export function loadAgentAppHostConfiguration(environment: Readonly<Record<string, string | undefined>>): AgentAppHostConfiguration {
   const serviceAdmission = loadAiServiceAdmission(environment);
   try {
-    if (Object.entries(required).some(([name, value]) => environment[name] !== value)) throw invalid();
+    if (!designerRuntimeModeAllowed(environment) || Object.entries(required).some(([name, value]) => environment[name] !== value)) throw invalid();
     const profile = selectDesignerOrderHostProfile(environment);
     const workerOptIn = environment.CANDIDATE_DESIGNER_ORDER_WORKER_ENABLED;
     if (profile ? workerOptIn !== "local-acceptance-only" : workerOptIn !== undefined && workerOptIn !== "false") throw invalid();

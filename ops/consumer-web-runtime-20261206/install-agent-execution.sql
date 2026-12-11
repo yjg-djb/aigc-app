@@ -16,7 +16,8 @@ REVOKE ALL ON TABLE ido_agent_execution.media_origin FROM PUBLIC;
 INSERT INTO ido_agent_execution.media_origin VALUES(true,:'media_url_prefix') ON CONFLICT(singleton) DO NOTHING;
 DO $prefix$ BEGIN
  IF NOT EXISTS(SELECT FROM ido_agent_execution.media_origin WHERE prefix=current_setting('ido.execution_media')
-  AND length(prefix)<=2048 AND prefix ~ '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/mobile-candidate/app-api)?/api/ai/agent-media/content[?]access_token=$')
+  AND length(prefix)<=2048 AND (prefix ~ '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/mobile-candidate/app-api)?/api/ai/agent-media/content[?]access_token=$'
+    OR (current_database()='ido_production' AND prefix='https://api.fcztcx.com/app-api/api/ai/agent-media/content?access_token=')))
  THEN RAISE EXCEPTION 'Registered media gateway mismatch'; END IF;
 END $prefix$;
 CREATE OR REPLACE FUNCTION ido_agent_execution.flush_checks() RETURNS void

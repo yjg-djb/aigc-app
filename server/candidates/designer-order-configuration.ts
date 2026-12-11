@@ -1,3 +1,4 @@
+import { designerRuntimeModeAllowed } from "./designer-deployment-profile.mjs";
 import { DESIGNER_ORDER_SCHEMA, DISPLAY_RELEASE_SCHEMA, AI_EXPERIENCE_RELEASE_SCHEMA } from "./designer-order-ledger.ts";
 import type { AgentAppResourceConfiguration } from "./agent-app-resource-configuration.ts";
 import { assertPrivateStorageIdentity,ossPrivateStorageIdentity,privateStorageIdentity,requirePrivateStorageIdentity } from "../context/ai-private-storage-identity.ts";
@@ -9,7 +10,7 @@ export function loadDesignerOrderRuntimeConfiguration(environment:Readonly<Recor
   const flag=environment.CANDIDATE_DESIGNER_ORDERS_ENABLED;
   if(flag===undefined||flag==="false")return null;
   try{
-    if(flag!=="local-acceptance-only"||environment.APP_RUNTIME_MODE!=="staging"||environment.SKIP_LOCAL_ENV_FILE!=="true"||environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED!=="false"||environment.APP_SCHEMA_VERSION!==(environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE==="display-products-0149"?AI_EXPERIENCE_RELEASE_SCHEMA:environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE==="display-products-0148"?DISPLAY_RELEASE_SCHEMA:DESIGNER_ORDER_SCHEMA))throw invalid();
+    if(flag!=="local-acceptance-only"||!designerRuntimeModeAllowed(environment)||environment.SKIP_LOCAL_ENV_FILE!=="true"||environment.AI_ENGINE_REAL_USER_TRAFFIC_ALLOWED!=="false"||environment.APP_SCHEMA_VERSION!==(environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE==="display-products-0149"?AI_EXPERIENCE_RELEASE_SCHEMA:environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE==="display-products-0148"?DISPLAY_RELEASE_SCHEMA:DESIGNER_ORDER_SCHEMA))throw invalid();
     return Object.freeze({schema:environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE==="display-products-0149"?AI_EXPERIENCE_RELEASE_SCHEMA:environment.CANDIDATE_DESIGNER_ORDER_HOST_PROFILE==="display-products-0148"?DISPLAY_RELEASE_SCHEMA:DESIGNER_ORDER_SCHEMA,storageIdentity:requirePrivateStorageIdentity(environment.DESIGNER_ORDERS_STORAGE_IDENTITY)});
   }catch{throw invalid();}
 }

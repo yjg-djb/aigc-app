@@ -81,6 +81,39 @@ test('edge profile requires pinned immutable source-bound contract and rejects d
   } finally { chmodSync(path, 0o644); rmSync(directory, { recursive: true }); }
 });
 
+test('production 0149 binds the API and private companion to one production contract', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'production-0149-'));
+  const path = join(directory, 'contract.json'), origin = 'https://api.fcztcx.com';
+  const release = 'b'.repeat(40), schema = '0149_ai_experience_admission';
+  const bytes = JSON.stringify({ format: 'ido-production-edge-contract-v1', origin, sourceCommit: release,
+    submissionScope: 'a'.repeat(64), schema, api: { host: '0.0.0.0', port: 8787, publishedPorts: [] },
+    edge: { host: '127.0.0.1', port: 18444, admission: 'required' } });
+  writeFileSync(path, bytes); chmodSync(path, 0o444);
+  try {
+    const issuer = origin + '/auth/realms/ido-production', jwks = issuer + '/protocol/openid-connect/certs';
+    const db = 'postgresql://ido_consumer_web:fixture@ido-production-business-pg16/ido_production';
+    const env = { ...environment(), APP_ENV: 'production', NODE_ENV: 'production', APP_RUNTIME_MODE: 'production',
+      APP_ORIGIN: origin, AGENT_APP_MEDIA_ORIGIN: origin, AGENT_APP_MEDIA_PATH_PREFIX: '/app-api',
+      OIDC_ISSUER_URL: issuer, DESIGNER_ORDERS_OIDC_ISSUER_URL: issuer, OIDC_JWKS_URL: jwks, DESIGNER_ORDERS_OIDC_JWKS_URL: jwks,
+      DATABASE_URL: db, DESIGNER_ORDERS_DATABASE_URL: db, WEB_CONSUMER_IDENTITY_SYNC: 'restricted-v1',
+      AGENT_APP_PROCESS_MODE: 'external', API_HOST: '0.0.0.0', API_PORT: '8787', APP_RELEASE_SHA: release, APP_SCHEMA_VERSION: schema,
+      CANDIDATE_DESIGNER_ORDER_HOST_PROFILE: 'display-products-0149', CANDIDATE_DESIGNER_DEPLOYMENT_PROFILE: 'production-edge-0149',
+      DESIGNER_DEPLOYMENT_CONTRACT_PATH: path, DESIGNER_DEPLOYMENT_CONTRACT_SHA256: createHash('sha256').update(bytes).digest('hex'),
+      DISPLAY_PRODUCTS_ENABLED: 'true', VEHICLE_DISPLAY_ENABLED: 'true', CREATIVE_MATERIALS_ENABLED: 'true',
+      CANDIDATE_DESIGNER_ORDER_PAYMENT_PROFILE: 'alipay-edge-acceptance', PAYMENT_RUNTIME_MODE: 'external',
+      PAYMENT_RUNTIME_DB_ROLE: 'ido_alipay_accounting', PAYMENT_RUNTIME_DATABASE: 'ido_production',
+      PAYMENT_RUNTIME_TOKEN_FILE: join(directory, 'token'), PAYMENT_RUNTIME_SOCKET: '/run/ido-production/accounting.sock' };
+    assert.equal(inspectDesignerStartup(env).status, 'configuration_passed');
+    for (const patch of [{APP_RUNTIME_MODE:'staging'}, {CANDIDATE_DESIGNER_DEPLOYMENT_PROFILE:'staging-edge-0149'},
+      {APP_ORIGIN:'https://staging.fcztcx.com'}, {OIDC_ISSUER_URL:issuer+'-other'}, {AGENT_APP_MEDIA_PATH_PREFIX:''},
+      {DATABASE_URL:db.replace('ido_consumer_web','postgres')}, {AGENT_APP_PROCESS_MODE:'legacy'},
+      {PAYMENT_RUNTIME_MODE:'legacy'}, {WEB_CONSUMER_IDENTITY_SYNC:'ordinary'}, {API_HOST:'0.0.0.0',API_PORT:'0'},
+      {DESIGNER_DEPLOYMENT_CONTRACT_SHA256:'0'.repeat(64)}]) {
+      assert.equal(inspectDesignerStartup({...env,...patch}).status,'blocked',Object.keys(patch).join(','));
+    }
+  } finally { chmodSync(path,0o644); rmSync(directory,{recursive:true}); }
+});
+
 test('0149 edge keeps the payment profile with a dedicated accounting channel and no Web signer', () => {
   const directory=mkdtempSync(join(tmpdir(),'designer-0149-accounting-')),contract=join(directory,'contract.json');
   const release='a'.repeat(40),scope='a'.repeat(64),schema='0149_ai_experience_admission';

@@ -66,7 +66,7 @@ final class NativeRealmSetup {
     }
 
     static void apply(KeycloakSession session, JsonNode setup, JsonNode secrets) {
-        RealmModel realm = session.realms().getRealmByName(text(setup, "realm", "ido-candidate-[a-f0-9]{32}"));
+        RealmModel realm = session.realms().getRealmByName(text(setup, "realm", "(?:ido-candidate-[a-f0-9]{32}|ido-production)"));
         if (realm == null) throw new IllegalStateException("realm");
         session.getContext().setRealm(realm);
         String mobileId = text(setup, "mobileClient", "[\\w.-]{1,64}"), redirect = text(setup, "redirectUri", "[a-z][a-z0-9+.-]*://[\\w./-]+");

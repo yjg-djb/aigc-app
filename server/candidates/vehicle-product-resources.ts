@@ -1,3 +1,4 @@
+import { allowedMediaPathPrefix } from "../context/ai-media-path.ts";
 import type { Database } from "../core/database.ts";
 import type { PrivateResultReader } from "../context/ai-private-result.ts";
 import type { AgentMediaRepository } from "../context/agent-app-media.ts";
@@ -21,7 +22,7 @@ export function createVehicleProductResources(options: { database: Database; sto
 }): NonNullable<AgentAppRuntimeOptions["vehicleProduct"]> {
   let origin: URL; try { origin = new URL(options.origin); } catch { throw tryOnError("AI_VEHICLE_PRODUCT_CONFIGURATION_INVALID", 500); }
   if (origin.protocol !== "https:" || origin.origin !== options.origin || origin.username || origin.password
-    || !["", "/mobile-candidate/app-api"].includes(options.pathPrefix) || !Number.isSafeInteger(options.ttlMs)
+    || !allowedMediaPathPrefix(options.origin, options.pathPrefix) || !Number.isSafeInteger(options.ttlMs)
     || options.ttlMs < 1000 || options.ttlMs > 3600_000) throw tryOnError("AI_VEHICLE_PRODUCT_CONFIGURATION_INVALID", 500);
   const repository = createPostgresVehicleProductAdmissionRepository(options.database);
   const inspect = (user: string, source: "work" | "favorite" | "cart", id: string) => repository.resolve(user, { source, id });
