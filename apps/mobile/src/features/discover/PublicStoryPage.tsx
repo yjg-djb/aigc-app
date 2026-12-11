@@ -18,7 +18,7 @@ import { OutlineIcon, type OutlineIconName } from "../../shared/ui/OutlineIcon.t
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
 import { useToast } from "../../shared/ui/toastContext.ts";
 import { PublicContentCommentsSheet } from "../content/PublicContentCommentsSheet.tsx";
-import { commentsMediaLayout } from "../content/commentsMediaLayout.ts";
+import { commentsMediaLayout, computeCommentMediaPreview } from "../content/commentsMediaLayout.ts";
 import { ContentMutationFeedbackView } from "../content/ContentMutationFeedbackView.tsx";
 import { contentAuthorSummary, PublicEntityDetailScreen } from "../content/PublicEntityDetailScreen.tsx";
 import { usePublicContentActions } from "../content/usePublicContentActions.ts";
@@ -83,12 +83,13 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     onCommentsChange?.(true);
     return () => onCommentsChange?.(false);  // Also when the page goes away with the panel open.
   }, [commentsVisible, onCommentsChange]);
-  const shrink = mediaFrame ? Math.max(0.2, (coverTop - 2 * spacing.sm) / mediaFrame.height) : 1;
+  const previewTransform = mediaFrame
+    ? computeCommentMediaPreview({ windowWidth: window.width, mediaFrame, coverTop, containMedia: content.kind === "product" })
+    : { shrink: 1, shiftX: 0, shiftY: 0 };
+  const { shrink, shiftX, shiftY } = previewTransform;
   // Always the same animated nodes (identity while closed), never swapped for plain values: dropping an animated
   // opacity let Fabric flatten the overlay layer, which rebuilt the rail, caption and thumbnails at the very end of
   // closing (the flash in iOS 32, 2026-11-09). Both layers are also collapsable={false}.
-  const shiftX = mediaFrame ? window.width / 2 - (mediaFrame.x + mediaFrame.width / 2) : 0;
-  const shiftY = mediaFrame ? coverTop / 2 - (mediaFrame.y + mediaFrame.height / 2) : 0;
   // Preserve the native interpolation graph through closing and unrelated renders. Keep the measured endpoints
   // after exit: progress=0 already restores the full-size frame, with zero corner radius and full overlay opacity.
   const mediaStyle = useMemo(() => ({ overflow: "hidden" as const,
@@ -268,7 +269,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption}>
         <View style={styles.authorRow}>
           <Pressable accessibilityRole="button" accessibilityLabel={`打开${content.author.name}的主页`} onPress={() => setAuthorVisible(true)} style={styles.authorLink}><Text style={styles.author}>@{content.author.name}</Text></Pressable>
-          {content.kind !== "video" ? <View style={styles.aiBadge}><Text style={styles.aiBadgeText}>AI 生成</Text></View> : null}
+          {content.aiGenerated === true ? <View style={styles.aiBadge}><Text style={styles.aiBadgeText}>AI 生成</Text></View> : null}
         </View>
         <Pressable accessibilityRole="button" accessibilityHint={copy.detailsHint} onPress={() => onOpenContent(content.id)} style={styles.captionAction}>
           {showCombinedTitle ? (

@@ -115,21 +115,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
 
         {!identityReady ? <View accessibilityLiveRegion="polite" style={styles.identityAction}>
           {identity.status === "loading" ? <ActivityIndicator color={colors.info} /> : <Pressable accessibilityRole="button" onPress={onOpenAccount} style={styles.manageButton}><Text style={styles.manageButtonText}>{accountCopy.openAccount}</Text></Pressable>}
-        </View> : trust?.ai_quota ? (
-          <Pressable accessibilityRole="button" onPress={() => { if (trust.identity.status !== "approved" && onOpenRealName) onOpenRealName(); else onOpenAccount(); }} style={({ pressed }) => [styles.trustStrip, pressed && styles.pressed]}>
-            <View style={styles.trustStripLeft}>
-              <Text style={styles.trustStripTitle}>
-                {trust.identity.status === "approved" ? "已实名（L2）" : "未实名（L1）"}
-                {trust.creator.status === "approved" ? ` · ${trust.creator.display_title ?? "认证创作者"}` : ""}
-              </Text>
-              <Text style={styles.trustStripSub}>
-                本月免费 AI 额度：剩余 {trust.ai_quota.monthly_remaining}/{trust.ai_quota.monthly_limit} 次
-                {trust.ai_quota.can_upgrade_by_real_name ? ` · 实名升级至 ${trust.ai_quota.verified_monthly_limit} 次/月` : ""}
-              </Text>
-            </View>
-            <Text style={styles.trustStripAction}>{trust.identity.status === "approved" ? "认证中心 ›" : "去实名 ›"}</Text>
-          </Pressable>
-        ) : null}
+        </View> : null}
 
         <View style={styles.services}>
           <Pressable accessibilityRole="button" onPress={onOpenOrders} style={styles.service}><FigmaIcon name="orders" color={colors.ink} size={21} /><Text style={styles.serviceText}>{zhCN.profileHome.orders}</Text></Pressable>
@@ -183,7 +169,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
       </ScrollView>
 
       <ProfileSettingsSheet visible={settingsVisible} reducedMotion={reducedMotion} maxHeight={layoutPolicy.sheetMaxHeight}
-        onClose={() => setSettingsVisible(false)} onAccount={onOpenAccount} onAddresses={onOpenAddresses} onMessages={() => onOpenDestination("messages")}
+        onClose={() => setSettingsVisible(false)} onAccount={onOpenAccount} onRealName={identityReady ? onOpenRealName : undefined} realNameStatus={trust?.identity.status} onAddresses={onOpenAddresses} onMessages={() => onOpenDestination("messages")}
         accountCard={<View style={styles.accountCard}><ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} /><View style={styles.accountCopy}><Text style={styles.accountName}>{identity.name}</Text><Text style={styles.accountMeta}>{identity.description}</Text></View></View>}
         preferences={identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null} />
     </>
@@ -233,11 +219,6 @@ const styles = StyleSheet.create({
   profileRowStacked: { flexDirection: "column", alignItems: "stretch" },
   headerAvatar: { paddingTop: (touchTargets.minimum - 24) / 2 },
   identityAction: { marginTop: spacing.sm, alignItems: "flex-start", minHeight: touchTargets.minimum },
-  trustStrip: { marginBottom: spacing.sm, borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  trustStripLeft: { flex: 1, minWidth: 0, gap: 2 },
-  trustStripTitle: { ...typography.label, color: colors.ink },
-  trustStripSub: { ...typography.caption, color: colors.muted },
-  trustStripAction: { ...typography.small, color: colors.ink, fontWeight: "700" },
   previewBoundary: { marginTop: spacing.sm },
   avatar: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.surface },
   avatarPlaceholder: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: spacing.xxs },

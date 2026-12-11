@@ -11,8 +11,16 @@ import {
   type ConsumerTrustSnapshot,
 } from "../../shared/account/trustRepository.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 
 const ID_18_RE = /^\d{17}[\dX]$/u;
+
+const statusPillStyles = {
+  approved: { text: "已认证", bg: "#ECFDF5", fg: "#059669" },
+  pending: { text: "审核中", bg: "#EFF6FF", fg: "#1D4ED8" },
+  rejected: { text: "未通过", bg: "#FFF1F2", fg: "#E11D48" },
+  unverified: { text: "未认证", bg: "#FEF3C7", fg: "#D97706" },
+} as const;
 
 export function RealNameVerificationPanel({
   sessionBinding,
@@ -68,7 +76,7 @@ export function RealNameVerificationPanel({
 
   const uploadDoc = async (purpose: "id_front" | "id_back") => {
     if (!consent) {
-      setError("请先勾选同意实名认证与个人信息脱敏保护说明，再上传身份证照片。");
+      setError("请先勾选下方同意说明，再上传证件照片。");
       return;
     }
     setUploading(purpose);
@@ -87,7 +95,7 @@ export function RealNameVerificationPanel({
         setBackFileId(uploaded.id);
         setBackFileName(uploaded.file_name);
       }
-      setNotice(purpose === "id_front" ? "身份证人像面已加密上传" : "身份证国徽面已加密上传");
+      setNotice(purpose === "id_front" ? "人像面已上传" : "国徽面已上传");
     } catch (e) {
       if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : "证件照片上传失败，请重试。");
@@ -109,11 +117,11 @@ export function RealNameVerificationPanel({
       return;
     }
     if (!consent) {
-      setError("请先勾选同意实名认证与个人信息脱敏保护说明。");
+      setError("请先勾选同意说明。");
       return;
     }
     if (!frontFileId || !backFileId) {
-      setError("人工核验须同时上传身份证人像面与国徽面照片。");
+      setError("请上传身份证人像面与国徽面照片。");
       return;
     }
     setBusy(true);
@@ -134,7 +142,7 @@ export function RealNameVerificationPanel({
       setFrontFileName(null);
       setBackFileId(null);
       setBackFileName(null);
-      setNotice(next.identity.status === "approved" ? "实名认证已通过，每月免费 AI 额度已即时升级。" : "实名认证资料已提交，平台审核通过后将立即升级额度与权益。");
+      setNotice(next.identity.status === "approved" ? "实名认证已通过。" : "认证资料已提交，请等待审核结果。");
     } catch (e) {
       if (!mountedRef.current) return;
       setError(e instanceof Error ? e.message : "实名认证提交失败，请核对信息后重试。");
@@ -147,13 +155,13 @@ export function RealNameVerificationPanel({
     setError(null);
     setNotice(null);
     if (!consent) {
-      setError("请先勾选同意实名认证与个人信息脱敏保护说明。");
+      setError("请先勾选同意说明。");
       return;
     }
     const targetFront = frontFileId ?? snapshot?.identity.front_file_id ?? null;
     const targetBack = backFileId ?? snapshot?.identity.back_file_id ?? null;
     if (!targetFront || !targetBack) {
-      setError("请补齐身份证人像面与国徽面照片后再提交补件。");
+      setError("请补齐身份证人像面与国徽面照片后再提交。");
       return;
     }
     setBusy(true);
@@ -170,10 +178,10 @@ export function RealNameVerificationPanel({
       setFrontFileName(null);
       setBackFileId(null);
       setBackFileName(null);
-      setNotice("实名证件补件已提交，平台审核员核验后将为您升级 L2 权益。");
+      setNotice("补件资料已提交，请等待审核结果。");
     } catch (e) {
       if (!mountedRef.current) return;
-      setError(e instanceof Error ? e.message : "实名证件补件提交失败，请重试。");
+      setError(e instanceof Error ? e.message : "补件提交失败，请重试。");
     } finally {
       if (mountedRef.current) setBusy(false);
     }
@@ -181,9 +189,9 @@ export function RealNameVerificationPanel({
 
   if (loading) {
     return (
-      <View style={styles.card}>
-        <ActivityIndicator color={colors.info} />
-        <Text style={styles.muted}>正在读取实名认证与 AI 额度信息…</Text>
+      <View style={styles.loadingCard}>
+        <ActivityIndicator color={colors.ink} />
+        <Text style={styles.muted}>正在读取认证状态…</Text>
       </View>
     );
   }
@@ -191,7 +199,7 @@ export function RealNameVerificationPanel({
   if (!snapshot && error) {
     return (
       <View style={styles.card}>
-        <Text style={styles.sectionTitle}>暂时无法读取实名认证信息</Text>
+        <Text style={styles.sectionTitle}>暂时无法读取实名认证状态</Text>
         <Text style={styles.errorText}>{error}</Text>
         <Pressable accessibilityRole="button" onPress={() => void load()} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
           <Text style={styles.primaryBtnText}>重新加载</Text>
@@ -201,55 +209,47 @@ export function RealNameVerificationPanel({
   }
 
   const identity = snapshot?.identity;
-  const quota = snapshot?.ai_quota;
   const status = identity?.status ?? "unverified";
   const canSubmit = status === "unverified" || status === "rejected";
   const needsEvidenceSupplement = status === "pending" && (!identity?.front_file_id || !identity?.back_file_id);
-  const l1Limit = quota?.unverified_monthly_limit ?? 10;
-  const l2Limit = quota?.verified_monthly_limit ?? 30;
+  const pill = statusPillStyles[status];
+  const formReady = !busy && consent && Boolean(frontFileId) && Boolean(backFileId);
+  const supplementReady = !busy && consent && Boolean(frontFileId || identity?.front_file_id) && Boolean(backFileId || identity?.back_file_id);
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.bannerCard}>
-        <View style={styles.bannerTop}>
-          <Text style={styles.bannerTitle}>{status === "approved" ? "已完成实名认证（L2）" : status === "pending" ? "实名认证审核中" : "实名认证（选填 · 推荐）"}</Text>
-          <View style={[styles.badge, status === "approved" ? styles.badgeOk : status === "pending" ? styles.badgePending : styles.badgeNeutral]}>
-            <Text style={[styles.badgeText, status === "approved" && styles.badgeTextOk]}>
-              {status === "approved" ? "L2 已认证" : status === "pending" ? "审核中" : status === "rejected" ? "需重新提交" : "L1 未实名"}
-            </Text>
-          </View>
+      {canSubmit || needsEvidenceSupplement ? (
+        <View style={styles.securityStrip}>
+          <OutlineIcon name="shield" size={15} color={colors.secondaryInk} />
+          <Text style={styles.securityText}>信息仅用于本人身份核验，全程加密保护</Text>
         </View>
-        <Text style={styles.bannerBody}>
-          普通浏览和购物无需实名。完成实名后，每月免费 AI 创作/展示额度将从 {l1Limit} 次自动提升至 {l2Limit} 次，并可申请个人创作者认证、享受更顺畅的评价直发与售后通道。
-        </Text>
-        {quota ? (
-          <View style={styles.quotaRow}>
-            <Text style={styles.quotaLabel}>本月免费 AI 额度（{quota.month}）</Text>
-            <Text style={styles.quotaValue}>剩余 {quota.monthly_remaining} / {quota.monthly_limit} 次</Text>
-          </View>
-        ) : null}
-      </View>
+      ) : null}
 
       {error ? <View accessibilityRole="alert" style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
       {notice ? <View accessibilityLiveRegion="polite" style={styles.noticeBox}><Text style={styles.noticeText}>{notice}</Text></View> : null}
 
       {identity && status !== "unverified" ? (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>认证档案（已脱敏展示）</Text>
-          <View style={styles.infoRow}><Text style={styles.infoLabel}>认证姓名</Text><Text style={styles.infoValue}>{identity.masked_real_name ?? "—"}</Text></View>
-          <View style={styles.infoRow}><Text style={styles.infoLabel}>证件号码</Text><Text style={styles.infoValue}>{identity.masked_id_number ?? "—"}</Text></View>
+          <View style={styles.statusHeader}>
+            <Text style={styles.sectionTitle}>实名信息</Text>
+            <View style={[styles.statusBadge, { backgroundColor: pill.bg }]}>
+              <Text style={[styles.statusBadgeText, { color: pill.fg }]}>{pill.text}</Text>
+            </View>
+          </View>
+          <View style={styles.infoRow}><Text style={styles.infoLabel}>真实姓名</Text><Text style={styles.infoValue}>{identity.masked_real_name ?? "—"}</Text></View>
+          <View style={styles.infoRow}><Text style={styles.infoLabel}>身份证号</Text><Text style={styles.infoValue}>{identity.masked_id_number ?? "—"}</Text></View>
           {identity.reject_reason ? (
             <View style={styles.rejectBox}>
-              <Text style={styles.rejectTitle}>审核未通过原因</Text>
+              <Text style={styles.rejectTitle}>未通过原因</Text>
               <Text style={styles.rejectBody}>{identity.reject_reason}</Text>
             </View>
           ) : null}
           {status === "approved" && onOpenCreator ? (
             <Pressable accessibilityRole="button" onPress={onOpenCreator} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
-              <Text style={styles.secondaryBtnText}>查看 / 申请个人创作者认证</Text>
+              <Text style={styles.secondaryBtnText}>个人创作者认证</Text>
             </Pressable>
           ) : null}
-          {status === "pending" ? (
+          {status === "pending" && !needsEvidenceSupplement ? (
             <Pressable accessibilityRole="button" onPress={() => void load()} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
               <Text style={styles.secondaryBtnText}>刷新审核状态</Text>
             </Pressable>
@@ -259,131 +259,135 @@ export function RealNameVerificationPanel({
 
       {needsEvidenceSupplement ? (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>补充实名证件原件</Text>
-          <Text style={styles.hint}>您的待审实名申请缺少完整的身份证正反面照片，请先勾选隐私保护同意，再补传照片以完成平台核验。</Text>
+          <Text style={styles.sectionTitle}>补充证件照片</Text>
+          <View style={styles.docRow}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy || uploading !== null }}
+              disabled={busy || uploading !== null}
+              onPress={() => void uploadDoc("id_front")}
+              style={({ pressed }) => [styles.docBtn, (frontFileId || identity?.front_file_id) && styles.docBtnDone, pressed && styles.pressed]}
+            >
+              <OutlineIcon name="image" size={20} color={frontFileId || identity?.front_file_id ? colors.teal : colors.muted} />
+              <Text style={styles.docBtnTitle}>{uploading === "id_front" ? "上传中…" : frontFileId || identity?.front_file_id ? "已传人像面" : "上传人像面"}</Text>
+              {frontFileName ? <Text numberOfLines={1} style={styles.docBtnSub}>{frontFileName}</Text> : null}
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy || uploading !== null }}
+              disabled={busy || uploading !== null}
+              onPress={() => void uploadDoc("id_back")}
+              style={({ pressed }) => [styles.docBtn, (backFileId || identity?.back_file_id) && styles.docBtnDone, pressed && styles.pressed]}
+            >
+              <OutlineIcon name="image" size={20} color={backFileId || identity?.back_file_id ? colors.teal : colors.muted} />
+              <Text style={styles.docBtnTitle}>{uploading === "id_back" ? "上传中…" : backFileId || identity?.back_file_id ? "已传国徽面" : "上传国徽面"}</Text>
+              {backFileName ? <Text numberOfLines={1} style={styles.docBtnSub}>{backFileName}</Text> : null}
+            </Pressable>
+          </View>
 
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: consent }}
-            onPress={() => setConsent(v => !v)}
+            onPress={() => { setConsent(v => !v); setError(null); }}
             style={styles.consentRow}
           >
             <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
               {consent ? <Text style={styles.checkMark}>✓</Text> : null}
             </View>
-            <Text style={styles.consentText}>我确认本人自愿补充真实身份证件照片，授权平台用于实名核验与账号安全保护。</Text>
+            <Text style={styles.consentText}>我确认本人自愿提交上述信息用于实名核验</Text>
           </Pressable>
-
-          <Text style={styles.fieldLabel}>补传证件照片（需先勾选上方同意）</Text>
-          <View style={styles.docRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy || uploading !== null || !consent }}
-              disabled={busy || uploading !== null || !consent}
-              onPress={() => void uploadDoc("id_front")}
-              style={({ pressed }) => [styles.docBtn, (frontFileId || identity?.front_file_id) && styles.docBtnDone, !consent && styles.disabled, pressed && consent && styles.pressed]}
-            >
-              <Text style={styles.docBtnTitle}>{uploading === "id_front" ? "上传中…" : frontFileId || identity?.front_file_id ? "已传人像面" : "上传人像面"}</Text>
-              <Text numberOfLines={1} style={styles.docBtnSub}>{frontFileName ?? (identity?.front_file_id ? "已有原件，可重传" : "请先勾选同意")}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy || uploading !== null || !consent }}
-              disabled={busy || uploading !== null || !consent}
-              onPress={() => void uploadDoc("id_back")}
-              style={({ pressed }) => [styles.docBtn, (backFileId || identity?.back_file_id) && styles.docBtnDone, !consent && styles.disabled, pressed && consent && styles.pressed]}
-            >
-              <Text style={styles.docBtnTitle}>{uploading === "id_back" ? "上传中…" : backFileId || identity?.back_file_id ? "已传国徽面" : "上传国徽面"}</Text>
-              <Text numberOfLines={1} style={styles.docBtnSub}>{backFileName ?? (identity?.back_file_id ? "已有原件，可重传" : "请先勾选同意")}</Text>
-            </Pressable>
-          </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: busy || !consent || !(frontFileId || identity?.front_file_id) || !(backFileId || identity?.back_file_id) }}
-            disabled={busy || !consent || !(frontFileId || identity?.front_file_id) || !(backFileId || identity?.back_file_id)}
+            accessibilityState={{ disabled: !supplementReady }}
+            disabled={!supplementReady}
             onPress={() => void submitSupplement()}
-            style={({ pressed }) => [styles.primaryBtn, (busy || !consent) && styles.disabled, pressed && !busy && styles.pressed]}
+            style={({ pressed }) => [styles.primaryBtn, !supplementReady && styles.disabled, pressed && supplementReady && styles.pressed]}
           >
-            <Text style={styles.primaryBtnText}>{busy ? "正在提交补件…" : "提交证件补件"}</Text>
+            <Text style={styles.primaryBtnText}>{busy ? "正在提交…" : "提交补件"}</Text>
           </Pressable>
         </View>
       ) : null}
 
       {canSubmit ? (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>{status === "rejected" ? "修改并重新提交实名资料" : "填写实名资料"}</Text>
-          <Text style={styles.hint}>仅保存脱敏显示信息与版本化不可逆 HMAC 指纹，证件照仅限平台授权审核员按需核验并记录审计日志，账号注销时立即销毁原图。</Text>
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>真实姓名</Text>
+            <TextInput
+              accessibilityLabel="真实姓名"
+              value={realName}
+              onChangeText={setRealName}
+              placeholder="请输入真实姓名"
+              placeholderTextColor={colors.quiet}
+              maxLength={40}
+              editable={!busy}
+              style={styles.input}
+            />
+          </View>
 
-          <Text style={styles.fieldLabel}>真实姓名</Text>
-          <TextInput
-            accessibilityLabel="真实姓名"
-            value={realName}
-            onChangeText={setRealName}
-            placeholder="请输入身份证上的姓名"
-            placeholderTextColor={colors.quiet}
-            maxLength={40}
-            editable={!busy}
-            style={styles.input}
-          />
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>身份证号</Text>
+            <TextInput
+              accessibilityLabel="居民身份证号"
+              value={idNumber}
+              onChangeText={text => setIdNumber(text.toUpperCase())}
+              placeholder="请输入 18 位身份证号"
+              placeholderTextColor={colors.quiet}
+              autoCapitalize="characters"
+              maxLength={18}
+              editable={!busy}
+              style={styles.input}
+            />
+          </View>
 
-          <Text style={styles.fieldLabel}>18 位居民身份证号</Text>
-          <TextInput
-            accessibilityLabel="居民身份证号"
-            value={idNumber}
-            onChangeText={text => setIdNumber(text.toUpperCase())}
-            placeholder="请输入 18 位身份证号"
-            placeholderTextColor={colors.quiet}
-            autoCapitalize="characters"
-            maxLength={18}
-            editable={!busy}
-            style={styles.input}
-          />
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>证件照片</Text>
+            <View style={styles.docRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: busy || uploading !== null }}
+                disabled={busy || uploading !== null}
+                onPress={() => void uploadDoc("id_front")}
+                style={({ pressed }) => [styles.docBtn, frontFileId && styles.docBtnDone, pressed && styles.pressed]}
+              >
+                <OutlineIcon name="image" size={20} color={frontFileId ? colors.teal : colors.muted} />
+                <Text style={styles.docBtnTitle}>{uploading === "id_front" ? "上传中…" : frontFileId ? "已传人像面" : "上传人像面"}</Text>
+                {frontFileName ? <Text numberOfLines={1} style={styles.docBtnSub}>{frontFileName}</Text> : null}
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: busy || uploading !== null }}
+                disabled={busy || uploading !== null}
+                onPress={() => void uploadDoc("id_back")}
+                style={({ pressed }) => [styles.docBtn, backFileId && styles.docBtnDone, pressed && styles.pressed]}
+              >
+                <OutlineIcon name="image" size={20} color={backFileId ? colors.teal : colors.muted} />
+                <Text style={styles.docBtnTitle}>{uploading === "id_back" ? "上传中…" : backFileId ? "已传国徽面" : "上传国徽面"}</Text>
+                {backFileName ? <Text numberOfLines={1} style={styles.docBtnSub}>{backFileName}</Text> : null}
+              </Pressable>
+            </View>
+          </View>
 
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: consent }}
-            onPress={() => setConsent(v => !v)}
+            onPress={() => { setConsent(v => !v); setError(null); }}
             style={styles.consentRow}
           >
             <View style={[styles.checkbox, consent && styles.checkboxChecked]}>
               {consent ? <Text style={styles.checkMark}>✓</Text> : null}
             </View>
-            <Text style={styles.consentText}>我确认本人自愿提交真实身份信息与证件照片，授权平台用于实名核验、AI 额度升级及账号安全保护（须先勾选同意方可上传照片）。</Text>
+            <Text style={styles.consentText}>我确认本人自愿提交上述信息用于实名核验</Text>
           </Pressable>
-
-          <Text style={styles.fieldLabel}>证件照片（必填，须先勾选上方同意）</Text>
-          <View style={styles.docRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy || uploading !== null || !consent }}
-              disabled={busy || uploading !== null || !consent}
-              onPress={() => void uploadDoc("id_front")}
-              style={({ pressed }) => [styles.docBtn, frontFileId && styles.docBtnDone, !consent && styles.disabled, pressed && consent && styles.pressed]}
-            >
-              <Text style={styles.docBtnTitle}>{uploading === "id_front" ? "上传中…" : frontFileId ? "已传人像面" : "上传人像面"}</Text>
-              <Text numberOfLines={1} style={styles.docBtnSub}>{frontFileName ?? (consent ? "仅加密核验" : "请先勾选同意")}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: busy || uploading !== null || !consent }}
-              disabled={busy || uploading !== null || !consent}
-              onPress={() => void uploadDoc("id_back")}
-              style={({ pressed }) => [styles.docBtn, backFileId && styles.docBtnDone, !consent && styles.disabled, pressed && consent && styles.pressed]}
-            >
-              <Text style={styles.docBtnTitle}>{uploading === "id_back" ? "上传中…" : backFileId ? "已传国徽面" : "上传国徽面"}</Text>
-              <Text numberOfLines={1} style={styles.docBtnSub}>{backFileName ?? (consent ? "仅加密核验" : "请先勾选同意")}</Text>
-            </Pressable>
-          </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: busy || !consent || !frontFileId || !backFileId }}
-            disabled={busy || !consent || !frontFileId || !backFileId}
+            accessibilityState={{ disabled: !formReady }}
+            disabled={!formReady}
             onPress={() => void submit()}
-            style={({ pressed }) => [styles.primaryBtn, (busy || !consent || !frontFileId || !backFileId) && styles.disabled, pressed && !busy && styles.pressed]}
+            style={({ pressed }) => [styles.primaryBtn, !formReady && styles.disabled, pressed && formReady && styles.pressed]}
           >
-            <Text style={styles.primaryBtnText}>{busy ? "正在提交…" : "提交实名认证"}</Text>
+            <Text style={styles.primaryBtnText}>{busy ? "正在提交…" : "提交认证"}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -392,41 +396,34 @@ export function RealNameVerificationPanel({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.md },
-  bannerCard: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: spacing.md, gap: spacing.xs },
-  bannerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
-  bannerTitle: { ...typography.heading, color: colors.inverse, flex: 1 },
-  bannerBody: { ...typography.small, color: colors.inverseMuted, lineHeight: 20 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.pill },
-  badgeOk: { backgroundColor: colors.teal },
-  badgePending: { backgroundColor: colors.warning },
-  badgeNeutral: { backgroundColor: colors.inverseControl },
-  badgeText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
-  badgeTextOk: { color: colors.inverse },
-  quotaRow: { marginTop: spacing.xs, paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.inverseControl, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  quotaLabel: { ...typography.small, color: colors.inverseMuted },
-  quotaValue: { ...typography.label, color: colors.inverse, fontWeight: "800" },
-  card: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm, ...shadows.card },
+  wrap: { gap: spacing.sm + 2 },
+  loadingCard: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.lg, alignItems: "center", gap: spacing.sm, ...shadows.card },
+  securityStrip: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.md, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  securityText: { ...typography.small, color: colors.secondaryInk, flex: 1 },
+  card: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.md, ...shadows.card },
+  statusHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  statusBadge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radii.pill },
+  statusBadgeText: { ...typography.caption, fontWeight: "700" },
   sectionTitle: { ...typography.heading, color: colors.ink },
-  hint: { ...typography.small, color: colors.muted, lineHeight: 19 },
   muted: { ...typography.small, color: colors.muted },
-  fieldLabel: { ...typography.label, color: colors.ink, marginTop: spacing.xs },
-  input: { minHeight: 46, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, paddingHorizontal: spacing.sm, ...typography.body, color: colors.ink },
+  fieldGroup: { gap: spacing.xs },
+  fieldLabel: { ...typography.label, color: colors.ink },
+  input: { minHeight: 48, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, paddingHorizontal: spacing.md, ...typography.body, color: colors.ink },
   docRow: { flexDirection: "row", gap: spacing.sm },
-  docBtn: { flex: 1, minHeight: 62, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", padding: spacing.xs, gap: 2 },
-  docBtnDone: { borderColor: colors.teal, backgroundColor: colors.infoSoft },
-  docBtnTitle: { ...typography.label, color: colors.ink },
-  docBtnSub: { ...typography.caption, color: colors.muted },
-  consentRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, marginTop: spacing.xs },
-  checkbox: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center", marginTop: 2 },
+  docBtn: { flex: 1, minHeight: 84, borderRadius: radii.md, borderWidth: 1, borderStyle: "dashed", borderColor: colors.strongLine, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", padding: spacing.sm, gap: spacing.xs },
+  docBtnDone: { borderStyle: "solid", borderColor: colors.teal, backgroundColor: colors.infoSoft },
+  docBtnTitle: { ...typography.small, color: colors.ink, fontWeight: "700" },
+  docBtnSub: { ...typography.caption, color: colors.muted, maxWidth: "100%" },
+  consentRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  checkbox: { width: 20, height: 20, borderRadius: 5, borderWidth: 1.5, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
   checkboxChecked: { backgroundColor: colors.ink, borderColor: colors.ink },
   checkMark: { color: colors.inverse, fontSize: 12, fontWeight: "800" },
-  consentText: { ...typography.small, color: colors.secondaryInk, flex: 1, lineHeight: 19 },
-  primaryBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
+  consentText: { ...typography.small, color: colors.secondaryInk, flex: 1 },
+  primaryBtn: { minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   primaryBtnText: { ...typography.label, color: colors.inverse, fontWeight: "800" },
-  secondaryBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
+  secondaryBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center" },
   secondaryBtnText: { ...typography.label, color: colors.ink },
-  infoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  infoRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   infoLabel: { ...typography.small, color: colors.muted },
   infoValue: { ...typography.label, color: colors.ink },
   rejectBox: { borderRadius: radii.md, backgroundColor: colors.roseSoft, padding: spacing.sm, gap: 4 },
@@ -436,6 +433,6 @@ const styles = StyleSheet.create({
   errorText: { ...typography.small, color: colors.rose },
   noticeBox: { borderRadius: radii.md, backgroundColor: colors.infoSoft, padding: spacing.sm },
   noticeText: { ...typography.small, color: colors.ink },
-  disabled: { opacity: 0.5 },
+  disabled: { opacity: 0.45 },
   pressed: { opacity: 0.72 },
 });

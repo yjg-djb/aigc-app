@@ -39,12 +39,13 @@ function linkBadge(info: ProductLinkabilityItem | undefined): {
 }
 
 /** 关联商品 on the publish form: at most six on-sale platform products, in order; never an outside link. */
-export function LinkedProductsField({ value, disabled, onChange, onOpenAccount, sessionBinding }: {
+export function LinkedProductsField({ value, disabled, onChange, onOpenAccount, sessionBinding, topBorder = true }: {
   readonly value: readonly LinkedProduct[];
   readonly disabled: boolean;
   readonly onChange: (next: readonly LinkedProduct[]) => void;
   readonly onOpenAccount?: () => void;
   readonly sessionBinding?: string | null;
+  readonly topBorder?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [attachedEligibility, setAttachedEligibility] = useState<Readonly<Record<string, ProductLinkabilityItem>>>({});
@@ -75,7 +76,7 @@ export function LinkedProductsField({ value, disabled, onChange, onOpenAccount, 
     [next[index - 1], next[index]] = [next[index]!, next[index - 1]!];
     onChange(next);
   };
-  return <View style={styles.field}>
+  return <View style={topBorder ? styles.field : undefined}>
     <Pressable accessibilityHint={copy.addHint} accessibilityRole="button" disabled={disabled || value.length >= MAX_LINKED_PRODUCTS} onPress={() => setOpen(true)}
       style={({ pressed }) => [styles.header, pressed && styles.pressed]}>
       <Text style={styles.label}>{copy.title(value.length, MAX_LINKED_PRODUCTS)}</Text>

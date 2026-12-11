@@ -13,14 +13,43 @@ export function assessCheckoutDeployment(health, readiness) {
   return { status: blockers.length ? "blocked" : "passed", blockers, releaseSha: health?.body?.releaseSha ?? null,
     contract: supportsCheckout(health?.body?.checkout) ? health.body.checkout.contract : null, authenticatedCheckoutVerified: false, paymentVerified: false };
 }
-export async function checkMobileCheckoutReadiness(read = readPublicHttps) {
-  const config = JSON.parse(readFileSync(new URL("../config/mobile-staging-candidate.json", import.meta.url), "utf8"));
-  const base = config.apiBaseUrl;
-  if (base !== "https://staging.fcztcx.com/mobile-candidate/app-api") throw Error("CHECKOUT_TARGET_CHANGED");
+const STAGING_API_BASE_URL = "https://staging.fcztcx.com/mobile-candidate/app-api";
+const PRODUCTION_API_BASE_URL = "https://api.fcztcx.com/app-api";
+
+export function resolveCheckoutTargetBaseUrl(target = "staging") {
+  if (target === "staging") {
+    const config = JSON.parse(readFileSync(new URL("../config/mobile-staging-candidate.json", import.meta.url), "utf8"));
+    const base = config.apiBaseUrl;
+    if (base !== STAGING_API_BASE_URL) throw Error("CHECKOUT_TARGET_CHANGED");
+    return base;
+  }
+  if (target === "production") {
+    const eas = JSON.parse(readFileSync(new URL("../apps/mobile/eas.json", import.meta.url), "utf8"));
+    const iosBase = eas?.build?.["production-ios"]?.env?.EXPO_PUBLIC_API_BASE_URL;
+    const androidBase = eas?.build?.["production-android"]?.env?.EXPO_PUBLIC_API_BASE_URL;
+    if (iosBase !== PRODUCTION_API_BASE_URL || androidBase !== PRODUCTION_API_BASE_URL) throw Error("CHECKOUT_PRODUCTION_TARGET_CHANGED");
+    return iosBase;
+  }
+  throw Error("CHECKOUT_TARGET_INVALID");
+}
+
+export async function checkMobileCheckoutReadiness(read = readPublicHttps, options = {}) {
+  const target = options?.target ?? "staging";
+  const base = resolveCheckoutTargetBaseUrl(target);
   const responses = await Promise.all([read(base + "/api/health"), read(base + "/api/health/ready")]);
-  return { ...assessCheckoutDeployment(...responses), checkedAt: new Date().toISOString(), apiBaseUrl: base, readOnly: true };
+  return { ...assessCheckoutDeployment(...responses), checkedAt: new Date().toISOString(), target, apiBaseUrl: base, readOnly: true };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  try { if (process.argv.length !== 2) throw Error("NO_ARGUMENTS_EXPECTED"); const report = await checkMobileCheckoutReadiness(); console.log(JSON.stringify(report, null, 2)); process.exitCode = report.status === "passed" ? 0 : 2; }
+  try {
+    let target = "staging";
+    if (process.argv.length === 3 && (process.argv[2] === "--target=staging" || process.argv[2] === "--target=production")) {
+      target = process.argv[2].slice("--target=".length);
+    } else if (process.argv.length !== 2) {
+      throw Error("NO_ARGUMENTS_EXPECTED");
+    }
+    const report = await checkMobileCheckoutReadiness(readPublicHttps, { target });
+    console.log(JSON.stringify(report, null, 2));
+    process.exitCode = report.status === "passed" ? 0 : 2;
+  }
   catch (error) { console.error(JSON.stringify({ status: "blocked", code: error?.code ?? "CHECKOUT_PUBLIC_READ_FAILED", readOnly: true })); process.exitCode = 1; }
 }

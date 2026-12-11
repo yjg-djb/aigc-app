@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
+import { createSessionBoundFingerprintIdempotencyKey, createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { colors, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { messageCenterCopy as copy } from "../../shared/messages/messageCenterCopy.ts";
-import type { MessageFilter, MessageInboxItem } from "../../shared/messages/messageCenterTypes.ts";
+import type { MessageFilter, MessageInboxItem, MessageTarget } from "../../shared/messages/messageCenterTypes.ts";
 import { useMessageAccess } from "./MessageCenterProvider.tsx";
 import { messageFailure, useMessageQuery } from "./useMessageQuery.ts";
 import { MessageAvatar, MessageButton, MessageFeedback, messageStyles, messageTime } from "./MessageComponents.tsx";
@@ -17,10 +17,12 @@ type InboxRow =
 export function MessageCenterScreen({
   onBack,
   onOpen,
+  onOpenTarget,
   onOpenTradeChannel,
 }: {
   readonly onBack: () => void;
   readonly onOpen: (item: MessageInboxItem) => void;
+  readonly onOpenTarget?: (target: MessageTarget, noticeId: string) => void;
   readonly onOpenTradeChannel?: () => void;
 }) {
   const { center, repository, active, revision } = useMessageAccess();
@@ -116,7 +118,18 @@ export function MessageCenterScreen({
           </Pressable>;
         }
         const item = row.item;
-        return <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}，${item.unread ? copy.unread(item.unread) : "已读"}`} onPress={() => onOpen(item)} style={({ pressed }) => [styles.row, pressed && messageStyles.pressed]}>
+        const openItem = () => {
+          if (item.kind === "notification" && item.target && onOpenTarget) {
+            if (item.unread > 0 && active) {
+              const key = createSessionBoundFingerprintIdempotencyKey(center.binding, "message-read", `notice:${item.id}`);
+              void repository.readNotice(item.id, key).then(() => center.refresh()).catch(() => undefined);
+            }
+            onOpenTarget(item.target, item.id);
+            return;
+          }
+          onOpen(item);
+        };
+        return <Pressable accessibilityRole="button" accessibilityLabel={`${item.title}，${item.unread ? copy.unread(item.unread) : "已读"}`} onPress={openItem} style={({ pressed }) => [styles.row, pressed && messageStyles.pressed]}>
           <MessageAvatar name={item.title} icon={item.kind === "conversation" ? undefined : item.category === "interaction" ? "messageSquare" : item.role === "订单" ? "package" : item.role === "创作" ? "wand" : "shield"} />
           <View style={messageStyles.grow}><View style={styles.rowHeading}><Text style={styles.rowTitle}>{item.title}</Text>{item.role ? <Text style={styles.role}>{item.role}</Text> : null}</View><Text style={messageStyles.muted} numberOfLines={1}>{item.preview}</Text></View>
           <View style={styles.aside}><Text style={styles.time}>{messageTime(item.updatedAt).split(" ")[1]}</Text>{item.unread ? <View style={styles.badge}><Text style={styles.badgeText}>{item.unread > 99 ? "99+" : item.unread}</Text></View> : null}</View>

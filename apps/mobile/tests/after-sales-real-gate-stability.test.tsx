@@ -202,4 +202,50 @@ describe("AfterSalesScreen with real unmocked useScreenRequestGate (iOS freeze r
     });
     expect(await screen.findByText("售后详情")).toBeDefined();
   });
+
+  it("does not overwrite a freshly selected reason when a slow local draft read resolves later", async () => {
+    let resolveDraftRead!: (value: string | null) => void;
+    let interceptedFirstDraftRead = false;
+    setLocalPreferenceStoreForTests({
+      getItemAsync: async (key) => {
+        if (!interceptedFirstDraftRead && key.startsWith("ido_as_draft_v1_")) {
+          interceptedFirstDraftRead = true;
+          return await new Promise<string | null>((resolve) => { resolveDraftRead = resolve; });
+        }
+        return disk.get(key) ?? null;
+      },
+      setItemAsync: async (key, value) => { disk.set(key, value); },
+      deleteItemAsync: async (key) => { disk.delete(key); },
+    });
+
+    render(
+      <ScreenFocusContext.Provider value={true}>
+        <AfterSalesScreen orderId={orderId} onBack={() => undefined} />
+      </ScreenFocusContext.Provider>,
+    );
+
+    expect(await screen.findByText(/最多可退 ¥0\.10/)).toBeDefined();
+    // User picks a reason BEFORE the slow local draft hydration finishes
+    fireEvent.click(screen.getByRole("button", { name: "选择申请原因" }));
+    fireEvent.click(await screen.findByText("不想要了"));
+    expect(screen.getByText("不想要了")).toBeDefined();
+
+    // Now the slow draft read completes with an empty / older draft
+    resolveDraftRead(JSON.stringify({
+      v: 1,
+      type: "cancel_refund",
+      reasonCode: "quality_issue",
+      description: "",
+      evidenceItems: [],
+      dismissedStagedIds: [],
+      pendingSubmit: null,
+      updatedAt: Date.now() - 5000,
+    }));
+    await flushAfterSaleDraftWrites();
+    await new Promise((r) => setTimeout(r, 40));
+
+    // User's fresh selection MUST win and never be clobbered by late hydration
+    expect(screen.getByText("不想要了")).toBeDefined();
+    expect(screen.queryByText("质量问题")).toBeNull();
+  });
 });

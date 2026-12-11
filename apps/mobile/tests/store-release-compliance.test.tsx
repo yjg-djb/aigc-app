@@ -140,8 +140,8 @@ describe("v1.0 Store Release Compliance & Production Runtime", () => {
     expect(voiceRuntimeAllowed("web", prodApi)).toBe(false);
   });
 
-  it("keeps Apple 3.1.1 AI quota copy free of paid-fee / virtual-currency triggers", () => {
+  it("keeps Apple 3.1.1 AI quota copy free of paid-fee / virtual-currency triggers and avoids over-claiming every task is free", () => {
     const combined = JSON.stringify({ agentWorkspaceCopy, aiCanvasCopy, samplePrice: aiCanvasCopy.price(1) });
-    expect(combined).not.toMatch(/生成费用|确认费用|积分已结算|可用积分不足|扣积分|充值|买积分/u);
+    expect(combined).not.toMatch(/生成费用|确认费用|积分已结算|可用积分不足|扣积分|充值|买积分|免费创作额度|本月免费 AI 额度不足/u);
   });
 });

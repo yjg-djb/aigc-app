@@ -7,11 +7,15 @@ import { MobileApiError } from "../../network/apiError.ts";
 
 export type AlbumFile = { readonly uri:string; readonly name:string; readonly contentType:string; readonly byteLength:number; readonly md5:string };
 const error=(code:string,message:string)=>new MobileApiError({kind:"configuration",code,message});
+const ALLOWED_API_BASE_URLS = new Set([
+  "https://staging.fcztcx.com/mobile-candidate/app-api",
+  "https://api.fcztcx.com/app-api",
+]);
 /** Explicit system-picker action only; no camera, recording, base64 or library scan. */
 export async function pickAlbumFile(imagesOnly:boolean):Promise<AlbumFile|null>{
   if(!["ios","android"].includes(Platform.OS)||mobileApiConfiguration.status!=="configured"
-    ||mobileApiConfiguration.baseUrl!=="https://staging.fcztcx.com/mobile-candidate/app-api")
-    throw error("MATERIAL_PICKER_UNAVAILABLE","请在内测 APP 中选择相册素材");
+    ||!ALLOWED_API_BASE_URLS.has(mobileApiConfiguration.baseUrl))
+    throw error("MATERIAL_PICKER_UNAVAILABLE","请在手机 APP 中选择相册素材");
   const result=await Picker.launchImageLibraryAsync({mediaTypes:imagesOnly?["images"]:["images","videos"],
     allowsMultipleSelection:false,allowsEditing:false,base64:false,exif:false,quality:0.9,
     videoExportPreset:Picker.VideoExportPreset.H264_1920x1080});

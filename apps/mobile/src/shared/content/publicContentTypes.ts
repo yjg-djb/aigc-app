@@ -3,6 +3,7 @@ export type PublicContentKind = "product" | "scene" | "video";
 export type PublicContent = {
   readonly id: string;
   readonly kind: PublicContentKind;
+  readonly aiGenerated?: boolean;
   readonly title: string;
   readonly body: string;
   readonly coverUrl: string | null;

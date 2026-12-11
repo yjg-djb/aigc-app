@@ -6,6 +6,20 @@ import { fileURLToPath } from "node:url";
 const OUT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(OUT_DIR, "../..");
 const LEGAL_SRC_DIR = join(REPO_ROOT, "docs/legal/2026-12-11");
+const DEFAULT_ICP_NUMBER = "粤ICP备2025438621号";
+
+function resolveConfiguredIcpNumber() {
+  const fromEnv = process.env.EXPO_PUBLIC_APP_ICP_NUMBER?.trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const eas = JSON.parse(readFileSync(join(REPO_ROOT, "apps/mobile/eas.json"), "utf8"));
+    const fromEas = eas?.build?.["production-ios"]?.env?.EXPO_PUBLIC_APP_ICP_NUMBER?.trim();
+    if (fromEas) return fromEas;
+  } catch { /* fallback below */ }
+  return DEFAULT_ICP_NUMBER;
+}
+
+const ICP_NUMBER = resolveConfiguredIcpNumber();
 
 const PAGES = [
   { file: "terms.html", src: "terms.md", title: "具象用户协议" },
@@ -137,7 +151,7 @@ function wrapPage(title, bodyHtml, currentFile) {
 <body>
   <header><nav class="nav"><a class="brand" href="./index.html">具象 · 法律与合规中心</a>${nav}</nav></header>
   <main>${bodyHtml}</main>
-  <footer>深圳市丰创智拓科技有限公司 · APP 备案号：粤ICP备2025438621号 · 联系邮箱：<a href="mailto:19926587929@163.com">19926587929@163.com</a></footer>
+  <footer>深圳市丰创智拓科技有限公司 · APP 备案号：${escapeHtml(ICP_NUMBER)} · 联系邮箱：<a href="mailto:19926587929@163.com">19926587929@163.com</a></footer>
 </body>
 </html>
 `;
@@ -146,7 +160,8 @@ function wrapPage(title, bodyHtml, currentFile) {
 mkdirSync(OUT_DIR, { recursive: true });
 const files = {};
 for (const page of PAGES) {
-  const md = readFileSync(join(LEGAL_SRC_DIR, page.src), "utf8");
+  const rawMd = readFileSync(join(LEGAL_SRC_DIR, page.src), "utf8");
+  const md = rawMd.replaceAll(DEFAULT_ICP_NUMBER, ICP_NUMBER);
   const html = wrapPage(page.title, markdownToHtml(md), page.file);
   writeFileSync(join(OUT_DIR, page.file), html, "utf8");
   files[page.file] = { bytes: Buffer.byteLength(html, "utf8"), sha256: createHash("sha256").update(html, "utf8").digest("hex") };
@@ -154,7 +169,7 @@ for (const page of PAGES) {
 
 const indexBody = [
   "<h1>具象 · 法律文本与技术支持中心</h1>",
-  "<p>运营主体：<strong>深圳市丰创智拓科技有限公司</strong>｜APP 名称：<strong>具象</strong>｜版本号：<strong>1.0.0</strong>｜APP 备案号：<strong>粤ICP备2025438621号</strong></p>",
+  `<p>运营主体：<strong>深圳市丰创智拓科技有限公司</strong>｜APP 名称：<strong>具象</strong>｜版本号：<strong>1.0.0</strong>｜APP 备案号：<strong>${escapeHtml(ICP_NUMBER)}</strong></p>`,
   "<ul>",
   ...PAGES.map((p) => `<li><a href="./${p.file}">${escapeHtml(p.title)}</a></li>`),
   "</ul>",
@@ -169,7 +184,7 @@ const manifest = {
   version: "2026-12-11-v1",
   appName: "具象",
   bundleId: "com.fcztcx.mobile",
-  icpNumber: "粤ICP备2025438621号",
+  icpNumber: ICP_NUMBER,
   operatorName: "深圳市丰创智拓科技有限公司",
   supportEmail: "19926587929@163.com",
   recommendedPublicBaseUrl: "https://api.fcztcx.com/legal",

@@ -6,6 +6,7 @@ import { bytesToHex } from "@noble/hashes/utils";
 
 export const AFTER_SALE_DRAFT_KEY_PREFIX = "ido_as_draft_v1_";
 export const AFTER_SALE_DRAFT_INDEX_KEY = "ido_as_draft_idx_v1";
+export const ALIPAY_CONSENT_KEY = "ido_alipay_consent_v1";
 export const MAX_ACTIVE_AFTER_SALE_DRAFT_KEYS = 16;
 export const MAX_TOTAL_TRACKED_AFTER_SALE_DRAFT_KEYS = 32;
 
@@ -195,6 +196,44 @@ export async function deleteLocalPreference(key: string): Promise<void> {
   }
 }
 
+export async function readRememberedAlipayConsent(scopeDigest: string, policyVersion: string): Promise<boolean> {
+  if (!scopeDigest || !policyVersion) return false;
+  const raw = await readLocalPreference(ALIPAY_CONSENT_KEY);
+  if (!raw) return false;
+  try {
+    const parsed = JSON.parse(raw) as { v?: unknown; scopeDigest?: unknown; policyVersion?: unknown };
+    return parsed?.v === 1 && parsed.scopeDigest === scopeDigest && parsed.policyVersion === policyVersion;
+  } catch {
+    return false;
+  }
+}
+
+export async function writeRememberedAlipayConsent(scopeDigest: string, policyVersion: string): Promise<void> {
+  if (!scopeDigest || !policyVersion) return;
+  await writeLocalPreference(ALIPAY_CONSENT_KEY, JSON.stringify({ v: 1, scopeDigest, policyVersion }));
+}
+
+export async function clearRememberedAlipayConsent(): Promise<void> {
+  await deleteLocalPreference(ALIPAY_CONSENT_KEY);
+}
+
+async function clearStaleAlipayConsent(nextScopeDigest: string | null): Promise<void> {
+  if (!nextScopeDigest) {
+    await deleteLocalPreference(ALIPAY_CONSENT_KEY);
+    return;
+  }
+  const raw = await readLocalPreference(ALIPAY_CONSENT_KEY);
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw) as { v?: unknown; scopeDigest?: unknown };
+    if (parsed?.v !== 1 || parsed.scopeDigest !== nextScopeDigest) {
+      await deleteLocalPreference(ALIPAY_CONSENT_KEY);
+    }
+  } catch {
+    await deleteLocalPreference(ALIPAY_CONSENT_KEY);
+  }
+}
+
 /** Confirmed deletion for indexed drafts: returns true ONLY when deletion succeeded and optional readback confirms key is gone. */
 export async function deleteLocalPreferenceConfirmed(key: string): Promise<boolean> {
   const store = await resolveStore();
@@ -306,6 +345,7 @@ export async function notifySessionDraftScopeChanged(nextScope: string | null): 
     sessionScopeGeneration += 1;
   }
   boundSessionScopeDigest = nextScopeDigest;
+  await clearStaleAlipayConsent(nextScopeDigest);
   if (sessionDraftListeners.size > 0) {
     const tasks: Promise<void>[] = [];
     for (const listener of sessionDraftListeners) {

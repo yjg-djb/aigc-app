@@ -129,6 +129,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const [keyboardVerticalOffset, setKeyboardVerticalOffset] = useState(0);
   const [activeEntry, setActiveEntry] = useState<ProductEntryKey>("discover");
   const [creationReference, setCreationReference] = useState<CreateTemplate>();
+  const [openCreateDraftsToken, setOpenCreateDraftsToken] = useState(0);
   const [confirmedStudioDesign, setConfirmedStudioDesign] = useState<ConfirmedDesign>();
   const [routeStack, setRouteStack] = useState<ConsumerRouteEntry[]>([]);
   const [cartItemIds, setCartItemIds] = useState<string[]>(() => (
@@ -508,13 +509,20 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     if (target.kind === "generation") { pushRouteEntry({ route: "message-generation", id: target.id }); return; }
     pushRouteEntry({ route: "message-context", target, noticeId });
   };
+  const openCreationDrafts = () => {
+    loginNavigation.clear();
+    clearProtectedLinkState();
+    setRouteStack(replaceConsumerRouteStack());
+    setActiveEntry("create");
+    setOpenCreateDraftsToken(value => value + 1);
+  };
   const detailScreen = activeRoute
     ? activeRoute === "login"
       ? <SignInPanel onBack={popRoute} />
     : activeRoute === "viewing-history"
       ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={() => pushRoute("content-detail")} onOpenProduct={openProduct} />
       : activeRoute === "profile-messages"
-        ? <MessageCenterScreen onBack={popRoute} onOpenTradeChannel={() => pushRoute("message-trade")} onOpen={item => pushRouteEntry({ route: item.kind === "conversation" ? "message-conversation" : "message-notice", id: item.id })} />
+        ? <MessageCenterScreen onBack={popRoute} onOpenTradeChannel={() => pushRoute("message-trade")} onOpenTarget={openNoticeTarget} onOpen={item => pushRouteEntry({ route: item.kind === "conversation" ? "message-conversation" : "message-notice", id: item.id })} />
       : activeRoute === "message-trade"
         ? <TradeNotificationsScreen onBack={popRoute} onOpenOrder={openOrder} onOpenAfterSales={openAfterSales} onOpenNotice={id => pushRouteEntry({ route: "message-notice", id })} />
       : activeRouteEntry?.route === "message-conversation" && activeRouteEntry.id
@@ -530,7 +538,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRouteEntry?.route === "message-context" && activeRouteEntry.target
         ? <MessageContextScreen key={JSON.stringify(activeRouteEntry)} target={activeRouteEntry.target} noticeId={activeRouteEntry.noticeId} onBack={popRoute} onOpen={openMessageContext} onConversation={id => pushRouteEntry({ route: "message-conversation", id })} />
       : activeRouteEntry?.route === "message-generation" && activeRouteEntry.id && session.sessionBinding
-        ? <MessageGenerationScreen key={activeRouteEntry.id} id={activeRouteEntry.id} binding={session.sessionBinding} onBack={popRoute} />
+        ? <MessageGenerationScreen key={activeRouteEntry.id} id={activeRouteEntry.id} binding={session.sessionBinding} onBack={popRoute} onOpenCreationDrafts={openCreationDrafts} />
       : activeRoute === "profile-wallet" || activeRoute === "profile-features"
         ? <ProfileDestinations destination={activeRoute === "profile-wallet" ? "wallet" : activeRoute === "profile-features" ? "features" : "messages"} onBack={popRoute}
             onFeature={feature => {
@@ -589,7 +597,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           <RetainedEntry selected={activeEntry === "market"} focused={activeEntry === "market" && !activeRoute}>{marketScreen}</RetainedEntry>
           <RetainedEntry selected={activeEntry === "profile"} focused={activeEntry === "profile" && !activeRoute}>{profileScreen}</RetainedEntry>
           <RetainedEntry selected={activeEntry === "create"} focused={activeEntry === "create" && !activeRoute}>
-            <CreateScreen initialTemplate={creationReference} onComplete={() => undefined} onOpenAccount={openAccount}
+            <CreateScreen initialTemplate={creationReference} openDraftsToken={openCreateDraftsToken} onComplete={() => undefined} onOpenAccount={openAccount}
               onOpenRealName={() => openRealNameAccount("创作")}
               onActivityChange={handleCreateActivityChange}
               onConfirmedProduct={design => openConfirmedProduct(design.source.id)}

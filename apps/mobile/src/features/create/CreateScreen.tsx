@@ -83,7 +83,7 @@ const candidateImages = [
 
 type UtilityPanel = "attributes" | "reference" | "designer" | null;
 
-type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onOpenRealName?: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate; onActivityChange?: (busy: boolean) => void };
+type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onOpenRealName?: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate; openDraftsToken?: number; onActivityChange?: (busy: boolean) => void };
 export function CreateScreen(props: ScreenProps) {
   const session = useMobileSession();
   return <CreationWorkspace key={session.sessionBinding ?? "signed-out"} {...props} binding={session.sessionBinding ?? ""} />;
@@ -105,7 +105,7 @@ function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: strin
     onChoose={(template, draftId, notice = "") => setSelection(prior => ({ key: prior.key + 1, template, draftId, notice }))}
     localPreview={creationUsesLocalPreview(mobileApiConfiguration)} />;
 }
-function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmedProduct, onActivityChange, localPreview, initialTemplate, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
+function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmedProduct, onActivityChange, localPreview, initialTemplate, openDraftsToken, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
   localPreview: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string) => void;
 }) {
   const screenActive = useScreenActivity();
@@ -124,6 +124,12 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
     taskRevision: designer.workspaceRevision });
   const remainingCredits = useCreationCredits(registry.storage, screenActive && !localPreview && boundary.status === "ready", `${live.task?.id}:${live.task?.state}:${designer.session?.updatedAt}`);
   const [draftsOpen, setDraftsOpen] = useState(false);
+  const lastDraftsTokenRef = useRef(0);
+  useEffect(() => {
+    if (!screenActive || !openDraftsToken || openDraftsToken <= lastDraftsTokenRef.current) return;
+    lastDraftsTokenRef.current = openDraftsToken;
+    setDraftsOpen(true);
+  }, [openDraftsToken, screenActive]);
   const [panel, setPanel] = useState<UtilityPanel>(null);
   const [attributesRequested, setAttributesRequested] = useState(false);
   const [localAttributes, setLocalAttributes] = useState<AttributeState>({});

@@ -53,10 +53,21 @@ export function useOrderPaymentStatus(orderId: string, binding: string | null, r
   const begin = useCallback((provider: "wechatpay" | "alipay" = "wechatpay") => act("begin", provider), [act]);
   const retry = useCallback(() => act("retryUnconfirmed"), [act]);
   const continuePending = useCallback(() => act("relaunchExisting"), [act]);
+  const syncAvailability = useCallback(() => {
+    const value = handle.current;
+    if (!value || value.binding !== target.current.binding || value.orderId !== target.current.orderId) return;
+    const nextWechat = value.controller.providerAvailable("wechatpay");
+    const nextAlipay = value.controller.providerAvailable("alipay");
+    setSnapshot(current => (
+      current.wechatpayAvailable === nextWechat && current.alipayAvailable === nextAlipay
+        ? current
+        : { ...current, wechatpayAvailable: nextWechat, alipayAvailable: nextAlipay }
+    ));
+  }, []);
   const getRecoveryReference = useCallback(() => handle.current?.controller.getRecoveryReference() ?? null, []);
   const matches = Boolean(binding && snapshot.orderId === orderId && snapshot.binding === binding && snapshot.runtime === runtime && snapshot.recovery === recovery);
   const state = matches ? snapshot.state : initialPaymentConfirmationState;
   const wechatpayAvailable = matches && snapshot.wechatpayAvailable;
   const alipayAvailable = matches && snapshot.alipayAvailable;
-  return { state, read, observe, pause, begin, retry, continuePending, getRecoveryReference, wechatpayAvailable, alipayAvailable };
+  return { state, read, observe, pause, begin, retry, continuePending, syncAvailability, getRecoveryReference, wechatpayAvailable, alipayAvailable };
 }

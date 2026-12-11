@@ -15,9 +15,7 @@ import { afterSalesLifecycle } from "../../shared/messages/afterSales.ts";
 import { consumerPages } from "../../shared/messages/consumerPages";
 import { colors } from "../../shared/theme/tokens";
 import { CompactChip } from "../../shared/ui/CompactChip";
-import { ConsumerSheet } from "../../shared/ui/ConsumerSheet";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
-import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useCommerceOrder, useCommerceOrders } from "../commerce/useCommerceReads.ts";
 import { AfterSaleChatScreen } from "./AfterSaleChatScreen.tsx";
@@ -35,42 +33,21 @@ import {
   type AfterSalePendingSubmit,
 } from "./afterSaleDraftStore.ts";
 import { AfterSaleRequestCard } from "./AfterSaleRequestCard.tsx";
+import { AfterSaleEvidenceCard, AfterSaleReasonSheet } from "./AfterSaleFormWidgets.tsx";
 import { OrderSelector, RecordsList } from "./AfterSalesListViews.tsx";
+import {
+  formatEligibilityReason,
+  MAX_EVIDENCE_PHOTOS,
+  reasonOptions,
+  terminalStatuses,
+  typeOptions,
+  unshippedTypeOptions,
+} from "./afterSalesFormOptions.ts";
 import { afterSalesStyles as styles } from "./afterSalesStyles.ts";
 
 const copy = consumerPages.afterSales;
 const emptyOrderId = "00000000-0000-4000-8000-000000000000";
 const emptyFulfillments: readonly CommerceOrderFulfillment[] = [];
-const MAX_EVIDENCE_PHOTOS = 3;
-const terminalStatuses: readonly AfterSaleRequest["status"][] = ["refund_confirmed", "resolved", "rejected", "withdrawn"];
-
-const unshippedTypeOptions: readonly { readonly value: AfterSaleType; readonly label: string }[] = [
-  { value: "cancel_refund", label: copy.cancelRefund },
-  { value: "refund_only", label: copy.refund },
-];
-const typeOptions: readonly { readonly value: AfterSaleType; readonly label: string }[] = [
-  { value: "refund_only", label: copy.refund },
-  { value: "return_refund", label: copy.returnRefund },
-  { value: "exchange", label: copy.exchange },
-  { value: "reship", label: copy.replace },
-];
-const reasonOptions: readonly { readonly value: string; readonly label: string }[] = [
-  { value: "no_longer_needed", label: "不想要了" }, { value: "size_mismatch", label: "尺码不合适" },
-  { value: "quality_issue", label: "质量问题" }, { value: "not_as_described", label: "与描述不符" },
-  { value: "wrong_item", label: "商家发错货" }, { value: "not_received", label: "未收到货" }, { value: "other", label: "其他原因" },
-];
-const eligibilityReasonLabels: Readonly<Record<string, string>> = {
-  AFTER_SALE_INELIGIBLE: "当前订单状态暂不可申请售后",
-  AFTER_SALE_ALREADY_ACTIVE: "该商品已有处理中的售后，请先查看原申请",
-  PAYMENT_SOURCE_NOT_FOUND: "未找到对应的支付记录，请刷新订单后重试",
-  REFUND_PAYMENT_AMBIGUOUS: "订单支付记录需人工核对，请联系客服协助",
-  REFUND_FULFILLMENT_BINDING_CONFLICT: "订单金额核对异常，请联系客服协助",
-  AFTER_SALE_NO_REFUNDABLE_AMOUNT: "该订单已无剩余可退金额",
-};
-function formatEligibilityReason(reason: string | null): string | null {
-  if (!reason) return null;
-  return eligibilityReasonLabels[reason] ?? reason;
-}
 
 type Props = { readonly orderId: string; readonly requestId?: string; readonly initialChat?: boolean; readonly onBack: () => void };
 
@@ -138,6 +115,20 @@ function AfterSalesOrderScreen({
   const [draftHydrated, setDraftHydrated] = useState<{ readonly key: string; readonly gen: number } | null>(null);
   const [draftReadError, setDraftReadError] = useState<string | null>(null);
   const [draftReloadTick, setDraftReloadTick] = useState(0);
+  const userEditedRef = useRef<{ scopeKey: string; type: boolean; reason: boolean; description: boolean; evidence: boolean }>({
+    scopeKey: "",
+    type: false,
+    reason: false,
+    description: false,
+    evidence: false,
+  });
+  const markUserEdited = (field: "type" | "reason" | "description" | "evidence") => {
+    const scopeKey = `${draftScope ?? ""}:${selectedFulfillment?.id ?? ""}`;
+    if (userEditedRef.current.scopeKey !== scopeKey) {
+      userEditedRef.current = { scopeKey, type: false, reason: false, description: false, evidence: false };
+    }
+    userEditedRef.current[field] = true;
+  };
   const draftScope = resolveAfterSaleDraftScope(session);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [eligibility, setEligibility] = useState<{ eligible: boolean; available: number | null; currency: string; message: string | null } | null>(null);
@@ -176,7 +167,10 @@ function AfterSalesOrderScreen({
   const currentFulfillmentKey = selectedFulfillment?.id ?? null;
   const type: AfterSaleType = typeChoice && typeChoice.fulfillmentId === currentFulfillmentKey && availableTypeOptions.some(opt => opt.value === typeChoice.value)
     ? typeChoice.value : defaultType;
-  const setType = (value: AfterSaleType) => setTypeChoice({ fulfillmentId: currentFulfillmentKey, value });
+  const setType = (value: AfterSaleType) => {
+    markUserEdited("type");
+    setTypeChoice({ fulfillmentId: currentFulfillmentKey, value });
+  };
   // Photo proof is required for shipped/delivered orders and optional for unshipped orders.
   const photoRequired = !isUnshipped;
 
@@ -269,12 +263,25 @@ function AfterSalesOrderScreen({
       if (!active || !mounted.current || getAfterSaleDraftSessionGeneration() !== startGen) return;
       const initialDismissed = saved?.dismissedStagedIds ?? [];
       const initialItems = saved?.evidenceItems ?? [];
+      const edited = userEditedRef.current.scopeKey === scopeKey
+        ? userEditedRef.current
+        : { scopeKey, type: false, reason: false, description: false, evidence: false };
       dismissedRef.current = initialDismissed;
-      setTypeChoice(saved?.type ? { fulfillmentId, value: saved.type } : null);
-      setReasonCode(saved?.reasonCode ?? null);
-      setDescription(saved?.description ?? "");
-      setEvidenceItems(initialItems);
-      setDismissedStagedIds(initialDismissed);
+      if (!edited.type) setTypeChoice(saved?.type ? { fulfillmentId, value: saved.type } : null);
+      if (!edited.reason) setReasonCode(current => current ?? (saved?.reasonCode ?? null));
+      if (!edited.description) setDescription(current => current || (saved?.description ?? ""));
+      if (!edited.evidence) {
+        setEvidenceItems(current => {
+          if (current.length === 0) return initialItems;
+          const merged = [...current];
+          for (const item of initialItems) {
+            if (item.stagedId && merged.some(existingItem => existingItem.stagedId === item.stagedId)) continue;
+            if (merged.length < MAX_EVIDENCE_PHOTOS) merged.push(item);
+          }
+          return merged;
+        });
+      }
+      setDismissedStagedIds(current => current.length ? [...new Set([...current, ...initialDismissed])] : initialDismissed);
       setPendingSubmit(saved?.pendingSubmit ?? null);
       setDraftReadError(null);
       setDraftHydrated({ key: scopeKey, gen: startGen });
@@ -340,6 +347,7 @@ function AfterSalesOrderScreen({
     try {
       const value = await pickAlbumFile(true);
       if (mounted.current && value) {
+        markUserEdited("evidence");
         setEvidenceItems(current => [...current, {
           key: `local:${value.uri}:${current.length}`,
           name: value.name,
@@ -394,6 +402,7 @@ function AfterSalesOrderScreen({
     const adoptExistingRequest = async (items: readonly AfterSaleRequest[], found: AfterSaleRequest) => {
       if (draftScope && sessionCurrent()) await clearAfterSaleDraft(draftScope, fulfillmentId, startSessionGen);
       if (!mounted.current || !sessionCurrent()) return;
+      userEditedRef.current = { scopeKey: "", type: false, reason: false, description: false, evidence: false };
       setExisting(items);
       setPendingSubmit(null);
       setEvidenceItems([]);
@@ -509,6 +518,7 @@ function AfterSalesOrderScreen({
       }
       if (draftScope && sessionCurrent()) await clearAfterSaleDraft(draftScope, fulfillmentId, startSessionGen);
       if (!mounted.current || !sessionCurrent()) return;
+      userEditedRef.current = { scopeKey: "", type: false, reason: false, description: false, evidence: false };
       setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
       setPendingSubmit(null);
       setEvidenceItems([]);
@@ -782,54 +792,19 @@ function AfterSalesOrderScreen({
                   </Pressable>
                 </View>
 
-                <View testID="after-sale-evidence-card" style={styles.card}>
-                  <View style={styles.row}>
-                    <Text accessibilityRole="header" style={styles.sectionHeading}>
-                      上传图片凭证 {photoRequired ? <Text style={styles.requiredMark}>*</Text> : null}
-                    </Text>
-                    <View style={[styles.photoBadge, photoRequired ? styles.photoBadgeRequired : styles.photoBadgeOptional]}>
-                      <Text style={[styles.photoBadgeText, photoRequired ? styles.photoBadgeTextRequired : styles.photoBadgeTextOptional]}>
-                        {photoRequired ? "必填" : "选填（未发货免传）"}
-                      </Text>
-                    </View>
-                  </View>
-                  <Text style={styles.caption}>
-                    {photoRequired ? `清晰拍摄商品问题、吊牌或包装，最多 ${MAX_EVIDENCE_PHOTOS} 张` : "未发货前取消退款可免传图片凭证"}
-                  </Text>
-                  <View style={styles.photoGrid}>
-                    {evidenceItems.map((entry, index) => (
-                      <View key={`${entry.key}:${index}`} style={styles.photoTile}>
-                        <OutlineIcon name="image" size={18} color={colors.ink} />
-                        <Text numberOfLines={1} style={styles.photoName}>{entry.name}</Text>
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`移除图片 ${entry.name}`}
-                          onPress={() => {
-                            if (entry.stagedId) {
-                              setDismissedStagedIds(prev => prev.includes(entry.stagedId!) ? prev : [...prev, entry.stagedId!]);
-                            }
-                            setEvidenceItems(current => current.filter((_, i) => i !== index));
-                          }}
-                          style={styles.removePhoto}
-                        >
-                          <Text style={styles.removePhotoText}>×</Text>
-                        </Pressable>
-                      </View>
-                    ))}
-                    {evidenceItems.length < MAX_EVIDENCE_PHOTOS ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="添加图片凭证"
-                        disabled={busy || evidenceBusy}
-                        onPress={() => void pickEvidencePhoto()}
-                        style={({ pressed }) => [styles.addPhotoTile, pressed && styles.pressed]}
-                      >
-                        <OutlineIcon name="image" size={20} color={colors.muted} />
-                        <Text style={styles.addPhotoLabel}>添加照片 ({evidenceItems.length}/{MAX_EVIDENCE_PHOTOS})</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                </View>
+                <AfterSaleEvidenceCard
+                  photoRequired={photoRequired}
+                  evidenceItems={evidenceItems}
+                  disabled={busy || evidenceBusy}
+                  onPickPhoto={() => void pickEvidencePhoto()}
+                  onRemovePhoto={(entry, index) => {
+                    markUserEdited("evidence");
+                    if (entry.stagedId) {
+                      setDismissedStagedIds(prev => prev.includes(entry.stagedId!) ? prev : [...prev, entry.stagedId!]);
+                    }
+                    setEvidenceItems(current => current.filter((_, i) => i !== index));
+                  }}
+                />
 
                 <View style={styles.card}>
                   <Text style={styles.sectionHeading}>补充说明 <Text style={styles.optionalTag}>选填</Text></Text>
@@ -841,7 +816,7 @@ function AfterSalesOrderScreen({
                     placeholderTextColor={colors.muted}
                     maxLength={300}
                     value={description}
-                    onChangeText={setDescription}
+                    onChangeText={(text) => { markUserEdited("description"); setDescription(text); }}
                     style={styles.description}
                   />
                   <Text style={styles.count}>{description.length}/300</Text>
@@ -866,25 +841,12 @@ function AfterSalesOrderScreen({
             </View>
           ) : null}
 
-          <ConsumerSheet fit title="选择申请原因" visible={reasonSheetOpen} onClose={() => setReasonSheetOpen(false)}>
-            <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.reasonList}>
-              {reasonOptions.map(option => {
-                const selected = reasonCode === option.value;
-                return (
-                  <Pressable
-                    key={option.value}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
-                    onPress={() => { setReasonCode(option.value); setReasonSheetOpen(false); }}
-                    style={({ pressed }) => [styles.reasonSheetItem, selected && styles.reasonSheetItemSelected, pressed && styles.pressed]}
-                  >
-                    <Text style={[styles.reasonSheetText, selected && styles.reasonSheetTextSelected]}>{option.label}</Text>
-                    {selected ? <Text style={styles.reasonCheck}>✓</Text> : null}
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </ConsumerSheet>
+          <AfterSaleReasonSheet
+            visible={reasonSheetOpen}
+            reasonCode={reasonCode}
+            onSelect={(value) => { markUserEdited("reason"); setReasonCode(value); }}
+            onClose={() => setReasonSheetOpen(false)}
+          />
         </>
       )}
     </View>

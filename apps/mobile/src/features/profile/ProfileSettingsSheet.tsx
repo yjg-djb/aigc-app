@@ -10,14 +10,27 @@ import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { AboutComplianceModal } from "../legal/AboutComplianceModal.tsx";
 import { APP_VERSION } from "../../shared/legal/appLegalMetadata.ts";
 
-type Props = {
-  visible: boolean; reducedMotion: boolean; maxHeight: ViewStyle["maxHeight"]; accountCard: ReactNode; preferences: ReactNode;
-  onClose(): void; onAccount(): void; onAddresses(): void; onMessages(): void;
+type RealNameStatus = "unverified" | "pending" | "approved" | "rejected";
+
+type StatusBadge = { readonly text: string; readonly bg: string; readonly fg: string };
+
+const realNameBadges: Readonly<Record<RealNameStatus, StatusBadge>> = {
+  unverified: { text: "未认证", bg: "#FEF3C7", fg: "#D97706" },
+  pending: { text: "审核中", bg: "#EFF6FF", fg: "#1D4ED8" },
+  approved: { text: "已认证", bg: "#ECFDF5", fg: "#059669" },
+  rejected: { text: "未通过", bg: "#FFF1F2", fg: "#E11D48" },
 };
 
-export function ProfileSettingsSheet({ visible, reducedMotion, maxHeight, accountCard, preferences, onClose, onAccount, onAddresses, onMessages }: Props) {
+type Props = {
+  visible: boolean; reducedMotion: boolean; maxHeight: ViewStyle["maxHeight"]; accountCard: ReactNode; preferences: ReactNode;
+  realNameStatus?: RealNameStatus;
+  onClose(): void; onAccount(): void; onRealName?: () => void; onAddresses(): void; onMessages(): void;
+};
+
+export function ProfileSettingsSheet({ visible, reducedMotion, maxHeight, accountCard, preferences, realNameStatus, onClose, onAccount, onRealName, onAddresses, onMessages }: Props) {
   const [aboutVisible, setAboutVisible] = useState(false);
   const navigate = (open: () => void) => { onClose(); open(); };
+  const realNameBadge = realNameStatus ? realNameBadges[realNameStatus] : undefined;
   return <><AppModal animationType={reducedMotion ? "none" : "slide"} transparent visible={visible} onRequestClose={onClose}>
     <View style={styles.root}>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.scrim} />
@@ -33,6 +46,7 @@ export function ProfileSettingsSheet({ visible, reducedMotion, maxHeight, accoun
           {accountCard}
           <View style={styles.group}>
             <SettingsRow label={copy.account} onPress={() => navigate(onAccount)} />
+            {onRealName ? <SettingsRow label="实名认证" badge={realNameBadge} onPress={() => navigate(onRealName)} /> : null}
             <SettingsRow label={copy.addresses} onPress={() => navigate(onAddresses)} />
           </View>
           <View style={styles.group}>
@@ -53,10 +67,11 @@ export function ProfileSettingsSheet({ visible, reducedMotion, maxHeight, accoun
   <AboutComplianceModal visible={aboutVisible} onClose={() => setAboutVisible(false)} reducedMotion={reducedMotion} /></>;
 }
 
-function SettingsRow({ label, description, onPress, disabled = false, detail }: { label: string; description?: string; onPress(): void; disabled?: boolean; detail?: string }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={description} accessibilityState={{ disabled }} disabled={disabled}
+function SettingsRow({ label, description, onPress, disabled = false, detail, badge }: { label: string; description?: string; onPress(): void; disabled?: boolean; detail?: string; badge?: StatusBadge }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={badge ? `${label}，${badge.text}` : label} accessibilityHint={description} accessibilityState={{ disabled }} disabled={disabled}
     onPress={onPress} style={({ pressed }) => [styles.row, disabled && styles.disabled, pressed && styles.pressed]}>
     <View style={styles.copy}><Text style={styles.label}>{label}</Text>{description ? <Text style={styles.body}>{description}</Text> : null}</View>
+    {badge ? <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}><Text style={[styles.statusBadgeText, { color: badge.fg }]}>{badge.text}</Text></View> : null}
     {detail ? <Text style={styles.detail}>{detail}</Text> : null}
     <AppIcon name="chevron-right" size={17} color={colors.muted} />
   </Pressable>;
@@ -125,6 +140,8 @@ const styles = StyleSheet.create({
   row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   copy: { flex: 1, minWidth: 0 }, label: { ...typography.body, color: colors.ink, fontWeight: "700" }, body: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
   detail: { ...typography.small, color: colors.muted, flexShrink: 1, textAlign: "right" }, notice: { ...typography.small, color: colors.muted, paddingBottom: spacing.md },
+  statusBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: radii.pill },
+  statusBadgeText: { ...typography.caption, fontWeight: "700" },
   signOutArea: { gap: spacing.xs, paddingTop: spacing.xs }, signOut: { minHeight: 52, borderRadius: radii.lg, backgroundColor: colors.surface, flexDirection: "row", gap: spacing.sm, alignItems: "center", justifyContent: "center", padding: spacing.sm },
   signOutText: { ...typography.body, color: colors.rose, fontWeight: "700", textAlign: "center" }, error: { ...typography.small, color: colors.rose, paddingBottom: spacing.sm },
   pressed: { opacity: 0.68 }, disabled: { opacity: 0.45 },

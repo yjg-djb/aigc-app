@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import type { CreateOwnedDraftInput, OwnedContentKind, OwnedContentPublication, PublishOwnedContentInput, UpdateOwnedDraftInput } from "../../shared/content/ownedContentTypes.ts";
-import { colors,radii,spacing,touchTargets,typography } from "../../shared/theme/tokens.ts";
+import { colors,radii,spacing,typography } from "../../shared/theme/tokens.ts";
 import { materialCopy as copy } from "../../shared/messages/creativeMaterials.ts";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
@@ -83,9 +83,9 @@ export function PublicationComposer({selected,initialLinkedProducts,busy,payload
   const visibilityLabel=visibility==="private"?"仅自己可见":"公开 · 所有人可见";
   const primaryLabel=busy?"正在提交…":selected?.publicationStatus==="published"?"更新发布":privateOnly?(isPrivateDraft?"保存私密草稿":"私密保存"):turningPrivateDraftPublic?"转公开并发布":copy.publish;
   return <View style={styles.screen}>
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
       {feedback}
-      <View style={styles.card}>
+      <View style={styles.composerCard}>
         <View style={styles.titleWrap}>
           <TextInput accessibilityLabel="作品标题" editable={!locked} maxLength={120} value={title} onChangeText={setTitle}
             placeholder={copy.title} placeholderTextColor={colors.quiet} style={styles.title}/>
@@ -96,24 +96,30 @@ export function PublicationComposer({selected,initialLinkedProducts,busy,payload
             placeholder={copy.body} placeholderTextColor={colors.quiet} textAlignVertical="top" style={styles.body}/>
           <Text style={styles.counter}>{body.length}/2000</Text>
         </View>
-        {media.items.length||media.busy||media.error||fallbackCover?<View style={styles.mediaSection}>
-          <MaterialSelection controller={media} readOnly={!!selected} showCoverBadge/>
-          {fallbackCover?<View style={styles.fallbackTile}><Image source={{uri:fallbackCover}} accessibilityLabel="作品封面" resizeMode="cover" style={styles.fallbackImage}/><View pointerEvents="none" style={styles.fallbackBadge}><Text style={styles.fallbackBadgeText}>封面</Text></View></View>:null}
-        </View>:<MaterialSelection controller={media} readOnly={!!selected} showCoverBadge/>}
-        {!selected?<>
-          <View style={styles.sources}>
-            <Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.album(false)} style={({pressed})=>[styles.source,pressed&&styles.pressed,locked&&styles.disabled]}>
-              <OutlineIcon name="image" size={16} color={colors.ink}/><Text numberOfLines={1} style={styles.sourceTitle}>{copy.album}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.open("works")} style={({pressed})=>[styles.source,pressed&&styles.pressed,locked&&styles.disabled]}>
-              <OutlineIcon name="wand" size={16} color={colors.ink}/><Text numberOfLines={1} style={styles.sourceTitle}>{copy.works} ›</Text>
-            </Pressable>
-          </View>
-          {video?<Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.album(true)} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>{copy.cover}</Text><Text style={styles.hint}>{image?"更换封面 ›":copy.chooseCover+" ›"}</Text></Pressable>:null}
-        </>:<Pressable accessibilityRole="button" disabled={locked} onPress={onClearSelection} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>发布其他作品</Text><Text style={styles.hint}>重新选择 ›</Text></Pressable>}
-        {submitted&&video&&!image&&!selected&&!privateOnly?<Text accessibilityRole="alert" style={styles.error}>{copy.chooseCover}</Text>:null}
-        {submitted&&!hasMedia?<Text accessibilityRole="alert" style={styles.error}>{copy.needMedia}</Text>:null}
-        <LinkedProductsField value={shownLinks} disabled={locked||(!!selected&&existing===null&&!linked)} onChange={setLinked} onOpenAccount={onOpenAccount} sessionBinding={sessionBinding}/>
+        <View style={styles.mediaTray}>
+          {media.items.length||media.busy||media.error||fallbackCover?<View style={styles.mediaSection}>
+            <MaterialSelection controller={media} readOnly={!!selected} showCoverBadge/>
+            {fallbackCover?<View style={styles.fallbackTile}><Image source={{uri:fallbackCover}} accessibilityLabel="作品封面" resizeMode="cover" style={styles.fallbackImage}/><View pointerEvents="none" style={styles.fallbackBadge}><Text style={styles.fallbackBadgeText}>封面</Text></View></View>:null}
+          </View>:<MaterialSelection controller={media} readOnly={!!selected} showCoverBadge/>}
+          {!selected?<>
+            <View style={styles.sources}>
+              <Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.album(false)} style={({pressed})=>[styles.sourceTile,styles.sourceTileDashed,pressed&&styles.pressed,locked&&styles.disabled]}>
+                <OutlineIcon name="image" size={20} color={colors.secondaryInk}/>
+                <Text numberOfLines={1} style={styles.sourceTitle}>{copy.album}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.open("works")} style={({pressed})=>[styles.sourceTile,pressed&&styles.pressed,locked&&styles.disabled]}>
+                <OutlineIcon name="wand" size={20} color={colors.ink}/>
+                <Text numberOfLines={1} style={styles.sourceTitle}>{copy.works}</Text>
+              </Pressable>
+            </View>
+            {video?<Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.album(true)} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>{copy.cover}</Text><Text style={styles.hint}>{image?"更换封面 ›":copy.chooseCover+" ›"}</Text></Pressable>:null}
+          </>:<Pressable accessibilityRole="button" disabled={locked} onPress={onClearSelection} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}><Text style={styles.label}>发布其他作品</Text><Text style={styles.hint}>重新选择 ›</Text></Pressable>}
+          {submitted&&video&&!image&&!selected&&!privateOnly?<Text accessibilityRole="alert" style={styles.error}>{copy.chooseCover}</Text>:null}
+          {submitted&&!hasMedia?<Text accessibilityRole="alert" style={styles.error}>{copy.needMedia}</Text>:null}
+        </View>
+      </View>
+      <View style={styles.optionsCard}>
+        <LinkedProductsField topBorder={false} value={shownLinks} disabled={locked||(!!selected&&existing===null&&!linked)} onChange={setLinked} onOpenAccount={onOpenAccount} sessionBinding={sessionBinding}/>
         {canEditVisibility?<Pressable accessibilityRole="button" accessibilityLabel={`可见范围，${visibilityLabel}`} disabled={locked} onPress={()=>setVisibilityOpen(true)} style={({pressed})=>[styles.setting,pressed&&styles.pressed,locked&&styles.disabled]}>
           <Text style={styles.label}>可见范围</Text>
           <Text style={styles.hint}>{visibilityLabel} ›</Text>
@@ -160,27 +166,30 @@ export function PublicationComposer({selected,initialLinkedProducts,busy,payload
 const styles=StyleSheet.create({
   screen:{flex:1,minHeight:0},
   scroll:{flex:1,minHeight:0},
-  scrollContent:{padding:spacing.md,gap:spacing.md,flexGrow:1},
-  card:{backgroundColor:colors.surface,paddingHorizontal:spacing.md,paddingTop:spacing.sm,paddingBottom:spacing.xs,borderRadius:radii.md,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
+  scrollContent:{padding:spacing.md,gap:spacing.sm + 2,flexGrow:1},
+  composerCard:{flexGrow:1,backgroundColor:colors.surface,paddingHorizontal:spacing.md,paddingTop:spacing.xs,paddingBottom:spacing.md,borderRadius:radii.lg,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
+  optionsCard:{backgroundColor:colors.surface,paddingHorizontal:spacing.md,borderRadius:radii.lg,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
   titleWrap:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:colors.line},
-  title:{...typography.heading,color:colors.ink,minHeight:48,paddingVertical:spacing.sm},
-  bodyWrap:{paddingTop:spacing.sm,paddingBottom:spacing.xs},
-  body:{...typography.body,color:colors.ink,minHeight:124,paddingVertical:spacing.xxs},
+  title:{...typography.heading,color:colors.ink,minHeight:50,paddingVertical:spacing.sm},
+  bodyWrap:{flex:1,minHeight:196,paddingTop:spacing.sm,paddingBottom:spacing.xs,justifyContent:"space-between"},
+  body:{...typography.body,color:colors.ink,flex:1,minHeight:164,paddingVertical:spacing.xxs,lineHeight:23},
   counter:{...typography.caption,color:colors.quiet,textAlign:"right",marginTop:spacing.xs},
-  mediaSection:{paddingVertical:spacing.xs},
+  mediaTray:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line,paddingTop:spacing.sm + 2},
+  mediaSection:{paddingBottom:spacing.sm},
   fallbackTile:{width:92,height:108,borderRadius:radii.sm,overflow:"hidden",backgroundColor:colors.softFill},
   fallbackImage:{width:"100%",height:"100%"},
   fallbackBadge:{position:"absolute",left:6,bottom:6,borderRadius:6,paddingHorizontal:6,paddingVertical:2,backgroundColor:"rgba(17,17,17,0.72)"},
   fallbackBadgeText:{...typography.caption,fontSize:10,lineHeight:14,fontWeight:"700",color:colors.inverse},
-  sources:{flexDirection:"row",gap:spacing.xs + 2,paddingTop:spacing.xs,paddingBottom:spacing.md},
-  source:{flex:1,minWidth:0,minHeight:touchTargets.minimum,paddingHorizontal:spacing.sm,borderRadius:radii.sm,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,flexDirection:"row",alignItems:"center",justifyContent:"center",gap:spacing.xs},
-  sourceTitle:{...typography.label,color:colors.ink,flexShrink:1},
+  sources:{flexDirection:"row",gap:spacing.sm},
+  sourceTile:{flex:1,minWidth:0,minHeight:74,paddingHorizontal:spacing.sm,paddingVertical:spacing.sm,borderRadius:radii.md,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,alignItems:"center",justifyContent:"center",gap:spacing.xs},
+  sourceTileDashed:{borderWidth:1,borderStyle:"dashed",borderColor:colors.strongLine,backgroundColor:colors.canvas},
+  sourceTitle:{...typography.small,fontWeight:"700",color:colors.ink,flexShrink:1},
   setting:{minHeight:54,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.sm,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
   label:{...typography.label,color:colors.ink},hint:{...typography.small,color:colors.muted,flexShrink:1},error:{...typography.small,color:colors.rose,marginTop:spacing.xs},
   footer:{flexDirection:"row",gap:spacing.sm,paddingHorizontal:spacing.md,paddingTop:spacing.sm,paddingBottom:spacing.md,backgroundColor:colors.surface,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
-  draft:{minWidth:96,minHeight:touchTargets.minimum,paddingHorizontal:spacing.md,justifyContent:"center",alignItems:"center",borderRadius:radii.sm,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
-  publish:{flex:1,minHeight:touchTargets.minimum,justifyContent:"center",alignItems:"center",borderRadius:radii.sm,backgroundColor:colors.ink},
-  publishText:{...typography.label,color:colors.inverse},publishPending:{opacity:0.35},pressed:{opacity:0.7},disabled:{opacity:0.4},
+  draft:{minWidth:104,minHeight:48,paddingHorizontal:spacing.md,justifyContent:"center",alignItems:"center",borderRadius:radii.pill,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
+  publish:{flex:1,minHeight:48,justifyContent:"center",alignItems:"center",borderRadius:radii.pill,backgroundColor:colors.ink},
+  publishText:{...typography.label,color:colors.inverse,fontWeight:"800"},publishPending:{opacity:0.35},pressed:{opacity:0.7},disabled:{opacity:0.4},
   visSheet:{paddingHorizontal:spacing.md,paddingTop:spacing.xs,paddingBottom:spacing.lg,gap:spacing.sm},
   visOption:{minHeight:58,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,borderRadius:radii.md,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,flexDirection:"row",alignItems:"center",gap:spacing.sm},
   visOptionActive:{backgroundColor:colors.surface,borderWidth:1.5,borderColor:colors.ink},

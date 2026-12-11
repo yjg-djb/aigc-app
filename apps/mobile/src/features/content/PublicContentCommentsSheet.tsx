@@ -57,7 +57,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   // Feed (user, 2026-11-09): the panel showed the cover image, not the paused video frame, and on closing the copy
   // grew larger than the feed's own picture and jumped. There the real media shrinks behind a see-through top.
   const behind = mediaBehind && roomy;
-  const coverScale = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.max(0.2, (coverTop - 2 * spacing.sm) / window.height)] }), [progress, coverTop, window.height]);
+  const coverScale = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [1, Math.min(0.88, Math.max(0.44, (coverTop - spacing.md) / window.height))] }), [progress, coverTop, window.height]);
   const coverShift = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [0, (coverTop - window.height) / 2] }), [progress, coverTop, window.height]);
   const sheetShift = useMemo(() => progress.interpolate({ inputRange: [0, 1], outputRange: [sheetHeight, 0] }), [progress, sheetHeight]);
   // Match the creation composer's keyboard gap: screen bottom padding + composer padding.
