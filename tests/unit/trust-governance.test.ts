@@ -531,12 +531,27 @@ describe("trust-governance domain core", () => {
     expect(cleanupOrphanFiles).toHaveBeenCalledWith(48);
   });
 
-  it("aligns finance_operator read-only after-sale permission and keeps deletion upgrade SQL synced with schema", () => {
+  it("keeps least-privilege platform after-sale read permissions aligned across built-in roles", () => {
     const financePerms = permissionsFor(["finance_operator"]);
-    expect(financePerms).toContain("platform.after_sales.read");
+    expect(financePerms).toContain("platform.finance.read");
+    expect(financePerms).toContain("platform.finance.manage");
+    expect(financePerms).not.toContain("platform.after_sales.read");
     expect(financePerms).not.toContain("platform.after_sales.manage");
     expect(financePerms).not.toContain("platform.orders.manage");
 
+    const auditorPerms = permissionsFor(["auditor"]);
+    expect(auditorPerms).toContain("platform.after_sales.read");
+    expect(auditorPerms).not.toContain("platform.after_sales.manage");
+
+    const orderOpPerms = permissionsFor(["order_operator"]);
+    expect(orderOpPerms).toContain("platform.after_sales.read");
+    expect(orderOpPerms).toContain("platform.orders.read");
+
+    const merchantReviewerPerms = permissionsFor(["merchant_reviewer"]);
+    expect(merchantReviewerPerms).not.toContain("platform.after_sales.read");
+  });
+
+  it("keeps standalone account deletion erase upgrade SQL byte-synced with schema generator", () => {
     const upgradeSql = readFileSync(
       resolve(process.cwd(), "ops/consumer-permissions-20261210/upgrade-account-deletion-runtime-trust.sql"),
       "utf8",

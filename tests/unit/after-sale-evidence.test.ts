@@ -50,6 +50,14 @@ describe("after-sale image evidence", () => {
     const legacyOmitted = normalizeAfterSaleCreate(base, key);
     expect(legacyOmitted.stagedEvidenceIds).toBeUndefined();
     expect(legacyOmitted.stagedEvidenceExplicit).toBeUndefined();
+    // Server owns _awaiting_initial_evidence; client-supplied flag must always be stripped while keeping normal metadata
+    const spoofAttempt = normalizeAfterSaleCreate({
+      ...base,
+      evidence: { _awaiting_initial_evidence: true, client_note: "keep-me" },
+      staged_evidence_ids: [stagedId],
+    }, key);
+    expect(spoofAttempt.evidence).toEqual({ client_note: "keep-me" });
+    expect("_awaiting_initial_evidence" in spoofAttempt.evidence).toBe(false);
     expect(() => normalizeAfterSaleCreate({ ...base, staged_evidence_ids: [stagedId, stagedId] }, key))
       .toThrowError(expect.objectContaining({ code: "AFTER_SALE_EVIDENCE_INVALID" }));
     expect(() => normalizeAfterSaleCreate({

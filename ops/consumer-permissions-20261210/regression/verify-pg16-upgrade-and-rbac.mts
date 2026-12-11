@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createPostgresDatabase } from "../../../server/storage/postgres/database.ts";
 import { initializePostgresSchemaGate } from "../../../server/storage/postgres/runtime-schema-gate.ts";
 import { aiExperienceReleaseMigrations } from "../../../server/candidates/ai-experience-release-migrations.ts";
@@ -258,22 +258,81 @@ async function ensureRoles() {
   }
 }
 
+const MANAGED_VERIFY_ROLES = [
+  ...Object.values(ROLES),
+  "ido_display_source_eraser_v1",
+  "ido_consumer_action_owner",
+  "ido_consumer_checkout_owner",
+  "ido_consumer_sync_owner",
+  "ido_consumer_write_owner",
+];
+
 async function resetDatabases(dbNames: string[], recreateDb: string) {
+  for (const name of [...dbNames, recreateDb]) {
+    assert.ok(/^ido_verify_[a-z0-9_]+$/u.test(name), `Refusing destructive reset on non-verify database: ${name}`);
+  }
   const quoted = dbNames.map((n) => `'${n}'`).join(",");
   runPsql("postgres", `
     SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname IN (${quoted}) AND pid <> pg_backend_pid();
     ${dbNames.map((n) => `DROP DATABASE IF EXISTS ${n};`).join("\n")}
-    DO $$ DECLARE r record; BEGIN
-      FOR r IN SELECT rolname FROM pg_roles WHERE rolname NOT LIKE 'pg_%' AND rolname <> '${ADMIN_USER}' LOOP
-        EXECUTE format('DROP ROLE IF EXISTS %I', r.rolname);
-      END LOOP;
-    END $$;
+    ${MANAGED_VERIFY_ROLES.map((r) => `DROP ROLE IF EXISTS ${r};`).join("\n")}
     CREATE DATABASE ${recreateDb};
   `, {}, "resetDatabases");
   await ensureRoles();
 }
 
-async function bootstrapBaseDatabase(dbName: string, withOrderReviews: boolean) {
+function findPython(): string {
+  for (const cand of ["python3", "python"]) {
+    try {
+      const out = execFileSync(cand, ["-c", "import sys; print(sys.version_info.major)"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+      if (out === "3") return cand;
+    } catch { /* try next */ }
+  }
+  throw new Error("Python 3 is required to extract archived 1a3a8b14a historical deletion runtime");
+}
+
+const EXPECTED_HISTORICAL_DELETION_MANIFEST = "e82d18c6b975095f4163ee5aa4dd94fcb71084ef53875551bd1582b5899c5d57";
+
+async function loadHistoricalDeletionRuntime(ref: string): Promise<{
+  readonly installDeletionRuntime: typeof installDeletionRuntime;
+  readonly cleanup: () => void;
+}> {
+  const histDir = resolve(REPO_ROOT, `.tmp/hist-${ref.slice(0, 9)}-del-verify-${process.pid}`);
+  const tarPath = resolve(REPO_ROOT, `.tmp/hist-${ref.slice(0, 9)}-del-verify-${process.pid}.tar`);
+  rmSync(histDir, { recursive: true, force: true });
+  rmSync(tarPath, { force: true });
+  mkdirSync(histDir, { recursive: true });
+  const cleanup = () => {
+    rmSync(histDir, { recursive: true, force: true });
+    rmSync(tarPath, { force: true });
+  };
+  try {
+    execFileSync("git", ["-C", REPO_ROOT, "archive", "--format=tar", "-o", tarPath, ref, "--", "server"], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const py = findPython();
+    execFileSync(py, ["-B", "-c", "import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter='data')", tarPath, histDir], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    rmSync(tarPath, { force: true });
+    const mod = (await import(pathToFileURL(join(histDir, "server/storage/postgres/account-deletion-runtime-schema.ts")).href)) as {
+      readonly installDeletionRuntime: typeof installDeletionRuntime;
+    };
+    return {
+      installDeletionRuntime: mod.installDeletionRuntime,
+      cleanup,
+    };
+  } catch (err) {
+    cleanup();
+    throw err;
+  }
+}
+
+async function bootstrapBaseDatabase(
+  dbName: string,
+  withOrderReviews: boolean,
+  deletionInstaller: typeof installDeletionRuntime = installDeletionRuntime,
+) {
   for (const f of [
     "ido-ai-engine/backend/migrations/0001_phase5_knowledge.sql",
     "ido-ai-engine/backend/migrations/0002_creative_profiles.sql",
@@ -315,7 +374,7 @@ async function bootstrapBaseDatabase(dbName: string, withOrderReviews: boolean) 
     if (withOrderReviews) {
       runPsql(dbName, readWorktreeFile("ops/mobile-candidate/mobile-phone-auth.sql"), {}, "mobile-phone-auth.sql");
       runPsql(dbName, readWorktreeFile("ops/mobile-candidate/mobile-native-login-quota.sql"), {}, "mobile-native-login-quota.sql");
-      await installDeletionRuntime(db, dbName, ROLES.web, ROLES.deletionWorker, ROLES.aiWorker);
+      await deletionInstaller(db, dbName, ROLES.web, ROLES.deletionWorker, ROLES.aiWorker);
     } else {
       await db.query(`
         CREATE SCHEMA IF NOT EXISTS account_deletion_runtime;
@@ -508,12 +567,17 @@ async function runOrdinaryPathSuite(ordDbName: string) {
       requestType: "refund_only",
       reasonCode: "quality_issue",
       reason: "带暂存图原子建单",
-      evidence: {},
+      evidence: { _awaiting_initial_evidence: true, buyer_note: "spoof-check" },
       stagedEvidenceIds: [staged.item.id],
       stagedEvidenceExplicit: true,
       idempotencyKey: randomUUID(),
     }, sha256("with-ev"));
     assert.equal(createdShipped.item.status, "pending_merchant");
+    // Server owns _awaiting_initial_evidence: client spoof must be stripped and case remains visible to merchant & platform!
+    assert.equal("_awaiting_initial_evidence" in createdShipped.item.consumer_evidence, false, "Client must not inject _awaiting_initial_evidence");
+    assert.equal(createdShipped.item.consumer_evidence.buyer_note, "spoof-check");
+    const merchantVisibleShipped = await asRepo.get(owner1, "merchant", createdShipped.item.id);
+    assert.equal(merchantVisibleShipped?.id, createdShipped.item.id, "Normal case with client spoofed evidence must stay visible to merchant");
     const attachedCount = Number((await db.query<{ c: string }>("SELECT count(*)::text c FROM public.after_sale_evidence WHERE request_id=$1", [createdShipped.item.id])).rows[0]!.c);
     const remainingStaged = Number((await db.query<{ c: string }>("SELECT count(*)::text c FROM public.after_sale_staged_evidence WHERE id=$1", [staged.item.id])).rows[0]!.c);
     assert.equal(attachedCount, 1);
@@ -528,7 +592,7 @@ async function runOrdinaryPathSuite(ordDbName: string) {
       idempotencyKey: randomUUID(),
     }, sha256("paid-no-ev"));
     assert.equal(createdPaid.item.status, "approved_pending_refund");
-    record("ITEM-02-ORD", "ordinary", "Staged evidence atomic create + legacy shipped compat", "new explicit [] blocked (0 rows); legacy omitted -> awaiting_consumer hidden until photo #1 promotes to pending_merchant; new staged attached 1 & cleared; unshipped paid allowed 0");
+    record("ITEM-02-ORD", "ordinary", "Staged evidence atomic create + legacy compat + flag ownership", "new explicit [] blocked (0 rows); legacy omitted -> awaiting_consumer hidden until photo #1 promotes; spoofed _awaiting_initial_evidence stripped & merchant-visible; new staged attached 1 & cleared; unshipped paid allowed 0");
 
     // Item 03 (ordinary): IDENTICAL synthetic input as restricted -> 1 free(daily) + 1 purchase bonus + 1 paid(credits) + 1 released daily => 9/10 remaining, AND missing reservations returns 0 regardless of plan_key!
     await db.query(
@@ -1180,11 +1244,21 @@ async function runRestrictedSuite(dbName: string) {
       await tx.query("SELECT set_config('app.account_id',$1,true)", [buyer]);
       return (await tx.query<{ case_id: string; outcome: string }>(
         "SELECT * FROM ido_after_sale.request_refund($1,$2,$3,$4,$5,$6,$7,$8::uuid[])",
-        [ordA.fid, "quality_issue", "八参暂存图原子退款申请", {}, randomUUID(), sha256("r8-a"), "refund_only", [stgA1]],
+        [ordA.fid, "quality_issue", "八参暂存图原子退款申请", { _awaiting_initial_evidence: true, buyer_note: "spoof-check" }, randomUUID(), sha256("r8-a"), "refund_only", [stgA1]],
       )).rows[0]!;
     });
     assert.equal(caseA.outcome, "created");
     const caseAId = caseA.case_id;
+    // Restricted DB must strip user-supplied _awaiting_initial_evidence so normal cases cannot be hidden from merchant/platform queues!
+    const storedEvA = (await admin.query<{ ev: Record<string, unknown> }>("SELECT consumer_evidence AS ev FROM public.after_sale_requests WHERE id=$1", [caseAId])).rows[0]!.ev;
+    assert.equal("_awaiting_initial_evidence" in storedEvA, false, "Restricted SQL must strip client _awaiting_initial_evidence");
+    assert.equal(storedEvA.buyer_note, "spoof-check");
+    await mgmt.run(async (tx) => {
+      await setMgmtSession(tx, storeStaff1, "store", "store.orders");
+      assert.equal((await tx.query("SELECT id FROM ido_store_book.after_sale_cases WHERE id=$1", [caseAId])).rows.length, 1);
+      await setMgmtSession(tx, adminSuper, "platform", "platform.after_sales.read");
+      assert.equal((await tx.query("SELECT id FROM ido_platform_book.after_sale_cases WHERE id=$1", [caseAId])).rows.length, 1);
+    });
     assert.equal((await admin.query<{ c: string }>("SELECT count(*)::text c FROM public.after_sale_evidence WHERE request_id=$1", [caseAId])).rows[0]!.c, "1");
     assert.equal((await admin.query<{ c: string }>("SELECT count(*)::text c FROM public.after_sale_staged_evidence WHERE id=$1", [stgA1])).rows[0]!.c, "0");
 
@@ -2079,14 +2153,43 @@ async function main() {
   await bootstrapBaseDatabase(noRevDb, false);
   await runNoOrderReviewsSuite(noRevDb);
 
-  // PART 3: In-place upgrade from shipped 1a3a8b14a baseline + 2 idempotent reruns
+  // PART 3: In-place upgrade from genuine shipped 1a3a8b14a baseline (incl. historical deletion runtime) + 2 idempotent reruns
   console.log(`\n=== PART 3: In-Place Upgrade from ${SHIPPED_REF.slice(0, 9)} + 2 Idempotent Reruns (${DB_NAME}) ===`);
   await resetDatabases(allDbs, DB_NAME);
-  await bootstrapBaseDatabase(DB_NAME, true);
+  const histDeletion = await loadHistoricalDeletionRuntime(SHIPPED_REF);
+  try {
+    assert.notEqual(
+      EXPECTED_HISTORICAL_DELETION_MANIFEST,
+      ACCOUNT_DELETION_RUNTIME_MANIFEST,
+      "Historical 1a3a8b14a deletion manifest must differ from candidate manifest",
+    );
+    await bootstrapBaseDatabase(DB_NAME, true, histDeletion.installDeletionRuntime);
+  } finally {
+    histDeletion.cleanup();
+  }
   installBaselineSqls(DB_NAME, SHIPPED_REF, true);
 
   const inspectAdmin = createPostgresDatabase({ connectionString: connUrl(ADMIN_USER, DB_NAME) });
-  // Save genuine PRE-UPGRADE 1a3a8b14a pg_dump snapshot BEFORE any mutation or upgrade SQL for real archived-bundle rollback rehearsal!
+  const preState = (await inspectAdmin.query<{
+    has_trust: boolean;
+    has_staged: boolean;
+    has_order_as_summary: boolean;
+    deletion_manifest: string;
+    erase_has_trust: boolean;
+  }>(
+    `SELECT to_regnamespace('ido_trust') IS NOT NULL AS has_trust,
+            to_regclass('public.after_sale_staged_evidence') IS NOT NULL AS has_staged,
+            to_regclass('ido_platform_book.order_after_sale_summaries') IS NOT NULL AS has_order_as_summary,
+            (SELECT manifest FROM account_deletion_runtime.binding) AS deletion_manifest,
+            pg_get_functiondef('account_deletion_runtime.erase(uuid,uuid)'::regprocedure) LIKE '%trust_private_files%' AS erase_has_trust`,
+  )).rows[0]!;
+  assert.equal(preState.has_trust, false, "Baseline 1a3a8b14a must not have ido_trust yet");
+  assert.equal(preState.has_staged, false, "Baseline 1a3a8b14a must not have after_sale_staged_evidence yet");
+  assert.equal(preState.has_order_as_summary, false, "Baseline 1a3a8b14a must not have order_after_sale_summaries yet");
+  assert.equal(preState.deletion_manifest, EXPECTED_HISTORICAL_DELETION_MANIFEST, "Pre-upgrade DB must carry genuine 1a3a8b14a deletion manifest");
+  assert.equal(preState.erase_has_trust, false, "Pre-upgrade 1a3a8b14a erase() must NOT contain candidate trust_private_files cleanup");
+
+  // Save genuine PRE-UPGRADE 1a3a8b14a pg_dump snapshot BEFORE any upgrade SQL (carrying genuine historical erase() & manifest)
   if (KEEP_DB) {
     const preDumpBytes = execFileSync("docker", ["exec", CONTAINER, "pg_dump", "-U", ADMIN_USER, "-Fc", DB_NAME], {
       maxBuffer: 100 * 1024 * 1024,
@@ -2095,19 +2198,7 @@ async function main() {
     mkdirSync(dirname(dumpPath), { recursive: true });
     writeFileSync(dumpPath, preDumpBytes);
   }
-  // Simulate pre-upgrade 1a3a8b14a deletion manifest so Step 13 (upgrade-account-deletion-runtime-trust.sql) is proven to upgrade in-place!
-  await inspectAdmin.query("UPDATE account_deletion_runtime.binding SET manifest = repeat('0', 64)");
-  const preState = (await inspectAdmin.query<{ has_trust: boolean; has_staged: boolean; has_order_as_summary: boolean; deletion_manifest: string }>(
-    `SELECT to_regnamespace('ido_trust') IS NOT NULL AS has_trust,
-            to_regclass('public.after_sale_staged_evidence') IS NOT NULL AS has_staged,
-            to_regclass('ido_platform_book.order_after_sale_summaries') IS NOT NULL AS has_order_as_summary,
-            (SELECT manifest FROM account_deletion_runtime.binding) AS deletion_manifest`,
-  )).rows[0]!;
-  assert.equal(preState.has_trust, false, "Baseline 1a3a8b14a must not have ido_trust yet");
-  assert.equal(preState.has_staged, false, "Baseline 1a3a8b14a must not have after_sale_staged_evidence yet");
-  assert.equal(preState.has_order_as_summary, false, "Baseline 1a3a8b14a must not have order_after_sale_summaries yet");
-  assert.notEqual(preState.deletion_manifest, ACCOUNT_DELETION_RUNTIME_MANIFEST);
-  record("UPGRADE-PRE", "upgrade", `Baseline ${SHIPPED_REF.slice(0, 9)} state captured (+ pre-upgrade pg_dump)`, JSON.stringify(preState));
+  record("UPGRADE-PRE", "upgrade", `Genuine ${SHIPPED_REF.slice(0, 9)} baseline captured (+ authentic pre-upgrade pg_dump)`, JSON.stringify(preState));
 
   const vars = defaultVars(DB_NAME);
   for (let pass = 1; pass <= 3; pass += 1) {

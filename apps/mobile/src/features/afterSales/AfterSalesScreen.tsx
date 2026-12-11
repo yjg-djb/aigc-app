@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from "react-native";
 
-import { AfterSaleClientError, type AfterSaleRequest, type AfterSaleStagedEvidence, type AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
+import { AfterSaleClientError, type AfterSaleRequest, type AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
+import { createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import { createMobileAfterSaleApplication, listAccountAfterSales } from "../../shared/afterSales/afterSalesRepository.ts";
 import { afterSaleApplyEligible, commerceOrderStatusLabel, formatCommerceDate } from "../../shared/commerce/commercePresentation.ts";
@@ -20,7 +21,16 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useCommerceOrder, useCommerceOrders } from "../commerce/useCommerceReads.ts";
 import { AfterSaleChatScreen } from "./AfterSaleChatScreen.tsx";
-import { clearAfterSaleDraft, readAfterSaleDraft, writeAfterSaleDraft, type AfterSaleEvidenceDraftItem } from "./afterSaleDraftStore.ts";
+import {
+  clearAfterSaleDraft,
+  computeAfterSaleSubmitFingerprint,
+  loadAfterSaleDraft,
+  reconcileRecoveredStagedEvidence,
+  resolveAfterSaleDraftScope,
+  writeAfterSaleDraft,
+  type AfterSaleEvidenceDraftItem,
+  type AfterSalePendingSubmit,
+} from "./afterSaleDraftStore.ts";
 import { AfterSaleRequestCard } from "./AfterSaleRequestCard.tsx";
 import { afterSalesStyles as styles } from "./afterSalesStyles.ts";
 
@@ -59,42 +69,6 @@ const eligibilityReasonLabels: Readonly<Record<string, string>> = {
 function formatEligibilityReason(reason: string | null): string | null {
   if (!reason) return null;
   return eligibilityReasonLabels[reason] ?? reason;
-}
-function reconcileRecoveredStagedEvidence(
-  current: readonly AfterSaleEvidenceDraftItem[],
-  remote: readonly AfterSaleStagedEvidence[],
-  fulfillmentId: string,
-  dismissed: readonly string[],
-): readonly AfterSaleEvidenceDraftItem[] {
-  const remoteById = new Map(remote.map(item => [item.id, item] as const));
-  const dismissedSet = new Set(dismissed);
-  const next: AfterSaleEvidenceDraftItem[] = [];
-  const seenRemote = new Set<string>();
-  for (const entry of current) {
-    if (entry.stagedId && entry.stagedFulfillmentId === fulfillmentId) {
-      if (dismissedSet.has(entry.stagedId)) continue;
-      if (remoteById.has(entry.stagedId)) {
-        seenRemote.add(entry.stagedId);
-        next.push(entry);
-      } else if (entry.file) {
-        next.push({ ...entry, stagedId: null, stagedFulfillmentId: null });
-      }
-    } else if (entry.file) {
-      next.push(entry);
-    }
-  }
-  const recovered: AfterSaleEvidenceDraftItem[] = [];
-  for (const item of remote) {
-    if (dismissedSet.has(item.id) || seenRemote.has(item.id)) continue;
-    recovered.push({
-      key: `staged:${item.id}`,
-      name: item.file_name,
-      file: null,
-      stagedId: item.id,
-      stagedFulfillmentId: fulfillmentId,
-    });
-  }
-  return [...recovered, ...next].slice(0, MAX_EVIDENCE_PHOTOS);
 }
 
 type Props = { readonly orderId: string; readonly requestId?: string; readonly initialChat?: boolean; readonly onBack: () => void };
@@ -157,7 +131,11 @@ function AfterSalesOrderScreen({
   const [description, setDescription] = useState("");
   const [evidenceItems, setEvidenceItems] = useState<readonly AfterSaleEvidenceDraftItem[]>([]);
   const [dismissedStagedIds, setDismissedStagedIds] = useState<readonly string[]>([]);
+  const [pendingSubmit, setPendingSubmit] = useState<AfterSalePendingSubmit | null>(null);
+  const dismissedRef = useRef<readonly string[]>([]);
+  useEffect(() => { dismissedRef.current = dismissedStagedIds; }, [dismissedStagedIds]);
   const [draftHydratedKey, setDraftHydratedKey] = useState<string | null>(null);
+  const draftScope = resolveAfterSaleDraftScope(session);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [eligibility, setEligibility] = useState<{ eligible: boolean; available: number | null; currency: string; message: string | null } | null>(null);
   const [existing, setExisting] = useState<readonly AfterSaleRequest[]>([]);
@@ -266,41 +244,47 @@ function AfterSalesOrderScreen({
   }, [controller, selectedFulfillment?.id, order?.currency, gate.revision, focusedRequestId]);
 
   useEffect(() => {
-    const binding = session.sessionBinding;
     const fulfillmentId = selectedFulfillment?.id ?? null;
-    if (!binding || !fulfillmentId || focusedRequestId) return;
-    const scopeKey = `${binding}:${fulfillmentId}`;
-    const saved = readAfterSaleDraft(binding, fulfillmentId);
-    const initialDismissed = saved?.dismissedStagedIds ?? [];
-    const initialItems = saved?.evidenceItems ?? [];
-    setTypeChoice(saved?.type ? { fulfillmentId, value: saved.type } : null);
-    setReasonCode(saved?.reasonCode ?? null);
-    setDescription(saved?.description ?? "");
-    setEvidenceItems(initialItems);
-    setDismissedStagedIds(initialDismissed);
-    setDraftHydratedKey(scopeKey);
-    if (!controller || typeof controller.listStagedEvidence !== "function") return;
+    if (!draftScope || !fulfillmentId || focusedRequestId) return;
     let active = true;
-    void controller.listStagedEvidence(fulfillmentId).then(remote => {
+    const scopeKey = `${draftScope}:${fulfillmentId}`;
+    setDraftHydratedKey(null);
+    void (async () => {
+      const saved = await loadAfterSaleDraft(draftScope, fulfillmentId);
       if (!active || !mounted.current) return;
-      setEvidenceItems(current => reconcileRecoveredStagedEvidence(current, remote, fulfillmentId, initialDismissed));
-    }).catch(() => { /* best-effort server recovery; keep local draft intact */ });
+      const initialDismissed = saved?.dismissedStagedIds ?? [];
+      const initialItems = saved?.evidenceItems ?? [];
+      dismissedRef.current = initialDismissed;
+      setTypeChoice(saved?.type ? { fulfillmentId, value: saved.type } : null);
+      setReasonCode(saved?.reasonCode ?? null);
+      setDescription(saved?.description ?? "");
+      setEvidenceItems(initialItems);
+      setDismissedStagedIds(initialDismissed);
+      setPendingSubmit(saved?.pendingSubmit ?? null);
+      setDraftHydratedKey(scopeKey);
+      if (!controller || typeof controller.listStagedEvidence !== "function") return;
+      try {
+        const remote = await controller.listStagedEvidence(fulfillmentId);
+        if (!active || !mounted.current) return;
+        setEvidenceItems(current => reconcileRecoveredStagedEvidence(current, remote, fulfillmentId, dismissedRef.current));
+      } catch { /* best-effort server recovery; keep persisted draft intact */ }
+    })();
     return () => { active = false; };
-  }, [controller, focusedRequestId, selectedFulfillment?.id, session.sessionBinding, gate.revision]);
+  }, [controller, draftScope, focusedRequestId, selectedFulfillment?.id, gate.revision]);
 
   useEffect(() => {
-    const binding = session.sessionBinding;
     const fulfillmentId = selectedFulfillment?.id ?? null;
-    if (!binding || !fulfillmentId || focusedRequestId) return;
-    if (draftHydratedKey !== `${binding}:${fulfillmentId}`) return;
-    writeAfterSaleDraft(binding, fulfillmentId, {
+    if (!draftScope || !fulfillmentId || focusedRequestId) return;
+    if (draftHydratedKey !== `${draftScope}:${fulfillmentId}`) return;
+    void writeAfterSaleDraft(draftScope, fulfillmentId, {
       type: typeChoice?.fulfillmentId === fulfillmentId ? typeChoice.value : null,
       reasonCode,
       description,
       evidenceItems,
       dismissedStagedIds,
+      pendingSubmit,
     });
-  }, [description, dismissedStagedIds, draftHydratedKey, evidenceItems, focusedRequestId, reasonCode, selectedFulfillment?.id, session.sessionBinding, typeChoice]);
+  }, [description, dismissedStagedIds, draftHydratedKey, draftScope, evidenceItems, focusedRequestId, pendingSubmit, reasonCode, selectedFulfillment?.id, typeChoice]);
 
   async function refresh(older = false) {
     if (!controller) return;
@@ -358,15 +342,29 @@ function AfterSalesOrderScreen({
     const binding = session.sessionBinding;
     const workingItems = [...evidenceItems];
     const stagedIds: string[] = [];
-    const persistWorkingDraft = (items: readonly AfterSaleEvidenceDraftItem[]) => {
-      if (!binding) return;
-      writeAfterSaleDraft(binding, fulfillmentId, {
+    let currentPending = pendingSubmit;
+    const persistWorkingDraft = (items: readonly AfterSaleEvidenceDraftItem[], nextPending: AfterSalePendingSubmit | null = currentPending) => {
+      if (!draftScope) return Promise.resolve();
+      return writeAfterSaleDraft(draftScope, fulfillmentId, {
         type,
         reasonCode,
         description,
         evidenceItems: items,
         dismissedStagedIds,
+        pendingSubmit: nextPending,
       });
+    };
+    const adoptExistingRequest = async (items: readonly AfterSaleRequest[], found: AfterSaleRequest) => {
+      if (draftScope) await clearAfterSaleDraft(draftScope, fulfillmentId);
+      if (!mounted.current) return;
+      setExisting(items);
+      setPendingSubmit(null);
+      setEvidenceItems([]);
+      setDismissedStagedIds([]);
+      setReasonCode(null);
+      setDescription("");
+      setFocusedRequestId(found.id);
+      setFeedback({ kind: "success", message: copy.submitSuccess });
     };
     try {
       if (workingItems.length > 0) {
@@ -395,14 +393,14 @@ function AfterSalesOrderScreen({
                 stagedFulfillmentId: fulfillmentId,
               };
               if (!stagedIds.includes(staged.id)) stagedIds.push(staged.id);
-              persistWorkingDraft([...workingItems]);
+              await persistWorkingDraft([...workingItems]);
               if (mounted.current) setEvidenceItems([...workingItems]);
             } finally {
               bytes.fill(0);
             }
           }
         } catch (stageError) {
-          persistWorkingDraft([...workingItems]);
+          await persistWorkingDraft([...workingItems]);
           if (!mounted.current) return;
           const stageMessage = isMobileApiError(stageError) || stageError instanceof Error
             ? stageError.message
@@ -417,16 +415,41 @@ function AfterSalesOrderScreen({
         setFeedback({ kind: "error", message: "请先上传至少 1 张商品或包装图片凭证" });
         return;
       }
-      const value = await controller.submit({
+      const createInput = {
         fulfillmentId,
         requestType: type,
         reason: reason + (description.trim() ? "：" + description.trim() : ""),
         reasonCode: reasonCode ?? "other",
         ...(photoRequired || stagedIds.length > 0 ? { stagedEvidenceIds: stagedIds } : {}),
-      });
-      if (binding) clearAfterSaleDraft(binding, fulfillmentId);
+      };
+      const fingerprint = computeAfterSaleSubmitFingerprint(createInput);
+      let idempotencyKey: string | undefined;
+      if (currentPending) {
+        try {
+          const preCheck = await controller.list();
+          if (!mounted.current) return;
+          const existingActive = preCheck.items.find(item => item.fulfillment_id === fulfillmentId && !terminalStatuses.includes(item.status));
+          if (existingActive) {
+            await adoptExistingRequest(preCheck.items, existingActive);
+            return;
+          }
+        } catch { /* proceed with persisted idempotency key replay */ }
+        if (currentPending.fingerprint !== fingerprint) {
+          if (mounted.current) setFeedback({ kind: "error", message: "上一笔售后申请尚未确认，请先使用原内容重试。" });
+          return;
+        }
+        idempotencyKey = currentPending.idempotencyKey;
+      } else if (binding && binding.length >= 16) {
+        idempotencyKey = createSessionBoundIdempotencyKey(binding, "after-sale-create");
+        currentPending = { idempotencyKey, fingerprint, createdAt: Date.now() };
+        if (mounted.current) setPendingSubmit(currentPending);
+        await persistWorkingDraft([...workingItems], currentPending);
+      }
+      const value = await controller.submit(createInput, idempotencyKey ? { idempotencyKey } : undefined);
+      if (draftScope) await clearAfterSaleDraft(draftScope, fulfillmentId);
       if (!mounted.current) return;
       setExisting(current => [value, ...current.filter(item => item.id !== value.id)]);
+      setPendingSubmit(null);
       setEvidenceItems([]);
       setDismissedStagedIds([]);
       setFeedback({ kind: "success", message: copy.submitSuccess });
@@ -434,10 +457,19 @@ function AfterSalesOrderScreen({
     } catch (error) {
       if (!mounted.current) return;
       const errCode = error && typeof error === "object" && "code" in error ? String((error as { code?: unknown }).code ?? "") : "";
+      const errStatus = error && typeof error === "object" && "status" in error ? Number((error as { status?: unknown }).status) : null;
+      const isPendingError = error instanceof AfterSaleClientError && error.pending;
+      let nextItems = workingItems;
       if (errCode === "AFTER_SALE_STAGED_EVIDENCE_EXPIRED" || errCode === "AFTER_SALE_STAGED_EVIDENCE_INVALID") {
-        setEvidenceItems(current => current
+        nextItems = workingItems
           .filter(entry => entry.file !== null)
-          .map(entry => ({ ...entry, stagedId: null, stagedFulfillmentId: null })));
+          .map(entry => ({ ...entry, stagedId: null, stagedFulfillmentId: null }));
+        setEvidenceItems(nextItems);
+      }
+      if (!isPendingError && errStatus !== null && [400, 401, 403, 404, 409, 410, 422].includes(errStatus)) {
+        currentPending = null;
+        setPendingSubmit(null);
+        await persistWorkingDraft(nextItems, null);
       }
       let message = isMobileApiError(error) || error instanceof Error ? error.message : copy.submitFailure;
       if (controller) {
@@ -445,8 +477,13 @@ function AfterSalesOrderScreen({
         try {
           const page = await controller.list();
           if (!mounted.current) return;
+          const recoveredActive = page.items.find(item => item.fulfillment_id === fulfillmentId && !terminalStatuses.includes(item.status));
+          if (recoveredActive) {
+            await adoptExistingRequest(page.items, recoveredActive);
+            return;
+          }
           setExisting(page.items);
-          if (error instanceof AfterSaleClientError && error.pending) message = copy.submitPending;
+          if (isPendingError) message = copy.submitPending;
         } catch { /* retain submit error */ } finally {
           if (mounted.current) setReading(false);
         }
@@ -468,6 +505,12 @@ function AfterSalesOrderScreen({
   const nextOrdersCursor = orders.state.status === "content" ? orders.state.data.nextCursor : null;
   const ordersError = orders.state.status === "offline" || orders.state.status === "error" ? orders.state.message : orders.loadMoreFailure?.message ?? null;
   const lastAutoLoadCursorRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!draftScope || !selectedFulfillment?.id || !activeExisting) return;
+    setPendingSubmit(null);
+    void clearAfterSaleDraft(draftScope, selectedFulfillment.id);
+  }, [activeExisting, draftScope, selectedFulfillment?.id]);
 
   useEffect(() => {
     if (selectedOrderId || entryTab !== "eligible") return;

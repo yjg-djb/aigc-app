@@ -122,7 +122,7 @@ SET search_path=pg_catalog,pg_temp AS $fn$
 DECLARE buyer uuid:=ido_designer_web.actor(); bill record; prior public.after_sale_idempotency%ROWTYPE;
  owned public.order_fulfillments%ROWTYPE; sale_id uuid; req_no text; req_amount numeric; req_amount_fen bigint;
  is_settled boolean; auto_limit_fen_text text; auto_limit_fen bigint; auto_limit numeric; preprod_cancel boolean; auto_approved boolean; auto_escalated boolean; initial_status text; buyer_risk_restricted boolean:=false; risk_row record;
- staged_explicit boolean:=(staged_ids IS NOT NULL); legacy_awaiting_evidence boolean:=false; stored_proof jsonb:=proof;
+ staged_explicit boolean:=(staged_ids IS NOT NULL); legacy_awaiting_evidence boolean:=false; clean_proof jsonb:='{}'::jsonb; stored_proof jsonb:='{}'::jsonb;
  clean_staged_ids uuid[]:=coalesce(staged_ids, ARRAY[]::uuid[]); staged_count integer:=0; distinct_staged_count integer:=0; owned_staged_count integer:=0; expired_staged_count integer:=0;
 BEGIN
  IF buyer IS NULL OR idem IS NULL OR fp IS NULL OR fp !~ '^[0-9a-f]{64}$' OR category IS NULL OR length(category) NOT BETWEEN 1 AND 80
@@ -130,6 +130,8 @@ BEGIN
     OR req_type IS NULL OR req_type NOT IN ('refund_only','cancel_refund','return_refund','exchange','reship') THEN
    RAISE invalid_parameter_value;
  END IF;
+ clean_proof:=proof - '_awaiting_initial_evidence';
+ stored_proof:=clean_proof;
  PERFORM pg_advisory_xact_lock(hashtextextended('after-sale:intent:'||buyer||':'||idem,0));
  SELECT * INTO prior FROM public.after_sale_idempotency WHERE actor_id=buyer AND idempotency_key=idem;
  IF FOUND THEN
@@ -168,7 +170,7 @@ BEGIN
      RETURN QUERY SELECT NULL::uuid,'AFTER_SALE_EVIDENCE_REQUIRED'::text; RETURN;
    END IF;
    legacy_awaiting_evidence:=true;
-   stored_proof:=proof || jsonb_build_object('_awaiting_initial_evidence', true);
+   stored_proof:=clean_proof || jsonb_build_object('_awaiting_initial_evidence', true);
  END IF;
  IF staged_count > 0 THEN
    IF to_regclass('public.after_sale_evidence') IS NULL OR to_regclass('public.after_sale_staged_evidence') IS NULL THEN
@@ -225,7 +227,7 @@ BEGIN
    DELETE FROM public.after_sale_staged_evidence WHERE id = ANY(clean_staged_ids) AND owner_id=buyer AND fulfillment_id=target;
  END IF;
  INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,to_status,note,evidence,source_event_key)
- VALUES (sale_id,buyer,'consumer','create',CASE WHEN legacy_awaiting_evidence THEN 'awaiting_consumer' ELSE 'pending_merchant' END,note,proof,'after-sale:create:'||buyer||':'||idem);
+ VALUES (sale_id,buyer,'consumer','create',CASE WHEN legacy_awaiting_evidence THEN 'awaiting_consumer' ELSE 'pending_merchant' END,note,clean_proof,'after-sale:create:'||buyer||':'||idem);
  IF auto_approved THEN
    INSERT INTO public.after_sale_events(request_id,actor_id,actor_role,action,from_status,to_status,note,evidence,source_event_key)
    VALUES (sale_id,NULL,'system','auto_approve','pending_merchant','approved_pending_refund','履约单尚未开始生产，取消申请自动通过','{}'::jsonb,'after-sale:auto-approve:'||sale_id);

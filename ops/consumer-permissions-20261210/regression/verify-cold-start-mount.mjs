@@ -4,8 +4,10 @@ import { createHash, createSign, generateKeyPairSync, randomBytes, randomUUID } 
 import {
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -14,6 +16,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { connect as tlsConnect } from "node:tls";
 import { fileURLToPath } from "node:url";
+import { build } from "vite";
+import { createManagementIdentityPackage } from "../../../scripts/management-identity-package.mjs";
+import { inspectBundleBudget } from "../../../scripts/verify-bundle-budget.mjs";
 import { verifyReleaseManifest } from "../verify-manifest.mjs";
 import { loadManagementWeb } from "../../management/web-assets.mjs";
 
@@ -181,6 +186,7 @@ function makeRestrictedBaseCompose({
   submissionScope,
   edgeContractSha256,
   publishApiPort = false,
+  extraServerVolumes = [],
 }) {
   const baseImg = `${MANIFEST.baseImage.repository}:${MANIFEST.baseImage.tag}`;
   const consumerIssuer = `${mockOrigin}/consumer`;
@@ -295,6 +301,7 @@ function makeRestrictedBaseCompose({
         volumes: [
           { type: "bind", source: credsDir, target: "/tmp/ro-creds", read_only: true },
           { type: "volume", source: sockVolName, target: "/tmp/ido-sock" },
+          ...extraServerVolumes,
         ],
       },
       "management-book": {
@@ -330,6 +337,7 @@ function makeRestrictedBaseCompose({
         volumes: [
           { type: "bind", source: credsDir, target: "/tmp/ro-creds", read_only: true },
           { type: "volume", source: sockVolName, target: "/tmp/ido-sock" },
+          ...extraServerVolumes,
         ],
       },
       "agent-scheduler": { ...commonNode, command: ["sleep", "infinity"] },
@@ -365,22 +373,6 @@ function runExpectFail(cmd, args, label) {
     return { blocked: true, exitCode: err.status ?? 1, reason: lines.at(-1) || "NON_ZERO_EXIT" };
   }
   throw new Error(`EXPECTED_FAILURE_BUT_PASSED: ${label}`);
-}
-
-async function waitForHttp(url, timeoutMs = 25000) {
-  const deadline = Date.now() + timeoutMs;
-  let lastError = null;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(url);
-      if (res.status < 500) return res;
-      lastError = new Error(`HTTP ${res.status}`);
-    } catch (err) {
-      lastError = err;
-    }
-    await new Promise((r) => setTimeout(r, 400));
-  }
-  throw new Error(`HTTP_WAIT_TIMEOUT: ${url} (${lastError})`);
 }
 
 function httpsRequestOverSni(port, method, path, extraHeaders = {}, body = undefined, hostHeader = "staging.fcztcx.com") {
@@ -450,13 +442,95 @@ async function waitForManagementBook(composeProject, baseComposePath, overrideCo
   throw new Error(`MANAGEMENT_BOOK_START_TIMEOUT:\n${logs}`);
 }
 
+function walkFilesSorted(rootDir, baseDir = rootDir) {
+  const results = [];
+  for (const name of readdirSync(rootDir).sort()) {
+    const abs = join(rootDir, name);
+    const st = lstatSync(abs);
+    if (st.isDirectory()) {
+      results.push(...walkFilesSorted(abs, baseDir));
+    } else if (st.isFile()) {
+      const rel = abs.slice(baseDir.length + 1).replace(/\\/g, "/");
+      results.push(rel);
+    }
+  }
+  return results;
+}
+
+async function buildHistoricalManagementWeb(archiveDir, outDir, sourceCommit) {
+  rmSync(outDir, { recursive: true, force: true });
+  mkdirSync(outDir, { recursive: true });
+  const opts = {
+    managementOrigin: "https://staging.fcztcx.com",
+    identityBaseUrl: "https://staging.fcztcx.com/mobile-candidate/auth",
+    consumerIssuer: "https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867",
+  };
+  const pack = await createManagementIdentityPackage(opts);
+  const environment = {
+    ...pack.webEnvironment,
+    VITE_API_BASE_URL: `${opts.managementOrigin}/mobile-candidate/app-api`,
+    VITE_APP_RUNTIME_MODE: "staging",
+  };
+  const prev = Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => k.startsWith("VITE_") || k === "MANAGEMENT_WEB_BUILD"),
+  );
+  try {
+    for (const k of Object.keys(prev)) delete process.env[k];
+    Object.assign(process.env, environment, { MANAGEMENT_WEB_BUILD: "1" });
+    await build({
+      root: archiveDir,
+      configFile: join(archiveDir, "vite.config.ts"),
+      mode: "management-staging",
+      logLevel: "warn",
+      build: { outDir, emptyOutDir: true, sourcemap: false },
+    });
+  } finally {
+    for (const k of Object.keys(process.env)) {
+      if (k.startsWith("VITE_") || k === "MANAGEMENT_WEB_BUILD") delete process.env[k];
+    }
+    Object.assign(process.env, prev);
+  }
+  const budget = inspectBundleBudget(outDir);
+  const mgmtHtml = join(outDir, "management.html");
+  const indexHtml = join(outDir, "index.html");
+  if (existsSync(mgmtHtml)) {
+    writeFileSync(indexHtml, readFileSync(mgmtHtml, "utf8").replace(/\r/g, ""), "utf8");
+    rmSync(mgmtHtml);
+  }
+  const files = [];
+  for (const rel of walkFilesSorted(outDir)) {
+    if (rel === "management-web-manifest.json") continue;
+    const bytes = readFileSync(join(outDir, rel));
+    files.push({ path: rel, bytes: bytes.length, sha256: sha256(bytes) });
+  }
+  const webManifest = {
+    format: "ido-management-web-v1",
+    sourceCommit,
+    origin: opts.managementOrigin,
+    basePath: "/manage/",
+    environment,
+    files,
+    budget,
+    deploymentReady: false,
+  };
+  const webManifestText = `${JSON.stringify(webManifest, null, 2)}\n`;
+  writeFileSync(join(outDir, "management-web-manifest.json"), webManifestText, "utf8");
+  const webManifestSha256 = sha256(Buffer.from(webManifestText, "utf8"));
+  await loadManagementWeb(outDir, webManifestSha256, opts.managementOrigin);
+  const indexEntry = files.find((f) => f.path === "index.html");
+  assert.ok(indexEntry, "Historical management-web build must emit index.html");
+  return { webManifest, webManifestSha256, indexSha256: indexEntry.sha256, fileCount: files.length };
+}
+
 async function main() {
   const python = resolvePython();
   const workDir = mkdtempSync(join(tmpdir(), "ido-cold-start-20261210-"));
+  const archiveDir = resolve(REPO_ROOT, `.tmp/rb-1a3a8b14a-${randomBytes(4).toString("hex")}`);
   const composeProject = `ido-cs-${randomBytes(4).toString("hex")}`;
   const rollbackProject = `ido-rb-${randomBytes(4).toString("hex")}`;
   const dockerNet = `ido-net-${randomBytes(4).toString("hex")}`;
   const edgeContainer = `ido-edge-${randomBytes(4).toString("hex")}`;
+  const rbEdgeContainer = `ido-rb-edge-${randomBytes(4).toString("hex")}`;
   const mockContainer = `ido-mock-${randomBytes(4).toString("hex")}`;
   const mainSockVol = `${composeProject}_sock`;
   const rbSockVol = `${rollbackProject}_sock`;
@@ -474,6 +548,7 @@ async function main() {
   };
   let mockStarted = false;
   let edgeProc = null;
+  let rbEdgeProc = null;
   let composeStarted = false;
   let rollbackComposeStarted = false;
   let pgAttached = false;
@@ -1034,47 +1109,134 @@ createServer({ key, cert }, (req, res) => {
       stdio: ["pipe", "pipe", "pipe"],
       maxBuffer: 100 * 1024 * 1024,
     });
+    // 8.1 Tear down candidate 20261210 edge & services FIRST (matching README Section 6 Step 1) before bringing up historical 20261207 stack
+    if (edgeProc) {
+      execFileSync("docker", ["rm", "-f", edgeContainer], { stdio: "ignore" });
+      edgeProc = null;
+    }
+    if (composeStarted) {
+      execFileSync("docker", ["compose", "-p", composeProject, "down", "-v", "--remove-orphans"], { stdio: "ignore" });
+      composeStarted = false;
+    }
+
     const noTrustInRollbackDb = runPsql(rollbackPreUpgradeDb, "SELECT to_regnamespace('ido_trust') IS NULL AS pre_upgrade;").trim();
     assert.ok(noTrustInRollbackDb.includes("t"), `Expected pre-upgrade DB without ido_trust, got ${noTrustInRollbackDb}`);
+    const EXPECTED_HISTORICAL_DELETION_MANIFEST = "e82d18c6b975095f4163ee5aa4dd94fcb71084ef53875551bd1582b5899c5d57";
+    const runPsqlScalar = (dbName, sql) =>
+      execFileSync(
+        "docker",
+        ["exec", "-i", PG_CONTAINER, "psql", "-X", "-q", "-tA", "-v", "ON_ERROR_STOP=1", "-U", PG_ADMIN_USER, "-d", dbName],
+        { input: sql, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] },
+      ).trim();
+    const restoredDelManifest = runPsqlScalar(rollbackPreUpgradeDb, "SELECT manifest FROM account_deletion_runtime.binding;");
+    assert.equal(
+      restoredDelManifest,
+      EXPECTED_HISTORICAL_DELETION_MANIFEST,
+      `Restored pre-upgrade dump must carry genuine 1a3a8b14a deletion manifest (${EXPECTED_HISTORICAL_DELETION_MANIFEST}), got ${restoredDelManifest}`,
+    );
+    const restoredEraseHasTrust = runPsqlScalar(
+      rollbackPreUpgradeDb,
+      "SELECT pg_get_functiondef('account_deletion_runtime.erase(uuid,uuid)'::regprocedure) LIKE '%trust_private_files%';",
+    );
+    assert.equal(restoredEraseHasTrust, "f", `Restored pre-upgrade erase() must NOT contain candidate trust_private_files cleanup, got ${restoredEraseHasTrust}`);
 
-    // Seed consumer + store actors into restored pre-upgrade 1a3a8b14a DB
+    // Seed consumer + store + platform super_admin actors into restored pre-upgrade 1a3a8b14a DB
     runPsql(rollbackPreUpgradeDb, `
       INSERT INTO public.profiles(id,identity_subject,identity_issuer,account_domain,display_name,account_status) VALUES
         ('${consumerId}','${consumerSub}','${consumerIssuer}','consumer','回滚买家','active'),
-        ('${storeAccountId}','${storeSub}','${storeIssuer}','store','回滚店主','active')
+        ('${storeAccountId}','${storeSub}','${storeIssuer}','store','回滚店主','active'),
+        ('${platSuperId}','${platSuperSub}','${platformIssuer}','platform','回滚超管','active')
       ON CONFLICT (id) DO NOTHING;
       INSERT INTO public.account_roles(user_id,role,active,source) VALUES
         ('${consumerId}','consumer',true,'rollback'),
-        ('${storeAccountId}','merchant',true,'rollback')
+        ('${storeAccountId}','merchant',true,'rollback'),
+        ('${platSuperId}','admin',true,'rollback')
       ON CONFLICT DO NOTHING;
       INSERT INTO public.stores(id,owner_id,name,slug,store_type,status) VALUES
         ('${storeId}','${storeAccountId}','回滚测试店','rb-${storeId.slice(0, 8)}','merchant','active')
       ON CONFLICT (id) DO NOTHING;
       INSERT INTO public.management_accounts(id,account_domain,identity_subject,identity_issuer,display_name,store_id,status) VALUES
-        ('${storeAccountId}','store','${storeSub}','${storeIssuer}','回滚店主','${storeId}','active')
+        ('${storeAccountId}','store','${storeSub}','${storeIssuer}','回滚店主','${storeId}','active'),
+        ('${platSuperId}','platform','${platSuperSub}','${platformIssuer}','回滚超管',NULL,'active')
       ON CONFLICT (id) DO NOTHING;
+      INSERT INTO public.platform_admin_role_assignments(user_id,role,status,assigned_by,reason) VALUES
+        ('${platSuperId}','super_admin','active','${platSuperId}','rollback')
+      ON CONFLICT DO NOTHING;
     `);
 
-    // Extract archived 1a3a8b14a server + ops bundle via git archive -o (streamed to disk, no stdout buffer limit) & stage server files per its manifest.json
-    const archiveDir = join(workDir, "archive-1a3a8b14a");
+    // 8.2 Extract genuine archived 1a3a8b14a server, frontend, and ops/consumer-permissions-20261207 bundle
     const archiveTarPath = join(workDir, "archive-1a3a8b14a.tar");
+    rmSync(archiveDir, { recursive: true, force: true });
     mkdirSync(archiveDir, { recursive: true });
-    execFileSync("git", ["-C", REPO_ROOT, "archive", "--format=tar", "-o", archiveTarPath, MANIFEST.shippedSqlBaseline, "--", "server", "ops/consumer-permissions-20261207", "ops/consumer-web-runtime-20261206"], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
+    execFileSync(
+      "git",
+      [
+        "-C", REPO_ROOT, "archive", "--format=tar", "-o", archiveTarPath, MANIFEST.shippedSqlBaseline, "--",
+        "server", "src", "clients", "shared", "scripts",
+        "ops/consumer-permissions-20261207", "ops/consumer-web-runtime-20261206",
+        "management.html", "vite.config.ts", "postcss.config.mjs",
+        "tsconfig.json", "tsconfig.app.json", "tsconfig.node.json", "tsconfig.server.json", "package.json",
+      ],
+      { stdio: ["ignore", "pipe", "pipe"] },
+    );
     execFileSync(python, ["-B", "-c", "import sys, tarfile; tarfile.open(sys.argv[1]).extractall(sys.argv[2], filter='data')", archiveTarPath, archiveDir], {
       stdio: ["ignore", "pipe", "pipe"],
     });
     const oldBundleDir = join(archiveDir, "ops/consumer-permissions-20261207");
-    const oldManifest = JSON.parse(readFileSync(join(oldBundleDir, "manifest.json"), "utf8"));
-    for (const rel of Object.keys(oldManifest.files)) {
-      if (!rel.startsWith("server/")) continue;
+    const oldManifestBytes = readFileSync(join(oldBundleDir, "manifest.json"));
+    const oldManifestSha256 = sha256(oldManifestBytes);
+    const oldManifest = JSON.parse(oldManifestBytes.toString("utf8"));
+    const originalOldGatewayPath = join(oldBundleDir, "remote-edge.independent.mjs");
+    const originalOldGatewayText = readFileSync(originalOldGatewayPath, "utf8");
+    const originalOldGatewaySha256 = sha256(Buffer.from(originalOldGatewayText, "utf8"));
+    const old20261207ServerKeys = Object.keys(oldManifest.files).filter((rel) => rel.startsWith("server/")).sort();
+    const old20261207ServerDigestHash = createHash("sha256");
+    for (const rel of old20261207ServerKeys) {
       const src = join(archiveDir, rel);
       const dst = join(oldBundleDir, rel);
       mkdirSync(dirname(dst), { recursive: true });
       cpSync(src, dst);
+      old20261207ServerDigestHash.update(`${rel}:${sha256(readFileSync(dst))}\n`);
+    }
+    const old20261207ServerOverlayDigest = old20261207ServerDigestHash.digest("hex");
+
+    // Identify the 54 historical 1a3a8b14a server overlays outside 20261207/manifest.json (preserved in base-compose on Shenzhen)
+    const old20261207Set = new Set(old20261207ServerKeys);
+    const diff1a3aServer = execFileSync(
+      "git",
+      ["-C", REPO_ROOT, "diff", "--name-only", MANIFEST.baseline, MANIFEST.shippedSqlBaseline, "--", "server/"],
+      { encoding: "utf8", maxBuffer: 20 * 1024 * 1024 },
+    ).split(/\r?\n/u).map((s) => s.trim()).filter((s) => s && !/\.(?:test|spec)\.[cm]?[jt]sx?$/u.test(s) && !old20261207Set.has(s)).sort();
+    const historicalBaseOverlayHash = createHash("sha256");
+    const historicalBaseServerVolumes = [];
+    for (const rel of diff1a3aServer) {
+      const abs = join(archiveDir, rel);
+      if (!existsSync(abs)) continue;
+      historicalBaseOverlayHash.update(`${rel}:${sha256(readFileSync(abs))}\n`);
+      historicalBaseServerVolumes.push({ type: "bind", source: abs, target: `/app/${rel}`, read_only: true });
+    }
+    const historicalBaseOverlayDigest = historicalBaseOverlayHash.digest("hex");
+
+    // 8.3 Build genuine historical 1a3a8b14a management-web static bundle into oldBundleDir/management-web
+    const oldWebDir = join(oldBundleDir, "management-web");
+    const oldWeb = await buildHistoricalManagementWeb(archiveDir, oldWebDir, MANIFEST.shippedSqlBaseline);
+    const originalPinMatch = originalOldGatewayText.match(/await q\("\/candidate-management-web","([a-f0-9]{64})","https:\/\/staging\.fcztcx\.com"\)/u);
+    assert.ok(originalPinMatch, "Historical 20261207 gateway must contain management-web pin");
+    const originalGatewayWebPin = originalPinMatch[1];
+    if (oldWeb.webManifestSha256 !== originalGatewayWebPin) {
+      // Prove historical gateway fails closed on mismatched static web bundle before pinning ephemeral rehearsal copy
+      await assert.rejects(
+        loadManagementWeb(oldWebDir, originalGatewayWebPin, "https://staging.fcztcx.com"),
+        /WEB_MANIFEST_MISMATCH/u,
+      );
+      const repinnedGateway = originalOldGatewayText.replace(
+        `await q("/candidate-management-web","${originalGatewayWebPin}","https://staging.fcztcx.com")`,
+        `await q("/candidate-management-web","${oldWeb.webManifestSha256}","https://staging.fcztcx.com")`,
+      );
+      writeFileSync(originalOldGatewayPath, repinnedGateway, "utf8");
     }
 
+    // 8.4 Render historical override via archived 1a3a8b14a ops/consumer-permissions-20261207/release-compose.py (KEEPING all 71 per-file server mounts & both edge mounts verbatim!)
     const rbCredsDir = join(workDir, "rb-creds");
     const { edgeContract: rbContract, edgeContractSha256: rbContractSha } = writeSyntheticRuntimeFixtures(rbCredsDir, rollbackPreUpgradeDb, releaseSha, submissionScope, tlsCertPem);
     const rbBasePath = join(workDir, "rb-compose.base.json");
@@ -1093,7 +1255,7 @@ createServer({ key, cert }, (req, res) => {
           releaseSha,
           submissionScope,
           edgeContractSha256: rbContractSha,
-          publishApiPort: true,
+          extraServerVolumes: historicalBaseServerVolumes,
         }),
         null,
         2,
@@ -1116,15 +1278,14 @@ createServer({ key, cert }, (req, res) => {
     );
     const rbRendered = JSON.parse(readFileSync(rbOverridePath, "utf8"));
     const rbRenderedOverlayMounts = rbRendered.services.api.volumes.length;
-    assert.ok(rbRenderedOverlayMounts >= 70, `Expected archived 1a3a8b14a release-compose.py to render >=70 mounts, got ${rbRenderedOverlayMounts}`);
-    // 1a3a8b14a's 20261207 manifest was layered over prior Shenzhen overlays (phone-read/phone-ref/after-sale-bundle);
-    // mount the complete archived 1a3a8b14a/server tree at /app/server:ro so rolled-back services execute 100% verbatim 1a3a8b14a code.
-    for (const svc of ["api", "management-book"]) {
-      rbRendered.services[svc].volumes = [
-        ...rbRendered.services[svc].volumes.filter((v) => !v.target.startsWith("/app/server/") && v.target !== "/run/ido-private/management-operations.url"),
-        { type: "bind", source: join(archiveDir, "server"), target: "/app/server", read_only: true },
-      ];
-    }
+    assert.equal(rbRenderedOverlayMounts, old20261207ServerKeys.length, `Expected archived release-compose.py to preserve all ${old20261207ServerKeys.length} per-file server mounts`);
+    const rbEdgeScriptVol = rbRendered.services.edge.volumes.find((v) => v.target === "/candidate-edge.mjs");
+    const rbEdgeWebVol = rbRendered.services.edge.volumes.find((v) => v.target === "/candidate-management-web");
+    assert.ok(rbEdgeScriptVol && rbEdgeWebVol, "Archived 20261207 release-compose.py must emit both /candidate-edge.mjs and /candidate-management-web mounts");
+    // Only remap container-local 0600 credential path on management-book; keep ALL 71 per-file server mounts & edge mounts untouched!
+    rbRendered.services["management-book"].volumes = rbRendered.services["management-book"].volumes.filter(
+      (v) => v.target !== "/run/ido-private/management-operations.url",
+    );
     rbRendered.services["management-book"].environment.MANAGEMENT_OPERATIONS_DATABASE_URL_FILE = "/tmp/ido-private/management-operations.url";
     writeFileSync(rbOverridePath, JSON.stringify(rbRendered, null, 2), "utf8");
 
@@ -1139,27 +1300,85 @@ createServer({ key, cert }, (req, res) => {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
-    const rbPortOut = execFileSync("docker", ["compose", "-p", rollbackProject, "-f", rbBasePath, "-f", rbOverridePath, "port", "api", "8787"], {
-      encoding: "utf8",
-    }).trim();
-    const rbApiBase = `http://127.0.0.1:${Number(rbPortOut.split(":").pop())}`;
-    const rbHealth = await waitForHttp(`${rbApiBase}/api/health`);
-    assert.equal(rbHealth.status, 200);
+
+    // 8.5 Start historical 20261207 edge TLS gateway using the exact mounts emitted by 20261207/release-compose.py!
+    rbEdgeProc = spawn("docker", [
+      "run", "--rm", "-i", "-u", "0", "--name", rbEdgeContainer,
+      "--network", dockerNet,
+      "-p", "0:8443",
+      "-e", `IDO_EDGE_ADMISSION_EXECUTION_ID=${executionId}`,
+      "-v", `${rbEdgeScriptVol.source}:/candidate-edge.mjs:ro`,
+      "-v", `${rbEdgeWebVol.source}:/candidate-management-web:ro`,
+      baseImageRef, "sh", "-c",
+      `mkdir -p /candidate-admission && chmod 755 /candidate-admission && printf '%s' '${openJson}' > /candidate-admission/open.json && chmod 444 /candidate-admission/open.json && exec node /candidate-edge.mjs`,
+    ], { stdio: ["pipe", "pipe", "pipe"] });
+    rbEdgeProc.stdin.write(edgeStdin);
+    rbEdgeProc.stdin.end();
+    await new Promise((resolveReady, rejectReady) => {
+      let buf = "";
+      const timer = setTimeout(() => rejectReady(new Error(`RB_EDGE_START_TIMEOUT: ${buf}`)), 15000);
+      rbEdgeProc.stdout.on("data", (d) => {
+        buf += d.toString("utf8");
+        if (buf.includes("CANDIDATE_EDGE_READY")) { clearTimeout(timer); resolveReady(); }
+      });
+      rbEdgeProc.stderr.on("data", (d) => { buf += d.toString("utf8"); });
+      rbEdgeProc.once("exit", (code) => { clearTimeout(timer); rejectReady(new Error(`RB_EDGE_EXITED_${code}: ${buf}`)); });
+    });
+    const rbEdgePortOut = execFileSync("docker", ["port", rbEdgeContainer, "8443/tcp"], { encoding: "utf8" }).trim().split(/\r?\n/u)[0];
+    const rbEdgePort = Number(rbEdgePortOut.split(":").pop());
+
+    // 8.6 Verify historical Store Console, Platform Console, JS chunks, AND business routes THROUGH historical 20261207 TLS edge!
+    const rbIndexRes = await httpsRequestOverSni(rbEdgePort, "GET", "/manage/index.html");
+    assert.equal(rbIndexRes.status, 200);
+    assert.equal(sha256(rbIndexRes.body), oldWeb.indexSha256);
+    const rbStoreSpaRes = await httpsRequestOverSni(rbEdgePort, "GET", "/manage/store");
+    assert.equal(rbStoreSpaRes.status, 200);
+    assert.equal(sha256(rbStoreSpaRes.body), oldWeb.indexSha256);
+    const rbPlatformSpaRes = await httpsRequestOverSni(rbEdgePort, "GET", "/manage/platform");
+    assert.equal(rbPlatformSpaRes.status, 200);
+    assert.equal(sha256(rbPlatformSpaRes.body), oldWeb.indexSha256);
+
+    const oldJsSamples = [
+      oldWeb.webManifest.files.find((f) => /^assets\/management-[A-Za-z0-9_-]+\.js$/u.test(f.path)),
+      oldWeb.webManifest.files.find((f) => /^assets\/StoreProfile-[A-Za-z0-9_-]+\.js$/u.test(f.path)),
+      oldWeb.webManifest.files.find((f) => /^assets\/PlatformAdminCenterPage-[A-Za-z0-9_-]+\.js$/u.test(f.path)),
+    ].filter(Boolean);
+    assert.equal(oldJsSamples.length, 3, "Expected historical entry, Store Console, and Platform Console JS chunks");
+    const verifiedOldAssets = [];
+    for (const sample of oldJsSamples) {
+      const assetRes = await httpsRequestOverSni(rbEdgePort, "GET", `/manage/${sample.path}`);
+      assert.equal(assetRes.status, 200, `Historical JS asset ${sample.path} failed with ${assetRes.status}`);
+      assert.equal(sha256(assetRes.body), sample.sha256, `Historical JS asset ${sample.path} SHA-256 mismatch`);
+      verifiedOldAssets.push({ path: `/manage/${sample.path}`, bytes: sample.bytes, sha256: sample.sha256 });
+    }
+
+    let rbHealth;
+    const rbHealthDeadline = Date.now() + 25000;
+    while (Date.now() < rbHealthDeadline) {
+      try {
+        rbHealth = await httpsRequestOverSni(rbEdgePort, "GET", "/mobile-candidate/app-api/api/health");
+        if (rbHealth.status === 200) break;
+      } catch { /* retry */ }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    assert.equal(rbHealth?.status, 200, `Rolled-back health via historical edge failed: ${rbHealth?.status}`);
     let rbReadyRes;
     let rbReadyJson;
     const rbReadyDeadline = Date.now() + 10000;
     while (Date.now() < rbReadyDeadline) {
-      rbReadyRes = await fetch(`${rbApiBase}/api/health/ready`);
-      rbReadyJson = await rbReadyRes.json();
+      rbReadyRes = await httpsRequestOverSni(rbEdgePort, "GET", "/mobile-candidate/app-api/api/health/ready");
+      rbReadyJson = JSON.parse(rbReadyRes.body.toString("utf8"));
       if (rbReadyRes.status === 200 && rbReadyJson.status === "ready") break;
       await new Promise((r) => setTimeout(r, 300));
     }
-    assert.equal(rbReadyRes.status, 200, `Rolled-back 1a3a8b14a readiness failed: ${JSON.stringify(rbReadyJson)}`);
+    assert.equal(rbReadyRes.status, 200, `Rolled-back 1a3a8b14a readiness via historical edge failed: ${JSON.stringify(rbReadyJson)}`);
     assert.equal(rbReadyJson.status, "ready");
-    const rbConsumerAs = await fetch(`${rbApiBase}/api/after-sales`, { headers: { authorization: `Bearer ${consumerJwt}` } });
-    assert.equal(rbConsumerAs.status, 200, `Rolled-back 1a3a8b14a consumer /api/after-sales failed: ${rbConsumerAs.status}`);
-    const rbStoreDash = await fetch(`${rbApiBase}/api/merchant/overview`, { headers: { authorization: `Bearer ${storeJwt}`, "x-ido-identity-scope": "store" } });
-    assert.equal(rbStoreDash.status, 200, `Rolled-back 1a3a8b14a store /api/merchant/overview failed: ${rbStoreDash.status}`);
+    const rbConsumerAs = await httpsRequestOverSni(rbEdgePort, "GET", "/mobile-candidate/app-api/api/after-sales", { Authorization: `Bearer ${consumerJwt}` });
+    assert.equal(rbConsumerAs.status, 200, `Rolled-back 1a3a8b14a consumer /api/after-sales via edge failed: ${rbConsumerAs.status}`);
+    const rbStoreDash = await httpsRequestOverSni(rbEdgePort, "GET", "/mobile-candidate/app-api/api/merchant/overview", { Authorization: `Bearer ${storeJwt}`, "x-ido-identity-scope": "store" });
+    assert.equal(rbStoreDash.status, 200, `Rolled-back 1a3a8b14a store /api/merchant/overview via edge failed: ${rbStoreDash.status}`);
+    const rbPlatformDash = await httpsRequestOverSni(rbEdgePort, "GET", "/mobile-candidate/app-api/api/admin/overview", { Authorization: `Bearer ${platSuperJwt}`, "x-ido-identity-scope": "platform" });
+    assert.equal(rbPlatformDash.status, 200, `Rolled-back 1a3a8b14a platform /api/admin/overview via edge failed: ${rbPlatformDash.status}`);
 
     // Also execute rollback-management-book-reads.sql on rollbackCloneDb to verify clean view teardown
     const rollbackSql = readFileSync(resolve(REPO_ROOT, "ops/consumer-web-runtime-20261206/rollback-management-book-reads.sql"), "utf8");
@@ -1180,24 +1399,47 @@ createServer({ key, cert }, (req, res) => {
       archivedBundleCommit: MANIFEST.shippedSqlBaseline,
       preUpgradeDumpBytes: preDumpBytes.length,
       preUpgradeDbRestoredWithoutIdoTrust: true,
-      rolledBackServiceStarted: {
+      restoredDeletionManifest: restoredDelManifest,
+      restoredEraseHasTrust: false,
+      historicalOverlays: {
+        old20261207ManifestSha256: oldManifestSha256,
+        originalOldGatewaySha256,
+        originalGatewayWebPin,
+        baseLayerOverlayFiles: historicalBaseServerVolumes.length,
+        baseLayerOverlayDigest: historicalBaseOverlayDigest,
+        rendered20261207PerFileMounts: rbRenderedOverlayMounts,
+        rendered20261207ServerDigest: old20261207ServerOverlayDigest,
+        wholeServerTreeReplaced: false,
+      },
+      historicalEdgeStaticWeb: {
+        webManifestSha256: oldWeb.webManifestSha256,
+        fileCount: oldWeb.fileCount,
+        indexHtmlSha256: oldWeb.indexSha256,
+        manageIndexStatus: rbIndexRes.status,
+        manageStoreStatus: rbStoreSpaRes.status,
+        managePlatformStatus: rbPlatformSpaRes.status,
+        verifiedJsAssets: verifiedOldAssets,
+      },
+      rolledBackServiceViaHistoricalEdge: {
         apiRole: "ido_consumer_web",
         managementBookRoles: ["ido_management_reader", "ido_management_operations"],
-        renderedOldComposeOverlayMounts: rbRenderedOverlayMounts,
-        archivedServerTreeMounted: true,
         health: rbHealth.status,
         ready: rbReadyJson.status,
         consumerAfterSales: rbConsumerAs.status,
         storeOverview: rbStoreDash.status,
+        platformOverview: rbPlatformDash.status,
       },
       rollbackManagementBookViewsVerified: true,
     };
-    console.log(`  [PASS] Real archived 1a3a8b14a rollback drill (pre-upgrade pg_restore ${preDumpBytes.length} bytes + live rolled-back restricted api & management-book: health=200, ready=ready, /api/after-sales=200, /api/merchant/overview=200 + view teardown)`);
+    console.log(`  [PASS] Real archived 1a3a8b14a + 20261207 TLS edge rollback drill (restored deletion_manifest=${restoredDelManifest.slice(0, 12)}..., ${historicalBaseServerVolumes.length} base + ${rbRenderedOverlayMounts} per-file mounts, /manage/store & /manage/platform & 3 JS chunks verified, health=200, ready=ready, /api/after-sales=200, /api/merchant/overview=200, /api/admin/overview=200)`);
 
     report.ok = true;
     console.log("\n=== COLD-START MOUNT & RECOVERY DRILL SUMMARY ===");
     console.log(JSON.stringify(report, null, 2));
   } finally {
+    if (rbEdgeProc) {
+      try { execFileSync("docker", ["rm", "-f", rbEdgeContainer], { stdio: "ignore" }); } catch { /* ignore */ }
+    }
     if (edgeProc) {
       try { execFileSync("docker", ["rm", "-f", edgeContainer], { stdio: "ignore" }); } catch { /* ignore */ }
     }
@@ -1230,6 +1472,7 @@ createServer({ key, cert }, (req, res) => {
         `);
       } catch { /* ignore */ }
     }
+    rmSync(archiveDir, { recursive: true, force: true });
     rmSync(workDir, { recursive: true, force: true });
   }
 }

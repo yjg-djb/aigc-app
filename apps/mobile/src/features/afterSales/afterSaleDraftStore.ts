@@ -1,5 +1,28 @@
-import type { AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
+import { sha256 } from "@noble/hashes/sha256";
+import { bytesToHex } from "@noble/hashes/utils";
+
+import {
+  normalizeAfterSaleInput,
+  type AfterSaleCreateInput,
+  type AfterSaleStagedEvidence,
+  type AfterSaleType,
+} from "../../../../../clients/after-sales/contract.ts";
+import {
+  deleteLocalPreference,
+  readLocalPreference,
+  writeLocalPreference,
+} from "../../platform/auth/localPreferenceStore.ts";
 import type { AlbumFile } from "../../platform/media/materials/albumPicker.ts";
+
+const DRAFT_KEY_PREFIX = "ido_as_draft_v1_";
+const DRAFT_INDEX_KEY = "ido_as_draft_idx_v1";
+const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_EVIDENCE_PHOTOS = 3;
+const MAX_DISMISSED_IDS = 12;
+const MAX_INDEX_ENTRIES = 16;
+const VALID_TYPES = new Set<AfterSaleType>(["cancel_refund", "refund_only", "return_refund", "exchange", "reship"]);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const SHA256_RE = /^[0-9a-f]{64}$/u;
 
 export interface AfterSaleEvidenceDraftItem {
   readonly key: string;
@@ -9,54 +32,367 @@ export interface AfterSaleEvidenceDraftItem {
   readonly stagedFulfillmentId: string | null;
 }
 
+export interface AfterSalePendingSubmit {
+  readonly idempotencyKey: string;
+  readonly fingerprint: string;
+  readonly createdAt: number;
+}
+
 export interface AfterSaleFormDraft {
   readonly type: AfterSaleType | null;
   readonly reasonCode: string | null;
   readonly description: string;
   readonly evidenceItems: readonly AfterSaleEvidenceDraftItem[];
   readonly dismissedStagedIds: readonly string[];
+  readonly pendingSubmit: AfterSalePendingSubmit | null;
+  readonly updatedAt?: number;
+  readonly expiresAt?: number;
 }
 
-const drafts = new Map<string, AfterSaleFormDraft>();
-let activeBinding: string | null = null;
-
-function ensureSession(sessionBinding: string): void {
-  if (activeBinding !== null && activeBinding !== sessionBinding) {
-    drafts.clear();
-  }
-  activeBinding = sessionBinding;
+interface PersistedDraftPayload {
+  readonly v: 1;
+  readonly scopeDigest: string;
+  readonly fulfillmentId: string;
+  readonly type: AfterSaleType | null;
+  readonly reasonCode: string | null;
+  readonly description: string;
+  readonly stagedItems: readonly { readonly id: string; readonly name: string }[];
+  readonly dismissedStagedIds: readonly string[];
+  readonly pendingSubmit: AfterSalePendingSubmit | null;
+  readonly updatedAt: number;
+  readonly expiresAt: number;
 }
 
-function draftKey(sessionBinding: string, fulfillmentId: string): string {
-  return `${sessionBinding}:${fulfillmentId}`;
+interface PersistedDraftIndex {
+  readonly v: 1;
+  readonly scopeDigest: string;
+  readonly keys: readonly string[];
 }
 
-export function readAfterSaleDraft(sessionBinding: string, fulfillmentId: string): AfterSaleFormDraft | null {
-  ensureSession(sessionBinding);
-  return drafts.get(draftKey(sessionBinding, fulfillmentId)) ?? null;
+const memoryDrafts = new Map<string, AfterSaleFormDraft>();
+let activeScopeDigest: string | null = null;
+let ioQueue: Promise<void> = Promise.resolve();
+
+function digestHex(value: string): string {
+  return bytesToHex(sha256(new TextEncoder().encode(value)));
 }
 
-export function writeAfterSaleDraft(sessionBinding: string, fulfillmentId: string, draft: AfterSaleFormDraft): void {
-  ensureSession(sessionBinding);
-  const hasContent = draft.type !== null
+function scopeDigestOf(scope: string): string {
+  return digestHex(scope).slice(0, 24);
+}
+
+function storageKey(scope: string, fulfillmentId: string): string {
+  return `${DRAFT_KEY_PREFIX}${digestHex(`${scope}:${fulfillmentId}`).slice(0, 24)}`;
+}
+
+function memoryKey(scope: string, fulfillmentId: string): string {
+  return `${scope}:${fulfillmentId}`;
+}
+
+export function resolveAfterSaleDraftScope(session: {
+  readonly sessionBinding?: string | null;
+  readonly account?: { readonly accountId?: string | null } | null;
+}): string | null {
+  const accountId = session.account?.accountId?.trim();
+  if (accountId) return `account:${accountId}`;
+  const binding = session.sessionBinding?.trim();
+  return binding ? `session:${binding}` : null;
+}
+
+export function computeAfterSaleSubmitFingerprint(input: AfterSaleCreateInput): string {
+  const normalized = normalizeAfterSaleInput(input);
+  return digestHex(JSON.stringify(normalized));
+}
+
+function hasMeaningfulContent(draft: AfterSaleFormDraft): boolean {
+  return draft.type !== null
     || draft.reasonCode !== null
     || draft.description.trim().length > 0
     || draft.evidenceItems.length > 0
-    || draft.dismissedStagedIds.length > 0;
-  const key = draftKey(sessionBinding, fulfillmentId);
-  if (!hasContent) {
-    drafts.delete(key);
-    return;
+    || draft.dismissedStagedIds.length > 0
+    || draft.pendingSubmit !== null;
+}
+
+function sanitizeUuidList(raw: unknown, max: number): readonly string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== "string") continue;
+    const id = entry.trim().toLowerCase();
+    if (!UUID_RE.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= max) break;
   }
-  drafts.set(key, draft);
+  return out;
 }
 
-export function clearAfterSaleDraft(sessionBinding: string, fulfillmentId: string): void {
-  ensureSession(sessionBinding);
-  drafts.delete(draftKey(sessionBinding, fulfillmentId));
+function sanitizePendingSubmit(raw: unknown): AfterSalePendingSubmit | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const idempotencyKey = typeof obj.idempotencyKey === "string" ? obj.idempotencyKey.trim().toLowerCase() : "";
+  const fingerprint = typeof obj.fingerprint === "string" ? obj.fingerprint.trim().toLowerCase() : "";
+  const createdAt = typeof obj.createdAt === "number" && Number.isFinite(obj.createdAt) ? obj.createdAt : 0;
+  if (!UUID_RE.test(idempotencyKey) || !SHA256_RE.test(fingerprint) || createdAt <= 0) return null;
+  return { idempotencyKey, fingerprint, createdAt };
 }
 
-export function clearAllAfterSaleDrafts(): void {
-  drafts.clear();
-  activeBinding = null;
+function serializeDraft(scope: string, fulfillmentId: string, draft: AfterSaleFormDraft, now: number): PersistedDraftPayload {
+  const stagedItems: { id: string; name: string }[] = [];
+  const seenStaged = new Set<string>();
+  for (const item of draft.evidenceItems) {
+    if (!item.stagedId || item.stagedFulfillmentId !== fulfillmentId) continue;
+    const id = item.stagedId.trim().toLowerCase();
+    if (!UUID_RE.test(id) || seenStaged.has(id)) continue;
+    seenStaged.add(id);
+    stagedItems.push({ id, name: item.name.slice(0, 64) || "photo.jpg" });
+    if (stagedItems.length >= MAX_EVIDENCE_PHOTOS) break;
+  }
+  const expiresAt = typeof draft.expiresAt === "number" && Number.isFinite(draft.expiresAt)
+    ? draft.expiresAt
+    : now + DRAFT_TTL_MS;
+  return {
+    v: 1,
+    scopeDigest: scopeDigestOf(scope),
+    fulfillmentId,
+    type: draft.type && VALID_TYPES.has(draft.type) ? draft.type : null,
+    reasonCode: typeof draft.reasonCode === "string" && draft.reasonCode.trim() ? draft.reasonCode.trim().slice(0, 64) : null,
+    description: draft.description.slice(0, 300),
+    stagedItems,
+    dismissedStagedIds: sanitizeUuidList(draft.dismissedStagedIds, MAX_DISMISSED_IDS),
+    pendingSubmit: sanitizePendingSubmit(draft.pendingSubmit),
+    updatedAt: now,
+    expiresAt,
+  };
+}
+
+function deserializeDraft(raw: string, expectedScopeDigest: string, expectedFulfillmentId: string, now: number): { readonly expired: boolean; readonly draft: AfterSaleFormDraft | null } {
+  try {
+    const parsed = JSON.parse(raw) as Partial<PersistedDraftPayload>;
+    if (!parsed || typeof parsed !== "object" || parsed.v !== 1) return { expired: false, draft: null };
+    if (parsed.scopeDigest !== expectedScopeDigest || parsed.fulfillmentId !== expectedFulfillmentId) return { expired: false, draft: null };
+    const expiresAt = typeof parsed.expiresAt === "number" && Number.isFinite(parsed.expiresAt) ? parsed.expiresAt : 0;
+    if (expiresAt <= now) return { expired: true, draft: null };
+    const type = typeof parsed.type === "string" && VALID_TYPES.has(parsed.type as AfterSaleType) ? (parsed.type as AfterSaleType) : null;
+    const reasonCode = typeof parsed.reasonCode === "string" && parsed.reasonCode.trim() ? parsed.reasonCode.trim().slice(0, 64) : null;
+    const description = typeof parsed.description === "string" ? parsed.description.slice(0, 300) : "";
+    const dismissedStagedIds = sanitizeUuidList(parsed.dismissedStagedIds, MAX_DISMISSED_IDS);
+    const dismissedSet = new Set(dismissedStagedIds);
+    const evidenceItems: AfterSaleEvidenceDraftItem[] = [];
+    if (Array.isArray(parsed.stagedItems)) {
+      const seen = new Set<string>();
+      for (const entry of parsed.stagedItems) {
+        if (!entry || typeof entry !== "object") continue;
+        const id = typeof (entry as { id?: unknown }).id === "string" ? (entry as { id: string }).id.trim().toLowerCase() : "";
+        const name = typeof (entry as { name?: unknown }).name === "string" ? (entry as { name: string }).name.slice(0, 64) : "photo.jpg";
+        if (!UUID_RE.test(id) || seen.has(id) || dismissedSet.has(id)) continue;
+        seen.add(id);
+        evidenceItems.push({
+          key: `staged:${id}`,
+          name: name || "photo.jpg",
+          file: null,
+          stagedId: id,
+          stagedFulfillmentId: expectedFulfillmentId,
+        });
+        if (evidenceItems.length >= MAX_EVIDENCE_PHOTOS) break;
+      }
+    }
+    const pendingSubmit = sanitizePendingSubmit(parsed.pendingSubmit);
+    const draft: AfterSaleFormDraft = {
+      type,
+      reasonCode,
+      description,
+      evidenceItems,
+      dismissedStagedIds,
+      pendingSubmit,
+      updatedAt: typeof parsed.updatedAt === "number" ? parsed.updatedAt : now,
+      expiresAt,
+    };
+    return { expired: false, draft: hasMeaningfulContent(draft) ? draft : null };
+  } catch {
+    return { expired: false, draft: null };
+  }
+}
+
+async function readIndex(): Promise<PersistedDraftIndex | null> {
+  const raw = await readLocalPreference(DRAFT_INDEX_KEY);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<PersistedDraftIndex>;
+    if (!parsed || parsed.v !== 1 || typeof parsed.scopeDigest !== "string" || !Array.isArray(parsed.keys)) return null;
+    const keys = parsed.keys.filter((k): k is string => typeof k === "string" && k.startsWith(DRAFT_KEY_PREFIX)).slice(0, MAX_INDEX_ENTRIES);
+    return { v: 1, scopeDigest: parsed.scopeDigest, keys };
+  } catch {
+    return null;
+  }
+}
+
+async function reconcileDiskScope(expectedScopeDigest: string): Promise<PersistedDraftIndex> {
+  const existing = await readIndex();
+  if (!existing) return { v: 1, scopeDigest: expectedScopeDigest, keys: [] };
+  if (existing.scopeDigest !== expectedScopeDigest) {
+    for (const oldKey of existing.keys) {
+      await deleteLocalPreference(oldKey);
+    }
+    const fresh: PersistedDraftIndex = { v: 1, scopeDigest: expectedScopeDigest, keys: [] };
+    await writeLocalPreference(DRAFT_INDEX_KEY, JSON.stringify(fresh));
+    return fresh;
+  }
+  return existing;
+}
+
+function ensureMemoryScope(scope: string): string {
+  const digest = scopeDigestOf(scope);
+  if (activeScopeDigest !== null && activeScopeDigest !== digest) {
+    memoryDrafts.clear();
+  }
+  activeScopeDigest = digest;
+  return digest;
+}
+
+function enqueueIo(work: () => Promise<void>): Promise<void> {
+  ioQueue = ioQueue.then(work, work);
+  return ioQueue;
+}
+
+export function readAfterSaleDraft(scope: string, fulfillmentId: string, now = Date.now()): AfterSaleFormDraft | null {
+  ensureMemoryScope(scope);
+  const cached = memoryDrafts.get(memoryKey(scope, fulfillmentId)) ?? null;
+  if (cached?.expiresAt !== undefined && cached.expiresAt <= now) {
+    memoryDrafts.delete(memoryKey(scope, fulfillmentId));
+    return null;
+  }
+  return cached;
+}
+
+export async function loadAfterSaleDraft(scope: string, fulfillmentId: string, now = Date.now()): Promise<AfterSaleFormDraft | null> {
+  const digest = ensureMemoryScope(scope);
+  await ioQueue;
+  const cached = readAfterSaleDraft(scope, fulfillmentId, now);
+  if (cached) return cached;
+  const key = storageKey(scope, fulfillmentId);
+  await reconcileDiskScope(digest);
+  const raw = await readLocalPreference(key);
+  if (!raw) return null;
+  const decoded = deserializeDraft(raw, digest, fulfillmentId, now);
+  if (decoded.expired || !decoded.draft) {
+    if (decoded.expired) {
+      await deleteLocalPreference(key);
+    }
+    return null;
+  }
+  memoryDrafts.set(memoryKey(scope, fulfillmentId), decoded.draft);
+  return decoded.draft;
+}
+
+export function writeAfterSaleDraft(scope: string, fulfillmentId: string, draft: AfterSaleFormDraft, now = Date.now()): Promise<void> {
+  const digest = ensureMemoryScope(scope);
+  const memKey = memoryKey(scope, fulfillmentId);
+  const diskKey = storageKey(scope, fulfillmentId);
+  if (!hasMeaningfulContent(draft)) {
+    memoryDrafts.delete(memKey);
+    return enqueueIo(async () => {
+      const idx = await reconcileDiskScope(digest);
+      await deleteLocalPreference(diskKey);
+      const nextKeys = idx.keys.filter(k => k !== diskKey);
+      if (nextKeys.length !== idx.keys.length) {
+        if (nextKeys.length === 0) await deleteLocalPreference(DRAFT_INDEX_KEY);
+        else await writeLocalPreference(DRAFT_INDEX_KEY, JSON.stringify({ v: 1, scopeDigest: digest, keys: nextKeys }));
+      }
+    });
+  }
+  const normalized: AfterSaleFormDraft = {
+    ...draft,
+    updatedAt: now,
+    expiresAt: draft.expiresAt ?? now + DRAFT_TTL_MS,
+  };
+  memoryDrafts.set(memKey, normalized);
+  const payload = serializeDraft(scope, fulfillmentId, normalized, now);
+  return enqueueIo(async () => {
+    const idx = await reconcileDiskScope(digest);
+    const nextKeys = [diskKey, ...idx.keys.filter(k => k !== diskKey)].slice(0, MAX_INDEX_ENTRIES);
+    const evicted = idx.keys.filter(k => k !== diskKey && !nextKeys.includes(k));
+    for (const staleKey of evicted) {
+      await deleteLocalPreference(staleKey);
+    }
+    await writeLocalPreference(diskKey, JSON.stringify(payload));
+    await writeLocalPreference(DRAFT_INDEX_KEY, JSON.stringify({ v: 1, scopeDigest: digest, keys: nextKeys }));
+  });
+}
+
+export function clearAfterSaleDraft(scope: string, fulfillmentId: string): Promise<void> {
+  const digest = ensureMemoryScope(scope);
+  const memKey = memoryKey(scope, fulfillmentId);
+  const diskKey = storageKey(scope, fulfillmentId);
+  memoryDrafts.delete(memKey);
+  return enqueueIo(async () => {
+    const idx = await reconcileDiskScope(digest);
+    await deleteLocalPreference(diskKey);
+    const nextKeys = idx.keys.filter(k => k !== diskKey);
+    if (nextKeys.length === 0) await deleteLocalPreference(DRAFT_INDEX_KEY);
+    else await writeLocalPreference(DRAFT_INDEX_KEY, JSON.stringify({ v: 1, scopeDigest: digest, keys: nextKeys }));
+  });
+}
+
+export function clearAllAfterSaleDrafts(includeDisk = false): Promise<void> {
+  memoryDrafts.clear();
+  activeScopeDigest = null;
+  if (!includeDisk) return Promise.resolve();
+  return enqueueIo(async () => {
+    const idx = await readIndex();
+    if (idx) {
+      for (const key of idx.keys) {
+        await deleteLocalPreference(key);
+      }
+    }
+    await deleteLocalPreference(DRAFT_INDEX_KEY);
+  });
+}
+
+/** Simulates a cold process restart in tests without wiping persisted device storage. */
+export function resetInMemoryAfterSaleDraftCacheForTests(): void {
+  memoryDrafts.clear();
+  activeScopeDigest = null;
+}
+
+export function flushAfterSaleDraftWrites(): Promise<void> {
+  return ioQueue;
+}
+
+export function reconcileRecoveredStagedEvidence(
+  current: readonly AfterSaleEvidenceDraftItem[],
+  remote: readonly AfterSaleStagedEvidence[],
+  fulfillmentId: string,
+  dismissed: readonly string[],
+): readonly AfterSaleEvidenceDraftItem[] {
+  const remoteById = new Map(remote.map(item => [item.id, item] as const));
+  const dismissedSet = new Set(dismissed);
+  const next: AfterSaleEvidenceDraftItem[] = [];
+  const seenRemote = new Set<string>();
+  for (const entry of current) {
+    if (entry.stagedId && entry.stagedFulfillmentId === fulfillmentId) {
+      if (dismissedSet.has(entry.stagedId)) continue;
+      if (remoteById.has(entry.stagedId)) {
+        seenRemote.add(entry.stagedId);
+        next.push(entry);
+      } else if (entry.file) {
+        next.push({ ...entry, stagedId: null, stagedFulfillmentId: null });
+      }
+    } else if (entry.file) {
+      next.push(entry);
+    }
+  }
+  const recovered: AfterSaleEvidenceDraftItem[] = [];
+  for (const item of remote) {
+    if (dismissedSet.has(item.id) || seenRemote.has(item.id)) continue;
+    recovered.push({
+      key: `staged:${item.id}`,
+      name: item.file_name,
+      file: null,
+      stagedId: item.id,
+      stagedFulfillmentId: fulfillmentId,
+    });
+  }
+  return [...recovered, ...next].slice(0, MAX_EVIDENCE_PHOTOS);
 }

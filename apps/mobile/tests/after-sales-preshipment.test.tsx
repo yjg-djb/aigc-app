@@ -1,8 +1,18 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AfterSaleClientError } from "../../../clients/after-sales/contract.ts";
-import { clearAllAfterSaleDrafts } from "../src/features/afterSales/afterSaleDraftStore.ts";
+import { setLocalPreferenceStoreForTests } from "../src/platform/auth/localPreferenceStore.ts";
+import {
+  clearAllAfterSaleDrafts,
+  flushAfterSaleDraftWrites,
+  loadAfterSaleDraft,
+  resetInMemoryAfterSaleDraftCacheForTests,
+  writeAfterSaleDraft,
+} from "../src/features/afterSales/afterSaleDraftStore.ts";
 import { AfterSalesScreen } from "../src/features/afterSales/AfterSalesScreen.tsx";
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const persistedDisk = new Map<string, string>();
 
 const fixture = vi.hoisted(() => ({
   get: vi.fn(),
@@ -15,7 +25,10 @@ const fixture = vi.hoisted(() => ({
   submit: vi.fn(),
   pickAlbumFile: vi.fn(),
   readAlbumImageBytes: vi.fn(),
-  session: { sessionBinding: "synthetic-after-sale-preshipment-session" },
+  session: {
+    sessionBinding: "synthetic-after-sale-preshipment-session",
+    account: { accountId: "89000000-0000-4000-8000-000000000001" },
+  },
   gate: { client: {}, isActive: () => true, revision: 0 },
   fulfillmentStatus: "paid" as "paid" | "processing" | "shipped",
 }));
@@ -71,9 +84,19 @@ vi.mock("../src/platform/media/materials/albumPicker.ts", () => ({
   readAlbumImageBytes: (...args: unknown[]) => fixture.readAlbumImageBytes(...args),
 }));
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
-  clearAllAfterSaleDrafts();
+  persistedDisk.clear();
+  setLocalPreferenceStoreForTests({
+    getItemAsync: async (key) => persistedDisk.get(key) ?? null,
+    setItemAsync: async (key, value) => { persistedDisk.set(key, value); },
+    deleteItemAsync: async (key) => { persistedDisk.delete(key); },
+  });
+  await clearAllAfterSaleDrafts(true);
+  fixture.session = {
+    sessionBinding: "synthetic-after-sale-preshipment-session",
+    account: { accountId: "89000000-0000-4000-8000-000000000001" },
+  };
   fixture.fulfillmentStatus = "paid";
   fixture.list.mockResolvedValue({ items: [], next_cursor: null });
   fixture.listStagedEvidence.mockResolvedValue([]);
@@ -110,7 +133,10 @@ beforeEach(() => {
   fixture.submit.mockResolvedValue(submittedCase);
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setLocalPreferenceStoreForTests(null);
+});
 
 describe("AfterSalesScreen pre-shipment cancel_refund default", () => {
   it("defaults unshipped paid fulfillments to cancel_refund, hides return/exchange/reship, and submits cancel_refund", async () => {
@@ -131,7 +157,7 @@ describe("AfterSalesScreen pre-shipment cancel_refund default", () => {
       requestType: "cancel_refund",
       reason: "不想要了",
       reasonCode: "no_longer_needed",
-    });
+    }, { idempotencyKey: expect.stringMatching(UUID_PATTERN) });
   });
 
   it("shows post-shipment options and hides cancel_refund for shipped fulfillments", async () => {
@@ -182,7 +208,7 @@ describe("AfterSalesScreen pre-shipment cancel_refund default", () => {
       reason: "质量问题",
       reasonCode: "quality_issue",
       stagedEvidenceIds: [stagedId1, stagedId2],
-    });
+    }, { idempotencyKey: expect.stringMatching(UUID_PATTERN) });
   });
 
   it("recovers already-staged photo after exiting and re-entering the screen, finishes photo 2, and creates only one ticket across retry", async () => {
@@ -279,11 +305,13 @@ describe("AfterSalesScreen pre-shipment cancel_refund default", () => {
       reason: "质量问题",
       reasonCode: "quality_issue",
       stagedEvidenceIds: [stagedId1, stagedId2],
-    });
+    }, { idempotencyKey: expect.stringMatching(UUID_PATTERN) });
+    const firstKey = (fixture.submit.mock.calls[0]?.[1] as { idempotencyKey?: string } | undefined)?.idempotencyKey;
 
-    // Retry submit after lost response -> same staged IDs, zero extra photo uploads, resolves to the single ticket
+    // Retry submit after lost response -> same persisted idempotencyKey, same staged IDs, zero extra photo uploads, resolves to the single ticket
     fireEvent.click(screen.getByRole("button", { name: "提交售后申请" }));
     await waitFor(() => expect(fixture.submit).toHaveBeenCalledTimes(2));
+    expect(fixture.submit.mock.calls[1]?.[1]).toEqual({ idempotencyKey: firstKey });
     expect(fixture.stageEvidence).toHaveBeenCalledTimes(3);
     expect(await screen.findByText(/申请已提交/u)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /售后明细/u }));
@@ -333,6 +361,185 @@ describe("AfterSalesScreen pre-shipment cancel_refund default", () => {
       reason: "质量问题",
       reasonCode: "quality_issue",
       stagedEvidenceIds: [stagedId1, stagedId2],
+    }, { idempotencyKey: expect.stringMatching(UUID_PATTERN) });
+  });
+
+  it("persists non-default type, reason, description, and dismissed staged photo across cold process kill without resurrecting removed photo", async () => {
+    fixture.fulfillmentStatus = "shipped";
+    const fulfillmentId = "81000000-0000-4000-8000-000000000001";
+    const stagedId1 = "86000000-0000-4000-8000-000000000031";
+    const stagedId2 = "86000000-0000-4000-8000-000000000032";
+    const stagedPhoto1 = {
+      id: stagedId1,
+      fulfillment_id: fulfillmentId,
+      file_name: "keep-removed-1.jpg",
+      content_type: "image/jpeg" as const,
+      byte_length: 17,
+      sha256: "e".repeat(64),
+      expires_at: "2026-12-09T10:00:00Z",
+      created_at: "2026-12-08T10:00:00Z",
+    };
+    const stagedPhoto2 = {
+      id: stagedId2,
+      fulfillment_id: fulfillmentId,
+      file_name: "keep-selected-2.jpg",
+      content_type: "image/jpeg" as const,
+      byte_length: 17,
+      sha256: "f".repeat(64),
+      expires_at: "2026-12-09T10:00:00Z",
+      created_at: "2026-12-08T10:01:00Z",
+    };
+    // Both photos exist on server as staged evidence
+    fixture.listStagedEvidence.mockResolvedValue([stagedPhoto1, stagedPhoto2]);
+
+    // 1. User opens screen, chooses non-default type (退货退款), reason (质量问题), description, and removes photo 1
+    const firstProcess = render(<AfterSalesScreen orderId="80000000-0000-4000-8000-000000000001" onBack={() => {}} />);
+    expect(await screen.findByText("keep-removed-1.jpg")).toBeDefined();
+    expect(screen.getByText("keep-selected-2.jpg")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "退货退款" }));
+    fireEvent.click(screen.getByRole("button", { name: "选择申请原因" }));
+    fireEvent.click(await screen.findByRole("button", { name: "质量问题" }));
+    fireEvent.change(screen.getByLabelText("问题描述"), { target: { value: "拉链开线无法拉合，已拍细节" } });
+    fireEvent.click(screen.getByRole("button", { name: "移除图片 keep-removed-1.jpg" }));
+    await waitFor(() => expect(screen.queryByText("keep-removed-1.jpg")).toBeNull());
+    await flushAfterSaleDraftWrites();
+    expect(persistedDisk.size).toBeGreaterThan(0);
+
+    // 2. Simulate full cold process death (unmount + wipe ALL in-memory caches while keeping device persisted storage)
+    firstProcess.unmount();
+    resetInMemoryAfterSaleDraftCacheForTests();
+
+    // 3. New process starts: recovers type=return_refund, reason=质量问题, description, ONLY photo 2 (photo 1 stays dismissed!)
+    render(<AfterSalesScreen orderId="80000000-0000-4000-8000-000000000001" onBack={() => {}} />);
+    expect(await screen.findByText("keep-selected-2.jpg")).toBeDefined();
+    await waitFor(() => expect(screen.getByText("质量问题")).toBeDefined());
+    expect(screen.queryByText("keep-removed-1.jpg")).toBeNull();
+    expect((screen.getByLabelText("问题描述") as HTMLInputElement).value).toBe("拉链开线无法拉合，已拍细节");
+
+    // 4. Submit directly WITHOUT re-selecting anything -> sends exact restored fields & only stagedId2!
+    fireEvent.click(screen.getByRole("button", { name: "提交售后申请" }));
+    await waitFor(() => expect(fixture.submit).toHaveBeenCalledOnce());
+    expect(fixture.submit).toHaveBeenCalledWith({
+      fulfillmentId,
+      requestType: "return_refund",
+      reason: "质量问题：拉链开线无法拉合，已拍细节",
+      reasonCode: "quality_issue",
+      stagedEvidenceIds: [stagedId2],
+    }, { idempotencyKey: expect.stringMatching(UUID_PATTERN) });
+    await flushAfterSaleDraftWrites();
+    expect(await loadAfterSaleDraft("account:89000000-0000-4000-8000-000000000001", fulfillmentId)).toBeNull();
+  });
+
+  it("replays the exact persisted idempotency key after lost-response process kill to recover the single formal ticket, and cleans up on account switch or expiry", async () => {
+    fixture.fulfillmentStatus = "shipped";
+    const fulfillmentId = "81000000-0000-4000-8000-000000000001";
+    const stagedId1 = "86000000-0000-4000-8000-000000000041";
+    fixture.listStagedEvidence.mockResolvedValue([{
+      id: stagedId1,
+      fulfillment_id: fulfillmentId,
+      file_name: "lost-ack-1.jpg",
+      content_type: "image/jpeg",
+      byte_length: 17,
+      sha256: "9".repeat(64),
+      expires_at: "2026-12-09T10:00:00Z",
+      created_at: "2026-12-08T10:00:00Z",
+    }]);
+
+    // Simulate server idempotency map: first call creates ticket then loses response; replay with same key returns same ticket!
+    const uniqueTicket = {
+      id: "85000000-0000-4000-8000-000000000777",
+      request_no: "AS202612110777",
+      order_id: "80000000-0000-4000-8000-000000000001",
+      fulfillment_id: fulfillmentId,
+      request_type: "exchange" as const,
+      status: "pending_merchant" as const,
+      reason: "尺码不合适：需换大一码",
+      requested_amount: 99,
+      approved_amount: null,
+      version: 1,
+      created_at: "2026-12-11T00:10:00Z",
+      updated_at: "2026-12-11T00:10:00Z",
+      response_due_at: null,
+      store_name: "测试工坊",
+      fulfillment_status: "shipped",
+      return_due_at: null,
+      refund_due_at: null,
+      refund_confirmed_at: null,
+      resolved_at: null,
+    };
+    const seenKeys = new Map<string, typeof uniqueTicket>();
+    let serverCreates = 0;
+    fixture.submit.mockImplementation(async (_input: unknown, opts?: { idempotencyKey?: string }) => {
+      const k = opts?.idempotencyKey ?? "";
+      if (!seenKeys.has(k)) {
+        serverCreates += 1;
+        seenKeys.set(k, uniqueTicket);
+        throw new AfterSaleClientError("AFTER_SALE_CONFIRMATION_PENDING", "网络中断，结果尚未确认", true);
+      }
+      return seenKeys.get(k)!;
     });
+    fixture.get.mockResolvedValue(uniqueTicket);
+
+    // 1. First process fills non-default exchange form & submits -> server creates ticket but client loses response
+    const proc1 = render(<AfterSalesScreen orderId="80000000-0000-4000-8000-000000000001" onBack={() => {}} />);
+    expect(await screen.findByText("lost-ack-1.jpg")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "换货" }));
+    fireEvent.click(screen.getByRole("button", { name: "选择申请原因" }));
+    fireEvent.click(await screen.findByRole("button", { name: "尺码不合适" }));
+    fireEvent.change(screen.getByLabelText("问题描述"), { target: { value: "需换大一码" } });
+    fireEvent.click(screen.getByRole("button", { name: "提交售后申请" }));
+    await waitFor(() => expect(fixture.submit).toHaveBeenCalledTimes(1));
+    await flushAfterSaleDraftWrites();
+    const firstSubmitKey = (fixture.submit.mock.calls[0]?.[1] as { idempotencyKey?: string })?.idempotencyKey;
+    expect(firstSubmitKey).toMatch(UUID_PATTERN);
+
+    // 2. Kill process completely & restart -> retry sends the EXACT SAME persisted idempotency key and recovers uniqueTicket!
+    proc1.unmount();
+    resetInMemoryAfterSaleDraftCacheForTests();
+    const proc2 = render(<AfterSalesScreen orderId="80000000-0000-4000-8000-000000000001" onBack={() => {}} />);
+    await waitFor(() => expect(screen.getByText("尺码不合适")).toBeDefined());
+    expect((screen.getByLabelText("问题描述") as HTMLInputElement).value).toBe("需换大一码");
+    fireEvent.click(screen.getByRole("button", { name: "提交售后申请" }));
+    await waitFor(() => expect(fixture.submit).toHaveBeenCalledTimes(2));
+    expect(fixture.submit.mock.calls[1]?.[0]).toEqual({
+      fulfillmentId,
+      requestType: "exchange",
+      reason: "尺码不合适：需换大一码",
+      reasonCode: "size_mismatch",
+      stagedEvidenceIds: [stagedId1],
+    });
+    expect((fixture.submit.mock.calls[1]?.[1] as { idempotencyKey?: string })?.idempotencyKey).toBe(firstSubmitKey);
+    expect(serverCreates).toBe(1);
+    expect(await screen.findByText(/申请已提交/u)).toBeDefined();
+    await flushAfterSaleDraftWrites();
+    proc2.unmount();
+
+    // 3. Verify expiry and account switch clean up persisted drafts
+    const now = Date.now();
+    await writeAfterSaleDraft("account:acct-a", fulfillmentId, {
+      type: "return_refund",
+      reasonCode: "quality_issue",
+      description: "待清理草稿",
+      evidenceItems: [],
+      dismissedStagedIds: [],
+      pendingSubmit: null,
+      expiresAt: now + 1000,
+    }, now);
+    resetInMemoryAfterSaleDraftCacheForTests();
+    expect(await loadAfterSaleDraft("account:acct-a", fulfillmentId, now + 2000)).toBeNull();
+
+    await writeAfterSaleDraft("account:acct-a", fulfillmentId, {
+      type: "return_refund",
+      reasonCode: "quality_issue",
+      description: "账号A草稿",
+      evidenceItems: [],
+      dismissedStagedIds: [],
+      pendingSubmit: null,
+    }, now);
+    resetInMemoryAfterSaleDraftCacheForTests();
+    // Switching to account B must not see account A's draft and must wipe old account's persisted draft
+    expect(await loadAfterSaleDraft("account:acct-b", fulfillmentId, now)).toBeNull();
+    resetInMemoryAfterSaleDraftCacheForTests();
+    expect(await loadAfterSaleDraft("account:acct-a", fulfillmentId, now)).toBeNull();
   });
 });

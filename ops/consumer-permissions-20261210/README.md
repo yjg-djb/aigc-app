@@ -70,11 +70,14 @@ python3 ops/consumer-permissions-20261210/release-compose.py <base-compose.json>
 
 ## 6. 服务失败恢复步骤（无损切回 `20261207`）
 
-1. 停止当前 `20261210` 覆盖层启动的容器：`docker compose -f <base-compose.json> -f <override-20261210.json> down`。
-2. 使用保留未动的历史目录 [`ops/consumer-permissions-20261207/`](../consumer-permissions-20261207/) 重新渲染 `20261207` 覆盖文件：
+1. **升级前保留历史包与前置基础层**：不要删除或覆盖现有 `<base-compose.json>`（含升级前既有的前置基础覆盖层）及历史目录 [`ops/consumer-permissions-20261207/`](../consumer-permissions-20261207/)（包含其 71 项服务端覆盖文件、`remote-edge.independent.mjs` 与历史 `management-web/` 静态包）。
+2. 停止当前 `20261210` 覆盖层启动的容器：`docker compose -f <base-compose.json> -f <override-20261210.json> down`。
+3. 使用保留未动的历史目录 [`ops/consumer-permissions-20261207/`](../consumer-permissions-20261207/) 重新渲染 `20261207` 覆盖文件（保留全部 71 项逐文件挂载与历史 `edge` 网关/静态包挂载）：
    `python3 ops/consumer-permissions-20261207/release-compose.py <base-compose.json> <override-20261207.json>`。
-3. 使用历史覆盖文件拉起服务并复查 `/api/health`、`/api/health/ready` 与 `/manage/index.html`。
-4. 保持原有基础镜像 `ido-consumer-release-node:b5edd6091255de3cfbbb83a9aa33061f074932ae` 未做就地覆盖，所有挂载均为 `read_only: true`，服务层可秒级回滚。
+4. 使用历史覆盖文件拉起 `management-book`、`accounting`、`api`、`edge`，并**经历史 `20261207` TLS 网关**核验：
+   - 管理端静态入口与 JS 资源：`GET /manage/index.html`、`GET /manage/store`、`GET /manage/platform` 与关键店铺/平台 JS 资源均返回 `200` 且 SHA-256 与历史 `management-web-manifest.json` 一致；
+   - 业务接口：`GET /mobile-candidate/app-api/api/health`、`GET /mobile-candidate/app-api/api/health/ready`、`GET /mobile-candidate/app-api/api/after-sales`、`GET /mobile-candidate/app-api/api/merchant/overview`、`GET /mobile-candidate/app-api/api/admin/overview` 均返回 `200`。
+5. 保持原有基础镜像 `ido-consumer-release-node:b5edd6091255de3cfbbb83a9aa33061f074932ae` 未做就地覆盖，所有挂载均为 `read_only: true`，服务层可秒级回滚。
 
 ## 7. 数据库升级的独立恢复方法
 

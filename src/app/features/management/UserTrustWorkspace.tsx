@@ -33,6 +33,65 @@ const statusTone = (status: string) =>
         ? "border-amber-200 bg-amber-50 text-amber-800"
         : "border-slate-200 bg-slate-100 text-slate-600";
 
+function IdentitySideViewer({
+  frontFileId,
+  backFileId,
+  canManage,
+  revealed,
+  onToggle,
+}: {
+  readonly frontFileId: string | null | undefined;
+  readonly backFileId: string | null | undefined;
+  readonly canManage: boolean;
+  readonly revealed: { readonly front?: boolean; readonly back?: boolean };
+  readonly onToggle: (side: "front" | "back") => void;
+}) {
+  if (!frontFileId && !backFileId) return null;
+  if (!canManage) {
+    return (
+      <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+        已上传身份证正反面原件（仅具备实名审核权限的管理员可按需查阅证件原图）。
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {frontFileId && (
+          <button
+            type="button"
+            onClick={() => onToggle("front")}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            {revealed.front ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
+            {revealed.front ? "收起人像面" : "查看人像面（记录审计）"}
+          </button>
+        )}
+        {backFileId && (
+          <button
+            type="button"
+            onClick={() => onToggle("back")}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            {revealed.back ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
+            {revealed.back ? "收起国徽面" : "查看国徽面（记录审计）"}
+          </button>
+        )}
+      </div>
+      {(revealed.front || revealed.back) && (
+        <div className="flex flex-wrap gap-3">
+          {frontFileId && revealed.front && (
+            <PrivateTrustImage path={`/api/admin/trust/identity-files/${frontFileId}/content`} label="身份证人像面" />
+          )}
+          {backFileId && revealed.back && (
+            <PrivateTrustImage path={`/api/admin/trust/identity-files/${backFileId}/content`} label="身份证国徽面" />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
   const [status, setStatus] = useState<"pending" | "approved" | "rejected" | "all">("pending");
   const [items, setItems] = useState<RealNameReviewItem[]>([]);
@@ -177,54 +236,16 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
                 </p>
               )}
 
-              {(item.front_file_id || item.back_file_id) && (
-                canManage ? (
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {item.front_file_id && (
-                        <button
-                          type="button"
-                          onClick={() => setRevealedSides(cur => ({
-                            ...cur,
-                            [item.id]: { ...cur[item.id], front: !cur[item.id]?.front },
-                          }))}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                        >
-                          {revealedSides[item.id]?.front ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
-                          {revealedSides[item.id]?.front ? "收起人像面" : "查看人像面（记录审计）"}
-                        </button>
-                      )}
-                      {item.back_file_id && (
-                        <button
-                          type="button"
-                          onClick={() => setRevealedSides(cur => ({
-                            ...cur,
-                            [item.id]: { ...cur[item.id], back: !cur[item.id]?.back },
-                          }))}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                        >
-                          {revealedSides[item.id]?.back ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
-                          {revealedSides[item.id]?.back ? "收起国徽面" : "查看国徽面（记录审计）"}
-                        </button>
-                      )}
-                    </div>
-                    {(revealedSides[item.id]?.front || revealedSides[item.id]?.back) && (
-                      <div className="flex flex-wrap gap-3">
-                        {item.front_file_id && revealedSides[item.id]?.front && (
-                          <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.front_file_id}/content`} label="身份证人像面" />
-                        )}
-                        {item.back_file_id && revealedSides[item.id]?.back && (
-                          <PrivateTrustImage path={`/api/admin/trust/identity-files/${item.back_file_id}/content`} label="身份证国徽面" />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-                    已上传身份证正反面原件（仅具备实名审核权限的管理员可按需查阅证件原图）。
-                  </p>
-                )
-              )}
+              <IdentitySideViewer
+                frontFileId={item.front_file_id}
+                backFileId={item.back_file_id}
+                canManage={canManage}
+                revealed={revealedSides[item.id] ?? {}}
+                onToggle={side => setRevealedSides(cur => ({
+                  ...cur,
+                  [item.id]: { ...cur[item.id], [side]: !cur[item.id]?.[side] },
+                }))}
+              />
 
               {item.reject_reason && (
                 <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">驳回原因：{item.reject_reason}</p>
@@ -508,7 +529,7 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [showIdentityImages, setShowIdentityImages] = useState(false);
+  const [revealedSides, setRevealedSides] = useState<{ front?: boolean; back?: boolean }>({});
   const riskIntentRef = useRef<{ signature: string; key: string } | null>(null);
 
   const applySummary = (summary: AdminUserTrustSummary | null) => {
@@ -537,7 +558,7 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
 
   useEffect(() => {
     riskIntentRef.current = null;
-    setShowIdentityImages(false);
+    setRevealedSides({});
     void loadTrust();
   }, [loadTrust]);
 
@@ -620,34 +641,13 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
         <p><strong>擅长方向：</strong>{trust.creator.specialties?.length ? trust.creator.specialties.join(" / ") : "--"}</p>
       </div>
 
-      {(trust.identity.front_file_id || trust.identity.back_file_id) && (
-        canManage ? (
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => setShowIdentityImages(v => !v)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              {showIdentityImages ? <EyeOff size={13} aria-hidden="true" /> : <Eye size={13} aria-hidden="true" />}
-              {showIdentityImages ? "收起证件原图" : "查看证件原图（将写入审计日志）"}
-            </button>
-            {showIdentityImages && (
-              <div className="flex flex-wrap gap-3">
-                {trust.identity.front_file_id && (
-                  <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.front_file_id}/content`} label="身份证人像面" />
-                )}
-                {trust.identity.back_file_id && (
-                  <PrivateTrustImage path={`/api/admin/trust/identity-files/${trust.identity.back_file_id}/content`} label="身份证国徽面" />
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-            已上传身份证件照片（仅具备实名审核权限的管理员可按需查阅原件）。
-          </p>
-        )
-      )}
+      <IdentitySideViewer
+        frontFileId={trust.identity.front_file_id}
+        backFileId={trust.identity.back_file_id}
+        canManage={canManage}
+        revealed={revealedSides}
+        onToggle={side => setRevealedSides(cur => ({ ...cur, [side]: !cur[side] }))}
+      />
 
       <div className="space-y-2">
         <p className="flex items-center gap-1.5 text-xs font-bold text-slate-800">

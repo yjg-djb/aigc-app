@@ -4,6 +4,7 @@ import type { RealNameReviewItem } from "../../src/app/features/management/trust
 
 const listRealNameMock = vi.hoisted(() => vi.fn());
 const reviewRealNameMock = vi.hoisted(() => vi.fn());
+const getAdminUserTrustMock = vi.hoisted(() => vi.fn());
 const fetchIdentityImageMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../../src/app/services/httpClient", () => ({
@@ -15,11 +16,11 @@ vi.mock("../../src/app/features/management/trustApi", () => ({
   reviewRealNameVerification: (...args: unknown[]) => reviewRealNameMock(...args),
   listCreatorCertifications: vi.fn(async () => []),
   reviewCreatorCertification: vi.fn(async () => ({})),
-  getAdminUserTrust: vi.fn(async () => null),
+  getAdminUserTrust: (...args: unknown[]) => getAdminUserTrustMock(...args),
   updateAdminUserRiskControls: vi.fn(async () => ({})),
 }));
 
-import { RealNameReviewQueue } from "../../src/app/features/management/UserTrustWorkspace.tsx";
+import { RealNameReviewQueue, UserDetailTrustSection } from "../../src/app/features/management/UserTrustWorkspace.tsx";
 
 function buildMockReviewRows(count: number): RealNameReviewItem[] {
   return Array.from({ length: count }, (_, idx) => ({
@@ -43,6 +44,7 @@ describe("Items 04 & 05: RealNameReviewQueue on-demand audited image view and ev
   beforeEach(() => {
     listRealNameMock.mockReset();
     reviewRealNameMock.mockReset();
+    getAdminUserTrustMock.mockReset();
     fetchIdentityImageMock.mockReset();
     fetchIdentityImageMock.mockResolvedValue(new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: "image/jpeg" }));
     if (typeof URL.createObjectURL !== "function") {
@@ -99,6 +101,69 @@ describe("Items 04 & 05: RealNameReviewQueue on-demand audited image view and ev
     });
     expect(fetchIdentityImageMock).toHaveBeenCalledWith(
       `/api/admin/trust/identity-files/${rows[0]!.back_file_id}/content`,
+      expect.anything(),
+    );
+  });
+
+  it("loads UserDetailTrustSection with ZERO image downloads and reveals front/back ID photos independently (1 request per side)", async () => {
+    const frontId = "21000000-0000-4000-8000-000000000001";
+    const backId = "31000000-0000-4000-8000-000000000001";
+    getAdminUserTrustMock.mockResolvedValueOnce({
+      identity: {
+        level: "L2",
+        status: "approved",
+        masked_real_name: "李*",
+        masked_id_number: "3101**********1234",
+        front_file_id: frontId,
+        back_file_id: backId,
+      },
+      creator: {
+        status: "none",
+        display_title: null,
+        specialties: [],
+      },
+      risk_metrics: {
+        after_sales_30d: 0,
+        paid_orders_30d: 5,
+        refund_rate_30d: 0,
+        cancels_24h: 0,
+        pending_payment_orders: 0,
+      },
+      risk_controls: {
+        restrict_review_direct: false,
+        restrict_fast_refund: false,
+        restrict_checkout: false,
+        risk_note: "",
+        version: 1,
+      },
+    });
+
+    render(<UserDetailTrustSection id="11000000-0000-4000-8000-000000000001" canManage />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/3101\*\*\*\*\*\*\*\*\*\*1234/)).toBeTruthy();
+    });
+
+    // Initial render performs ZERO ID image downloads
+    expect(fetchIdentityImageMock).toHaveBeenCalledTimes(0);
+
+    // Click front side ONLY -> 1 download (front), back stays unread
+    fireEvent.click(screen.getByRole("button", { name: /查看人像面/ }));
+    await waitFor(() => {
+      expect(fetchIdentityImageMock).toHaveBeenCalledTimes(1);
+    });
+    expect(fetchIdentityImageMock).toHaveBeenLastCalledWith(
+      `/api/admin/trust/identity-files/${frontId}/content`,
+      expect.anything(),
+    );
+
+    // Click back side ONLY when needed -> 2nd download (back)
+    fireEvent.click(screen.getByRole("button", { name: /查看国徽面/ }));
+    await waitFor(() => {
+      expect(fetchIdentityImageMock).toHaveBeenCalledTimes(2);
+    });
+    expect(fetchIdentityImageMock).toHaveBeenLastCalledWith(
+      `/api/admin/trust/identity-files/${backId}/content`,
       expect.anything(),
     );
   });

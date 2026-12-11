@@ -42,7 +42,7 @@ rm -rf .tmp/management-web-20261210 .tmp/pre-upgrade-1a3a8b14a.dump
 | --- | --- | --- | --- |
 | `pg16_audit_verify.mts`（原 35 项） | `R2-P0-01`（普通安装取消与冻结 0093/0149 校验） | `R2-P0-01` | 普通库 |
 | `pg16_audit_verify.mts` | `P1-08 (without table)`（无评价表双跑 `install.sql` 与总览） | `P1-08-NO-REV` | 受限库（无评价表） |
-| `pg16_audit_verify.mts` | `BASELINE` + `UPGRADE-1` + `P0-03`（原地升级与幂等重跑） | `UPGRADE-PRE`, `UPGRADE-PASS-1..3`, `UPGRADE-POST` | `1a3a8b14a` -> 12 SQL 升级 + 2 次幂等 |
+| `pg16_audit_verify.mts` | `BASELINE` + `UPGRADE-1` + `P0-03`（原地升级与幂等重跑） | `UPGRADE-PRE`, `UPGRADE-PASS-1..3`, `UPGRADE-POST` | 真实 `1a3a8b14a` 基线 -> 13 SQL 升级 + 2 次幂等 |
 | `pg16_audit_verify.mts` | `P1-01`（`request_refund` 重载无歧义与授权） | `P1-01`（升级为 6/7/8 参无默认参数校验） | 受限库 |
 | `pg16_audit_verify.mts` | `P1-06`（支付角色收窄 `after_sale_events.note/evidence`） | `P1-06` | 受限库 |
 | `pg16_audit_verify.mts` | `P0-01`, `P0-02`（未支付取消回库、停售 SKU 恢复库存后仍拦截） | `P0-01`, `P0-02` | 受限库 |
@@ -53,19 +53,19 @@ rm -rf .tmp/management-web-20261210 .tmp/pre-upgrade-1a3a8b14a.dump
 | `pg16_audit_verify.mts` | `P1-09`（多店订单收件箱会话隔离） | `P1-09` | 受限库 |
 | `pg16_audit_verify.mts` | `P1-11`, `SZN-03`, `B2-PLAT-P1-7`（评价公开回复与活跃评价下架） | `P1-11/SZN-03/B2-PLAT-P1-7` | 受限库 |
 | `pg16_audit_verify.mts` | `P1-12/P2-03`, `P1-15`, `SoD`, `SZN-01..05`, `B1-PLAT-P0-4`, `R2-mobile_templates` | `P1-12/P1-15/SoD/SZN-01..05` | 受限库 |
-| `pg16_audit_verify.mts` | `B1-PLAT-P0-2`（财务售后只读与订单读拆分） | `ITEM-08/B1-PLAT-P0-2` | 受限库 |
+| `pg16_audit_verify.mts` | `B1-PLAT-P0-2`（售后读与订单读视图最小权限隔离） | `ITEM-08/B1-PLAT-P0-2` | 受限库 |
 | `pg16_batch3_verify.mts`（原 6 项） | `B3-01..B3-06`（实名 L1->L2、私有文件隔离、一证一号、创作者、续期、反刷单/反刷评/风控） | `ITEM-04/05/B3/R-01..08` + `ITEM-04/05-ORD` | 普通库 + 受限库 |
 | `pg16_batch4_verify.mts`（原 7 项） | `B4-AI-1..3`（月度免费 AI 额度与对话 15 次/分限流） | `ITEM-03-ORD`, `ITEM-03/B4-AI` | 普通库 + 受限库 |
 | `pg16_batch4_verify.mts` | `B4-LINK-1..5`, `B4-SEC-1`（方案 A 关联授权、一键解绑、内部函数隔离） | `ITEM-06-ORD`, `ITEM-06/07/B4-LINK` | 普通库 + 受限库 |
 | `pg16_audit_remediation_verify.mts`（原 11 项） | `R-01..R-11`（防自批、RLS 收窄、平台信任 RBAC 拆分、续期防过期、全停售隐藏、售后视图权限） | `ITEM-04/05/B3/R-01..08`, `ITEM-08/B1-PLAT-P0-2`, `P1-12/P1-15/SoD/SZN-01..05` | 普通库 + 受限库 |
 | 官方权限探针（81 项） | `ops/consumer-permissions-20261207/regression/probe.mjs` | `OFFICIAL-PROBE` | 受限库（81/81） |
 | 整改项 01（退款限额） | 整数分失败关闭 + 独立支付上限 | `ITEM-01/R3-P1-02/R4-P1-04` + `tests/unit/phase2-store-console-chains.test.ts` | 单测 + 受限库 |
-| 整改项 02（售后暂存凭证） | 预上传暂存 + 同事务原子建单 + 旧端已发货兼容（补图前隐藏、首图原子转正）+ 新端退出恢复 | `ITEM-02-ORD`, `ITEM-02-RES` + 单元/移动端测试 | 普通库 + 受限库 + APP |
-| 整改项 03（免费月度 AI 额度） | 同数据普通/受限双跑（1 免费+1 购单赠送+1 积分=剩 9/10）、无 `plan_key` 回退、并发竞争、失败释放、同任务重试、上海跨月 | `ITEM-03-ORD`, `ITEM-03/B4-AI` | 普通库 + 受限库 |
-| 整改项 04–05（实名 HMAC 轮换与原图生命周期） | 同意与密钥前置检查、正反面按面独立查看审计、独立 `ido_deletion_worker` 擦除与升级 SQL、可运行孤儿清理 API/CLI | `ITEM-04/05-ORD`, `ITEM-04/05/B3/R-01..08`, `ITEM-05-DELETION-WORKER` + UI/单测 | 普通库 + 受限库 + 三端 |
+| 整改项 02（售后暂存凭证） | 预上传暂存 + 同事务原子建单 + 旧端已发货兼容（补图前隐藏、首图原子转正、客户端伪造标记剥离）+ 新端跨进程草稿与同幂等键恢复 | `ITEM-02-ORD`, `ITEM-02-RES` + 单元/移动端测试 | 普通库 + 受限库 + APP |
+| 整改项 03（免费月度 AI 额度） | 同数据普通/受限双跑（1 免费+1 购单赠送+1 积分=剩 9/10）、无 `plan_key` 回退；数据库资金函数层 2 路并发竞争、同任务防重、状态释放恢复与上海跨月 | `ITEM-03-ORD`, `ITEM-03/B4-AI` | 普通库 + 受限库（函数直调） |
+| 整改项 04–05（实名 HMAC 轮换与原图生命周期） | 同意与密钥前置检查、审核队列与用户详情双入口按面独立查看审计、真实 `1a3a8b14a` 旧注销基线原地升级与独立 `ido_deletion_worker` 擦除、可运行孤儿清理 API/CLI | `ITEM-04/05-ORD`, `ITEM-04/05/B3/R-01..08`, `ITEM-05-DELETION-WORKER` + UI/单测 | 普通库 + 受限库 + 三端 |
 | 整改项 06（关联商品失败关闭） | 缺表/缺函数/缺结果 503；单品未授权 403；无商品发布与草稿保留 | `ITEM-06-ORD`, `ITEM-06/07/B4-LINK` + 集成/单测 | 普通库 + 受限库 |
 | 整改项 07（店铺后台游标分页） | >50 作品 / >100 授权稳定游标分页、同时间戳、翻页间插入、服务端检索、跨店隔离 | `ITEM-07-ORD`, `ITEM-06/07/B4-LINK` + UI 测试 | 普通库 + 受限库 + 前端 |
-| 整改项 08（售后读取视图权限） | 普通/受限双模式统一 `finance_operator` 含 `platform.after_sales.read`（不含写）；真实岗位 JWT 经网关全链路验证；最小 5 列 `order_after_sale_summaries` | `ITEM-08/B1-PLAT-P0-2` + `verify-cold-start-mount.mjs#platformBuiltInRoles` | 受限库 + 真实受限全链路 |
+| 整改项 08（售后读取视图权限） | 普通/受限双模式最小权限 100% 对齐：`super_admin`、`order_operator`、`auditor` 可读售后，`finance_operator` 仅财务权限（结算 200 / 售后 403），`merchant_reviewer` 售后 403；5 个内置岗位经网关 TLS 全链路验证；最小 5 列 `order_after_sale_summaries` | `ITEM-08/B1-PLAT-P0-2` + `verify-cold-start-mount.mjs#platformBuiltInRoles` | 受限库 + 真实受限全链路 |
 | 整改项 09（15 分钟结账地址保活） | 整条交易栈 + 表单草稿豁免 | `apps/mobile/tests/foreground-resume-policy.test.tsx` | 移动端模拟时钟（真机单列待验） |
 | 整改项 10（结算全额退款顺序无关） | 4 分录总账+冲销口径（先记账再退款 == 先退款再记账；未完结=0 分录） | `ITEM-10-ORD`, `ITEM-10/P1-07` + `tests/integration/after-sales-settlement-postgres.test.ts` | 普通库 + 受限库 |
-| 整改项 11（独立发布清单与冷启动） | LF/CRLF 双检出 772 字节一致、篡改/缺件拦截、`edge -> 受限 api(ido_consumer_web) -> management-book` 实起、完整 `1a3a8b14a` 归档 + 升级前备份实起回滚 | `verify-cold-start-mount.mjs` | Docker 旧镜像全链路实测 |
+| 整改项 11（独立发布清单与冷启动） | LF/CRLF 双检出 772 字节一致、篡改/缺件拦截、`edge -> 受限 api(ido_consumer_web) -> management-book` 实起、完整 `1a3a8b14a` 真旧注销备份 + 分层 `20261207` 覆盖与旧网关静态包实起回滚 | `verify-cold-start-mount.mjs` | Docker 旧镜像全链路实测 |
