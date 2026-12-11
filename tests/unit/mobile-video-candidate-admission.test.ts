@@ -9,6 +9,8 @@ const mobile = path.join(root, "apps/mobile");
 const registry = JSON.parse(await readFile(path.join(root, "config/mobile-sdk-registry.json"), "utf8"));
 const entry = registry.packages.find((item: { name: string }) => item.name === "expo-video");
 const capability = registry.capabilities.find((item: { id: string }) => item.id === "short-video-feed");
+const stagingEntry = { ...entry, status: "spike-required" };
+const stagingCapability = { ...capability, status: "spike-required" };
 const now = Date.parse("2026-12-06T03:00:01.000Z");
 const temporaryRoot = path.join(root, ".tmp/video-admission-fixtures");
 const fixtures: string[] = [];
@@ -31,35 +33,39 @@ afterEach(async () => {
   }
 });
 describe("exact main video source admission", () => {
-  it("accepts the reviewed package and capability only", async () => {
-    expect(await admittedVideoInternalSource(root, mobile, entry, now)).toBe(true);
-    expect(await admittedVideoInternalSource(root, mobile, capability, now)).toBe(true);
-    expect(await admittedVideoInternalSource(root, mobile, { ...entry, name: "expo-camera" }, now)).toBe(false);
-    expect(await admittedVideoInternalSource(root, mobile, { ...entry, internalCandidateException: undefined }, now)).toBe(false);
-    expect(await admittedVideoInternalSource(root, mobile, { ...entry, candidateSpec: "57.0.5" }, now)).toBe(false);
+  it("records ADR-0017 production approval and keeps staging exception guard fail-closed", async () => {
+    expect(entry.status).toBe("approved");
+    expect(entry.allowedSpec).toBe("57.0.2");
+    expect(capability.status).toBe("approved");
+    expect(await admittedVideoInternalSource(root, mobile, stagingEntry, now)).toBe(true);
+    expect(await admittedVideoInternalSource(root, mobile, stagingCapability, now)).toBe(true);
+    expect(await admittedVideoInternalSource(root, mobile, entry, now)).toBe(false);
+    expect(await admittedVideoInternalSource(root, mobile, { ...stagingEntry, name: "expo-camera" }, now)).toBe(false);
+    expect(await admittedVideoInternalSource(root, mobile, { ...stagingEntry, internalCandidateException: undefined }, now)).toBe(false);
+    expect(await admittedVideoInternalSource(root, mobile, { ...stagingEntry, candidateSpec: "57.0.5" }, now)).toBe(false);
   });
   it("does not renew approval when timestamps or production eligibility are edited", async () => {
     for (const changed of [{ expiresAt: "2027-01-01T00:00:00.000Z" }, { productionEligible: true }, { id: "another" }]) {
-      expect(await admittedVideoInternalSource(root, mobile, { ...entry, internalCandidateException: { ...entry.internalCandidateException, ...changed } }, now)).toBe(false);
+      expect(await admittedVideoInternalSource(root, mobile, { ...stagingEntry, internalCandidateException: { ...stagingEntry.internalCandidateException, ...changed } }, now)).toBe(false);
     }
-    expect(await admittedVideoInternalSource(root, mobile, entry, Date.parse("2026-12-13T03:00:00.000Z"))).toBe(false);
+    expect(await admittedVideoInternalSource(root, mobile, stagingEntry, Date.parse("2026-12-13T03:00:00.000Z"))).toBe(false);
   });
   it("rejects altered provider source and removed source audit entries", async () => {
     const folder = await fixture(), app = path.join(folder, "apps/mobile");
     await writeFile(path.join(app, "src/platform/media/video/MainVideoProvider.tsx"), "export const bypass = true;\n");
-    expect(await admittedVideoInternalSource(folder, app, entry, now)).toBe(false);
+    expect(await admittedVideoInternalSource(folder, app, stagingEntry, now)).toBe(false);
     const auditFile = path.join(app, "config/video-main-source-audit.json");
     const audit = JSON.parse(await readFile(auditFile, "utf8")); delete audit.files["src/platform/media/video/MainVideoProvider.tsx"];
     await writeFile(auditFile, JSON.stringify(audit));
-    expect(await admittedVideoInternalSource(folder, app, entry, now)).toBe(false);
+    expect(await admittedVideoInternalSource(folder, app, stagingEntry, now)).toBe(false);
   });
   it("rejects an altered dependency and an unaccepted ADR", async () => {
     const folder = await fixture(), app = path.join(folder, "apps/mobile");
     const pkgFile = path.join(app, "package.json"), original = await readFile(pkgFile, "utf8"), pkg = JSON.parse(original);
     pkg.dependencies["expo-video"] = "57.0.5"; await writeFile(pkgFile, JSON.stringify(pkg));
-    expect(await admittedVideoInternalSource(folder, app, entry, now)).toBe(false);
+    expect(await admittedVideoInternalSource(folder, app, stagingEntry, now)).toBe(false);
     await writeFile(pkgFile, original);
-    await writeFile(path.join(folder, entry.internalCandidateException.adr), "状态：Proposed");
-    expect(await admittedVideoInternalSource(folder, app, entry, now)).toBe(false);
+    await writeFile(path.join(folder, stagingEntry.internalCandidateException.adr), "状态：Proposed");
+    expect(await admittedVideoInternalSource(folder, app, stagingEntry, now)).toBe(false);
   });
 });

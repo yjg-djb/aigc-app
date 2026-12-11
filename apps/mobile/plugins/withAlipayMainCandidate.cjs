@@ -15,8 +15,9 @@ function configureInfoPlist(info, config) {
       && !isExpoRootEntry(t))
     || (info.IdoAlipayCallbackScheme && info.IdoAlipayCallbackScheme !== c.paymentScheme)) throw new Error('ALIPAY_CALLBACK_CONFLICT');
   return { ...info, IdoAlipayCallbackScheme: c.paymentScheme, IdoAlipayCandidateId: c.id,
-    IdoAlipayCandidateExpiresAt: c.expiresAt, IdoAlipayCandidateEnvironment: c.environment,
-    IdoAlipayCandidateProductionEligible: false,
+    ...(c.expiresAt ? { IdoAlipayCandidateExpiresAt: c.expiresAt } : {}),
+    IdoAlipayCandidateEnvironment: c.environment,
+    IdoAlipayCandidateProductionEligible: c.productionEligible === true,
     NSAppTransportSecurity: { NSAllowsArbitraryLoads: false, NSAllowsLocalNetworking: false },
     LSApplicationQueriesSchemes: [...new Set([...queries, 'alipay', 'alipays'])],
     CFBundleURLTypes: [...types.filter(t => t.CFBundleURLName !== 'ido.alipay.payment')

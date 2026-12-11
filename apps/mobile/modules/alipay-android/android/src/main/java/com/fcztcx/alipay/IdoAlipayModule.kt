@@ -19,6 +19,7 @@ class IdoAlipayModule : Module() {
   companion object {
     private const val APPLICATION_ID = "com.fcztcx.mobile"
     private const val CANDIDATE_ID = "alipay-android-internal-20261206-v1"
+    private const val PRODUCTION_CANDIDATE_ID = "alipay-android-prod-20261211-v1"
     private const val EXPIRES_AT = "2026-12-13T03:00:00.000Z"
     private const val ACCEPTED_EPOCH_SECONDS = 1796526000L
     // Fixed epoch instead of parsing the ISO date: the Java time API needs API 26, and minSdk is 24 without desugaring.
@@ -48,9 +49,15 @@ class IdoAlipayModule : Module() {
       return emptyMap()
     }
     val meta = info.metaData ?: return emptyMap()
+    val env = meta.getString(META + "ENVIRONMENT")
+    val configuredId = meta.getString(META + "CANDIDATE_ID")
+    // ADR-0017 production store release: bound strictly to package name and approved release ID without a 7-day kill-switch.
+    if (env == "production" && configuredId == PRODUCTION_CANDIDATE_ID && meta.getBoolean(META + "PRODUCTION_ELIGIBLE", false)) {
+      return mapOf("candidateId" to PRODUCTION_CANDIDATE_ID, "applicationId" to APPLICATION_ID, "environment" to "production")
+    }
     // The manifest parser stores android:value="false" as a Boolean, so that marker is read as one; a missing or
     // non-boolean value keeps the default true and fails closed.
-    if (meta.getString(META + "CANDIDATE_ID") != CANDIDATE_ID || meta.getString(META + "ENVIRONMENT") != "staging" ||
+    if (configuredId != CANDIDATE_ID || env != "staging" ||
       meta.getBoolean(META + "PRODUCTION_ELIGIBLE", true) || meta.getString(META + "EXPIRES_AT") != EXPIRES_AT) return emptyMap()
     val now = System.currentTimeMillis()
     if (now >= EXPIRES_EPOCH_SECONDS * 1000 || now < ACCEPTED_EPOCH_SECONDS * 1000) return emptyMap()

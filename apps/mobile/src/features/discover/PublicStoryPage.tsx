@@ -266,7 +266,10 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
     </ScrollView>
     <View style={styles.bottom} accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"}>
       <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`打开${content.author.name}的主页`} onPress={() => setAuthorVisible(true)} style={styles.authorLink}><Text style={styles.author}>@{content.author.name}</Text></Pressable>
+        <View style={styles.authorRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`打开${content.author.name}的主页`} onPress={() => setAuthorVisible(true)} style={styles.authorLink}><Text style={styles.author}>@{content.author.name}</Text></Pressable>
+          {content.kind !== "video" ? <View style={styles.aiBadge}><Text style={styles.aiBadgeText}>AI 生成</Text></View> : null}
+        </View>
         <Pressable accessibilityRole="button" accessibilityHint={copy.detailsHint} onPress={() => onOpenContent(content.id)} style={styles.captionAction}>
           {showCombinedTitle ? (
             <Text numberOfLines={3} style={styles.body}>
@@ -396,7 +399,10 @@ const styles = StyleSheet.create({
   avatarPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.darkGlass, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.inverse },
   followAction: { position: "absolute", top: touchTargets.minimum - 10, width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "flex-start" },
   followBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.railLike, borderWidth: 1.5, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },
+  authorRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" },
   authorLink: { minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }, authorScreen: { flex: 1, backgroundColor: colors.canvas },
+  aiBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.pill, backgroundColor: "rgba(17, 24, 39, 0.56)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255, 255, 255, 0.28)" },
+  aiBadgeText: { fontSize: 11, lineHeight: 15, fontWeight: "600", color: "rgba(255, 255, 255, 0.92)" },
   inverse: { ...typography.heading, color: colors.inverse }, muted: { ...typography.small, color: colors.inverseMuted },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "46%" },
   captionScroll: { flexShrink: 1, marginRight: 78 }, caption: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md }, author: { fontSize: 17, lineHeight: 23, fontWeight: "700", color: colors.inverse, textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },

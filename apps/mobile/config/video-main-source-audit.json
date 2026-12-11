@@ -2,16 +2,16 @@
   "candidateId": "feed-video-internal-20261206-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
-    "App.tsx": "48c02c71290eafc6591c73292acba7b5504e6e1157f23bebe0cb8df99fcea2a3",
-    "app.config.mjs": "a0131d0295076826dcfe8f5e345f9568deda25e1775ec1e1f067263ded7fe41d",
-    "config/video-main-candidate.cjs": "8d1ffd0a6322ff77cca2beb817b6e99506e1661ea700d8f5f9a8291f278e286b",
+    "App.tsx": "e64dc0c15ce2bed7a620674d37a03fb7839afdf707137ab968cdc572494fab00",
+    "app.config.mjs": "c3edfb5090781876c4412c41b5566953b6943cb3f2c1f251c1040356e39ff9cf",
+    "config/video-main-candidate.cjs": "0e1efc8bb61ec383ffc0a219b3258b432f4ffbeba604db12bb3fceb05cb27426",
     "config/video-main-candidate.json": "f81d26a6f1ae0679dd007e330db70209e0c723a9472aacb6f1cabf664c0b3cb3",
-    "eas.json": "cd73de1f072f5edd05931af33608b05215a7acc3ae5b69483c2c4aee68fcd7c6",
+    "eas.json": "9eae60ce4e913e63812af33d6a44ba2e1e30868bcfca61d5f2d6bda68ef2c44b",
     "package.json": "eed383373b0e4325d9cf2ef498319e0407126817623762822eb3de5fa5a9fc36",
     "pnpm-lock.yaml": "9e4f4218270761842aa042ffe6ba952d336e6d42408cc9ecdce6c9b0f4fa8d80",
     "src/platform/media/video/ExpoFeedVideo.tsx": "acce2955e1f5d7faffb4497fc63b37072c2c04a7a78d517a5a138315d434663a",
     "src/platform/media/video/MainVideoProvider.tsx": "2948ceb3d495cd3de5dce4191fd7462ffd3cf4c3b7cd2285918870cf1d1f3176",
     "src/platform/media/video/createFeedPlayback.ts": "fabfed336b79bade86ba8b981d0e4a86347584df718d20c01cb6c564017cd36f",
-    "src/platform/media/video/videoRuntimePolicy.ts": "67dd677f0a55929113f2a73c5c21781638b41f190dbf58d60bf76e364ee1c090"
+    "src/platform/media/video/videoRuntimePolicy.ts": "a768a8c21c1845f8a1e5f8070f561c1a8d205074206320730a1435fe2d031ec9"
   }
 }

@@ -7,7 +7,12 @@ const PREFIX = 'com.fcztcx.alipay.';
 function configureAndroidManifest(manifest, config) {
   const c = assertAndroidCandidateExpoConfig(config);
   const application = AndroidConfig.Manifest.getMainApplicationOrThrow(manifest);
-  const values = { CANDIDATE_ID: c.id, ENVIRONMENT: c.environment, PRODUCTION_ELIGIBLE: 'false', EXPIRES_AT: c.expiresAt };
+  const values = {
+    CANDIDATE_ID: c.id,
+    ENVIRONMENT: c.environment,
+    PRODUCTION_ELIGIBLE: c.productionEligible === true ? 'true' : 'false',
+    ...(c.expiresAt ? { EXPIRES_AT: c.expiresAt } : {}),
+  };
   const existing = (application['meta-data'] ?? []).filter(item => String(item?.$?.['android:name'] ?? '').startsWith(PREFIX));
   for (const item of existing) {
     const key = item.$['android:name'].slice(PREFIX.length);

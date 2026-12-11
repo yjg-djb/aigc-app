@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastReviewedAt": "2026-11-03",
+  "lastReviewedAt": "2026-12-11",
   "packages": [
     {
       "name": "expo",
@@ -92,8 +92,8 @@
     },
     {
       "name": "expo-video",
-      "status": "spike-required",
-      "versionPolicy": "expo-aligned-exact-after-approval",
+      "status": "approved",
+      "versionPolicy": "exact",
       "candidateSpec": "57.0.2",
       "directImportAllowed": false,
       "allowedImportRoots": [
@@ -146,12 +146,19 @@
           "expiresAt": "2026-11-16T03:00:00.000Z",
           "productionEligible": false
         }
-      ]
+      ],
+      "allowedSpec": "57.0.2",
+      "productionApproval": {
+        "id": "feed-video-prod-20261211-v1",
+        "adr": "docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md",
+        "approvedAt": "2026-12-11T07:15:00.000Z",
+        "productionEligible": true
+      }
     },
     {
       "name": "expo-image-picker",
-      "status": "spike-required",
-      "versionPolicy": "expo-aligned-exact-after-approval",
+      "status": "approved",
+      "versionPolicy": "exact",
       "candidateSpec": "57.0.7",
       "directImportAllowed": false,
       "allowedImportRoots": [
@@ -223,12 +230,19 @@
           "expiresAt": "2026-11-16T03:00:00.000Z",
           "productionEligible": false
         }
-      ]
+      ],
+      "allowedSpec": "57.0.7",
+      "productionApproval": {
+        "id": "creation-materials-prod-20261211-v1",
+        "adr": "docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md",
+        "approvedAt": "2026-12-11T07:15:00.000Z",
+        "productionEligible": true
+      }
     },
     {
       "name": "expo-file-system",
-      "status": "spike-required",
-      "versionPolicy": "expo-aligned-exact-after-approval",
+      "status": "approved",
+      "versionPolicy": "exact",
       "candidateSpec": "57.0.1",
       "directImportAllowed": false,
       "allowedImportRoots": [
@@ -300,12 +314,19 @@
           "expiresAt": "2026-11-16T03:00:00.000Z",
           "productionEligible": false
         }
-      ]
+      ],
+      "allowedSpec": "57.0.1",
+      "productionApproval": {
+        "id": "creation-materials-prod-20261211-v1",
+        "adr": "docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md",
+        "approvedAt": "2026-12-11T07:15:00.000Z",
+        "productionEligible": true
+      }
     },
     {
       "name": "expo-image-loader",
-      "status": "spike-required",
-      "versionPolicy": "expo-aligned-exact-after-approval",
+      "status": "approved",
+      "versionPolicy": "exact",
       "candidateSpec": "57.0.1",
       "directImportAllowed": false,
       "allowedImportRoots": [
@@ -377,7 +398,14 @@
           "expiresAt": "2026-11-16T03:00:00.000Z",
           "productionEligible": false
         }
-      ]
+      ],
+      "allowedSpec": "57.0.1",
+      "productionApproval": {
+        "id": "creation-materials-prod-20261211-v1",
+        "adr": "docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md",
+        "approvedAt": "2026-12-11T07:15:00.000Z",
+        "productionEligible": true
+      }
     }
   ],
   "capabilities": [
@@ -441,7 +469,7 @@
     {
       "id": "alipay-app-sdk",
       "priority": "P0",
-      "status": "spike-required",
+      "status": "approved",
       "platforms": [
         "android",
         "ios"
@@ -565,7 +593,14 @@
           "expiresAt": "2026-11-16T03:00:00.000Z",
           "productionEligible": false
         }
-      ]
+      ],
+      "productionApproval": {
+        "iosId": "alipay-ios-prod-20261211-v1",
+        "androidId": "alipay-android-prod-20261211-v1",
+        "adr": "docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md",
+        "approvedAt": "2026-12-11T07:15:00.000Z",
+        "productionEligible": true
+      }
     },
     {
       "id": "china-mobile-push",
@@ -622,7 +657,7 @@
     {
       "id": "short-video-feed",
       "priority": "P0",
-      "status": "spike-required",
+      "status": "approved",
       "platforms": [
         "android",
         "ios"
@@ -690,12 +725,18 @@
           "expiresAt": "2026-11-16T03:00:00.000Z",
           "productionEligible": false
         }
-      ]
+      ],
+      "productionApproval": {
+        "id": "feed-video-prod-20261211-v1",
+        "adr": "docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md",
+        "approvedAt": "2026-12-11T07:15:00.000Z",
+        "productionEligible": true
+      }
     },
     {
       "id": "camera-gallery-upload",
       "priority": "P0",
-      "status": "spike-required",
+      "status": "approved",
       "platforms": [
         "android",
         "ios"
@@ -782,7 +823,13 @@
           "expiresAt": "2026-11-16T03:00:00.000Z",
           "productionEligible": false
         }
-      ]
+      ],
+      "productionApproval": {
+        "id": "creation-materials-prod-20261211-v1",
+        "adr": "docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md",
+        "approvedAt": "2026-12-11T07:15:00.000Z",
+        "productionEligible": true
+      }
     },
     {
       "id": "secure-credential-storage",
@@ -871,7 +918,7 @@
     {
       "id": "system-speech-input",
       "priority": "P1",
-      "status": "spike-required",
+      "status": "approved",
       "platforms": [
         "ios",
         "android"
@@ -924,7 +971,13 @@
           "expiresAt": "2026-11-16T03:00:00.000Z",
           "productionEligible": false
         }
-      ]
+      ],
+      "productionApproval": {
+        "id": "voice-input-prod-20261211-v1",
+        "adr": "docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md",
+        "approvedAt": "2026-12-11T07:15:00.000Z",
+        "productionEligible": true
+      }
     },
     {
       "id": "clipboard-poster-sharing",

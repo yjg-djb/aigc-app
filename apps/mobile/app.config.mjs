@@ -57,10 +57,10 @@ export function createConfig(environment = process.env) {
   if (alipayAndroidCandidate) plugins.push("./plugins/withAlipayAndroidCandidate.cjs");
 
   return {
-    name: "AI 个性化平台",
+    name: "具象",
     slug: "ai-personalization-mobile",
     owner: "ido_pp",
-    version: "0.1.0",
+    version: "1.0.0",
     icon: "./assets/ido-app-icon-v1.png",
     scheme: alipayCandidate ? [scheme, alipayCandidate.paymentScheme] : scheme,
     orientation: "portrait",
@@ -81,16 +81,25 @@ export function createConfig(environment = process.env) {
     },
     plugins,
     extra: {
-      materialsMainCandidate: {id:materialsCandidate.id,productionEligible:false},
+      materialsMainCandidate: { id: materialsCandidate.id, productionEligible: materialsCandidate.productionEligible === true },
       eas: { projectId: EAS_PROJECT_ID },
-      videoMainCandidate: { id: videoCandidate.id, productionEligible: false, expiresAt: videoCandidate.expiresAt },
-      voiceMainCandidate: { id: voiceCandidate.id, productionEligible: false, expiresAt: voiceCandidate.expiresAt },
-      ...(alipayCandidate ? { alipayMainCandidate: { id: alipayCandidate.id, productionEligible: false, expiresAt: alipayCandidate.expiresAt } } : {}),
-      ...(alipayAndroidCandidate ? { alipayAndroidCandidate: { id: alipayAndroidCandidate.id, productionEligible: false, expiresAt: alipayAndroidCandidate.expiresAt } } : {}),
+      videoMainCandidate: { id: videoCandidate.id, productionEligible: videoCandidate.productionEligible === true, expiresAt: videoCandidate.expiresAt ?? null },
+      voiceMainCandidate: { id: voiceCandidate.id, productionEligible: voiceCandidate.productionEligible === true, expiresAt: voiceCandidate.expiresAt ?? null },
+      ...(alipayCandidate ? { alipayMainCandidate: { id: alipayCandidate.id, productionEligible: alipayCandidate.productionEligible === true, expiresAt: alipayCandidate.expiresAt ?? null } } : {}),
+      ...(alipayAndroidCandidate ? { alipayAndroidCandidate: { id: alipayAndroidCandidate.id, productionEligible: alipayAndroidCandidate.productionEligible === true, expiresAt: alipayAndroidCandidate.expiresAt ?? null } } : {}),
+      legal: {
+        appName: "具象",
+        icpNumber: String(environment.EXPO_PUBLIC_APP_ICP_NUMBER || "粤ICP备2025438621号").trim(),
+        operatorName: "深圳市丰创智拓科技有限公司",
+        supportEmail: "19926587929@163.com",
+        baseUrl: String(environment.EXPO_PUBLIC_LEGAL_BASE_URL || (mobileEnvironment === "production" ? "https://api.fcztcx.com/legal" : "https://staging.fcztcx.com/legal")).trim(),
+      },
       publicRuntime: {
         environment: mobileEnvironment,
         productShell: "five-entry-foundation",
-        nativeCapabilitiesEnabled: ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate", "system-speech-input-internal-candidate"],
+        nativeCapabilitiesEnabled: mobileEnvironment === "production"
+          ? ["secure-credential-storage", "short-video-feed", "camera-gallery-upload", "system-speech-input", "alipay-app-sdk"]
+          : ["secure-credential-storage", "short-video-feed-internal-candidate", "creation-materials-internal-candidate", "system-speech-input-internal-candidate"],
         developmentClientEnabled,
       },
     },

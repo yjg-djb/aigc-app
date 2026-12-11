@@ -46,7 +46,7 @@ it.each(["reserved", "released", "charged"] as const)("reports unavailable refer
     task={{ ...task, state: "failed", reason: "AI_DESIGNER_REFERENCE_UNAVAILABLE", billing: { ...task.billing, state: billingState } }}
     onReload={vi.fn()} />);
   expect(view.getByText(billingState === "released" ? copy.referenceUnavailableReleased : copy.referenceUnavailable)).toBeDefined();
-  if (billingState !== "released") expect(view.queryByText(/本次未扣积分/u)).toBeNull();
+  if (billingState !== "released") expect(view.queryByText(/本次未扣减额度/u)).toBeNull();
 });
 
 it.each(["reserved", "released", "charged"] as const)("reports output review resolution without inventing a refund when billing is %s", billingState => {
@@ -55,7 +55,7 @@ it.each(["reserved", "released", "charged"] as const)("reports output review res
     task={{ ...task, state: "failed", reason: "AI_AGENT_OUTPUT_REVIEW_UNAVAILABLE", billing: { ...task.billing, state: billingState } }}
     onReload={onReload} />);
   expect(view.getByText(billingState === "released" ? copy.outputReviewUnavailableReleased : copy.outputReviewUnavailable)).toBeDefined();
-  if (billingState !== "released") expect(view.queryByText(/积分已退回/u)).toBeNull();
+  if (billingState !== "released") expect(view.queryByText(/额度已退回/u)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: copy.retryRead }));
   expect(onReload).toHaveBeenCalledOnce();
 });
@@ -107,7 +107,7 @@ it.each([
     task={{ ...task, state: "failed", reason, billing: { ...task.billing, state: "reserved" } }}
     onReload={onReload} onTaskReload={onTaskReload} />);
   expect(view.getByText(message)).toBeDefined();
-  expect(view.queryByText(/积分已退回|本次未扣积分/u)).toBeNull();
+  expect(view.queryByText(/额度已退回|本次未扣减额度/u)).toBeNull();
   fireEvent.click(view.getByRole("button", { name: copy.retryRead }));
   expect(onTaskReload).toHaveBeenCalledOnce(); expect(onReload).not.toHaveBeenCalled();
 });

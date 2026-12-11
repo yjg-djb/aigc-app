@@ -1,0 +1,32 @@
+{
+  "format": "ido-legal-static-v1",
+  "version": "2026-12-11-v1",
+  "appName": "具象",
+  "bundleId": "com.fcztcx.mobile",
+  "icpNumber": "粤ICP备2025438621号",
+  "operatorName": "深圳市丰创智拓科技有限公司",
+  "supportEmail": "19926587929@163.com",
+  "recommendedPublicBaseUrl": "https://api.fcztcx.com/legal",
+  "files": {
+    "terms.html": {
+      "bytes": 8728,
+      "sha256": "fee465d0c0d9ab66a6fe7207c6bbe184c67bc4d9a664a606d1fad087a1a05798"
+    },
+    "app-privacy.html": {
+      "bytes": 8532,
+      "sha256": "04ccfcce9759ad01a5a202abbd76cfa66c79f88281c112433e5e872b250b6afb"
+    },
+    "third-parties.html": {
+      "bytes": 6631,
+      "sha256": "78504f8a5a2263e01bc58cf90612f32e9dc62cdfc2ef8349455eb3de7b0a73b1"
+    },
+    "support.html": {
+      "bytes": 4668,
+      "sha256": "cca15683a4c8a7adf473ee9dc08221eb862ace15dcf5111c2957b13996d9c136"
+    },
+    "index.html": {
+      "bytes": 3251,
+      "sha256": "de5bf4c0cf3d02a50549519dbe766e4071ee49e9479aba64868789af52aa43cb"
+    }
+  }
+}

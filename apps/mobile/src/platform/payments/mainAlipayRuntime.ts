@@ -1,5 +1,5 @@
-import { candidate, candidateRuntimeAllowed } from "../../../config/alipay-main-candidate.cjs";
-import { candidate as androidCandidate, androidCandidateRuntimeAllowed } from "../../../config/alipay-android-candidate.cjs";
+import { candidate, productionCandidate, candidateRuntimeAllowed } from "../../../config/alipay-main-candidate.cjs";
+import { candidate as androidCandidate, productionCandidate as androidProductionCandidate, androidCandidateRuntimeAllowed } from "../../../config/alipay-android-candidate.cjs";
 import type { MobileApiClient } from "../network/apiClient.ts";
 import { createAlipayCandidateAdapter, type AlipayNativeBridge } from "./createAlipayCandidateAdapter.ts";
 import { createAlipayPaymentRuntime, paymentRuntime } from "../../shared/payments/paymentRuntime.ts";
@@ -28,6 +28,8 @@ export function createMainAlipayRuntime(options: MainAlipayRuntimeOptions) {
   const adapter = createAlipayCandidateAdapter({ module: options.module, sessionBinding: binding,
     currentSessionBinding: options.currentSessionBinding, privacyAccepted: options.privacyAccepted,
     candidateAllowed: () => isMainAlipayCandidateAvailable(options), now: options.now });
-  const selected = options.platform === "android" ? androidCandidate : candidate;
+  const selected = options.platform === "android"
+    ? (options.apiBaseUrl === androidProductionCandidate.apiBaseUrl ? androidProductionCandidate : androidCandidate)
+    : (options.apiBaseUrl === productionCandidate.apiBaseUrl ? productionCandidate : candidate);
   return createAlipayPaymentRuntime({ enabled: true, apiBaseUrl: selected.apiBaseUrl, alipay: selected.alipay }, { client: options.client, adapter });
 }

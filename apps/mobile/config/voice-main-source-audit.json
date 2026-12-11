@@ -2,8 +2,8 @@
   "candidateId": "voice-input-internal-20261206-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
-    "app.config.mjs": "a0131d0295076826dcfe8f5e345f9568deda25e1775ec1e1f067263ded7fe41d",
-    "config/voice-main-candidate.cjs": "9152d0b0356be302486499cf42f8e3c437afb4c54fde8d7233947ba53b159a2a",
+    "app.config.mjs": "c3edfb5090781876c4412c41b5566953b6943cb3f2c1f251c1040356e39ff9cf",
+    "config/voice-main-candidate.cjs": "e98a32adae1b81dd6f08e26bb485fcc4173def7b20b86943255fc1b96469b5a7",
     "config/voice-main-candidate.json": "13570f10bdd158633b1d124b12bed67c151c1c29b0103091e8b4c07e954649cd",
     "modules/voice/android/build.gradle": "274040a0d068158c04854667f03b7b72481b214a316363d959c1865524c08f3c",
     "modules/voice/android/src/main/AndroidManifest.xml": "343d5be1ac17cdd45d1a2f2ddc616c509290e655869125a9422a96d88aa66066",
@@ -15,6 +15,6 @@
     "plugins/withVoiceInputCandidate.cjs": "c267eaa9f0c4f258e81d9a719d4e67ffecd19c8044abcbb2fa4c8c6488fe2db6",
     "src/platform/media/voice/createVoiceAdapter.ts": "b96e794c5e02b713a72896036e8fb66c882843ff1e3ee1e4bb5a5aeb81771a85",
     "src/platform/media/voice/mainVoiceInput.ts": "4d4f74e6c64b356321e3661975b437ffcee1b84174a324c6a30ca523c3f5b0af",
-    "src/platform/media/voice/voiceRuntimePolicy.ts": "de06edad7847ef121beb9dc1b121b8107323171b13557e03080814e3be04a8c7"
+    "src/platform/media/voice/voiceRuntimePolicy.ts": "793327d7abb52a81af262fb34e7f8873917c7e5a1b49605fdcc464b3c6310dba"
   }
 }

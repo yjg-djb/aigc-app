@@ -15,20 +15,24 @@ final class IdoAlipayHandoff {
 
   var configuration: [String: String] {
     let expected = "fcztcx-alipay-pay"
+    guard Bundle.main.bundleIdentifier == "com.fcztcx.mobile",
+      Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCallbackScheme") as? String == expected,
+      let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
+      types.contains(where: { ($0["CFBundleURLSchemes"] as? [String])?.contains(expected) == true }) else { return [:] }
+    let env = Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateEnvironment") as? String
+    let prodEligible = Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateProductionEligible") as? Bool
+    let configuredId = Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateId") as? String
+    if env == "production" && prodEligible == true && configuredId == "alipay-ios-prod-20261211-v1" {
+      return ["candidateId": "alipay-ios-prod-20261211-v1", "bundleId": "com.fcztcx.mobile", "paymentScheme": expected, "environment": "production"]
+    }
     let candidateId = "alipay-ios-internal-20261206-v1"
     let expiresAt = "2026-12-13T03:00:00.000Z"
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    guard Bundle.main.bundleIdentifier == "com.fcztcx.mobile",
-      Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateId") as? String == candidateId,
-      Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateEnvironment") as? String == "staging",
-      Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateProductionEligible") as? Bool == false,
+    guard env == "staging", prodEligible == false, configuredId == candidateId,
       Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCandidateExpiresAt") as? String == expiresAt,
       let deadline = formatter.date(from: expiresAt), Date() < deadline,
       Date().timeIntervalSince1970 >= 1796526000 else { return [:] }
-    guard Bundle.main.object(forInfoDictionaryKey: "IdoAlipayCallbackScheme") as? String == expected,
-      let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]],
-      types.contains(where: { ($0["CFBundleURLSchemes"] as? [String])?.contains(expected) == true }) else { return [:] }
     return ["candidateId": candidateId, "bundleId": "com.fcztcx.mobile", "paymentScheme": expected, "expiresAt": expiresAt]
   }
 

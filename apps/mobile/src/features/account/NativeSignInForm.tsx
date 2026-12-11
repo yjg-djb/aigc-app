@@ -78,6 +78,11 @@ export function NativeSignInForm({ signIn, session, availability, onOtherMethod,
         <Text accessibilityRole="link" onPress={() => policy(availability.policy.termsUrl)} style={styles.link}>{copy.terms}</Text>{copy.and}
         <Text accessibilityRole="link" onPress={() => policy(availability.policy.privacyUrl)} style={styles.link}>{copy.privacy}</Text>{copy.autoRegister}
       </Text>
+    </View> : form.mode === "password" ? <View style={styles.consent}>
+      <Text style={styles.consentText}>登录前可查阅
+        <Text accessibilityRole="link" onPress={() => policy(availability.policy.termsUrl)} style={styles.link}>{copy.terms}</Text>与
+        <Text accessibilityRole="link" onPress={() => policy(availability.policy.privacyUrl)} style={styles.link}>{copy.privacy}</Text>
+      </Text>
     </View> : null}
     {resetAccount ? null : form.mode === "reset" ? <Pressable accessibilityRole="button" disabled={locked} onPress={() => form.setMode("password")} style={styles.secondary}>
       <Text style={styles.secondaryText}>{copy.backToSignIn}</Text>

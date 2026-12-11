@@ -19,6 +19,8 @@ const configs = ["development", "staging"].map((environment) =>
 
 assert.deepEqual(configs.map((config) => config.extra.publicRuntime.environment), ["development", "staging"]);
 for (const config of configs) {
+  assert.equal(config.name, "具象");
+  assert.equal(config.version, "1.0.0");
   assert.equal(config.newArchEnabled, true);
   assert.equal(config.icon, "./assets/ido-app-icon-v1.png");
   assert.equal(config.jsEngine, "hermes");
@@ -27,6 +29,8 @@ for (const config of configs) {
   assert.deepEqual(config.extra.voiceMainCandidate, { id: "voice-input-internal-20261206-v1", productionEligible: false, expiresAt: "2026-12-13T03:00:00.000Z" });
   assert.equal(config.extra.publicRuntime.developmentClientEnabled, false);
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
+  assert.equal(config.extra.legal.appName, "具象");
+  assert.equal(config.extra.legal.icpNumber, "粤ICP备2025438621号");
   assert.equal(config.ios.bundleIdentifier.includes(".spike."), false);
   assert.equal(config.android.package.includes(".spike."), false);
   const serialized = JSON.stringify(config).toLowerCase();
@@ -34,6 +38,8 @@ for (const config of configs) {
     assert.equal(serialized.includes(forbidden), false, `public config contains forbidden key: ${forbidden}`);
   }
 }
+
+// Production env pointing at staging API MUST STILL be rejected fail-closed!
 assert.throws(() => createConfig({ ...base, MOBILE_ENV: "production", EXPO_PUBLIC_MOBILE_ENV: "production" }), /VIDEO_INTERNAL_CANDIDATE_DENIED/);
 // The mirror transports MOBILE_ENV into JS; it cannot select a different audience or bypass native gates.
 assert.equal(createConfig({ ...base, MOBILE_ENV: "development" }).extra.publicRuntime.environment, "development");
@@ -102,7 +108,6 @@ assert.deepEqual(internalAndroid.env, {
   EAS_BUILD_PROFILE: "internal-video-android",
   EAS_BUILD_PLATFORM: "android",
 });
-// The Android candidate builds an Android-only config with its own plugin; it never combines with the iOS candidate.
 const androidConfig = createConfig(internalAndroid.env);
 assert.deepEqual(androidConfig.platforms, ["android"]);
 assert.equal(androidConfig.scheme, "fcztcx");
@@ -112,13 +117,42 @@ assert.deepEqual(androidConfig.extra.alipayAndroidCandidate, { id: "alipay-andro
 assert.throws(() => createConfig({ ...internalAndroid.env, IDO_ALIPAY_MAIN_CANDIDATE: "alipay-ios-internal-20261206-v1" }), /ALIPAY_(MAIN_|ANDROID_)?CANDIDATE_DENIED/);
 assert.throws(() => createConfig({ ...internalAndroid.env, EAS_BUILD_PLATFORM: "ios" }), /CANDIDATE_DENIED/);
 
+// Verify ADR-0017 production store profiles (production-ios & production-android)
+const prodIos = eas.build["production-ios"];
+const prodAndroid = eas.build["production-android"];
+assert.equal(prodIos.distribution, "store");
+assert.equal(prodIos.developmentClient, false);
+assert.equal(prodAndroid.distribution, "store");
+assert.equal(prodAndroid.developmentClient, false);
+assert.equal(prodAndroid.android.buildType, "apk");
+
+const prodIosConfig = createConfig(prodIos.env);
+assert.equal(prodIosConfig.name, "具象");
+assert.equal(prodIosConfig.version, "1.0.0");
+assert.deepEqual(prodIosConfig.platforms, ["ios"]);
+assert.deepEqual(prodIosConfig.scheme, ["fcztcx", "fcztcx-alipay-pay"]);
+assert.equal(prodIosConfig.extra.publicRuntime.environment, "production");
+assert.deepEqual(prodIosConfig.extra.alipayMainCandidate, { id: "alipay-ios-prod-20261211-v1", productionEligible: true, expiresAt: null });
+assert.equal(prodIosConfig.plugins.includes("./plugins/withAlipayMainCandidate.cjs"), true);
+assert.equal(prodIosConfig.plugins.includes("./plugins/withAlipayAndroidCandidate.cjs"), false);
+assert.equal(prodIosConfig.extra.legal.baseUrl, "https://api.fcztcx.com/legal");
+assert.throws(() => createConfig({ ...prodIos.env, IDO_ALIPAY_ANDROID_CANDIDATE: "alipay-android-prod-20261211-v1" }), /ALIPAY_(MAIN_|ANDROID_)?CANDIDATE_DENIED/);
+assert.throws(() => createConfig({ ...prodIos.env, EXPO_PUBLIC_API_BASE_URL: "https://staging.fcztcx.com/mobile-candidate/app-api" }), /VIDEO_INTERNAL_CANDIDATE_DENIED/);
+
+const prodAndroidConfig = createConfig(prodAndroid.env);
+assert.deepEqual(prodAndroidConfig.platforms, ["android"]);
+assert.equal(prodAndroidConfig.scheme, "fcztcx");
+assert.equal(prodAndroidConfig.extra.publicRuntime.environment, "production");
+assert.deepEqual(prodAndroidConfig.extra.alipayAndroidCandidate, { id: "alipay-android-prod-20261211-v1", productionEligible: true, expiresAt: null });
+assert.equal(prodAndroidConfig.plugins.includes("./plugins/withAlipayAndroidCandidate.cjs"), true);
+assert.equal(prodAndroidConfig.plugins.includes("./plugins/withAlipayMainCandidate.cjs"), false);
+assert.throws(() => createConfig({ ...prodAndroid.env, EAS_BUILD_PLATFORM: "ios" }), /CANDIDATE_DENIED/);
+
 for (const [profile, value] of Object.entries(eas.build)) {
   assert.equal(value.env.EXPO_PUBLIC_MOBILE_ENV, value.env.MOBILE_ENV, `${profile}: exact purpose mirror`);
   const missing = { ...value.env, EAS_BUILD_PROFILE: profile };
   delete missing.EXPO_PUBLIC_MOBILE_ENV;
   assert.throws(() => createConfig(missing), /EXPO_PUBLIC_MOBILE_ENV/, `${profile}: missing mirror`);
-  assert.throws(() => createConfig({ ...value.env, MOBILE_ENV: "production", EXPO_PUBLIC_MOBILE_ENV: "production" }),
-    /VIDEO_INTERNAL_CANDIDATE_DENIED/, `${profile}: production remains inadmissible`);
 }
 
 const easIgnore = fs.readFileSync(path.join(root, ".easignore"), "utf8");
@@ -140,4 +174,4 @@ assert.deepEqual(publicEnvironmentKeys, [
 ]);
 assert.doesNotMatch(publicEnvironmentKeys.join("\n"), /(?:SECRET|TOKEN|PRIVATE_KEY|MERCHANT)/iu);
 
-console.log("Internal mobile configuration passed; production video candidate rejected.");
+console.log("Mobile staging & ADR-0017 production store configurations passed.");

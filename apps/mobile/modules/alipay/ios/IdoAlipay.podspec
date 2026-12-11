@@ -2,7 +2,7 @@ require 'json'
 require 'time'
 sdk_lock = JSON.parse(File.read(File.expand_path('../ios-sdk-lock.json', __dir__)))
 candidate = JSON.parse(File.read(File.expand_path('../../../config/alipay-main-candidate.json', __dir__)))
-required_env = {
+staging_env = {
   'IDO_ALIPAY_MAIN_CANDIDATE' => 'alipay-ios-internal-20261206-v1',
   'EAS_BUILD_PROFILE' => 'internal-release', 'EAS_BUILD_PLATFORM' => 'ios',
   'MOBILE_ENV' => 'staging', 'MOBILE_IOS_BUNDLE_ID' => 'com.fcztcx.mobile',
@@ -10,11 +10,21 @@ required_env = {
   'EXPO_PUBLIC_API_BASE_URL' => 'https://staging.fcztcx.com/mobile-candidate/app-api',
   'EXPO_PUBLIC_OIDC_ISSUER' => 'https://staging.fcztcx.com/mobile-candidate/auth/realms/ido-candidate-34bcd68236c945dcaa6c181b1d505867'
 }
-unless required_env.all? { |key, value| ENV[key] == value } &&
-  candidate['productionEligible'] == false && candidate['id'] == required_env['IDO_ALIPAY_MAIN_CANDIDATE'] &&
+production_env = {
+  'IDO_ALIPAY_MAIN_CANDIDATE' => 'alipay-ios-prod-20261211-v1',
+  'EAS_BUILD_PROFILE' => 'production-ios', 'EAS_BUILD_PLATFORM' => 'ios',
+  'MOBILE_ENV' => 'production', 'MOBILE_IOS_BUNDLE_ID' => 'com.fcztcx.mobile',
+  'MOBILE_APP_SCHEME' => 'fcztcx', 'MOBILE_DEVELOPMENT_CLIENT' => 'false',
+  'EXPO_PUBLIC_API_BASE_URL' => 'https://api.fcztcx.com/app-api',
+  'EXPO_PUBLIC_OIDC_ISSUER' => 'https://api.fcztcx.com/auth/realms/ido-production'
+}
+sdk_ok = sdk_lock['version'] == '15.8.30' && sdk_lock['archiveSha256'] == '9391ce3555c86321d19a67eaf6b8a04702582476a90e19e3b75e141a33d98e70'
+staging_ok = staging_env.all? { |key, value| ENV[key] == value } &&
+  candidate['productionEligible'] == false && candidate['id'] == staging_env['IDO_ALIPAY_MAIN_CANDIDATE'] &&
   candidate['acceptedAt'] == '2026-12-06T03:00:00.000Z' && Time.now.utc >= Time.iso8601(candidate['acceptedAt']) &&
-  candidate['expiresAt'] == '2026-12-13T03:00:00.000Z' && Time.now.utc < Time.iso8601(candidate['expiresAt']) &&
-  sdk_lock['version'] == '15.8.30' && sdk_lock['archiveSha256'] == '9391ce3555c86321d19a67eaf6b8a04702582476a90e19e3b75e141a33d98e70'
+  candidate['expiresAt'] == '2026-12-13T03:00:00.000Z' && Time.now.utc < Time.iso8601(candidate['expiresAt'])
+production_ok = production_env.all? { |key, value| ENV[key] == value }
+unless sdk_ok && (staging_ok || production_ok)
   raise 'ALIPAY_MAIN_CANDIDATE_DENIED'
 end
 

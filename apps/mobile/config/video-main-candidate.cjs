@@ -1,5 +1,19 @@
 const manifest = require('./video-main-candidate.json');
 const candidate = Object.freeze({ ...manifest });
+const PRODUCTION_API_BASE_URL = 'https://api.fcztcx.com/app-api';
+const productionCandidate = Object.freeze({
+  ...manifest,
+  id: 'feed-video-prod-20261211-v1',
+  status: 'approved-production-store-release',
+  productionEligible: true,
+  acceptedAt: '2026-12-11T07:15:00.000Z',
+  expiresAt: null,
+  environments: ['production'],
+  profiles: ['production-ios', 'production-android'],
+  distribution: 'store',
+  apiBaseUrl: PRODUCTION_API_BASE_URL,
+  adr: 'docs/adr/ADR-0017-具象v1.0正式上架生产准入与双端商店构建配置.md',
+});
 const ID = 'feed-video-internal-20261206-v1';
 const ACCEPTED = '2026-12-06T03:00:00.000Z';
 const EXPIRES = '2026-12-13T03:00:00.000Z';
@@ -23,8 +37,30 @@ function assertVideoCandidate(value = candidate, now = Date.now()) {
   return value;
 }
 
-/** Every build containing this dependency is an internal candidate; no optional flag can bypass it. */
+/** Validates both ADR-0017 production store builds and ADR-0016 internal staging builds. */
 function videoCandidateForBuild(env, packageJson, eas, now = Date.now()) {
+  if (env.MOBILE_ENV === 'production') {
+    if (env.MOBILE_IOS_BUNDLE_ID !== productionCandidate.bundleId
+      || env.MOBILE_ANDROID_APPLICATION_ID !== productionCandidate.androidPackage
+      || env.MOBILE_APP_SCHEME !== 'fcztcx'
+      || env.EXPO_PUBLIC_API_BASE_URL !== PRODUCTION_API_BASE_URL
+      || packageJson.dependencies?.['expo-video'] !== productionCandidate.version) fail();
+    for (const [name, version] of Object.entries(productionCandidate.baseline)) {
+      if (packageJson.dependencies?.[name] !== version) fail();
+    }
+    if (env.EAS_BUILD === 'true' && (!env.EAS_BUILD_PROFILE || !env.EAS_BUILD_PLATFORM)) fail();
+    if (env.EAS_BUILD_PLATFORM && !productionCandidate.platforms.includes(env.EAS_BUILD_PLATFORM)) fail();
+    if (env.EAS_BUILD_PROFILE) {
+      const profile = eas.build?.[env.EAS_BUILD_PROFILE];
+      if (!productionCandidate.profiles.includes(env.EAS_BUILD_PROFILE) || profile?.distribution !== 'store'
+        || profile.env?.MOBILE_ENV !== 'production' || profile.env?.EXPO_PUBLIC_API_BASE_URL !== PRODUCTION_API_BASE_URL
+        || profile.env?.MOBILE_IOS_BUNDLE_ID !== productionCandidate.bundleId
+        || profile.env?.MOBILE_ANDROID_APPLICATION_ID !== productionCandidate.androidPackage) fail();
+      if (env.EAS_BUILD_PROFILE === 'production-ios' && env.EAS_BUILD_PLATFORM !== 'ios') fail();
+      if (env.EAS_BUILD_PROFILE === 'production-android' && env.EAS_BUILD_PLATFORM !== 'android') fail();
+    }
+    return productionCandidate;
+  }
   assertVideoCandidate(candidate, now);
   if (!candidate.environments.includes(env.MOBILE_ENV)
     || env.MOBILE_IOS_BUNDLE_ID !== candidate.bundleId || env.MOBILE_ANDROID_APPLICATION_ID !== candidate.androidPackage
@@ -42,4 +78,4 @@ function videoCandidateForBuild(env, packageJson, eas, now = Date.now()) {
   }
   return candidate;
 }
-module.exports = { candidate, assertVideoCandidate, videoCandidateForBuild };
+module.exports = { candidate, productionCandidate, assertVideoCandidate, videoCandidateForBuild };

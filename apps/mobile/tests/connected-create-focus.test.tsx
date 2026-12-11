@@ -178,7 +178,7 @@ it("cancels only on explicit user request and displays authoritative released cr
   const h = setup(); const view = render(<ConnectedCreateScreen onOpenAccount={() => undefined} canvasDraft={{ name: "", prompt: "取消设计", productType: "" }} />); await flush();
   fireEvent.click(view.getByRole("button", { name: copy.save })); await flush(); fireEvent.click(view.getByRole("button", { name: copy.submit })); await flush();
   fireEvent.click(view.getByRole("button", { name: copy.cancel })); await flush();
-  expect([...h.tasks.values()][0]!.state).toBe("cancelled"); expect(view.getByText(/积分已释放/)).toBeDefined();
+  expect([...h.tasks.values()][0]!.state).toBe("cancelled"); expect(view.getByText(/额度已释放/)).toBeDefined();
   expect(writes().filter(call => call[0].endsWith("/cancel"))).toHaveLength(1);
 });
 

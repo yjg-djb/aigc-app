@@ -8,5 +8,6 @@ export const settingsCopy = {
   follow: "关注提醒", followBody: "关注关系变化与新作品提醒",
   interaction: "互动提醒", interactionBody: "收藏、点赞和评论提醒",
   preview: "显示消息预览", previewBody: "在消息列表中显示内容摘要",
+  aboutSection: "关于与合规", aboutApp: "关于具象与备案信息", aboutAppBody: "用户协议、隐私政策、第三方 SDK 清单与客服支持",
   signingOut: "正在退出登录…", signOutError: "退出登录未完成，请重试。",
 } as const;

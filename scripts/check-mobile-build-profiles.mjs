@@ -30,10 +30,12 @@ Object.assign(environment, {
   TEMP: isolation, TMP: isolation, CI: "1", EXPO_OFFLINE: "1", EXPO_NO_TELEMETRY: "1", EXPO_NO_DOTENV: "1",
 });
 const profiles = {};
-for (const [name, developmentClient, platform] of [
-  ["development", true, null],
-  ["internal-release", false, "ios"],
-  ["internal-video-android", false, "android"],
+for (const [name, developmentClient, platform, expectedEnv] of [
+  ["development", true, null, "staging"],
+  ["internal-release", false, "ios", "staging"],
+  ["internal-video-android", false, "android", "staging"],
+  ["production-ios", false, "ios", "production"],
+  ["production-android", false, "android", "production"],
 ]) {
   const command = [expoCli, "config", "--type", "prebuild", "--json"];
   const result = spawnSync(process.execPath, command, {
@@ -55,7 +57,7 @@ for (const [name, developmentClient, platform] of [
   if (platform === "android") require(join(project, "config/alipay-android-candidate.cjs")).assertAndroidCandidateExpoConfig(config);
   assert.equal(config.owner, "ido_pp");
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
-  assert.equal(config.extra.publicRuntime.environment, "staging");
+  assert.equal(config.extra.publicRuntime.environment, expectedEnv);
   assert.equal(config.extra.publicRuntime.developmentClientEnabled, developmentClient);
   assert.equal(config.updates.enabled, false);
   const plugins = config.plugins.map(plugin => typeof plugin === "string" ? plugin : plugin[0]);

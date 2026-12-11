@@ -8,6 +8,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const mobile = path.join(root, "apps/mobile");
 const registry = JSON.parse(await readFile(path.join(root, "config/mobile-sdk-registry.json"), "utf8"));
 const capability = registry.capabilities.find((item: { id: string }) => item.id === "alipay-app-sdk");
+const stagingCapability = { ...capability, status: "spike-required" };
 const now = Date.parse("2026-12-06T03:00:01.000Z");
 const moduleFiles = ["android-sdk-lock.json", "android/build.gradle", "android/src/main/AndroidManifest.xml",
   "android/src/main/java/com/fcztcx/alipay/IdoAlipayModule.kt", "expo-module.config.json", "package.json"];
@@ -34,30 +35,31 @@ afterEach(async () => {
 });
 
 describe("exact Android Alipay source admission", () => {
-  it("accepts only the reviewed Android module inside its window", async () => {
-    expect(await admittedAlipayAndroidInternalSource(root, mobile, capability, now)).toBe(true);
-    expect(await admittedAlipayAndroidInternalSource(root, mobile, capability, Date.parse("2026-12-13T03:00:00.000Z"))).toBe(false);
-    expect(await admittedAlipayAndroidInternalSource(root, mobile, capability, Date.parse("2026-12-06T02:59:59.000Z"))).toBe(false);
+  it("records ADR-0017 production approval and accepts only the reviewed Android module inside its staging window", async () => {
+    expect(capability.status).toBe("approved");
+    expect(await admittedAlipayAndroidInternalSource(root, mobile, stagingCapability, now)).toBe(true);
+    expect(await admittedAlipayAndroidInternalSource(root, mobile, stagingCapability, Date.parse("2026-12-13T03:00:00.000Z"))).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(root, mobile, stagingCapability, Date.parse("2026-12-06T02:59:59.000Z"))).toBe(false);
     for (const changed of [{ expiresAt: "2027-01-01T00:00:00.000Z" }, { productionEligible: true }, { id: "another" }]) {
-      expect(await admittedAlipayAndroidInternalSource(root, mobile, { ...capability, androidInternalCandidateException: { ...capability.androidInternalCandidateException, ...changed } }, now)).toBe(false);
+      expect(await admittedAlipayAndroidInternalSource(root, mobile, { ...stagingCapability, androidInternalCandidateException: { ...stagingCapability.androidInternalCandidateException, ...changed } }, now)).toBe(false);
     }
-    expect(await admittedAlipayAndroidInternalSource(root, mobile, { ...capability, status: "approved" }, now)).toBe(false);
-    expect(await admittedAlipayAndroidInternalSource(root, mobile, { ...capability, androidOwnedModulePath: "modules/other" }, now)).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(root, mobile, { ...stagingCapability, status: "approved" }, now)).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(root, mobile, { ...stagingCapability, androidOwnedModulePath: "modules/other" }, now)).toBe(false);
   });
 
   it("rejects altered native source, an extra module file and a removed audit entry", async () => {
     let f = await fixture();
-    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, capability, now)).toBe(true); // The copy itself is admitted.
+    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, stagingCapability, now)).toBe(true); // The copy itself is admitted.
     await writeFile(path.join(f.app, kotlin), (await readFile(path.join(f.app, kotlin), "utf8")).replace('"6001" -> "cancelled"', '"6001" -> "returned"'));
-    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, capability, now)).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, stagingCapability, now)).toBe(false);
     f = await fixture();
     await writeFile(path.join(f.app, "modules/alipay-android/android/src/main/java/com/fcztcx/alipay/Bypass.kt"), "package com.fcztcx.alipay\n");
-    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, capability, now)).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, stagingCapability, now)).toBe(false);
     f = await fixture();
     const auditFile = path.join(f.app, "config/alipay-android-native-files.json");
     const audit = JSON.parse(await readFile(auditFile, "utf8")); delete audit.files["android/build.gradle"];
     await writeFile(auditFile, JSON.stringify(audit));
-    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, capability, now)).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, stagingCapability, now)).toBe(false);
   });
 
   it("rejects a different SDK digest even when the source audit is recomputed to match", async () => {
@@ -70,13 +72,13 @@ describe("exact Android Alipay source admission", () => {
     const audit = JSON.parse(await readFile(auditFile, "utf8"));
     audit.files["android-sdk-lock.json"] = createHash("sha256").update(text).digest("hex");
     await writeFile(auditFile, JSON.stringify(audit));
-    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, capability, now)).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, stagingCapability, now)).toBe(false);
   });
 
   it("requires the accepted ADR wording", async () => {
     const f = await fixture();
-    const adr = path.join(f.folder, capability.androidInternalCandidateException.adr);
+    const adr = path.join(f.folder, stagingCapability.androidInternalCandidateException.adr);
     await writeFile(adr, (await readFile(adr, "utf8")).replace("按照你的建议来推进", "未经用户同意"));
-    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, capability, now)).toBe(false);
+    expect(await admittedAlipayAndroidInternalSource(f.folder, f.app, stagingCapability, now)).toBe(false);
   });
 });

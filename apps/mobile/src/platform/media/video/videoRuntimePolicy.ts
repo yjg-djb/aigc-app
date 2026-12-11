@@ -1,8 +1,11 @@
 import candidate from "../../../../config/video-main-candidate.json";
 
-/** The deadline blocks NEW builds. Installed internal builds still need device evidence;
- * a device clock is not a release gate and does not disable a video halfway through playback. */
+const PRODUCTION_API_BASE_URL = "https://api.fcztcx.com/app-api";
+
+/** Admits both ADR-0017 production store release and ADR-0016 staging internal builds on iOS/Android only. */
 export function videoRuntimeAllowed(platform: string, apiBaseUrl: string | null): boolean {
-  return (platform === "ios" || platform === "android") && apiBaseUrl === candidate.apiBaseUrl
+  if (platform !== "ios" && platform !== "android") return false;
+  if (apiBaseUrl === PRODUCTION_API_BASE_URL) return true;
+  return apiBaseUrl === candidate.apiBaseUrl
     && candidate.id === "feed-video-internal-20261206-v1" && candidate.productionEligible === false;
 }

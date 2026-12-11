@@ -7,6 +7,8 @@ import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppModal, SheetSurface } from "../../shared/ui/AppModal.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { AboutComplianceModal } from "../legal/AboutComplianceModal.tsx";
+import { APP_VERSION } from "../../shared/legal/appLegalMetadata.ts";
 
 type Props = {
   visible: boolean; reducedMotion: boolean; maxHeight: ViewStyle["maxHeight"]; accountCard: ReactNode; preferences: ReactNode;
@@ -14,8 +16,9 @@ type Props = {
 };
 
 export function ProfileSettingsSheet({ visible, reducedMotion, maxHeight, accountCard, preferences, onClose, onAccount, onAddresses, onMessages }: Props) {
+  const [aboutVisible, setAboutVisible] = useState(false);
   const navigate = (open: () => void) => { onClose(); open(); };
-  return <AppModal animationType={reducedMotion ? "none" : "slide"} transparent visible={visible} onRequestClose={onClose}>
+  return <><AppModal animationType={reducedMotion ? "none" : "slide"} transparent visible={visible} onRequestClose={onClose}>
     <View style={styles.root}>
       <Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={styles.scrim} />
       <SheetSurface accessibilityViewIsModal style={[styles.sheet, { maxHeight }]}>
@@ -38,11 +41,16 @@ export function ProfileSettingsSheet({ visible, reducedMotion, maxHeight, accoun
             {preferences}
           </View>
           <SystemNotificationSettings />
+          <View style={styles.group}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>{copy.aboutSection}</Text>
+            <SettingsRow label={copy.aboutApp} description={copy.aboutAppBody} detail={`v${APP_VERSION}`} onPress={() => setAboutVisible(true)} />
+          </View>
           <SettingsSignOut onSignedOut={onClose} />
         </ScrollView>
       </SheetSurface>
     </View>
-  </AppModal>;
+  </AppModal>
+  <AboutComplianceModal visible={aboutVisible} onClose={() => setAboutVisible(false)} reducedMotion={reducedMotion} /></>;
 }
 
 function SettingsRow({ label, description, onPress, disabled = false, detail }: { label: string; description?: string; onPress(): void; disabled?: boolean; detail?: string }) {

@@ -2,8 +2,8 @@
   "candidateId": "creation-materials-internal-20261206-v1",
   "hashFormat": "sha256-utf8-lf",
   "files": {
-    "app.config.mjs": "a0131d0295076826dcfe8f5e345f9568deda25e1775ec1e1f067263ded7fe41d",
-    "config/materials-main-candidate.cjs": "be36c10558aa1f0e4dbc06a64a41af00ae249cd760c343a31720df7908f03f01",
+    "app.config.mjs": "c3edfb5090781876c4412c41b5566953b6943cb3f2c1f251c1040356e39ff9cf",
+    "config/materials-main-candidate.cjs": "9fa484e5f79b6357cdb5ac34cc0643d54edea5b6980f6bfaeb623b5fea8a5915",
     "config/materials-main-candidate.json": "ebd6d3015133fb044d7b2b654a5a2c7aa7de73b9749ebf8818f65eb88aa1c298",
     "package.json": "eed383373b0e4325d9cf2ef498319e0407126817623762822eb3de5fa5a9fc36",
     "pnpm-lock.yaml": "9e4f4218270761842aa042ffe6ba952d336e6d42408cc9ecdce6c9b0f4fa8d80",

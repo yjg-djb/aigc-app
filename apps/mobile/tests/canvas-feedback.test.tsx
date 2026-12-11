@@ -42,7 +42,7 @@ it("shows cost only for a new request, expires after three seconds, and does not
   const { useGenerationCostNotice } = await import("../src/features/studio/useGenerationCostNotice");
   const view = renderHook(() => useGenerationCostNotice());
   expect(view.result.current.label).toBeUndefined();
-  act(() => view.result.current.show(2)); expect(view.result.current.label).toBe("本次生成 2 积分");
+  act(() => view.result.current.show(2)); expect(view.result.current.label).toBe("本次使用 2 创作额度");
   act(() => vi.advanceTimersByTime(3000)); expect(view.result.current.label).toBeUndefined();
   act(() => view.result.current.show(1));
   act(() => { for (const listener of nativeEvents.activity) listener("background"); });

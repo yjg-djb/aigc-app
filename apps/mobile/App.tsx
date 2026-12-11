@@ -77,11 +77,12 @@ import { registerPrivateImageTransport } from "./src/shared/api/mobileApi.ts";
 import { MarketBrowseCacheProvider } from "./src/shared/catalog/MarketBrowseCacheProvider.tsx";
 import { MarketInvalidationProvider } from "./src/shared/catalog/MarketInvalidationProvider.tsx";
 import { MainVideoProvider } from "./src/platform/media/video/MainVideoProvider.tsx";
+import { StartupPrivacyGate } from "./src/features/legal/StartupPrivacyGate.tsx";
 
 registerPrivateImageTransport(privateImageFetch);
 
 export default function App() {
-  return <MainVideoProvider><MobileSessionProvider><ConsumerSessionNavigation /></MobileSessionProvider></MainVideoProvider>;
+  return <StartupPrivacyGate><MainVideoProvider><MobileSessionProvider><ConsumerSessionNavigation /></MobileSessionProvider></MainVideoProvider></StartupPrivacyGate>;
 }
 
 function ConsumerSessionNavigation() {

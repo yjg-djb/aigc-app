@@ -61,6 +61,9 @@ vi.mock("../src/platform/auth/MobileSessionProvider", () => ({
   MobileSessionProvider: ({ children }: { children: ReactNode }) => children,
   useMobileSession: () => harness.session,
 }));
+vi.mock("../src/features/legal/StartupPrivacyGate.tsx", () => ({
+  StartupPrivacyGate: ({ children }: { children: ReactNode }) => children,
+}));
 vi.mock("expo-secure-store", () => ({
   WHEN_UNLOCKED_THIS_DEVICE_ONLY: 1,
   isAvailableAsync: async () => true,
