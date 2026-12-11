@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
 import { mobileApi } from "../../shared/api/mobileApi.ts";
 import { createScreenRequestGate } from "./screenRequestGate.ts";
@@ -27,5 +27,5 @@ export function useScreenRequestGate(visible = true) {
     if (active) gate.open(); else gate.close();
     return () => gate.close();
   }, [active, gate]);
-  return { ...gate, active, revision: focus.revision };
+  return useMemo(() => ({ ...gate, active, revision: focus.revision }), [gate, active, focus.revision]);
 }

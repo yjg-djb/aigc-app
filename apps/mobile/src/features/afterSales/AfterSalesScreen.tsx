@@ -115,7 +115,7 @@ function AfterSalesOrderScreen({
   onSelectOrder,
 }: Props & { readonly onSelectOrder: (id: string, reqId?: string) => void }) {
   const session = useMobileSession();
-  const gate = useScreenRequestGate();
+  const { client: gateClient, isActive: gateIsActive, revision: gateRevision } = useScreenRequestGate();
   const mounted = useRef(false);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
@@ -161,11 +161,11 @@ function AfterSalesOrderScreen({
     if (!selectedOrderId || !session.sessionBinding) return null;
     try {
       const binding = session.sessionBinding;
-      return createMobileAfterSaleApplication(gate.client, selectedOrderId, binding, () => (gate.isActive() ? binding : null));
+      return createMobileAfterSaleApplication(gateClient, selectedOrderId, binding, () => (gateIsActive() ? binding : null));
     } catch {
       return null;
     }
-  }, [selectedOrderId, session.sessionBinding, gate]);
+  }, [selectedOrderId, session.sessionBinding, gateClient, gateIsActive]);
 
   const order = orderRead.state.status === "content" ? orderRead.state.data : null;
   const fulfillments = order?.fulfillments ?? emptyFulfillments;
@@ -181,26 +181,28 @@ function AfterSalesOrderScreen({
   const photoRequired = !isUnshipped;
 
   useEffect(() => { setSelectedOrderId(orderId); setFocusedRequestId(requestId); }, [orderId, requestId]);
-  useEffect(() => { setSelectedFulfillmentId(fulfillments[0]?.id ?? null); }, [activeOrderId, order?.fulfillments]);
+  useEffect(() => {
+    setSelectedFulfillmentId(current => (current && fulfillments.some(item => item.id === current) ? current : fulfillments[0]?.id ?? null));
+  }, [activeOrderId, fulfillments]);
 
   useEffect(() => {
     if (selectedOrderId || entryTab !== "records" || !session.sessionBinding) return;
     let active = true;
     const binding = session.sessionBinding;
     setRecordsBusy(true); setRecordsError(null);
-    void listAccountAfterSales(gate.client, binding, () => mounted.current && gate.isActive() ? binding : null)
+    void listAccountAfterSales(gateClient, binding, () => mounted.current && gateIsActive() ? binding : null)
       .then(page => { if (active) { setAllRecords(page.items); setRecordsCursor(page.next_cursor); } })
       .catch(error => { if (active) setRecordsError(error instanceof Error ? error.message : afterSalesLifecycle.readFailure); })
       .finally(() => { if (active) setRecordsBusy(false); });
     return () => { active = false; };
-  }, [selectedOrderId, entryTab, session.sessionBinding, gate.client, gate.isActive, gate.revision]);
+  }, [selectedOrderId, entryTab, session.sessionBinding, gateClient, gateIsActive, gateRevision]);
 
   async function loadMoreRecords() {
     if (!recordsCursor || recordsBusy || !session.sessionBinding) return;
     const binding = session.sessionBinding;
     setRecordsBusy(true); setRecordsError(null);
     try {
-      const page = await listAccountAfterSales(gate.client, binding, () => mounted.current && gate.isActive() ? binding : null, recordsCursor);
+      const page = await listAccountAfterSales(gateClient, binding, () => mounted.current && gateIsActive() ? binding : null, recordsCursor);
       if (!mounted.current) return;
       setAllRecords(current => [...current, ...page.items.filter(item => !current.some(prev => prev.id === item.id))]);
       setRecordsCursor(page.next_cursor);
@@ -221,7 +223,7 @@ function AfterSalesOrderScreen({
       if (active) setListError(error instanceof Error ? error.message : afterSalesLifecycle.readFailure);
     }).finally(() => { if (active) { setReading(false); setHasLoadedList(true); } });
     return () => { active = false; };
-  }, [controller, focusedRequestId, gate.revision]);
+  }, [controller, focusedRequestId, gateRevision]);
 
   useEffect(() => {
     if (!chatOpen && !(focusedRequestId && !requestId) && !(!orderId && selectedOrderId)) return;
@@ -244,7 +246,7 @@ function AfterSalesOrderScreen({
       if (active) setEligibility({ eligible: false, available: null, currency: order?.currency ?? "CNY", message: isMobileApiError(error) ? error.message : copy.eligibilityUnavailable });
     });
     return () => { active = false; };
-  }, [controller, selectedFulfillment?.id, order?.currency, gate.revision, focusedRequestId]);
+  }, [controller, selectedFulfillment?.id, order?.currency, gateRevision, focusedRequestId]);
 
   useEffect(() => {
     const fulfillmentId = selectedFulfillment?.id ?? null;
@@ -262,13 +264,6 @@ function AfterSalesOrderScreen({
         if (!active || !mounted.current || getAfterSaleDraftSessionGeneration() !== startGen) return;
         // Preserve untouched disk state and block overwrites/new creates until recovery succeeds.
         setDraftReadError(readError instanceof Error ? readError.message : "读取本机暂存草稿失败，请重试恢复。");
-        if (controller && typeof controller.listStagedEvidence === "function") {
-          try {
-            const remote = await controller.listStagedEvidence(fulfillmentId);
-            if (!active || !mounted.current) return;
-            setEvidenceItems(current => reconcileRecoveredStagedEvidence(current, remote, fulfillmentId, dismissedRef.current));
-          } catch { /* read-only server lookup failed; local disk stays untouched */ }
-        }
         return;
       }
       if (!active || !mounted.current || getAfterSaleDraftSessionGeneration() !== startGen) return;
@@ -283,15 +278,24 @@ function AfterSalesOrderScreen({
       setPendingSubmit(saved?.pendingSubmit ?? null);
       setDraftReadError(null);
       setDraftHydrated({ key: scopeKey, gen: startGen });
-      if (!controller || typeof controller.listStagedEvidence !== "function") return;
-      try {
-        const remote = await controller.listStagedEvidence(fulfillmentId);
-        if (!active || !mounted.current || getAfterSaleDraftSessionGeneration() !== startGen) return;
-        setEvidenceItems(current => reconcileRecoveredStagedEvidence(current, remote, fulfillmentId, dismissedRef.current));
-      } catch { /* best-effort server recovery; keep persisted draft intact */ }
     })();
     return () => { active = false; };
-  }, [controller, draftReloadTick, draftScope, focusedRequestId, selectedFulfillment?.id, gate.revision]);
+  }, [draftReloadTick, draftScope, focusedRequestId, selectedFulfillment?.id]);
+
+  useEffect(() => {
+    const fulfillmentId = selectedFulfillment?.id ?? null;
+    if (!controller || typeof controller.listStagedEvidence !== "function" || !draftScope || !fulfillmentId || focusedRequestId) return;
+    const scopeKey = `${draftScope}:${fulfillmentId}`;
+    const readyForScope = draftHydrated?.key === scopeKey;
+    if (!readyForScope && !draftReadError) return;
+    let active = true;
+    const expectedGen = draftHydrated?.gen ?? getAfterSaleDraftSessionGeneration();
+    void controller.listStagedEvidence(fulfillmentId).then(remote => {
+      if (!active || !mounted.current || getAfterSaleDraftSessionGeneration() !== expectedGen) return;
+      setEvidenceItems(current => reconcileRecoveredStagedEvidence(current, remote, fulfillmentId, dismissedRef.current));
+    }).catch(() => { /* best-effort read-only server recovery; keep local form & disk draft intact */ });
+    return () => { active = false; };
+  }, [controller, draftHydrated?.gen, draftHydrated?.key, draftReadError, draftScope, focusedRequestId, gateRevision, selectedFulfillment?.id]);
 
   useEffect(() => {
     const fulfillmentId = selectedFulfillment?.id ?? null;
@@ -862,8 +866,8 @@ function AfterSalesOrderScreen({
             </View>
           ) : null}
 
-          <ConsumerSheet title="选择申请原因" visible={reasonSheetOpen} onClose={() => setReasonSheetOpen(false)}>
-            <View style={styles.reasonList}>
+          <ConsumerSheet fit title="选择申请原因" visible={reasonSheetOpen} onClose={() => setReasonSheetOpen(false)}>
+            <ScrollView bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={styles.reasonList}>
               {reasonOptions.map(option => {
                 const selected = reasonCode === option.value;
                 return (
@@ -879,7 +883,7 @@ function AfterSalesOrderScreen({
                   </Pressable>
                 );
               })}
-            </View>
+            </ScrollView>
           </ConsumerSheet>
         </>
       )}

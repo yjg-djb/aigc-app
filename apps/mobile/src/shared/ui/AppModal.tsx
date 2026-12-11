@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Animated, KeyboardAvoidingView, Modal, StyleSheet, View, type ModalProps, type ViewProps, type KeyboardAvoidingViewProps } from "react-native";
 import { colors, motion } from "../theme/tokens";
 import { AppSafeArea } from "./AppSafeArea";
@@ -32,9 +32,10 @@ function SlidingModal({ children, visible = true, ...props }: ModalProps) {
     animation.start(({ finished }) => { if (current && finished && !visible) { setRendered(false); } });
     return () => { current = false; animation.stop(); };
   }, [visible, measured, progress]);
+  const motionContext = useMemo(() => ({ progress, ready: () => setMeasured(true) }), [progress]);
   return <Modal {...props} visible={visible || (rendered && measured)} transparent animationType="none" statusBarTranslucent>
     <View style={styles.fill} pointerEvents={visible ? "auto" : "none"}>
-      <AppSafeArea><SheetMotion.Provider value={{ progress, ready: () => setMeasured(true) }}>
+      <AppSafeArea><SheetMotion.Provider value={motionContext}>
         {visible ? children : lastChildren}
       </SheetMotion.Provider></AppSafeArea>
     </View>

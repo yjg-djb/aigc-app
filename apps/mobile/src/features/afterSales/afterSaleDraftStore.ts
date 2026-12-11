@@ -723,6 +723,7 @@ export function reconcileRecoveredStagedEvidence(
   fulfillmentId: string,
   dismissed: readonly string[],
 ): readonly AfterSaleEvidenceDraftItem[] {
+  if (current.length === 0 && remote.length === 0) return current;
   const remoteById = new Map(remote.map(item => [item.id, item] as const));
   const dismissedSet = new Set(dismissed);
   const next: AfterSaleEvidenceDraftItem[] = [];
