@@ -862,4 +862,127 @@ describe("AfterSalesScreen & draft store fault hardening (Round 5)", () => {
     await notifySessionDraftScopeChanged(accountBScope);
     expect(persistedDisk.size).toBe(0);
   });
+
+  it.each([
+    ["autosave", "sequential"],
+    ["submit", "sequential"],
+    ["autosave", "parallel-load-first"],
+    ["submit", "parallel-load-first"],
+    ["autosave", "parallel-save-first"],
+    ["submit", "parallel-save-first"],
+  ] as const)(
+    "R7-1 (%s / %s): serializes expired-draft cleanup with concurrent new-draft writes so the new draft stays indexed until cold logout",
+    async (method, ordering) => {
+      let fifoQueue: Promise<unknown> = Promise.resolve();
+      const fifo = <T,>(op: () => T): Promise<T> => {
+        const res = fifoQueue.then(op);
+        fifoQueue = res.catch(() => {});
+        return res;
+      };
+      setLocalPreferenceStoreForTests({
+        getItemAsync: (k) => fifo(() => persistedDisk.get(k) ?? null),
+        setItemAsync: (k, v) => fifo(() => { persistedDisk.set(k, v); }),
+        deleteItemAsync: (k) => fifo(() => { persistedDisk.delete(k); }),
+      });
+
+      const oldId = "81000000-0000-4000-8000-000000000001";
+      const newId = "81000000-0000-4000-8000-000000000002";
+      const requestKey = "87000000-0000-4000-8000-000000000002";
+      const baseForm = {
+        type: "refund_only" as const,
+        reasonCode: "quality_issue",
+        description: "concurrency-fixture",
+        evidenceItems: [],
+        dismissedStagedIds: [],
+        pendingSubmit: null,
+      };
+
+      // Seed an already-expired draft (25h ago) on disk, then cold-restart into same account
+      await notifySessionDraftScopeChanged(accountAScope);
+      await writeAfterSaleDraft(accountAScope, oldId, baseForm, Date.now() - 25 * 3600_000);
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(accountAScope);
+
+      const pendingSubmit = buildPendingAfterSaleSubmit(requestKey, {
+        fulfillmentId: newId,
+        requestType: "refund_only",
+        reasonCode: "quality_issue",
+        reason: "concurrency-fixture",
+      });
+      const save = () => method === "submit"
+        ? persistPendingAfterSaleSubmit(accountAScope, newId, { ...baseForm, pendingSubmit })
+        : writeAfterSaleDraft(accountAScope, newId, baseForm);
+
+      if (ordering === "sequential") {
+        expect(await loadAfterSaleDraft(accountAScope, oldId)).toBeNull();
+        await save();
+      } else if (ordering === "parallel-load-first") {
+        const [loadedOld] = await Promise.all([loadAfterSaleDraft(accountAScope, oldId), save()]);
+        expect(loadedOld).toBeNull();
+      } else {
+        const [, loadedOld] = await Promise.all([save(), loadAfterSaleDraft(accountAScope, oldId)]);
+        expect(loadedOld).toBeNull();
+      }
+
+      const bodies = [...persistedDisk.keys()].filter(k => k !== AFTER_SALE_DRAFT_INDEX_KEY);
+      expect(bodies).toHaveLength(1);
+      const idx = parseAfterSaleDraftIndex(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY) ?? null);
+      expect(idx?.keys ?? []).toEqual(bodies);
+
+      // Cold logout MUST purge the newly saved draft and index completely to 0!
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(null);
+      expect(persistedDisk.size).toBe(0);
+
+      // Same-account re-login MUST NOT recover the purged draft or idempotency key!
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(accountAScope);
+      expect(await loadAfterSaleDraft(accountAScope, newId)).toBeNull();
+    },
+  );
+
+  it("R7-2: same-tick logout followed immediately by same-account re-login under delete failure still tombstones the logged-out draft", async () => {
+    const intent = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000888", {
+      fulfillmentId,
+      requestType: "refund_only",
+      reason: "质量问题：同tick退出重登防复活",
+      reasonCode: "quality_issue",
+    });
+    const fault = { remove: false };
+    setLocalPreferenceStoreForTests({
+      getItemAsync: async (k) => persistedDisk.get(k) ?? null,
+      setItemAsync: async (k, v) => { persistedDisk.set(k, v); },
+      deleteItemAsync: async (k) => {
+        if (fault.remove && k !== AFTER_SALE_DRAFT_INDEX_KEY) throw new Error("delete unavailable");
+        persistedDisk.delete(k);
+      },
+    });
+
+    await notifySessionDraftScopeChanged(accountAScope);
+    await persistPendingAfterSaleSubmit(accountAScope, fulfillmentId, {
+      type: "refund_only",
+      reasonCode: "quality_issue",
+      description: "同tick退出重登防复活",
+      evidenceItems: [],
+      dismissedStagedIds: [],
+      pendingSubmit: intent,
+    });
+    const keyA = [...persistedDisk.keys()].find(k => k !== AFTER_SALE_DRAFT_INDEX_KEY)!;
+
+    // Fire logout and immediate same-account re-login back-to-back without awaiting between them while delete fails
+    fault.remove = true;
+    await Promise.all([
+      notifySessionDraftScopeChanged(null),
+      notifySessionDraftScopeChanged(accountAScope),
+    ]);
+
+    expect(await loadAfterSaleDraft(accountAScope, fulfillmentId)).toBeNull();
+    expect(parseAfterSaleDraftIndex(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY) ?? null)?.pendingDeleteKeys).toContain(keyA);
+
+    // Storage recovers -> cold login drains completely to 0
+    fault.remove = false;
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(accountAScope);
+    expect(persistedDisk.size).toBe(0);
+  });
 });

@@ -266,9 +266,9 @@ function deserializeDraft(raw: string, expectedScopeDigest: string, expectedFulf
   }
 }
 
-async function readIndexStrict(): Promise<AfterSaleDraftIndexRecord | null> {
+async function readIndexStrictWithRaw(): Promise<{ readonly raw: string | null; readonly record: AfterSaleDraftIndexRecord | null }> {
   const raw = await readLocalPreferenceStrict(DRAFT_INDEX_KEY);
-  return parseAfterSaleDraftIndex(raw);
+  return { raw, record: parseAfterSaleDraftIndex(raw) };
 }
 
 function isScopeAuthorized(digest: string, expectedGeneration?: number): boolean {
@@ -283,12 +283,16 @@ function isScopeAuthorized(digest: string, expectedGeneration?: number): boolean
 }
 
 /** Reconciles the on-disk index for `expectedScopeDigest`, draining any prior-scope keys and pending deletes
- *  while preserving any key whose deletion failed so it stays discoverable and never resurfaces as an active draft. */
+ *  while preserving any key whose deletion failed so it stays discoverable and never resurfaces as an active draft.
+ *  Must only be invoked from inside `ioQueue`. */
 async function reconcileDiskScopeStrict(expectedScopeDigest: string, expectedGeneration?: number): Promise<AfterSaleDraftIndexRecord | null> {
   if (!isScopeAuthorized(expectedScopeDigest, expectedGeneration)) return null;
-  const existing = await readIndexStrict();
+  const { raw, record: existing } = await readIndexStrictWithRaw();
   if (!isScopeAuthorized(expectedScopeDigest, expectedGeneration)) return null;
-  if (!existing) return { v: 1, scopeDigest: expectedScopeDigest, keys: [], pendingDeleteKeys: [] };
+  if (!existing) {
+    if (raw !== null) await deleteLocalPreferenceConfirmed(DRAFT_INDEX_KEY);
+    return { v: 1, scopeDigest: expectedScopeDigest, keys: [], pendingDeleteKeys: [] };
+  }
 
   const scopeMismatch = existing.scopeDigest !== expectedScopeDigest;
   const toDelete = [
@@ -306,7 +310,7 @@ async function reconcileDiskScopeStrict(expectedScopeDigest: string, expectedGen
     ? []
     : existing.keys.filter(k => !remainingFailed.includes(k));
   const nextScope = activeKeys.length > 0 ? expectedScopeDigest : "";
-  await reconcilePersistedDraftIndexAfterDeletions(nextScope, activeKeys, remainingFailed);
+  await reconcilePersistedDraftIndexAfterDeletions(nextScope, activeKeys, remainingFailed, raw);
   return {
     v: 1,
     scopeDigest: expectedScopeDigest,
@@ -342,18 +346,21 @@ function handleSessionScopeChange(nextScopeDigest: string | null): Promise<void>
     memoryDrafts.clear();
   }
   activeScopeDigest = nextScopeDigest;
-  const cleanupGen = getAfterSaleDraftSessionGeneration();
   return enqueueIo(async () => {
+    let raw: string | null = null;
     let idx: AfterSaleDraftIndexRecord | null = null;
     let indexReadable = true;
     try {
-      idx = await readIndexStrict();
+      const read = await readIndexStrictWithRaw();
+      raw = read.raw;
+      idx = read.record;
     } catch {
       indexReadable = false;
     }
     const scopeMismatch = idx !== null && (nextScopeDigest === null || idx.scopeDigest !== nextScopeDigest);
     const hasPendingDeletes = (idx?.pendingDeleteKeys.length ?? 0) > 0;
-    if (!changed && !scopeMismatch && !hasPendingDeletes) return;
+    const hasCorruptIndex = idx === null && raw !== null;
+    if (!changed && !scopeMismatch && !hasPendingDeletes && !hasCorruptIndex) return;
 
     const keysToDelete = new Set<string>();
     if (idx) {
@@ -370,13 +377,14 @@ function handleSessionScopeChange(nextScopeDigest: string | null): Promise<void>
     for (const key of keysToDelete) {
       if (!remainingFailed.includes(key)) trackedDiskKeys.delete(key);
     }
-    // Never discard an unreadable index; and only remove/trim index entries after their payloads are confirmed deleted.
-    if (!indexReadable || cleanupGen !== getAfterSaleDraftSessionGeneration()) return;
+    // Never discard an unreadable index; because handleSessionScopeChange executes strictly FIFO inside ioQueue
+    // before any subsequent scope transition or write, always commit the reconciled/tombstoned index here.
+    if (!indexReadable) return;
     const retainedActive = (!scopeMismatch && idx && nextScopeDigest !== null)
       ? idx.keys.filter(k => !remainingFailed.includes(k))
       : [];
     const nextIndexScope = retainedActive.length > 0 && nextScopeDigest ? nextScopeDigest : "";
-    await reconcilePersistedDraftIndexAfterDeletions(nextIndexScope, retainedActive, remainingFailed);
+    await reconcilePersistedDraftIndexAfterDeletions(nextIndexScope, retainedActive, remainingFailed, raw);
   });
 }
 
@@ -393,48 +401,51 @@ export function readAfterSaleDraft(scope: string, fulfillmentId: string, now = D
   return cached;
 }
 
-/** Loads persisted draft strictly: returns `null` only when a healthy store confirms absence;
- *  throws `LocalPreferenceReadError` on missing adapter or transient device read failure without modifying disk. */
-export async function loadAfterSaleDraft(scope: string, fulfillmentId: string, now = Date.now()): Promise<AfterSaleFormDraft | null> {
+/** Loads persisted draft strictly inside the single FIFO `ioQueue`:
+ *  - Serializes index reconciliation, expiry deletion, and index writeback against concurrent writes/submits/cleanups;
+ *  - Returns `null` only when a healthy store confirms absence (or key is not an active indexed draft);
+ *  - Throws `LocalPreferenceReadError` on missing adapter or transient device read failure without modifying disk. */
+export function loadAfterSaleDraft(scope: string, fulfillmentId: string, now = Date.now()): Promise<AfterSaleFormDraft | null> {
   const digest = ensureAuthorizedMemoryScope(scope);
-  if (!digest) return null;
+  if (!digest) return Promise.resolve(null);
   const readGen = getAfterSaleDraftSessionGeneration();
-  await ioQueue;
-  if (!isScopeAuthorized(digest, readGen)) return null;
-  const cached = readAfterSaleDraft(scope, fulfillmentId, now);
-  if (cached) return cached;
-  const key = storageKey(scope, fulfillmentId);
-  const idx = await reconcileDiskScopeStrict(digest, readGen);
-  if (!idx || !isScopeAuthorized(digest, readGen)) return null;
-  // A tombstoned key waiting for retry deletion must never resurface as an active draft.
-  if (idx.pendingDeleteKeys.includes(key)) return null;
-  const raw = await readLocalPreferenceStrict(key);
-  if (!isScopeAuthorized(digest, readGen)) return null;
-  if (!raw) return null;
-  const decoded = deserializeDraft(raw, digest, fulfillmentId, now);
-  if (decoded.expired || !decoded.draft) {
-    if (decoded.expired && isScopeAuthorized(digest, readGen)) {
-      const deleted = await deleteLocalPreferenceConfirmed(key);
-      if (deleted) {
-        trackedDiskKeys.delete(key);
+  return enqueueIoResult(async () => {
+    if (!isScopeAuthorized(digest, readGen)) return null;
+    const cached = readAfterSaleDraft(scope, fulfillmentId, now);
+    if (cached) return cached;
+    const key = storageKey(scope, fulfillmentId);
+    const idx = await reconcileDiskScopeStrict(digest, readGen);
+    if (!idx || !isScopeAuthorized(digest, readGen)) return null;
+    // Only keys registered as active in the current scope's index may be loaded; tombstoned or unindexed keys never resurface.
+    if (idx.pendingDeleteKeys.includes(key) || !idx.keys.includes(key)) return null;
+    const raw = await readLocalPreferenceStrict(key);
+    if (!isScopeAuthorized(digest, readGen)) return null;
+    if (!raw) return null;
+    const decoded = deserializeDraft(raw, digest, fulfillmentId, now);
+    if (decoded.expired || !decoded.draft) {
+      if (decoded.expired && isScopeAuthorized(digest, readGen)) {
+        const deleted = await deleteLocalPreferenceConfirmed(key);
         const remainingActive = idx.keys.filter(k => k !== key);
-        await reconcilePersistedDraftIndexAfterDeletions(
-          remainingActive.length > 0 ? digest : "",
-          remainingActive,
-          idx.pendingDeleteKeys,
-        );
-      } else {
-        await reconcilePersistedDraftIndexAfterDeletions(
-          idx.keys.some(k => k !== key) ? digest : "",
-          idx.keys.filter(k => k !== key),
-          [...idx.pendingDeleteKeys, key],
-        );
+        if (deleted) {
+          trackedDiskKeys.delete(key);
+          await reconcilePersistedDraftIndexAfterDeletions(
+            remainingActive.length > 0 ? digest : "",
+            remainingActive,
+            idx.pendingDeleteKeys,
+          );
+        } else {
+          await reconcilePersistedDraftIndexAfterDeletions(
+            remainingActive.length > 0 ? digest : "",
+            remainingActive,
+            [...idx.pendingDeleteKeys, key],
+          );
+        }
       }
+      return null;
     }
-    return null;
-  }
-  memoryDrafts.set(memoryKey(scope, fulfillmentId), decoded.draft);
-  return decoded.draft;
+    memoryDrafts.set(memoryKey(scope, fulfillmentId), decoded.draft);
+    return decoded.draft;
+  });
 }
 
 type DraftIndexAdmissionResult =
@@ -671,9 +682,12 @@ export function clearAllAfterSaleDrafts(includeDisk = false): Promise<void> {
   resetSessionDraftScopeStateForTests();
   if (!includeDisk) return Promise.resolve();
   return enqueueIo(async () => {
+    let raw: string | null = null;
     let idx: AfterSaleDraftIndexRecord | null;
     try {
-      idx = await readIndexStrict();
+      const read = await readIndexStrictWithRaw();
+      raw = read.raw;
+      idx = read.record;
     } catch {
       idx = null;
     }
@@ -686,7 +700,7 @@ export function clearAllAfterSaleDrafts(includeDisk = false): Promise<void> {
     for (const key of keysToDelete) {
       if (!remainingFailed.includes(key)) trackedDiskKeys.delete(key);
     }
-    await reconcilePersistedDraftIndexAfterDeletions("", [], remainingFailed);
+    await reconcilePersistedDraftIndexAfterDeletions("", [], remainingFailed, raw);
   });
 }
 

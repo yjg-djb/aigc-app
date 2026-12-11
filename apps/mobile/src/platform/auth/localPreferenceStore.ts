@@ -45,6 +45,7 @@ export class LocalPreferenceReadError extends Error {
 
 let overrideStore: SecureStoreApi | null = null;
 const sessionDraftListeners = new Set<SessionDraftScopeListener>();
+let coldCleanupQueue: Promise<void> = Promise.resolve();
 /** Authoritative session draft scope & generation owned solely by session lifecycle transitions.
  * `undefined` = standalone pre-session state; `null` = signed-out; string = authenticated scope digest. */
 let boundSessionScopeDigest: string | null | undefined = undefined;
@@ -272,20 +273,29 @@ export async function reconcilePersistedDraftIndexAfterDeletions(
   scopeDigest: string,
   activeKeys: readonly string[],
   failedDeleteKeys: readonly string[],
+  existingRaw?: string | null,
 ): Promise<void> {
   const cleanPending = sanitizeDraftKeys(failedDeleteKeys);
   const pendingSet = new Set(cleanPending);
   const cleanActive = sanitizeDraftKeys(activeKeys).filter(k => !pendingSet.has(k));
   if (cleanActive.length === 0 && cleanPending.length === 0) {
+    if (existingRaw === null) return;
     await deleteLocalPreferenceConfirmed(AFTER_SALE_DRAFT_INDEX_KEY);
     return;
   }
   const serialized = serializeAfterSaleDraftIndex(scopeDigest, cleanActive, cleanPending);
+  if (existingRaw === serialized) return;
   try {
     await writeLocalPreferenceStrict(AFTER_SALE_DRAFT_INDEX_KEY, serialized);
   } catch {
     await writeLocalPreference(AFTER_SALE_DRAFT_INDEX_KEY, serialized);
   }
+}
+
+function enqueueColdCleanup(work: () => Promise<void>): Promise<void> {
+  const run = coldCleanupQueue.then(work, work);
+  coldCleanupQueue = run.then(() => undefined, () => undefined);
+  return run;
 }
 
 /** Purges persisted after-sale drafts from a signed-out or prior account even when AfterSalesScreen was never opened.
@@ -299,33 +309,40 @@ export async function notifySessionDraftScopeChanged(nextScope: string | null): 
   if (sessionDraftListeners.size > 0) {
     const tasks: Promise<void>[] = [];
     for (const listener of sessionDraftListeners) {
-      tasks.push(Promise.resolve().then(() => listener(nextScopeDigest)).catch(() => undefined));
+      // Invoke listeners synchronously so each listener enqueues into its FIFO queue in exact call order.
+      try {
+        tasks.push(Promise.resolve(listener(nextScopeDigest)).catch(() => undefined));
+      } catch {
+        // Isolate listener errors.
+      }
     }
     await Promise.all(tasks);
     return;
   }
-  let raw: string | null;
-  try {
-    raw = await readLocalPreferenceStrict(AFTER_SALE_DRAFT_INDEX_KEY);
-  } catch {
-    // Keep index intact for retry on transient read/adapter failure rather than orphaning entries.
-    return;
-  }
-  const parsed = parseAfterSaleDraftIndex(raw);
-  if (!parsed) {
-    if (raw !== null) await deleteLocalPreferenceConfirmed(AFTER_SALE_DRAFT_INDEX_KEY);
-    return;
-  }
-  const isDifferentOrSignedOut = nextScopeDigest === null || parsed.scopeDigest !== nextScopeDigest;
-  const targets = [
-    ...parsed.pendingDeleteKeys,
-    ...(isDifferentOrSignedOut ? parsed.keys : []),
-  ];
-  if (targets.length === 0 && !isDifferentOrSignedOut) return;
-  const remainingFailed = await drainAfterSaleDraftDeletions(targets);
-  const remainingActive = isDifferentOrSignedOut
-    ? []
-    : parsed.keys.filter(k => !remainingFailed.includes(k));
-  const nextIndexScope = remainingActive.length > 0 && nextScopeDigest ? nextScopeDigest : "";
-  await reconcilePersistedDraftIndexAfterDeletions(nextIndexScope, remainingActive, remainingFailed);
+  await enqueueColdCleanup(async () => {
+    let raw: string | null;
+    try {
+      raw = await readLocalPreferenceStrict(AFTER_SALE_DRAFT_INDEX_KEY);
+    } catch {
+      // Keep index intact for retry on transient read/adapter failure rather than orphaning entries.
+      return;
+    }
+    const parsed = parseAfterSaleDraftIndex(raw);
+    if (!parsed) {
+      if (raw !== null) await deleteLocalPreferenceConfirmed(AFTER_SALE_DRAFT_INDEX_KEY);
+      return;
+    }
+    const isDifferentOrSignedOut = nextScopeDigest === null || parsed.scopeDigest !== nextScopeDigest;
+    const targets = [
+      ...parsed.pendingDeleteKeys,
+      ...(isDifferentOrSignedOut ? parsed.keys : []),
+    ];
+    if (targets.length === 0 && !isDifferentOrSignedOut) return;
+    const remainingFailed = await drainAfterSaleDraftDeletions(targets);
+    const remainingActive = isDifferentOrSignedOut
+      ? []
+      : parsed.keys.filter(k => !remainingFailed.includes(k));
+    const nextIndexScope = remainingActive.length > 0 && nextScopeDigest ? nextScopeDigest : "";
+    await reconcilePersistedDraftIndexAfterDeletions(nextIndexScope, remainingActive, remainingFailed, raw);
+  });
 }
