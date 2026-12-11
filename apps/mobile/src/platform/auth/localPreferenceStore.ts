@@ -6,8 +6,8 @@ import { bytesToHex } from "@noble/hashes/utils";
 
 export const AFTER_SALE_DRAFT_KEY_PREFIX = "ido_as_draft_v1_";
 export const AFTER_SALE_DRAFT_INDEX_KEY = "ido_as_draft_idx_v1";
-const MAX_ACTIVE_INDEX_KEYS = 16;
-const MAX_PENDING_DELETE_KEYS = 32;
+export const MAX_ACTIVE_AFTER_SALE_DRAFT_KEYS = 16;
+export const MAX_TOTAL_TRACKED_AFTER_SALE_DRAFT_KEYS = 32;
 
 type SecureStoreApi = {
   readonly WHEN_UNLOCKED_THIS_DEVICE_ONLY?: unknown;
@@ -215,7 +215,7 @@ export async function deleteLocalPreferenceConfirmed(key: string): Promise<boole
   return true;
 }
 
-function sanitizeDraftKeys(raw: unknown, max: number): readonly string[] {
+function sanitizeDraftKeys(raw: unknown): readonly string[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const out: string[] = [];
@@ -223,7 +223,6 @@ function sanitizeDraftKeys(raw: unknown, max: number): readonly string[] {
     if (typeof entry !== "string" || !entry.startsWith(AFTER_SALE_DRAFT_KEY_PREFIX) || seen.has(entry)) continue;
     seen.add(entry);
     out.push(entry);
-    if (out.length >= max) break;
   }
   return out;
 }
@@ -233,9 +232,9 @@ export function parseAfterSaleDraftIndex(raw: string | null): AfterSaleDraftInde
   try {
     const parsed = JSON.parse(raw) as Partial<AfterSaleDraftIndexRecord>;
     if (!parsed || parsed.v !== 1 || typeof parsed.scopeDigest !== "string" || !Array.isArray(parsed.keys)) return null;
-    const pendingDeleteKeys = sanitizeDraftKeys(parsed.pendingDeleteKeys, MAX_PENDING_DELETE_KEYS);
+    const pendingDeleteKeys = sanitizeDraftKeys(parsed.pendingDeleteKeys);
     const pendingSet = new Set(pendingDeleteKeys);
-    const keys = sanitizeDraftKeys(parsed.keys, MAX_ACTIVE_INDEX_KEYS).filter(k => !pendingSet.has(k));
+    const keys = sanitizeDraftKeys(parsed.keys).filter(k => !pendingSet.has(k));
     return { v: 1, scopeDigest: parsed.scopeDigest, keys, pendingDeleteKeys };
   } catch {
     return null;
@@ -247,9 +246,9 @@ export function serializeAfterSaleDraftIndex(
   activeKeys: readonly string[],
   pendingDeleteKeys: readonly string[],
 ): string {
-  const cleanPending = sanitizeDraftKeys(pendingDeleteKeys, MAX_PENDING_DELETE_KEYS);
+  const cleanPending = sanitizeDraftKeys(pendingDeleteKeys);
   const pendingSet = new Set(cleanPending);
-  const cleanActive = sanitizeDraftKeys(activeKeys, MAX_ACTIVE_INDEX_KEYS).filter(k => !pendingSet.has(k));
+  const cleanActive = sanitizeDraftKeys(activeKeys).filter(k => !pendingSet.has(k));
   return JSON.stringify(
     cleanPending.length > 0
       ? { v: 1, scopeDigest, keys: cleanActive, pendingDeleteKeys: cleanPending }
@@ -257,26 +256,26 @@ export function serializeAfterSaleDraftIndex(
   );
 }
 
-/** Attempts confirmed deletion for each draft key; returns keys that could NOT be confirmed deleted. */
+/** Attempts confirmed deletion for every tracked draft key; returns all keys that could NOT be confirmed deleted without truncation. */
 export async function drainAfterSaleDraftDeletions(keys: Iterable<string>): Promise<readonly string[]> {
-  const targets = sanitizeDraftKeys([...keys], MAX_PENDING_DELETE_KEYS + MAX_ACTIVE_INDEX_KEYS);
+  const targets = sanitizeDraftKeys([...keys]);
   const failed: string[] = [];
   for (const key of targets) {
     const deleted = await deleteLocalPreferenceConfirmed(key);
     if (!deleted) failed.push(key);
   }
-  return failed.slice(0, MAX_PENDING_DELETE_KEYS);
+  return failed;
 }
 
-/** Updates or deletes the draft index ONLY after payload deletions are confirmed; retains any failed keys in pendingDeleteKeys. */
+/** Updates or deletes the draft index ONLY after payload deletions are confirmed; retains every failed key in pendingDeleteKeys. */
 export async function reconcilePersistedDraftIndexAfterDeletions(
   scopeDigest: string,
   activeKeys: readonly string[],
   failedDeleteKeys: readonly string[],
 ): Promise<void> {
-  const cleanPending = sanitizeDraftKeys(failedDeleteKeys, MAX_PENDING_DELETE_KEYS);
+  const cleanPending = sanitizeDraftKeys(failedDeleteKeys);
   const pendingSet = new Set(cleanPending);
-  const cleanActive = sanitizeDraftKeys(activeKeys, MAX_ACTIVE_INDEX_KEYS).filter(k => !pendingSet.has(k));
+  const cleanActive = sanitizeDraftKeys(activeKeys).filter(k => !pendingSet.has(k));
   if (cleanActive.length === 0 && cleanPending.length === 0) {
     await deleteLocalPreferenceConfirmed(AFTER_SALE_DRAFT_INDEX_KEY);
     return;

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AFTER_SALE_DRAFT_INDEX_KEY,
   notifySessionDraftScopeChanged,
+  parseAfterSaleDraftIndex,
   readLocalPreferenceStrict,
   setLocalPreferenceStoreForTests,
 } from "../src/platform/auth/localPreferenceStore.ts";
@@ -14,6 +15,7 @@ import {
   loadAfterSaleDraft,
   persistPendingAfterSaleSubmit,
   resetInMemoryAfterSaleDraftCacheForTests,
+  writeAfterSaleDraft,
 } from "../src/features/afterSales/afterSaleDraftStore.ts";
 import { AfterSalesScreen } from "../src/features/afterSales/AfterSalesScreen.tsx";
 
@@ -640,6 +642,224 @@ describe("AfterSalesScreen & draft store fault hardening (Round 5)", () => {
     expect(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY)).toContain(keyB);
     resetInMemoryAfterSaleDraftCacheForTests();
     await notifySessionDraftScopeChanged(null);
+    expect(persistedDisk.size).toBe(0);
+  });
+
+  it.each(["autosave", "submit"] as const)(
+    "R6-1 (%s): never un-tombstones a logged-out same-fulfillment payload on rewrite failure, preserves other fulfillments & account B, and allows clean retry after recovery",
+    async (method) => {
+      const otherFulfillmentId = "81000000-0000-4000-8000-000000000002";
+      const oldIntent = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000701", {
+        fulfillmentId,
+        requestType: "refund_only",
+        reason: "质量问题：已退出旧申请",
+        reasonCode: "quality_issue",
+      });
+      const nextIntent = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000702", {
+        fulfillmentId,
+        requestType: "refund_only",
+        reason: "质量问题：恢复后新申请",
+        reasonCode: "quality_issue",
+      });
+      const otherIntent = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000703", {
+        fulfillmentId: otherFulfillmentId,
+        requestType: "return_refund",
+        reason: "尺码不合适：另一履约单申请",
+        reasonCode: "size_mismatch",
+      });
+      const bIntent = buildPendingAfterSaleSubmit("87000000-0000-4000-8000-000000000704", {
+        fulfillmentId,
+        requestType: "refund_only",
+        reason: "质量问题：B账号独立申请",
+        reasonCode: "quality_issue",
+      });
+
+      const fault = { remove: false, writePayload: false };
+      setLocalPreferenceStoreForTests({
+        getItemAsync: async (k) => persistedDisk.get(k) ?? null,
+        setItemAsync: async (k, v) => {
+          if (fault.writePayload && k !== AFTER_SALE_DRAFT_INDEX_KEY) throw new Error("payload write interrupted");
+          persistedDisk.set(k, v);
+        },
+        deleteItemAsync: async (k) => {
+          if (fault.remove && k !== AFTER_SALE_DRAFT_INDEX_KEY) throw new Error("payload delete unavailable");
+          persistedDisk.delete(k);
+        },
+      });
+
+      // 1. Account A persists old intent, then logs out while payload delete fails -> tombstoned in pendingDeleteKeys
+      await notifySessionDraftScopeChanged(accountAScope);
+      await persistPendingAfterSaleSubmit(accountAScope, fulfillmentId, {
+        type: "refund_only",
+        reasonCode: "quality_issue",
+        description: "已退出旧申请",
+        evidenceItems: [],
+        dismissedStagedIds: [],
+        pendingSubmit: oldIntent,
+      });
+      const keyA1 = [...persistedDisk.keys()].find(k => k !== AFTER_SALE_DRAFT_INDEX_KEY)!;
+
+      fault.remove = true;
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(null);
+      expect(persistedDisk.has(keyA1)).toBe(true);
+      expect(parseAfterSaleDraftIndex(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY) ?? null)?.pendingDeleteKeys).toEqual([keyA1]);
+
+      // 2. Account A logs back in -> reads null, AND can still save a different fulfillment while fid(1) stays tombstoned!
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(accountAScope);
+      expect(await loadAfterSaleDraft(accountAScope, fulfillmentId)).toBeNull();
+      await persistPendingAfterSaleSubmit(accountAScope, otherFulfillmentId, {
+        type: "return_refund",
+        reasonCode: "size_mismatch",
+        description: "另一履约单申请",
+        evidenceItems: [],
+        dismissedStagedIds: [],
+        pendingSubmit: otherIntent,
+      });
+
+      // 3. Rewriting the SAME tombstoned fulfillment while delete fails (and payload write fails) MUST NOT un-tombstone oldIntent!
+      fault.writePayload = true;
+      const nextDraft = {
+        type: "refund_only" as const,
+        reasonCode: "quality_issue",
+        description: "恢复后新申请",
+        evidenceItems: [],
+        dismissedStagedIds: [],
+        pendingSubmit: nextIntent,
+      };
+      if (method === "submit") {
+        await expect(persistPendingAfterSaleSubmit(accountAScope, fulfillmentId, nextDraft)).rejects.toMatchObject({
+          code: "LOCAL_PREFERENCE_PENDING_DELETE_BLOCKED",
+        });
+      } else {
+        await writeAfterSaleDraft(accountAScope, fulfillmentId, { ...nextDraft, pendingSubmit: null });
+      }
+      const idxMid = parseAfterSaleDraftIndex(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY) ?? null);
+      expect(idxMid?.pendingDeleteKeys).toContain(keyA1);
+      expect(idxMid?.keys).not.toContain(keyA1);
+
+      // 4. Storage recovers -> fresh process login as A drains old tombstoned fid(1) (never resurrects oldIntent!), preserves otherFulfillmentId
+      fault.remove = false;
+      fault.writePayload = false;
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(accountAScope);
+      expect(await loadAfterSaleDraft(accountAScope, fulfillmentId)).toBeNull();
+      expect((await loadAfterSaleDraft(accountAScope, otherFulfillmentId))?.pendingSubmit).toEqual(otherIntent);
+
+      // 5. Normal retry on fid(1) now cleanly persists nextIntent!
+      await persistPendingAfterSaleSubmit(accountAScope, fulfillmentId, nextDraft);
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(accountAScope);
+      expect((await loadAfterSaleDraft(accountAScope, fulfillmentId))?.pendingSubmit).toEqual(nextIntent);
+
+      // 6. Account B switch cleanly replaces A's drafts and persists B's pending submit independently
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(accountBScope);
+      await persistPendingAfterSaleSubmit(accountBScope, fulfillmentId, {
+        type: "refund_only",
+        reasonCode: "quality_issue",
+        description: "B账号独立申请",
+        evidenceItems: [],
+        dismissedStagedIds: [],
+        pendingSubmit: bIntent,
+      });
+      resetInMemoryAfterSaleDraftCacheForTests();
+      await notifySessionDraftScopeChanged(accountBScope);
+      expect((await loadAfterSaleDraft(accountBScope, fulfillmentId))?.pendingSubmit).toEqual(bIntent);
+    },
+  );
+
+  it("R6-2: preserves every cleanup record across the 31/32/33 boundary, refuses untracked 33rd payload on both submit and autosave, and drains completely to 0 on recovery", async () => {
+    const fid = (n: number) => `81000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const makeDraft = (n: number, seq: number) => ({
+      type: "refund_only" as const,
+      reasonCode: "quality_issue",
+      description: `draft-${seq}`,
+      evidenceItems: [],
+      dismissedStagedIds: [],
+      pendingSubmit: buildPendingAfterSaleSubmit(`87000000-0000-4000-8000-${String(seq).padStart(12, "0")}`, {
+        fulfillmentId: fid(n),
+        requestType: "refund_only",
+        reason: "质量问题",
+        reasonCode: "quality_issue",
+      }),
+    });
+
+    const fault = { remove: true };
+    setLocalPreferenceStoreForTests({
+      getItemAsync: async (k) => persistedDisk.get(k) ?? null,
+      setItemAsync: async (k, v) => { persistedDisk.set(k, v); },
+      deleteItemAsync: async (k) => {
+        if (fault.remove && k !== AFTER_SALE_DRAFT_INDEX_KEY) throw new Error("delete unavailable");
+        persistedDisk.delete(k);
+      },
+    });
+
+    // Subcase A: 1..33 sequential submit + clear under persistent delete failure
+    await notifySessionDraftScopeChanged(accountAScope);
+    let refusedAt = -1;
+    for (let i = 1; i <= 33; i += 1) {
+      try {
+        await persistPendingAfterSaleSubmit(accountAScope, fid(i), makeDraft(i, i));
+      } catch (err) {
+        refusedAt = i;
+        expect(err).toMatchObject({ code: "LOCAL_PREFERENCE_INDEX_FULL" });
+        break;
+      }
+      await clearAfterSaleDraft(accountAScope, fid(i));
+    }
+    expect(refusedAt).toBe(33);
+
+    // Autosave for 33rd fulfillment must ALSO refuse without creating any untracked payload!
+    const diskSizeAt32 = persistedDisk.size;
+    await writeAfterSaleDraft(accountAScope, fid(33), { ...makeDraft(33, 33), pendingSubmit: null });
+    expect(persistedDisk.size).toBe(diskSizeAt32);
+
+    const parsedAt32 = parseAfterSaleDraftIndex(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY) ?? null);
+    expect(parsedAt32?.pendingDeleteKeys.length).toBe(32);
+    expect(parsedAt32?.keys.length).toBe(0);
+    // Every single payload on disk must be tracked in the index!
+    expect(persistedDisk.size).toBe(33); // 1 index + 32 tracked payloads
+
+    // Storage recovers -> cold process switch to B drains EVERY payload and index to 0!
+    fault.remove = false;
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(accountBScope);
+    expect(persistedDisk.size).toBe(0);
+
+    // Account A logs back in -> none of 1..33 can be read back!
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(accountAScope);
+    for (let i = 1; i <= 33; i += 1) {
+      expect(await loadAfterSaleDraft(accountAScope, fid(i))).toBeNull();
+    }
+
+    // Subcase B: 16 active + 16 failed LRU evictions = 32 tracked -> 33rd refused, updating an existing active draft still works,
+    // and logout under delete failure retains all 32 keys until recovery drains to 0!
+    fault.remove = true;
+    for (let i = 1; i <= 32; i += 1) {
+      await persistPendingAfterSaleSubmit(accountAScope, fid(i), makeDraft(i, 100 + i));
+    }
+    await expect(persistPendingAfterSaleSubmit(accountAScope, fid(33), makeDraft(33, 133))).rejects.toMatchObject({
+      code: "LOCAL_PREFERENCE_INDEX_FULL",
+    });
+    // Updating an already-active draft (#32) adds 0 disk keys and still succeeds
+    const updated32 = makeDraft(32, 232);
+    await persistPendingAfterSaleSubmit(accountAScope, fid(32), updated32);
+    expect((await loadAfterSaleDraft(accountAScope, fid(32)))?.pendingSubmit).toEqual(updated32.pendingSubmit);
+
+    // Logout while delete still fails moves all 16 active + 16 pendingDelete -> 32 pendingDelete without dropping any!
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(null);
+    const parsedAfterLogout = parseAfterSaleDraftIndex(persistedDisk.get(AFTER_SALE_DRAFT_INDEX_KEY) ?? null);
+    expect(parsedAfterLogout?.keys.length).toBe(0);
+    expect(parsedAfterLogout?.pendingDeleteKeys.length).toBe(32);
+
+    // Recovery drains all 32 keys to 0!
+    fault.remove = false;
+    resetInMemoryAfterSaleDraftCacheForTests();
+    await notifySessionDraftScopeChanged(accountBScope);
     expect(persistedDisk.size).toBe(0);
   });
 });

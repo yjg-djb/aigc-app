@@ -16,6 +16,8 @@ import {
   getBoundSessionDraftScopeDigest,
   getSessionDraftGeneration,
   LocalPreferencePersistError,
+  MAX_ACTIVE_AFTER_SALE_DRAFT_KEYS,
+  MAX_TOTAL_TRACKED_AFTER_SALE_DRAFT_KEYS,
   parseAfterSaleDraftIndex,
   readLocalPreferenceStrict,
   reconcilePersistedDraftIndexAfterDeletions,
@@ -33,7 +35,7 @@ const DRAFT_INDEX_KEY = AFTER_SALE_DRAFT_INDEX_KEY;
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_EVIDENCE_PHOTOS = 3;
 const MAX_DISMISSED_IDS = 12;
-const MAX_INDEX_ENTRIES = 16;
+const MAX_INDEX_ENTRIES = MAX_ACTIVE_AFTER_SALE_DRAFT_KEYS;
 const VALID_TYPES = new Set<AfterSaleType>(["cancel_refund", "refund_only", "return_refund", "exchange", "reship"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const SHA256_RE = /^[0-9a-f]{64}$/u;
@@ -435,10 +437,64 @@ export async function loadAfterSaleDraft(scope: string, fulfillmentId: string, n
   return decoded.draft;
 }
 
+type DraftIndexAdmissionResult =
+  | { readonly ok: true; readonly nextKeys: readonly string[]; readonly nextPendingDeletes: readonly string[] }
+  | { readonly ok: false; readonly code: "LOCAL_PREFERENCE_PENDING_DELETE_BLOCKED" | "LOCAL_PREFERENCE_INDEX_FULL"; readonly message: string };
+
+/** Shared admission check for both submit-persistence and autosave:
+ *  1) Never re-activate a tombstoned key whose prior logged-out/cleared payload failed to delete (prevents zombie resurrection on crash/write error);
+ *  2) Enforce bounded total capacity (active + pendingDelete <= MAX_TOTAL_TRACKED_AFTER_SALE_DRAFT_KEYS) BEFORE writing any new payload so every
+ *     persisted payload can always fit in pendingDeleteKeys without overflowing or losing cleanup records. */
+async function prepareDraftIndexForWrite(
+  digest: string,
+  diskKey: string,
+  idx: AfterSaleDraftIndexRecord,
+  writeGen: number,
+): Promise<DraftIndexAdmissionResult | null> {
+  if (idx.pendingDeleteKeys.includes(diskKey)) {
+    return {
+      ok: false,
+      code: "LOCAL_PREFERENCE_PENDING_DELETE_BLOCKED",
+      message: "旧草稿记录尚未完成清理，本次未提交，请稍后重试。",
+    };
+  }
+  const alreadyActive = idx.keys.includes(diskKey);
+  if (!alreadyActive && idx.keys.length + idx.pendingDeleteKeys.length >= MAX_TOTAL_TRACKED_AFTER_SALE_DRAFT_KEYS) {
+    return {
+      ok: false,
+      code: "LOCAL_PREFERENCE_INDEX_FULL",
+      message: "本机待清理的旧售后草稿记录过多，暂无法新建草稿，请稍后重试。",
+    };
+  }
+  const nextKeys = [diskKey, ...idx.keys.filter(k => k !== diskKey)].slice(0, MAX_INDEX_ENTRIES);
+  const evicted = idx.keys.filter(k => k !== diskKey && !nextKeys.includes(k));
+  const failedEvictions = evicted.length > 0 ? await drainAfterSaleDraftDeletions(evicted) : [];
+  for (const staleKey of evicted) {
+    if (!failedEvictions.includes(staleKey)) trackedDiskKeys.delete(staleKey);
+  }
+  if (!isScopeAuthorized(digest, writeGen)) return null;
+  const nextPendingDeletes = [...idx.pendingDeleteKeys, ...failedEvictions];
+  if (!alreadyActive && nextKeys.length + nextPendingDeletes.length > MAX_TOTAL_TRACKED_AFTER_SALE_DRAFT_KEYS) {
+    const keptActive = idx.keys.filter(k => !evicted.includes(k));
+    await reconcilePersistedDraftIndexAfterDeletions(
+      keptActive.length > 0 ? digest : "",
+      keptActive,
+      nextPendingDeletes,
+    );
+    return {
+      ok: false,
+      code: "LOCAL_PREFERENCE_INDEX_FULL",
+      message: "本机待清理的旧售后草稿记录过多，暂无法新建草稿，请稍后重试。",
+    };
+  }
+  return { ok: true, nextKeys, nextPendingDeletes };
+}
+
 /** Verifiable write-ahead persistence required before firing a first-time create POST:
- *  1) Register diskKey in DRAFT_INDEX_KEY first (strict + readback) while preserving any undrained pendingDeleteKeys;
- *  2) Write payload to diskKey (strict + readback);
- *  3) Enforce active session generation & bound scope throughout. */
+ *  1) Reject if `diskKey` is still tombstoned or total tracked capacity is full;
+ *  2) Register diskKey in DRAFT_INDEX_KEY first (strict + readback) while preserving all undrained pendingDeleteKeys;
+ *  3) Write payload to diskKey (strict + readback);
+ *  4) Enforce active session generation & bound scope throughout. */
 export function persistPendingAfterSaleSubmit(
   scope: string,
   fulfillmentId: string,
@@ -469,19 +525,16 @@ export function persistPendingAfterSaleSubmit(
     if (!idx || !isScopeAuthorized(digest, writeGen)) {
       throw new LocalPreferencePersistError("LOCAL_PREFERENCE_SCOPE_CHANGED", "登录状态已变化，本次未提交，请重新确认。");
     }
-    const nextKeys = [diskKey, ...idx.keys.filter(k => k !== diskKey)].slice(0, MAX_INDEX_ENTRIES);
-    const evicted = idx.keys.filter(k => k !== diskKey && !nextKeys.includes(k));
-    const failedEvictions = evicted.length > 0 ? await drainAfterSaleDraftDeletions(evicted) : [];
-    for (const staleKey of evicted) {
-      if (!failedEvictions.includes(staleKey)) trackedDiskKeys.delete(staleKey);
-    }
-    const carriedPendingDeletes = [...idx.pendingDeleteKeys.filter(k => k !== diskKey), ...failedEvictions];
-    if (!isScopeAuthorized(digest, writeGen)) {
+    const admission = await prepareDraftIndexForWrite(digest, diskKey, idx, writeGen);
+    if (!admission || !isScopeAuthorized(digest, writeGen)) {
       throw new LocalPreferencePersistError("LOCAL_PREFERENCE_SCOPE_CHANGED", "登录状态已变化，本次未提交，请重新确认。");
     }
-    // Step 1 (Write-Ahead Index): register key in index BEFORE writing payload bytes, preserving any undrained deletes!
+    if (!admission.ok) {
+      throw new LocalPreferencePersistError(admission.code, admission.message);
+    }
+    // Step 1 (Write-Ahead Index): register key in index BEFORE writing payload bytes, preserving all undrained deletes!
     trackedDiskKeys.add(diskKey);
-    await writeLocalPreferenceStrict(DRAFT_INDEX_KEY, serializeAfterSaleDraftIndex(digest, nextKeys, carriedPendingDeletes));
+    await writeLocalPreferenceStrict(DRAFT_INDEX_KEY, serializeAfterSaleDraftIndex(digest, admission.nextKeys, admission.nextPendingDeletes));
     if (!isScopeAuthorized(digest, writeGen)) {
       if (await deleteLocalPreferenceConfirmed(diskKey)) trackedDiskKeys.delete(diskKey);
       throw new LocalPreferencePersistError("LOCAL_PREFERENCE_SCOPE_CHANGED", "登录状态已变化，本次未提交，请重新确认。");
@@ -503,6 +556,16 @@ async function deleteSingleDraftKeyAndUpdateIndex(
   idx: AfterSaleDraftIndexRecord,
   writeGen: number,
 ): Promise<void> {
+  const keyWasTracked = idx.keys.includes(diskKey) || idx.pendingDeleteKeys.includes(diskKey) || trackedDiskKeys.has(diskKey);
+  if (!keyWasTracked) {
+    let existingPayload: string | null;
+    try {
+      existingPayload = await readLocalPreferenceStrict(diskKey);
+    } catch {
+      existingPayload = "unknown";
+    }
+    if (existingPayload === null) return;
+  }
   const deleted = await deleteLocalPreferenceConfirmed(diskKey);
   if (deleted) trackedDiskKeys.delete(diskKey);
   if (!isScopeAuthorized(digest, writeGen)) return;
@@ -557,18 +620,16 @@ export function writeAfterSaleDraft(
       return;
     }
     if (!idx || !isScopeAuthorized(digest, writeGen)) return;
-    const nextKeys = [diskKey, ...idx.keys.filter(k => k !== diskKey)].slice(0, MAX_INDEX_ENTRIES);
-    const evicted = idx.keys.filter(k => k !== diskKey && !nextKeys.includes(k));
-    const failedEvictions = evicted.length > 0 ? await drainAfterSaleDraftDeletions(evicted) : [];
-    for (const staleKey of evicted) {
-      if (!failedEvictions.includes(staleKey)) trackedDiskKeys.delete(staleKey);
+    const admission = await prepareDraftIndexForWrite(digest, diskKey, idx, writeGen);
+    if (!admission || !isScopeAuthorized(digest, writeGen)) return;
+    if (!admission.ok) {
+      if (memoryDrafts.get(memKey) === normalized) memoryDrafts.delete(memKey);
+      return;
     }
-    const carriedPendingDeletes = [...idx.pendingDeleteKeys.filter(k => k !== diskKey), ...failedEvictions];
-    if (!isScopeAuthorized(digest, writeGen)) return;
     trackedDiskKeys.add(diskKey);
     // Write-ahead index registration: never write payload if index registration fails!
     try {
-      await writeLocalPreferenceStrict(DRAFT_INDEX_KEY, serializeAfterSaleDraftIndex(digest, nextKeys, carriedPendingDeletes));
+      await writeLocalPreferenceStrict(DRAFT_INDEX_KEY, serializeAfterSaleDraftIndex(digest, admission.nextKeys, admission.nextPendingDeletes));
     } catch {
       return;
     }
