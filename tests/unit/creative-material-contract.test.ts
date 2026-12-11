@@ -3,7 +3,21 @@ import { createHash, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { captureMaterial, materialIds, verifyMaterialBytes } from "../../server/context/creative-material.ts";
 import { isAnonymousMaterialRead } from "../../server/api/agent-app-routing.ts";
+import { createCreativeMaterialService } from "../../server/orchestration/creative-material-service.ts";
+import { createMaterialRepository } from "../../server/storage/postgres/creative-material-repository.ts";
 describe("creative material boundaries",()=>{
+ it("accepts the exact production material base and retains the existing staging base",()=>{
+   const unused=async():Promise<never>=>{ throw Error("unexpected IO during startup"); };
+   const repository=createMaterialRepository({query:unused,run:unused,health:unused,close:unused});
+   const start=(publicBase:string)=>createCreativeMaterialService({publicBase,repository,
+     store:{read:unused,write:unused,remove:unused,sign:unused},privateStorage:{read:unused}});
+   const prod="https://api.fcztcx.com/app-api";
+   for(const base of [prod,"https://staging.fcztcx.com/mobile-candidate/app-api","https://app.example"])
+     expect(()=>start(base)).not.toThrow();
+   for(const base of ["https://staging.fcztcx.com/app-api","https://api.fcztcx.com.invalid/app-api",
+     "https://api.fcztcx.com:444/app-api","http://api.fcztcx.com/app-api",prod+"/",prod+"?x=1"])
+     expect(()=>start(base)).toThrow();
+ });
  const bytes=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=","base64");
  const value={name:"相册图",contentType:"image/png",byteLength:bytes.length,md5:createHash("md5").update(bytes).digest("hex")};
  it("rejects oversized, malformed, unsupported and URI-bearing metadata",()=>{

@@ -5,7 +5,7 @@ import type { PrivateResultReader } from "../context/ai-private-result.ts";
 
 export function createCreativeMaterialService(options: { repository: MaterialRepository; store: MaterialObjectStore; privateStorage: PrivateResultReader; publicBase: string }) {
   const { repository: repo, store } = options;
-  if (!/^https:\/\/[^/?#@]+(?:\/mobile-candidate\/app-api)?$/u.test(options.publicBase)) throw materialError("CONFIGURATION_INVALID",500);
+  if (options.publicBase !== "https://api.fcztcx.com/app-api" && !/^https:\/\/[^/?#@]+(?:\/mobile-candidate\/app-api)?$/u.test(options.publicBase)) throw materialError("CONFIGURATION_INVALID",500);
   const digest = (value: string) => createHash("sha256").update(value).digest("hex");
   async function dto(m: Material, viewer = m.ownerId) {
     const token = randomBytes(32).toString("base64url");
