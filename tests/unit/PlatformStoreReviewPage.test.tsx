@@ -6,6 +6,7 @@ const merchant=vi.hoisted(()=>({
   getStoreGovernanceDetail:vi.fn(),listStoreApplications:vi.fn(),listStoreGovernanceHistory:vi.fn(),reviewStoreApplication:vi.fn(),updateStoreQualification:vi.fn(),
 }));
 vi.mock("../../src/app/features/merchant/api",()=>merchant);
+vi.mock("../../src/app/features/management/PrivateTrustImage",()=>({PrivateTrustImage:()=> <span>入驻营业执照</span>}));
 
 import { PlatformStoreReviewPage } from "../../src/app/components/PlatformStoreReviewPage";
 import { ApiRequestError } from "../../src/app/services/httpClient";
@@ -17,6 +18,58 @@ function historyItem(id:string,storeId:string,action:StoreGovernanceEvent["actio
 
 describe("PlatformStoreReviewPage",()=>{
   beforeEach(()=>{for(const mock of Object.values(merchant))mock.mockReset();});
+  it("prefills the submitted license and requires explicit term, evidence and a saved review before approval", async () => {
+    const item = { ...queueItem("d1000000-0000-4000-8000-000000000099","执照测试店铺"),
+      qualification_state: "missing" as const, qualification_type: null, qualification_expires_at: null };
+    const pending = { ...detail(item), qualification_number: null, application:{
+      license_file_id: "file", credit_code: "91440300123456789X", entity_type: "company" as const,
+    } };
+    merchant.listStoreApplications.mockResolvedValue({items:[item],next_cursor:null,has_more:false});
+    merchant.listStoreGovernanceHistory.mockResolvedValue({items:[],next_cursor:null,has_more:false});
+    merchant.getStoreGovernanceDetail.mockResolvedValueOnce(pending).mockResolvedValue({
+      ...pending, qualification_state: "current", qualification_type:"营业执照", qualification_number:pending.application.credit_code,
+      qualification_expires_at:"9999-12-31T15:59:59.999+00:00", review_revision:"b".repeat(64),
+    });
+    merchant.updateStoreQualification.mockResolvedValue({});
+    const user=userEvent.setup();
+    render(<PlatformStoreReviewPage onBack={vi.fn()} />);
+    await user.click(await screen.findByRole("button",{name:/执照测试店铺.*待平台核验/u}));
+    expect(await screen.findByLabelText("资质类型")).toHaveValue("营业执照");
+    expect(screen.getByLabelText("资质编号")).toHaveValue(pending.application.credit_code);
+    expect(screen.queryByText("待补资质")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("有效期")).toHaveValue("");
+    expect(screen.getByRole("button",{name:"审核通过"})).toBeDisabled();
+    await user.click(screen.getByLabelText("长期有效"));
+    expect(screen.getByRole("button",{name:"保存资质"})).toBeDisabled();
+    await user.type(screen.getByLabelText("核验依据"),"核对测试执照");
+    expect(screen.queryByLabelText("有效期")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"保存资质"}));
+    expect(await screen.findByText("商家资质回执已确认，权威详情与治理记录已重读")).toBeInTheDocument();
+    expect(merchant.updateStoreQualification.mock.calls[0][1]).toMatchObject({
+      qualification_type:"营业执照", qualification_number:pending.application.credit_code,
+      qualification_expires_at:"9999-12-31T15:59:59.999Z", reason:"核对测试执照",
+    });
+    expect(screen.getByLabelText("长期有效")).toBeChecked();
+    expect(screen.getByRole("button",{name:"审核通过"})).toBeEnabled();
+    expect(merchant.reviewStoreApplication).not.toHaveBeenCalled();
+    await user.click(screen.getByLabelText("长期有效"));
+    expect(screen.getByLabelText("有效期")).toHaveValue("");
+    expect(screen.getByRole("button",{name:"审核通过"})).toBeDisabled();
+  });
+  it("keeps a missing license number blank for manual verification",async()=>{
+    const item = queueItem("d1000000-0000-4000-8000-000000000088","缺编号店铺");
+    merchant.listStoreApplications.mockResolvedValue({items:[item],next_cursor:null,has_more:false});
+    merchant.listStoreGovernanceHistory.mockResolvedValue({items:[],next_cursor:null,has_more:false});
+    merchant.getStoreGovernanceDetail.mockResolvedValue({...detail(item),qualification_type:null,qualification_number:null,
+      qualification_state:"missing",qualification_expires_at:null,application:{license_file_id:"file"}});
+    const user=userEvent.setup();
+    render(<PlatformStoreReviewPage onBack={vi.fn()} />);
+    await user.click(await screen.findByRole("button",{name:/缺编号店铺/u}));
+    expect(await screen.findByLabelText("资质类型")).toHaveValue("营业执照");
+    expect(screen.getByLabelText("资质编号")).toHaveValue("");
+    expect(screen.getByLabelText("长期有效")).not.toBeChecked();
+    expect(screen.getByRole("button",{name:"保存资质"})).toBeDisabled();
+  });
   it("preserves qualification retry intent but requires a fresh detail after a version conflict",async()=>{
     const item=queueItem("d1000000-0000-4000-8000-000000000001","资质版本店铺");
     merchant.listStoreApplications.mockResolvedValue({items:[item],next_cursor:null,has_more:false});

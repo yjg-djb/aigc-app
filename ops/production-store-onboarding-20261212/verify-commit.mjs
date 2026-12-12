@@ -98,13 +98,25 @@ try {
   const q=randomUUID();
   const docs={qualification_type:"经营资质",qualification_number:"LOCAL-ONLY-12345",qualification_expires_at:new Date(Date.now()+86400000*60).toISOString(),reason:"本地隔离资质测试",idempotency_key:q,expected_revision:pending.review_revision};
   for (let i=0;i<2;i++) await call(detail+"/qualification","PATCH",docs,q);
+  const fixed=await call(detail), permanentKey=randomUUID();
+  assert.equal(Date.parse(fixed.qualification_expires_at), Date.parse(docs.qualification_expires_at));
+  const longTerm={...docs,qualification_type:"营业执照",qualification_expires_at:"9999-12-31T15:59:59.999Z",
+    expected_revision:fixed.review_revision,idempotency_key:permanentKey,reason:"本机校验长期有效营业执照"};
+  for(let i=0;i<2;i++) await call(detail+"/qualification","PATCH",longTerm,permanentKey);
   const ready=await call(detail), approval=randomUUID();
+  assert.equal(Date.parse(ready.qualification_expires_at), Date.parse(longTerm.qualification_expires_at));
+  const queue = await call("/api/admin/store-applications?status=pending&limit=50");
+  assert.equal(queue.items.find(row => row.id === shop)?.qualification_state, "current");
   for (let i=0;i<2;i++) await approve(ready.review_revision,approval,200);
   assert.equal((await call(entry)).authorized,true);
   assert.equal((await call(detail)).status,"active");
+  const active = await call("/api/admin/store-applications?status=active&qualification=current&limit=50");
+  assert.ok(active.items.some(row => row.id === shop));
+  const expiring = await call("/api/admin/store-applications?status=active&qualification=expiring&limit=50");
+  assert.ok(!expiring.items.some(row => row.id === shop));
   const audit=await admin.query("select e.action from store_governance_events e join platform_admin_audit_events a on a.source_event_key='merchant-store-audit:'||e.id where e.store_id=$1 and e.actor_id=a.actor_id order by e.action",[shop]);
-  assert.deepEqual(audit.rows.map(row=>row.action),["approve","qualification_update"]);
-  console.log("PASS: committed submit/replay, duplicate denied, missing qualification blocked, qualification + approval/replay, active owner, two paired audits");
+  assert.deepEqual(audit.rows.map(row=>row.action),["approve","qualification_update","qualification_update"]);
+  console.log("PASS: committed submit/replay, duplicate denied, missing qualification blocked, qualification + approval/replay, active owner, fixed and permanent terms, three paired audits");
 } finally {
   if (web?.listening) await new Promise(resolve=>web.close(resolve));
   for (const f of fixtures) await f.close();

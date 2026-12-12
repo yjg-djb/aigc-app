@@ -3,7 +3,7 @@ import { Link, useInRouterContext } from "react-router";
 import { AlertTriangle, Banknote, ChevronRight, Headset, Link2, MessageCircle, Package, RefreshCw, ShoppingBag, ShieldCheck, Sparkles, TrendingUp, Users } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 import { getPlatformOverview } from "../admin/api";
-import { qualificationStateLabel, storeQualification } from "./storeQualification";
+import { isOpenEndedExpiry, qualificationStateLabel, storeQualification } from "./storeQualification";
 
 interface Metric { key: string; label: string; value: number; definition: string }
 interface Dashboard { checked_at: string; metrics: Metric[]; today?: { orders: number; sales: number; currency: string }; qualification_expires_at?: string | null }
@@ -67,13 +67,13 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
   const todos = data?.metrics.filter(metric => metric.key in todoTargets) ?? [], others = data?.metrics.filter(metric => !(metric.key in todoTargets)) ?? [];
   const activeProducts = data?.metrics.find(m => m.key === "active_products");
   const totalTodos = todos.reduce((sum, item) => sum + item.value, 0);
-  const qualDate = data?.qualification_expires_at ? new Date(data.qualification_expires_at) : null;
+  const permanent = isOpenEndedExpiry(data?.qualification_expires_at);
   const referenceNow = data?.checked_at ? Date.parse(data.checked_at) : Number.NaN;
   const qual = storeQualification(
     { qualification_expires_at: data?.qualification_expires_at ?? null },
-    Number.isFinite(referenceNow) ? referenceNow : Date.now(),
+    Number.isFinite(referenceNow) ? referenceNow : undefined,
   );
-  const qualHeadline = qual.state === "current"
+  const qualHeadline = permanent ? "长期有效" : qual.state === "current"
     ? `有效 · 剩 ${qual.daysLeft} 天`
     : qual.state === "expiring"
       ? `即将到期 · 剩 ${qual.daysLeft} 天`
@@ -109,7 +109,7 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
           <div className="flex items-center justify-between text-xs font-medium text-slate-500"><span>经营资质</span><ShieldCheck size={15} aria-hidden="true" className={qual.state === "current" ? "text-emerald-500" : qual.state === "expiring" ? "text-amber-500" : "text-rose-500"} /></div>
           <p className={`mt-2 text-lg font-bold ${qual.state === "expired" || qual.state === "missing" ? "text-rose-700" : qual.state === "expiring" ? "text-amber-700" : "text-slate-900"}`}>{qualHeadline}</p>
           <p className="mt-1 text-xs text-slate-500">
-            {qualDate ? `有效至 ${qualDate.toLocaleDateString("zh-CN")}` : activeProducts ? `当前在售 ${activeProducts.value} 件` : "请联系平台补充资质"}
+            {permanent ? "无需定期续期" : qual.expiresOn ? `有效至 ${qual.expiresOn}` : activeProducts ? `当前在售 ${activeProducts.value} 件` : "请联系平台补充资质"}
           </p>
         </div>
       </article>}
@@ -144,7 +144,8 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-white px-5 py-4 text-sm text-slate-600 ring-1 ring-slate-200">{others.map(metric =>
         <span key={metric.key} title={metric.definition}>{metric.label} <strong className="tabular-nums text-slate-900">{metric.value}</strong></span>)}
-        {data.qualification_expires_at && <span>资质有效至 <strong className="text-slate-900">{new Date(data.qualification_expires_at).toLocaleDateString("zh-CN")}</strong></span>}</div>
+        {permanent && !data.today && <span>经营资质 <strong className="text-slate-900">长期有效</strong></span>}
+        {qual.expiresOn && <span>资质有效至 <strong className="text-slate-900">{qual.expiresOn}</strong></span>}</div>
       <p className="text-xs text-slate-400">更新于 {new Date(data.checked_at).toLocaleString("zh-CN")}</p>
     </>}
   </section>;

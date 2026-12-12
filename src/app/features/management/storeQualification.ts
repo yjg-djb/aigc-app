@@ -11,10 +11,34 @@ function beijingDate(time: number): string {
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
+// The deployed API requires an ISO instant. Reserve the final millisecond of
+// year 9999 in Shanghai for an explicitly selected open-ended term.
+// Ordinary dates end on a whole second. A missing date stays unverified.
+export const OPEN_ENDED_TERM = "permanent";
+const OPEN_ENDED_EXPIRY = "9999-12-31T15:59:59.999Z";
+export function isOpenEndedExpiry(value?: string | null): boolean {
+  return !!value && Date.parse(value) === Date.parse(OPEN_ENDED_EXPIRY);
+}
+
+export function qualificationTerm(value?: string | null): string {
+  if (isOpenEndedExpiry(value)) return OPEN_ENDED_TERM;
+  const time = Date.parse(value || "");
+  return Number.isFinite(time) ? beijingDate(time) : "";
+}
+
+export function qualificationExpiry(term: string): string | null {
+  if (term === OPEN_ENDED_TERM) return OPEN_ENDED_EXPIRY;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(term)) return null;
+  const time = Date.parse(term + "T23:59:59+08:00");
+  if (!Number.isFinite(time) || beijingDate(time) !== term) return null;
+  return new Date(time).toISOString();
+}
+
 export function storeQualification(store: { readonly qualification_expires_at?: string | null }, now = Date.now()): StoreQualification {
   const expiry = store.qualification_expires_at ? Date.parse(store.qualification_expires_at) : Number.NaN;
   if (!store.qualification_expires_at) return { state: "missing", expiresOn: null, daysLeft: null };
   if (!Number.isFinite(expiry)) return { state: "expired", expiresOn: null, daysLeft: null };
+  if (isOpenEndedExpiry(store.qualification_expires_at)) return { state: "current", expiresOn: null, daysLeft: null };
   const expiresOn = beijingDate(expiry);
   if (expiry <= now) return { state: "expired", expiresOn, daysLeft: 0 };
   const daysLeft = Math.ceil((expiry - now) / DAY_MS);

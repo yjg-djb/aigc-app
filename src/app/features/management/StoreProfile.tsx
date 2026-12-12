@@ -4,7 +4,7 @@ import { managementLabel } from "./managementLabels";
 import { getMerchantStore, updateMerchantStore } from "../merchant/api";
 import { uploadProductImage } from "../catalog/api";
 import type { MerchantStore, StoreReturnAddress } from "../merchant/types";
-import { qualificationStateLabel, storeQualification } from "./storeQualification";
+import { isOpenEndedExpiry, OPEN_ENDED_TERM, qualificationExpiry, qualificationStateLabel, storeQualification } from "./storeQualification";
 import { listStoreRenewals, submitStoreRenewal, uploadStoreLicenseFile, type StoreQualificationRenewalRecord } from "./trustApi";
 import { PrivateTrustImage } from "./PrivateTrustImage";
 
@@ -118,7 +118,8 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
       setRenewalError("请填写法定代表人或经营者姓名（2 至 40 字）。");
       return;
     }
-    if (!renewalExpiresAt || renewalExpiresAt < minRenewalDate) {
+    const expiry = qualificationExpiry(renewalExpiresAt);
+    if (!expiry || (renewalExpiresAt !== OPEN_ENDED_TERM && renewalExpiresAt < minRenewalDate)) {
       setRenewalError(`请选择晚于今天的资质有效期日期（最早 ${minRenewalDate}）。`);
       return;
     }
@@ -128,7 +129,7 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
       credit_code: code,
       legal_rep_name: renewalLegalRep.trim(),
       license_file_id: renewalLicenseId,
-      requested_expires_at: new Date(`${renewalExpiresAt}T23:59:59+08:00`).toISOString(),
+      requested_expires_at: expiry,
       note: renewalNote.trim(),
     };
     const signature = JSON.stringify([store.id, payload]);
@@ -228,6 +229,7 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
       .then(() => setNotice("店铺编号已复制。"), () => setError("无法复制，请手动选择编号：" + store.id));
 
   const qualification = storeQualification(store);
+  const permanent = isOpenEndedExpiry(store.qualification_expires_at);
   const stateTone =
     qualification.state === "current"
       ? "bg-emerald-50 text-emerald-700"
@@ -448,12 +450,12 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
                 <dd className="font-medium text-slate-900">{store.qualification_type ? managementLabel(store.qualification_type) : "未登记"}</dd>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <dt className="text-slate-500">有效期至</dt>
-                <dd className="font-medium tabular-nums text-slate-900">{qualification.expiresOn || "—"}</dd>
+                <dt className="text-slate-500">有效期</dt>
+                <dd className="font-medium tabular-nums text-slate-900">{permanent ? "长期有效" : qualification.expiresOn || "—"}</dd>
               </div>
             </dl>
             <p className="mt-4 rounded-lg bg-slate-50 p-3 text-xs leading-5 text-slate-600">
-              资质由平台审核登记。资质过期或未登记时，店铺商品会暂停在 APP 展示和销售；到期前可在此自助上传新营业执照并提交续期申请。
+              {permanent ? "当前资质长期有效，无需定期续期。执照变更时可提交更新。" : "资质由平台审核登记。资质过期或未登记时，店铺商品会暂停在 APP 展示和销售。到期前可在此提交续期申请。"}
             </p>
             <div className="mt-3 space-y-3 border-t border-slate-100 pt-3">
               {hasPendingRenewal ? (
@@ -518,17 +520,24 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
                       className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
                     />
                   </label>
-                  <label className="block font-semibold text-slate-700">
-                    申请有效期至
-                    <input
-                      type="date"
+                  <div className="font-semibold text-slate-700">
+                    <div className="flex items-center justify-between">
+                      <label htmlFor="renewal-expiry">申请有效期</label>
+                      <label className="inline-flex items-center gap-1.5">
+                        <input type="checkbox" checked={renewalExpiresAt === OPEN_ENDED_TERM} disabled={renewalBusy}
+                          onChange={e => setRenewalExpiresAt(e.target.checked ? OPEN_ENDED_TERM : "")} />
+                        长期有效
+                      </label>
+                    </div>
+                    {renewalExpiresAt !== OPEN_ENDED_TERM && <input
+                      id="renewal-expiry" type="date"
                       min={minRenewalDate}
                       value={renewalExpiresAt}
                       disabled={renewalBusy}
                       onChange={e => setRenewalExpiresAt(e.target.value)}
                       className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900"
-                    />
-                  </label>
+                    />}
+                  </div>
                   <div className="space-y-1.5">
                     <span className="block font-semibold text-slate-700">最新营业执照照片（私有通道）</span>
                     <label className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 ${renewalUploading ? "opacity-50" : ""}`}>
@@ -602,7 +611,7 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500">
-                        申请有效期至 {new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(item.requested_expires_at))}
+                        申请有效期 {isOpenEndedExpiry(item.requested_expires_at) ? "长期有效" : new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(item.requested_expires_at))}
                       </p>
                       {item.license_file_id && (
                         <PrivateTrustImage path={`/api/merchant/qualification-files/${item.license_file_id}/content`} label="续期执照" className="h-16 w-24 rounded border border-slate-200 object-cover bg-white" />

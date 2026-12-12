@@ -7,6 +7,12 @@ vi.mock("../../src/app/services/httpClient", () => ({ apiRequest: request }));
 vi.mock("../../src/app/features/admin/api", () => ({ getPlatformOverview: request }));
 afterEach(() => { cleanup(); request.mockReset(); });
 describe("management metric truthfulness", () => {
+  it.each([undefined, { orders: 0, sales: 0, currency: "CNY" }])("shows an open-ended license without an expiry or a countdown with today=%o", async (today) => {
+    request.mockResolvedValue({ checked_at: "2026-12-12T01:00:00Z", today, qualification_expires_at: "9999-12-31T15:59:59.999Z", metrics: [{key: "products", label: "商品总数", value: 0, definition: "本店商品"}] });
+    render(<ManagementOverview scope="store" storeId="store-id" />);
+    expect(await screen.findByText("长期有效")).toBeInTheDocument();
+    expect(screen.queryByText(/9999|有效至|剩 .* 天/)).not.toBeInTheDocument();
+  });
   it("labels zero and the snapshot definition without demo revenue", async () => {
     request.mockResolvedValue({ checked_at: "2026-09-13T05:00:00Z", metrics: [{ key: "products", label: "商品总数", value: 0, definition: "本店所有状态商品" }] });
     render(<ManagementOverview scope="store" storeId="store-id" />);

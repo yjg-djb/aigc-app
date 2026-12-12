@@ -1,10 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { qualificationWarning, storeQualification } from "../../src/app/features/management/storeQualification";
+import { OPEN_ENDED_TERM, qualificationExpiry, qualificationTerm, qualificationWarning, storeQualification } from "../../src/app/features/management/storeQualification";
 
 const NOW = Date.parse("2026-10-17T04:00:00.000Z");
 const at = (days: number) => new Date(NOW + days * 86_400_000).toISOString();
 
 describe("store qualification notice", () => {
+  it("round trips explicit long-term licenses without turning missing or finite dates into one", () => {
+    const expiry = qualificationExpiry(OPEN_ENDED_TERM);
+    expect(expiry).toBe("9999-12-31T15:59:59.999Z");
+    expect(qualificationTerm("9999-12-31T23:59:59.999+08:00")).toBe(OPEN_ENDED_TERM);
+    const q = storeQualification({ qualification_expires_at: expiry }, NOW);
+    expect(q).toEqual({ state: "current", daysLeft: null, expiresOn: null });
+    expect(qualificationWarning(q)).toBeNull();
+    expect(qualificationTerm(null)).toBe("");
+    expect(qualificationExpiry("")).toBeNull();
+    expect(qualificationExpiry("2027-02-29")).toBeNull();
+    expect(qualificationExpiry("2028-02-29")).toBe("2028-02-29T15:59:59.000Z");
+    expect(qualificationTerm(qualificationExpiry("9999-12-31"))).toBe("9999-12-31");
+  });
+
   it("matches the server visibility rule: missing or expired hides products, 30 days is the warning window", () => {
     expect(storeQualification({ qualification_expires_at: null }, NOW).state).toBe("missing");
     expect(storeQualification({ qualification_expires_at: at(-1) }, NOW)).toMatchObject({ state: "expired", daysLeft: 0 });
