@@ -3,6 +3,9 @@ BEGIN;
 DO $$ BEGIN IF current_database() !~ '^ido_verify_[a-z0-9_]+$' THEN RAISE EXCEPTION 'isolated fixture only'; END IF; END $$;
 \ir upgrade.sql
 \ir upgrade.sql
+\ir commit-audit.sql
+\ir upgrade.sql
+\ir commit-audit.sql
 SET LOCAL repair.issuer = 'https://identity.example.test/store';
 SET LOCAL repair.subject = 'first';
 SET LOCAL repair.shop = 'Test Workroom';
@@ -20,11 +23,13 @@ INSERT INTO trust_private_files(id,owner_id,store_id,purpose,file_name,content_t
  FROM stores WHERE slug IN ('test-workroom','test-other');
 \ir restore-license.sql
 \ir restore-license.sql
-SET LOCAL ROLE ido_management_operations;
 SET LOCAL ido.book.actor='1799f4b354705639995c07769784c4a6';
 SET LOCAL ido.book.issuer='https://identity.example.test/store';
 SET LOCAL ido.book.subject='first';
 SET LOCAL ido.book.domain='store';
+SAVEPOINT original_draft;
+SET LOCAL ROLE ido_management_operations;
+SET LOCAL search_path=pg_catalog,ido_management_ops,pg_temp;
 SET LOCAL ido.book.scope='store.onboarding.read';
 DO $test$
 DECLARE
@@ -52,20 +57,27 @@ BEGIN
  SELECT outcome INTO STRICT r FROM ido_management_ops.submit_application('Owner',form,rev,gen_random_uuid(),repeat('c',64));
  ASSERT r='bound';
 END $test$;
+SET CONSTRAINTS ALL IMMEDIATE;
 RESET ROLE;
+SET LOCAL search_path=pg_catalog,public,pg_temp;
 DO $$ BEGIN
  ASSERT (SELECT count(*) FROM stores WHERE owner_id='1799f4b354705639995c07769784c4a6')=1;
  ASSERT (SELECT status FROM stores WHERE slug='test-other')='draft';
 END $$;
+-- Seed an independent rejected fixture without faking an unaudited pending -> rejected review.
+ROLLBACK TO original_draft;
 UPDATE stores SET status='rejected',rejection_reason='Retry' WHERE slug='test-workroom';
 SET LOCAL ROLE ido_management_operations;
+SET LOCAL search_path=pg_catalog,ido_management_ops,pg_temp;
 SET LOCAL ido.book.scope='store.onboarding.submit';
 DO $$ DECLARE r text; rev text; BEGIN
  SELECT state->>'revision' INTO STRICT rev FROM ido_management_ops.onboarding();
  SELECT outcome INTO STRICT r FROM ido_management_ops.submit_application('Owner','{"name":"Test Workroom","store_type":"merchant","description":"Test","logo_url":"","application":{}}',rev,gen_random_uuid(),repeat('f',64));
  ASSERT r='ok';
 END $$;
+SET CONSTRAINTS ALL IMMEDIATE;
 RESET ROLE;
+SET LOCAL search_path=pg_catalog,public,pg_temp;
 UPDATE management_accounts SET store_id='10000000-0000-4000-8000-000000000002' WHERE id='1799f4b354705639995c07769784c4a6';
 UPDATE stores SET status='draft' WHERE slug='test-workroom';
 SET LOCAL ROLE ido_management_operations;

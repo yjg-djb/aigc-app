@@ -28,6 +28,11 @@ BEGIN
     RAISE EXCEPTION 'wrong database';
   END IF;
   SELECT prosrc, pg_get_functiondef(oid) INTO STRICT src, ddl FROM pg_proc WHERE oid=fn AND prosecdef;
+  -- Replaying the installation must preserve the subsequent commit-audit.sql fix.
+  IF encode(sha256(convert_to(src,'UTF8')),'hex') =
+       '4b6106a0df449f344566f4fc9d407f8374ccd11001be8604f7796b48cf1d076e' THEN
+    RETURN;
+  END IF;
   IF encode(sha256(convert_to(replace(replace(src,chr(13),''),new_guard,old_guard),'UTF8')),'hex')
        <> '0057b7652b405dd1377221c3ef99e63d0cc0db40f72ee586b415c951ba739616' THEN
     RAISE EXCEPTION 'unexpected onboarding version';
