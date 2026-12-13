@@ -89,7 +89,7 @@ export function createConfig(environment = process.env) {
       ...(alipayAndroidCandidate ? { alipayAndroidCandidate: { id: alipayAndroidCandidate.id, productionEligible: alipayAndroidCandidate.productionEligible === true, expiresAt: alipayAndroidCandidate.expiresAt ?? null } } : {}),
       legal: {
         appName: "具象",
-        icpNumber: String(environment.EXPO_PUBLIC_APP_ICP_NUMBER || "粤ICP备2025438621号").trim(),
+        icpNumber: String(environment.EXPO_PUBLIC_APP_ICP_NUMBER || "粤ICP备2025438621号-2A").trim(),
         operatorName: "深圳市丰创智拓科技有限公司",
         supportEmail: "19926587929@163.com",
         baseUrl: String(environment.EXPO_PUBLIC_LEGAL_BASE_URL || (mobileEnvironment === "production" ? "https://api.fcztcx.com/legal" : "https://staging.fcztcx.com/legal")).trim(),

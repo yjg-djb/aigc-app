@@ -30,7 +30,7 @@ for (const config of configs) {
   assert.equal(config.extra.publicRuntime.developmentClientEnabled, false);
   assert.equal(config.extra.eas.projectId, "e7b675bc-a14b-4ff1-9f91-4cfaf08562d3");
   assert.equal(config.extra.legal.appName, "具象");
-  assert.equal(config.extra.legal.icpNumber, "粤ICP备2025438621号");
+  assert.equal(config.extra.legal.icpNumber, "粤ICP备2025438621号-2A");
   assert.equal(config.ios.bundleIdentifier.includes(".spike."), false);
   assert.equal(config.android.package.includes(".spike."), false);
   const serialized = JSON.stringify(config).toLowerCase();

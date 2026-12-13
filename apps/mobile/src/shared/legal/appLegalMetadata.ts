@@ -13,7 +13,7 @@ export const LEGAL_POLICY_VERSION = "2026-12-11-v1";
 export const LEGAL_EFFECTIVE_DATE = "2026-12-11";
 export const OPERATOR_NAME = "深圳市丰创智拓科技有限公司";
 export const SUPPORT_EMAIL = "19926587929@163.com";
-export const DEFAULT_APP_ICP_NUMBER = "粤ICP备2025438621号";
+export const DEFAULT_APP_ICP_NUMBER = "粤ICP备2025438621号-2A";
 export const STARTUP_PRIVACY_CONSENT_KEY = "ido_startup_privacy_consent_v1";
 
 export type LegalDocumentKind = "terms" | "privacy" | "third-parties" | "support";

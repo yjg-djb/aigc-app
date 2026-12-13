@@ -3,30 +3,30 @@
   "version": "2026-12-11-v1",
   "appName": "具象",
   "bundleId": "com.fcztcx.mobile",
-  "icpNumber": "粤ICP备2025438621号",
+  "icpNumber": "粤ICP备2025438621号-2A",
   "operatorName": "深圳市丰创智拓科技有限公司",
   "supportEmail": "19926587929@163.com",
   "recommendedPublicBaseUrl": "https://api.fcztcx.com/legal",
   "files": {
     "terms.html": {
-      "bytes": 8764,
-      "sha256": "98ac554efbb92cc9884ec3c1e74ca116dca324190d1ce4938295f1458bfd292a"
+      "bytes": 8773,
+      "sha256": "6214977e9a943d2db55775b743cd99de89ec81bf945eb0d6f6fd66879ed5df73"
     },
     "app-privacy.html": {
-      "bytes": 8532,
-      "sha256": "04ccfcce9759ad01a5a202abbd76cfa66c79f88281c112433e5e872b250b6afb"
+      "bytes": 8538,
+      "sha256": "3bf669360478803d921dd5f5f1ab1f8733c13019291a7f00775d4f36ed2b2dbb"
     },
     "third-parties.html": {
-      "bytes": 6631,
-      "sha256": "78504f8a5a2263e01bc58cf90612f32e9dc62cdfc2ef8349455eb3de7b0a73b1"
+      "bytes": 6637,
+      "sha256": "b25869bb22a411ad06b67c9e3e58fdbff3c06e3726cdc01e433397dd15ce9174"
     },
     "support.html": {
-      "bytes": 4668,
-      "sha256": "cca15683a4c8a7adf473ee9dc08221eb862ace15dcf5111c2957b13996d9c136"
+      "bytes": 4674,
+      "sha256": "753f66ae450abf7baf70683d570118eae5a110e736eed4698eac4f5126e26701"
     },
     "index.html": {
-      "bytes": 3251,
-      "sha256": "de5bf4c0cf3d02a50549519dbe766e4071ee49e9479aba64868789af52aa43cb"
+      "bytes": 3257,
+      "sha256": "7497e1a6548ac789065040ee9993f5d2f45e77f22e7b465ad3d0c45cc599880a"
     }
   }
 }

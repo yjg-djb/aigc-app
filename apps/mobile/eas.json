@@ -79,7 +79,7 @@
         "EXPO_PUBLIC_API_TIMEOUT_MS": "12000",
         "EXPO_PUBLIC_OIDC_ISSUER": "https://api.fcztcx.com/auth/realms/ido-production",
         "EXPO_PUBLIC_LEGAL_BASE_URL": "https://api.fcztcx.com/legal",
-        "EXPO_PUBLIC_APP_ICP_NUMBER": "粤ICP备2025438621号",
+        "EXPO_PUBLIC_APP_ICP_NUMBER": "粤ICP备2025438621号-2A",
         "IDO_ALIPAY_MAIN_CANDIDATE": "alipay-ios-prod-20261211-v1",
         "EAS_BUILD_PROFILE": "production-ios",
         "EAS_BUILD_PLATFORM": "ios"
@@ -103,7 +103,7 @@
         "EXPO_PUBLIC_API_TIMEOUT_MS": "12000",
         "EXPO_PUBLIC_OIDC_ISSUER": "https://api.fcztcx.com/auth/realms/ido-production",
         "EXPO_PUBLIC_LEGAL_BASE_URL": "https://api.fcztcx.com/legal",
-        "EXPO_PUBLIC_APP_ICP_NUMBER": "粤ICP备2025438621号",
+        "EXPO_PUBLIC_APP_ICP_NUMBER": "粤ICP备2025438621号-2A",
         "IDO_ALIPAY_ANDROID_CANDIDATE": "alipay-android-prod-20261211-v1",
         "EAS_BUILD_PROFILE": "production-android",
         "EAS_BUILD_PLATFORM": "android"

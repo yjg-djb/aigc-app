@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 const OUT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(OUT_DIR, "../..");
 const LEGAL_SRC_DIR = join(REPO_ROOT, "docs/legal/2026-12-11");
-const DEFAULT_ICP_NUMBER = "粤ICP备2025438621号";
+const DEFAULT_ICP_NUMBER = "粤ICP备2025438621号-2A";
 
 function resolveConfiguredIcpNumber() {
   const fromEnv = process.env.EXPO_PUBLIC_APP_ICP_NUMBER?.trim();
