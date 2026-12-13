@@ -39,6 +39,12 @@ export type PublicProductVariant = {
   readonly salePaused?: boolean;
 };
 
+export type PublicProductCustomizationRules = {
+  readonly mode: "included" | "fixed" | "disabled";
+  readonly feeMinor: number;
+  readonly scope: string;
+};
+
 export type PublicProduct = {
   readonly id: string;
   readonly storeId: string | null;
@@ -62,6 +68,7 @@ export type PublicProduct = {
   readonly priceVersion: string;
   readonly priceUpdatedAt: string;
   readonly customizable: boolean;
+  readonly customizationRules?: PublicProductCustomizationRules | null;
   readonly metadata: Readonly<Record<string, unknown>>;
   readonly variants: readonly PublicProductVariant[];
   readonly store: PublicStore | null;

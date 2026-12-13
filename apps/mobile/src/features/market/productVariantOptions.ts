@@ -5,8 +5,10 @@ export type VariantChoices = Readonly<Record<string, string>>;
 export type VariantAxis = { key: string; label: string; values: readonly string[] };
 export type VariantOptions = { axes: readonly VariantAxis[]; primaryKey: string | null; variants: readonly PublicProductVariant[] };
 const labels: Record<string, string> = { color: copy.color, colour: copy.color, size: copy.size, model: copy.model, material: copy.material, length: copy.length, style: copy.style };
-const visual = ["color", "colour", "颜色", "配色", "model", "型号", "style", "款式"];
+const visual = ["color", "colour", "颜色", "配色", "model", "型号", "适配型号", "style", "款式"];
+const secondaryVisual = ["material", "材质", "面料", "材质成分", "成色", "finish", "表面工艺"];
 const rank = (key: string) => { const index = visual.indexOf(key.toLowerCase()); return index < 0 ? 100 : index; };
+const secondaryRank = (key: string) => { const index = secondaryVisual.indexOf(key.toLowerCase()); return index < 0 ? 100 : index; };
 
 export const LOW_STOCK_URGENT_THRESHOLD = 10;
 export const PUBLIC_STOCK_VISIBLE_MAX = 99;
@@ -36,12 +38,14 @@ export function visibleBuyerVariants(variants: readonly PublicProductVariant[]):
 /** Group only explicit, consistent attributes. Ambiguous or heterogeneous SKUs stay individually selectable. */
 export function buildVariantOptions(variants: readonly PublicProductVariant[]): VariantOptions {
   const visible = visibleBuyerVariants(variants);
-  const keys = Object.keys(visible[0]?.attributes ?? {}).sort((a, b) => rank(a) - rank(b));
+  const rawKeys = Object.keys(visible[0]?.attributes ?? {});
+  const hasPrimaryVisual = rawKeys.some(key => rank(key) < 100);
+  const keys = [...rawKeys].sort((a, b) => hasPrimaryVisual ? rank(a) - rank(b) : secondaryRank(a) - secondaryRank(b));
   const combinations = visible.map(v => JSON.stringify(keys.map(key => v.attributes[key])));
   const uniform = keys.length > 0 && visible.every(v => Object.keys(v.attributes).length === keys.length && keys.every(key => typeof v.attributes[key] === "string" && v.attributes[key].trim()))
     && new Set(combinations).size === visible.length;
   const axes = uniform ? keys.map(key => ({ key, label: Object.hasOwn(labels, key.toLowerCase()) ? labels[key.toLowerCase()]! : key, values: orderedValues([...new Set(visible.map(v => v.attributes[key]!))]) })) : [];
-  return { axes, primaryKey: axes.find(axis => rank(axis.key) < 100)?.key ?? null, variants: visible };
+  return { axes, primaryKey: axes.find(axis => rank(axis.key) < 100)?.key ?? axes.find(axis => secondaryRank(axis.key) < 100)?.key ?? null, variants: visible };
 }
 const SIZE_ORDER = ["XXXS", "XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "XXXL", "3XL", "4XL", "5XL"];
 /** Sizes read small to large (S, M, L, XL) and plain numbers ascending; any other set keeps the seller's order. */

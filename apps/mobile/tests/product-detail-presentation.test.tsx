@@ -32,3 +32,34 @@ it("does not turn absent fulfillment metadata into a free-shipping promise", () 
   expect(result.delivery).toBeNull(); expect(result.shipping).toBeNull(); expect(result.service).toBeNull();
   expect(result.services).toEqual([]);
 });
+
+it("surfaces merchant material, size reference, and customization rules while hiding legacy placeholders", () => {
+  const real = productDetailPresentation({
+    product: {
+      description: "纯色防摔耳机保护壳，不含耳机本体。",
+      currency: "CNY",
+      customizable: true,
+      metadata: { material: "液态硅胶", size: "适配 AirPods Pro 2 / AirPods 4" },
+      customizationRules: { mode: "fixed", feeMinor: 1500, scope: "支持正面图案 UV 打印或极简刻字" },
+    },
+    commerce: { deliveryDays: { minimum: 3, maximum: 5 }, shipping: { method: "快递", fee: 0 }, afterSalesSummary: "质量问题包换" },
+  });
+  expect(real.material).toBe("液态硅胶");
+  expect(real.sizeReference).toBe("适配 AirPods Pro 2 / AirPods 4");
+  expect(real.customizationFee).toBe("每件另收定制费 ¥15");
+  expect(real.customizationScope).toBe("支持正面图案 UV 打印或极简刻字");
+
+  const placeholder = productDetailPresentation({
+    product: {
+      description: "测试",
+      customizable: true,
+      metadata: { material: "可选材质", size: "多规格" },
+      customizationRules: { mode: "disabled", feeMinor: 0, scope: "暂停定制" },
+    },
+    commerce: { deliveryDays: { minimum: 0, maximum: 0 }, shipping: { method: "", fee: 0 }, afterSalesSummary: "" },
+  });
+  expect(placeholder.material).toBeNull();
+  expect(placeholder.sizeReference).toBeNull();
+  expect(placeholder.customizationFee).toBeNull();
+  expect(placeholder.customizationScope).toBeNull();
+});

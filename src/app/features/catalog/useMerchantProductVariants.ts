@@ -75,9 +75,51 @@ export function useMerchantProductVariants(productId:string,onChanged:()=>Promis
     return execute<ProductVariantGenerationResult>(signature,key=>generateMerchantProductVariants(productId,input,key),result=>result.review_status==="pending_review"?`已提交 ${result.items.length} 个新规格组合进入平台审核${result.skipped?`，跳过 ${result.skipped} 个已有组合`:""}；审核通过后自动生效上架`:`已生成 ${result.items.length} 个规格组合${result.skipped?`，跳过 ${result.skipped} 个已有组合`:""}；权威列表已更新`);
   },[execute,productId]);
 
+  const batchUpdateImages=useCallback(async(targets:readonly ProductVariant[],imageUrl:string|null,groupLabel:string):Promise<boolean>=>{
+    if(busyRef.current)return false;
+    const cleanUrl=imageUrl?.trim()||null;
+    const pending=targets.filter(item=>(item.image_url||null)!==cleanUrl);
+    if(!pending.length){setNotice({kind:"status",text:`「${groupLabel}」内全部规格已使用该实拍图，无需重复更新`});return true;}
+    if(pending.some(item=>!item.updated_at)){setNotice({kind:"alert",text:"部分规格版本缺失，请刷新列表后重试"});return false;}
+    busyRef.current=true;const revision=actionRevision.current;setBusy(true);setNotice(null);
+    let updated=0;
+    try{
+      for(const variant of pending){
+        const payload:ProductVariantInput={
+          name:variant.name,
+          sku:variant.sku||null,
+          barcode:variant.barcode||null,
+          image_url:cleanUrl,
+          price:Number(variant.price),
+          stock:Number(variant.stock),
+          low_stock_threshold:Number(variant.low_stock_threshold??5),
+          weight_grams:variant.weight_grams??null,
+          attributes:variant.attributes||{},
+          manufacturing_spec:variant.manufacturing_spec||{},
+        };
+        const signature=JSON.stringify({operation:"batch-image",productId,variantId:variant.id,expectedUpdatedAt:variant.updated_at,imageUrl:cleanUrl});
+        const key=keyFor(signature);
+        await updateMerchantProductVariant(productId,variant.id,payload,variant.updated_at!,key);
+        clear(signature);
+        updated+=1;
+      }
+      if(revision!==actionRevision.current)return false;
+      if(!await load())throw new Error(`已同步 ${updated} 个规格图片，但权威规格列表重读失败；请刷新后核对${readFailure.current?`：${readFailure.current}`:""}`);
+      await onChanged();if(revision!==actionRevision.current)return false;
+      setNotice({kind:"status",text:cleanUrl?`已将实拍图同步到「${groupLabel}」的 ${updated} 个规格，权威列表已确认`:`已清除「${groupLabel}」的 ${updated} 个规格实拍图`});
+      return true;
+    }catch(caught){
+      if(revision!==actionRevision.current)return false;
+      const text=message(caught,"批量同步规格图失败，请稍后重试");
+      await load();
+      if(revision===actionRevision.current)setNotice({kind:"alert",text:updated>0?`已更新 ${updated}/${pending.length} 个规格，其余失败：${text}`:text});
+      return false;
+    }finally{busyRef.current=false;if(revision===actionRevision.current)setBusy(false);}
+  },[clear,keyFor,load,onChanged,productId]);
+
   return{
     items,loading,loadingMore,error,continuationError,nextCursor,hasMore,busy,notice,
     reload:()=>load(),loadMore:()=>nextCursor&&!loadingMore?load({cursor:nextCursor,append:true}):Promise.resolve(false),
-    create,update,remove,generate,clearNotice:()=>setNotice(null),reportError:(text:string)=>setNotice({kind:"alert",text}),
+    create,update,remove,generate,batchUpdateImages,clearNotice:()=>setNotice(null),reportError:(text:string)=>setNotice({kind:"alert",text}),
   };
 }

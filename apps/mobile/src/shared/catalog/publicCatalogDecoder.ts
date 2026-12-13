@@ -4,6 +4,7 @@ import type {
   PublicCatalogSearchType,
   PublicMarketExperience,
   PublicProduct,
+  PublicProductCustomizationRules,
   PublicProductDetail,
   PublicProductListItem,
   PublicProductPage,
@@ -127,10 +128,35 @@ export function decodePublicProduct(value: unknown, path = "product"): PublicPro
   };
 }
 
+function decodeCustomizationRules(schema: unknown): PublicProductCustomizationRules | undefined {
+  if (!schema || typeof schema !== "object" || Array.isArray(schema)) return undefined;
+  const raw = (schema as UnknownRecord).commerce_rules;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const rule = raw as UnknownRecord;
+  if (
+    rule.version !== 1
+    || (rule.mode !== "included" && rule.mode !== "fixed" && rule.mode !== "disabled")
+    || typeof rule.fee_minor !== "number"
+    || !Number.isSafeInteger(rule.fee_minor)
+    || rule.fee_minor < 0
+    || rule.fee_minor > 100_000_000
+    || typeof rule.scope !== "string"
+    || rule.scope.length > 500
+  ) {
+    return undefined;
+  }
+  return {
+    mode: rule.mode,
+    feeMinor: rule.fee_minor,
+    scope: rule.scope.trim(),
+  };
+}
+
 function decodePublicProductBase(source: UnknownRecord, path: string): Omit<PublicProduct, "variants"> {
   const minimumDays = integer(source.delivery_min_days, `${path}.delivery_min_days`);
   const maximumDays = integer(source.delivery_max_days, `${path}.delivery_max_days`);
   if (maximumDays < minimumDays) invalid(`${path}.delivery_max_days`);
+  const customizationRules = decodeCustomizationRules(source.customization_schema);
   return {
     id: nonEmptyText(source.id, `${path}.id`),
     storeId: nullableText(source.store_id, `${path}.store_id`),
@@ -151,6 +177,7 @@ function decodePublicProductBase(source: UnknownRecord, path: string): Omit<Publ
     priceVersion: nonEmptyText(source.price_version, `${path}.price_version`),
     priceUpdatedAt: dateText(source.price_updated_at, `${path}.price_updated_at`),
     customizable: booleanValue(source.customizable, `${path}.customizable`),
+    ...(customizationRules ? { customizationRules } : {}),
     metadata: unknownRecord(source.metadata, `${path}.metadata`),
     store: decodeStore(source.stores, `${path}.stores`),
   };

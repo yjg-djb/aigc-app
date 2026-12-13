@@ -116,3 +116,21 @@ it("chooses an attribute up front only when it has a single buyable value, never
   renderHook(() => useProductVariantPresentation(only, null, select, false));
   expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: "only" }));
 });
+
+it("promotes material as the visual photo axis when color/model is absent (e.g. silver vs gold ring)", () => {
+  const ringSku = (id: string, material: string, size: string, imageUrl: string): PublicProductVariant => ({
+    id, productId: "ring-A", name: `${material} ${size}`, attributes: { size, material }, stock: 5, imageUrl, price: material === "18K金" ? 599 : 199, priceVersion: `${id}-v1`,
+  });
+  const model = buildVariantOptions([
+    ringSku("s-12", "925银", "12号", "https://example.invalid/silver.png"),
+    ringSku("s-14", "925银", "14号", "https://example.invalid/silver.png"),
+    ringSku("g-12", "18K金", "12号", "https://example.invalid/gold.png"),
+    ringSku("g-14", "18K金", "14号", "https://example.invalid/gold.png"),
+  ]);
+  expect(model.primaryKey).toBe("material");
+  expect(model.axes.map(axis => axis.label)).toEqual(["材质", "尺码"]);
+  expect(variantPreviews(model)).toEqual([
+    { id: "925银", label: "925银", imageUrl: "https://example.invalid/silver.png", available: true },
+    { id: "18K金", label: "18K金", imageUrl: "https://example.invalid/gold.png", available: true },
+  ]);
+});

@@ -28,7 +28,7 @@ export function MerchantCommerceRulesFields({ value, disabled, onChange }: {
         className={`${inputClass} resize-y`} onChange={event => update({ scope: event.target.value })} />
     </label>}
     <p id={`${id}-feedback`} role={issue ? "alert" : "status"} className={`text-xs leading-5 ${issue ? "text-rose-700" : "text-slate-600"}`}>
-      {issue || (value.mode === "unconfigured" ? "尚未配置，不会按免费定制处理。可先保存商品，再补齐规则。" : value.mode === "disabled" ? "此设置关闭定制作品购买；不代表关闭商品的普通直接购买。" : value.mode === "included" ? "定制附加费为 0 元，请明确填写已包含的定制范围。" : "填写每件附加费；购买多件时按件数累计。")}
+      {issue || (value.mode === "unconfigured" ? "尚未配置，不会按免费定制处理。可先保存商品，再补齐规则。" : value.mode === "disabled" ? "此设置关闭定制作品购买；不代表关闭商品的普通直接购买。" : value.mode === "included" ? "定制附加费为 0 元，定制范围将展示在 APP 商品详情页「定制说明」中。" : "填写每件附加费（按件累计），费用与范围将展示在 APP 商品详情页「定制说明」中。")}
     </p>
   </fieldset>;
 }

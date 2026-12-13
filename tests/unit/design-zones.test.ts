@@ -33,10 +33,15 @@ function rows(zones: unknown[], editable = EDITABLE, processes = ["数码直喷"
 
 describe("store design zones", () => {
   it("keeps only well-formed zones on the store's own photo origin, pinned by digest", () => {
-    const zones = designZones([CHEST, { ...CHEST, photo: { ...PHOTO, url: "https://elsewhere.example/x.png" } },
+    const prodPhoto = { url: "https://api.fcztcx.com/app-api/api/store-assets/sample.png", sha256: "c".repeat(64) };
+    const zones = designZones([CHEST,
+      { ...CHEST, option: "后背", photo: prodPhoto },
+      { ...CHEST, photo: { ...PHOTO, url: "https://api.fcztcx.com.invalid/x.png" } },
+      { ...CHEST, photo: { ...PHOTO, url: "https://elsewhere.example/x.png" } },
       { ...CHEST, photo: { ...PHOTO, sha256: "nope" } }, { ...CHEST, processes: ["激光刻字"] }, { ...CHEST, center_x: Number.NaN }, "x"]);
-    expect(zones).toHaveLength(1);
+    expect(zones).toHaveLength(2);
     expect(zones[0]).toMatchObject({ kind: "area", option: "左胸", photo: PHOTO });
+    expect(zones[1]).toMatchObject({ kind: "area", option: "后背", photo: prodPhoto });
     expect(zones[0]!.geometry).not.toHaveProperty("photo");
     // A generated back view says so; the flag must be a boolean and is kept only when true.
     const marked = designZones([{ ...CHEST, photo: { ...PHOTO, provenance_marked: true } }, { ...CHEST, photo: { ...PHOTO, provenance_marked: "yes" } },

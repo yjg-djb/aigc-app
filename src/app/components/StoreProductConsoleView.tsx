@@ -18,12 +18,12 @@ const MerchantProductVariantManager = lazy(() => import("../features/catalog/Mer
 const MerchantProductImportPanel = lazy(() => import("../features/catalog/MerchantProductImportPanel").then(module => ({ default: module.MerchantProductImportPanel })));
 
 export interface StoreProductConsoleContext {
-  store: MerchantStore; mode: ProductMode; setMode: (mode: ProductMode) => void; onChanged: () => Promise<void>;
+  store: MerchantStore; mode: ProductMode; setMode: (mode: ProductMode) => void; onChanged: () => Promise<void>; onVariantsChanged: () => Promise<void>;
   products: MarketApiProduct[]; filter: MerchantProductListStatus; setFilter: (filter: MerchantProductListStatus) => void;
   query: string; setQuery: (query: string) => void; counts: MerchantProductPage["counts"];
   loading: boolean; loadingMore: boolean; listError: string; continuationError: string; hasMore: boolean; nextCursor: string | null;
   loadMoreProducts: () => void; retryProducts: () => void; retryManufacturingProducts: () => void; refreshAfterImport: () => Promise<boolean>;
-  startNew: () => void; startEdit: (product: MarketApiProduct) => void; startDuplicate: (product: MarketApiProduct) => void; startVariants: (product: MarketApiProduct) => void;
+  startNew: () => void; startEdit: (product: MarketApiProduct) => void; startDuplicate: (product: MarketApiProduct) => void; startVariants: (product: MarketApiProduct) => void; saveAndOpenVariants: () => Promise<void>;
   changeStatus: (product: MarketApiProduct, status: "draft" | "pending_review" | "archived" | "active") => Promise<void>;
   busy: boolean; uploading: boolean; notice: string; setNotice: (notice: string) => void;
   editing: MarketApiProduct | null; form: ProductForm; updateForm: <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => void; liveEditTier: LiveProductEditTier | null;
@@ -146,9 +146,41 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
             <Field label="SKU" hint="可留空，保存时自动生成"><input className={input} value={form.sku} onChange={event => ctx.updateForm("sku", event.target.value)} placeholder="SKU" /></Field>
             <Field label="价格（元）*"><input className={input} value={form.price} onChange={event => ctx.updateForm("price", event.target.value)} inputMode="decimal" placeholder="0.00" /></Field>
             <div className="sm:col-span-2"><Suspense fallback={loadingText("正在准备平台商品分类")}><MerchantProductCategoryField categoryId={form.categoryId} categoryName={form.category} disabled={ctx.busy} onAuthorityChange={ctx.onCategoryAuthorityChange} onChange={ctx.setCategory} /></Suspense></div>
-            <Field label="材质"><input className={input} value={form.material} onChange={event => ctx.updateForm("material", event.target.value)} placeholder="例如：精梳棉" /></Field>
-            <Field label="尺寸 / 规格"><input className={input} value={form.size} onChange={event => ctx.updateForm("size", event.target.value)} placeholder="例如：S-XXL" /></Field>
-            <Field label="商品描述" wide><textarea className={`${input} h-28 resize-y py-2`} value={form.description} onChange={event => ctx.updateForm("description", event.target.value)} placeholder="介绍材质、版型和可定制的部分" /></Field>
+            <Field label="材质参数（展示用）" hint="展示在 APP 商品详情页「商品信息」；如需让买家选不同材质/颜色，请在下方「规格与库存」设置"><input className={input} value={form.material} onChange={event => ctx.updateForm("material", event.target.value)} placeholder="例如：3层压胶防水面料 / 925纯银" /></Field>
+            <Field label="尺码 / 规格参考（展示用）" hint="仅展示在 APP 详情页参数栏，不会自动生成可选规格；实际可买规格与库存请在下方「规格与库存」配置"><input className={input} value={form.size} onChange={event => ctx.updateForm("size", event.target.value)} placeholder="例如：成人中性款 S-XL，详细尺码见描述" /></Field>
+            <Field label="商品描述" wide hint="展示在 APP 商品详情页标题下方，建议写清发货包含物（如：仅含保护壳，不含耳机本体）"><textarea className={`${input} h-28 resize-y py-2`} value={form.description} onChange={event => ctx.updateForm("description", event.target.value)} placeholder="介绍材质、版型、发货包含物及可定制部分" /></Field>
+          </div>
+        </section>
+        <section className={card} aria-labelledby="product-variants-entry-title">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <h2 id="product-variants-entry-title" className="text-[16px] font-semibold text-slate-900">销售规格与库存（颜色 / 材质 / 尺码）</h2>
+              <p className="text-[13px] leading-5 text-slate-500">
+                对应 APP 详情页「选择规格」与创作页「属性设置」。同款商品的不同颜色、材质（如银色/金色、925银/18K金）、尺码或适配型号应合并在此处配置，可分别设定售价、库存和实拍图。
+              </p>
+              {editing ? (
+                <p className="pt-1 text-[13px] font-medium text-slate-700">
+                  {typeof editing.variant_count === "number" && editing.variant_count > 0
+                    ? `当前已配置 ${editing.variant_count} 个规格，总库存 ${editing.stock_total ?? 0} 件。`
+                    : "当前尚未设置可选规格（列表将显示“未设置规格”），点击右侧按钮可一键批量生成组合并同步配图。"}
+                </p>
+              ) : (
+                <p className="pt-1 text-[13px] font-medium text-amber-800">
+                  填完商品名称后，可先保存草稿并直接进入配置颜色、材质、尺码和库存。
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={ctx.busy || ctx.uploading || (!(editing && (editing.status === "active" || editing.status === "pending_review")) && (!form.name.trim() || Boolean(ctx.commerceIssue)))}
+              onClick={() => void ctx.saveAndOpenVariants()}
+              className={secondary}
+            >
+              <Boxes size={16} aria-hidden="true" />
+              {editing && (editing.status === "active" || editing.status === "pending_review")
+                ? "管理规格与库存"
+                : "保存草稿并配置规格"}
+            </button>
           </div>
         </section>
         <section className={card} aria-labelledby="product-purchase-title">
@@ -170,7 +202,7 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
           {form.coverUrl ? <img src={form.coverUrl} alt="商品主图预览" className="mb-3 h-48 w-full rounded-lg object-contain bg-slate-50 ring-1 ring-slate-200" /> : <div className="mb-3 flex h-40 w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 text-[13px] text-slate-500"><ImageIcon size={28} className="text-slate-300" aria-hidden="true" />暂无主图</div>}
           <label className={`${primary} w-full cursor-pointer`}><Upload size={16} aria-hidden="true" />{ctx.uploading ? "正在上传..." : "上传图片"}
             <input type="file" accept="image/jpeg,image/png,image/webp" disabled={ctx.uploading} className="hidden" onChange={event => { void ctx.uploadCover(event.target.files?.[0]); event.currentTarget.value = ""; }} /></label>
-          <p className="mt-2 text-[12px] text-slate-500">支持 JPG / PNG / WebP，最大 6 MB。</p>
+          <p className="mt-2 text-[12px] text-slate-500">支持 JPG / PNG / WebP，最大 6 MB。展示在 APP 详情页主图轮播；支持定制的商品建议在图集中保留纯色无图案素坯实拍图供 AI 创作使用。</p>
           <Field label="或粘贴已有图片地址"><input className={input} value={form.coverUrl} onChange={event => ctx.updateForm("coverUrl", event.target.value)} placeholder="https://" /></Field>
           <div className="mt-3"><ProductGalleryField gallery={form.gallery} coverUrl={form.coverUrl} uploading={ctx.uploading} onUpload={file => void ctx.uploadGallery(file)} onChange={ctx.setGallery} onSetCover={ctx.setCoverFromGallery} /></div>
         </section>
@@ -217,7 +249,7 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">{back}<p className="text-[13px] text-slate-500">{titles[mode]}{mode === "variants" && ctx.variantProduct ? ` · ${ctx.variantProduct.name}` : ""}</p></div>
     <div className={card}>
-      {mode === "variants" && ctx.variantProduct && <Suspense fallback={loadingText("正在准备规格与库存")}><MerchantProductVariantManager product={ctx.variantProduct} onChanged={ctx.onChanged} /></Suspense>}
+      {mode === "variants" && ctx.variantProduct && <Suspense fallback={loadingText("正在准备规格与库存")}><MerchantProductVariantManager product={ctx.variantProduct} onChanged={ctx.onVariantsChanged} /></Suspense>}
       {mode === "import" && <Suspense fallback={loadingText("正在准备批量导入与任务记录")}><MerchantProductImportPanel storeName={ctx.store.name} onImported={ctx.refreshAfterImport} /></Suspense>}
       {mode === "manufacturing" && <Suspense fallback={loadingText("正在准备制造配置")}><MerchantManufacturingPanel products={ctx.products} hasMoreProducts={ctx.hasMore} productsBusy={ctx.loading || ctx.loadingMore} productsError={ctx.listError || ctx.continuationError} onLoadMoreProducts={ctx.loadMoreProducts} onRetryProducts={ctx.retryManufacturingProducts} /></Suspense>}
       {mode === "inventory" && <Suspense fallback={loadingText("正在准备库存中心")}><MerchantInventoryCenter /></Suspense>}

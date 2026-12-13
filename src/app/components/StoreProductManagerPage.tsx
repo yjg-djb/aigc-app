@@ -311,8 +311,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
       metadata: isExemptLive
         ? (editing.metadata || {})
         : {
-            material: form.material.trim() || "可选材质",
-            size: form.size.trim() || "多规格",
+            ...(form.material.trim() ? { material: form.material.trim() } : {}),
+            ...(form.size.trim() ? { size: form.size.trim() } : {}),
             label: status === "draft" ? "草稿" : "待审核",
           },
     };
@@ -400,6 +400,44 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     }
   };
 
+  const saveAndOpenVariants = async () => {
+    if (editing && (editing.status === "active" || editing.status === "pending_review")) {
+      startVariants(editing);
+      return;
+    }
+    if (commerceIssue) { setNotice(commerceIssue); return; }
+    if (!form.name.trim()) { setNotice("请先填写商品名称，再保存并配置规格与库存"); return; }
+    const data = draft("draft");
+    const signature = JSON.stringify({ operation: editing ? "update" : "create", productId: editing?.id || null, expectedUpdatedAt: editing?.updated_at || null, data });
+    const key = productIntent.keyFor(signature);
+    setBusy(true);
+    setNotice("");
+    try {
+      const savedProduct = editing
+        ? await updateMerchantProduct(editing.id, data, editing.updated_at, key)
+        : await createProduct(data, key);
+      if (!await loadOwnProducts({ status: filter, query })) {
+        throw new Error(`商品草稿已保存，但权威商品列表重读失败；请刷新后再进入规格配置${productReadFailure.current ? `：${productReadFailure.current}` : ""}`);
+      }
+      await onChanged();
+      productIntent.clear(signature);
+      setEditing(null);
+      setForm(EMPTY_FORM);
+      setVariantProduct(savedProduct);
+      setMode("variants");
+      setNotice("商品草稿已保存，请继续设置颜色、材质、尺码及库存");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "保存商品失败，请稍后重试");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVariantsChanged = useCallback(async () => {
+    await loadOwnProducts({ status: filter, query });
+    await onChanged();
+  }, [filter, query, loadOwnProducts, onChanged]);
+
   const changeStatus = async (product: MarketApiProduct, status: "draft" | "pending_review" | "archived" | "active") => {
     if (status === "pending_review") {
       const issues = productPublishIssues(product);
@@ -451,10 +489,10 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
   const refreshAfterImport=useCallback(async()=>{if(!await loadOwnProducts({status:filter,query}))return false;try{await onChanged();return true;}catch{return false;}},[filter,query,loadOwnProducts,onChanged]);
 
   if (layout === "console") return <Suspense fallback={<p role="status" className="p-5 text-sm text-slate-500">正在加载商品管理…</p>}><StoreProductConsoleView ctx={{
-    store, mode, setMode, onChanged, products, filter, setFilter, query, setQuery, counts, loading, loadingMore, listError, continuationError, hasMore, nextCursor,
+    store, mode, setMode, onChanged, onVariantsChanged: handleVariantsChanged, products, filter, setFilter, query, setQuery, counts, loading, loadingMore, listError, continuationError, hasMore, nextCursor,
     loadMoreProducts, retryProducts: () => void loadOwnProducts({ status: filter, query }),
     retryManufacturingProducts: () => void loadOwnProducts({ status: "all", cursor: nextCursor, append: Boolean(nextCursor) }), refreshAfterImport,
-    startNew, startEdit, startDuplicate, startVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm, liveEditTier,
+    startNew, startEdit, startDuplicate, startVariants, saveAndOpenVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm, liveEditTier,
     setCategory: selection => setForm(current => ({ ...current, category: selection.categoryName, categoryId: selection.categoryId })),
     setPolicy: selection => setForm(current => ({ ...current, policyMode: selection.mode, brandId: selection.brandId, licenseId: selection.licenseId })),
     onCategoryAuthorityChange: handleCategoryAuthorityChange, commerceRules, setCommerceRules, commerceIssue, publishIssues, saveProduct, uploadCover, uploadGallery, setGallery, setCoverFromGallery,
@@ -604,7 +642,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
 
         {mode === "variants" && variantProduct && (
           <Suspense fallback={<p role="status" aria-live="polite" className="py-12 text-center text-[11px] font-bold text-slate-500">正在准备规格与库存</p>}>
-            <MerchantProductVariantManager product={variantProduct} onChanged={onChanged}/>
+            <MerchantProductVariantManager product={variantProduct} onChanged={handleVariantsChanged}/>
           </Suspense>
         )}
 

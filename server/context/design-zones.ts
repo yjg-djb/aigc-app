@@ -19,7 +19,7 @@ export type { DesignZonePhoto, DesignZoneSpec };
 export const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
 const PROCESS_ATTRIBUTE = CUSTOM_ATTRIBUTE_PREFIX + "工艺";
 const FONT_ATTRIBUTE = CUSTOM_ATTRIBUTE_PREFIX + "刻字字体";
-const PHOTO_ORIGIN = "https://staging.fcztcx.com";
+const ALLOWED_PHOTO_ORIGINS = new Set(["https://staging.fcztcx.com", "https://api.fcztcx.com"]);
 const MAX_ZONES = 12;
 
 /** Lettering faces the engine has installed, by the store's font option label. */
@@ -44,7 +44,7 @@ function photo(value: unknown): DesignZonePhoto | null {
   let url: URL;
   try { url = new URL(source.url); } catch { return null; }
   const mime = source.mime_type ?? "image/png";
-  if (url.origin !== PHOTO_ORIGIN || url.username || url.password || url.hash || url.search || source.url.length > 2048
+  if (!ALLOWED_PHOTO_ORIGINS.has(url.origin) || url.username || url.password || url.hash || url.search || source.url.length > 2048
     || !/^[a-f0-9]{64}$/u.test(source.sha256) || !["image/png", "image/jpeg", "image/webp"].includes(String(mime))
     || (source.provenance_marked !== undefined && typeof source.provenance_marked !== "boolean")) return null;
   return Object.freeze({ url: url.toString(), sha256: source.sha256, mime_type: mime as DesignZonePhoto["mime_type"],

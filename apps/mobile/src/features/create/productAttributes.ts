@@ -30,6 +30,7 @@ export const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
 const fields = [
   ["material", "材质", ["material", "材质", "面料", "材质成分"]],
   ["tone", "颜色", ["color", "colour", "tone", "颜色", "主色", "色系"]],
+  ["model", "型号", ["model", "型号", "适配型号"]],
   ["size", "尺寸", ["size", "尺寸", "尺码", "规格", "戒围", "圈号"]],
   ["length", "长度", ["length", "长度", "链长"]],
   ["width", "宽度", ["width", "宽度"]],

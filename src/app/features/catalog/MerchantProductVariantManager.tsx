@@ -119,9 +119,41 @@ function TextField({ label, value, onChange, placeholder, inputMode }: { label: 
 
 type AxisDraft = { label: string; values: string };
 const defaultAxes = (): AxisDraft[] => [{ label: "颜色", values: "" }, { label: "尺码", values: "" }];
-const PRESET_EXTRA_AXES = ["材质", "版型", "款式"] as const;
+const PRESET_EXTRA_AXES = ["材质", "适配型号", "圈号", "版型", "款式"] as const;
+const QUICK_AXIS_TEMPLATES: ReadonlyArray<{ readonly label: string; readonly axes: () => AxisDraft[] }> = [
+  { label: "服装（颜色 × 尺码）", axes: () => [{ label: "颜色", values: "" }, { label: "尺码", values: "" }] },
+  { label: "饰品（材质 × 圈号）", axes: () => [{ label: "材质", values: "" }, { label: "圈号", values: "" }] },
+  { label: "配件/保护壳（适配型号 × 颜色）", axes: () => [{ label: "适配型号", values: "" }, { label: "颜色", values: "" }] },
+];
 // Standard attribute names keep canonical keys the APP already normalizes; custom axes preserve their label so APP displays them cleanly.
-const AXIS_KEYS: Record<string, string> = { 颜色: "color", 尺码: "size", 尺寸: "size", 材质: "material" };
+const AXIS_KEYS: Record<string, string> = { 颜色: "color", 尺码: "size", 尺寸: "size", 材质: "material", 适配型号: "model", 型号: "model" };
+
+export type VisualPhotoGroup = {
+  readonly axisLabel: "颜色" | "材质";
+  readonly value: string;
+  readonly variants: readonly ProductVariant[];
+  readonly previewUrl: string | null;
+  readonly syncedCount: number;
+};
+
+export function buildVisualPhotoGroups(items: readonly ProductVariant[]): readonly VisualPhotoGroup[] {
+  const byColor = new Map<string, ProductVariant[]>();
+  const byMaterial = new Map<string, ProductVariant[]>();
+  for (const variant of items) {
+    const color = pickFirstAttribute(variant.attributes, COLOR_KEYS);
+    if (color) byColor.set(color, [...(byColor.get(color) ?? []), variant]);
+    const material = pickFirstAttribute(variant.attributes, MATERIAL_KEYS);
+    if (material) byMaterial.set(material, [...(byMaterial.get(material) ?? []), variant]);
+  }
+  const useColor = byColor.size > 0;
+  const source = useColor ? byColor : byMaterial;
+  const axisLabel: "颜色" | "材质" = useColor ? "颜色" : "材质";
+  return [...source.entries()].map(([value, variants]) => {
+    const previewUrl = variants.find(item => Boolean(item.image_url?.trim()))?.image_url?.trim() || null;
+    const syncedCount = previewUrl ? variants.filter(item => item.image_url?.trim() === previewUrl).length : 0;
+    return { axisLabel, value, variants, previewUrl, syncedCount };
+  });
+}
 function generationAxes(drafts: AxisDraft[]) {
   return drafts
     .map(draft => {
@@ -141,11 +173,14 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
   const [generationOpen, setGenerationOpen] = useState(false);
   const [editing, setEditing] = useState<ProductVariant | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [batchPhotoOpen, setBatchPhotoOpen] = useState(false);
+  const [uploadingGroup, setUploadingGroup] = useState<string | null>(null);
   const [form, setForm] = useState<VariantForm>(EMPTY_FORM);
   const [generation, setGeneration] = useState({ axes: defaultAxes(), skuPrefix: product.sku || `SKU-${product.id.slice(0, 8)}`, price: String(product.base_price), stock: "0", lowStockThreshold: "5" });
   const locked = product.status === "pending_review" || product.status === "suspended";
   const totalStock = useMemo(() => controller.items.reduce((sum, item) => sum + Number(item.stock || 0), 0), [controller.items]);
   const productPhotos = useMemo(() => [...new Set([product.cover_url, ...(product.gallery || [])].filter((url): url is string => Boolean(url && url.trim())))], [product.cover_url, product.gallery]);
+  const visualPhotoGroups = useMemo(() => buildVisualPhotoGroups(controller.items), [controller.items]);
   const update = <K extends keyof VariantForm>(key: K, value: VariantForm[K]) => setForm(current => ({ ...current, [key]: value }));
   const openCreate = () => { controller.clearNotice(); setEditing(null); setForm({ ...EMPTY_FORM, price: String(product.base_price) }); setFormOpen(true); setGenerationOpen(false); };
   const openEdit = (variant: ProductVariant) => { controller.clearNotice(); setEditing(variant); setForm(variantToForm(variant)); setFormOpen(true); setGenerationOpen(false); };
@@ -165,6 +200,21 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
       controller.reportError(error instanceof Error ? error.message : "规格图上传失败");
     } finally {
       setUploadingImage(false);
+    }
+  };
+  const uploadGroupPhoto = async (group: VisualPhotoGroup, file?: File) => {
+    if (!file || uploadingImage || controller.busy) return;
+    setUploadingImage(true);
+    setUploadingGroup(group.value);
+    controller.clearNotice();
+    try {
+      const uploaded = await uploadProductImage(file);
+      await controller.batchUpdateImages(group.variants, uploaded.url, `${group.axisLabel}：${group.value}`);
+    } catch (error) {
+      controller.reportError(error instanceof Error ? error.message : "规格图上传失败");
+    } finally {
+      setUploadingImage(false);
+      setUploadingGroup(null);
     }
   };
   const canDeleteVariants = product.status === "draft" || product.status === "rejected";
@@ -200,8 +250,61 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
     <section className="rounded-[22px] bg-slate-950 p-4 text-white shadow-sm">
       <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-[10px] font-bold text-white/55">当前商品</p><h2 className="mt-1 truncate text-[15px] font-extrabold">{product.name}</h2><p className="mt-1 text-[10px] text-white/60">基础售价 ¥{Number(product.base_price).toLocaleString("zh-CN")}</p></div><div className="flex flex-shrink-0 gap-2 text-center"><div className="rounded-[14px] bg-white/10 px-3 py-2"><p className="text-[15px] font-extrabold">{controller.items.length}</p><p className="text-[9px] text-white/55">已加载规格</p></div><div className="rounded-[14px] bg-white/10 px-3 py-2"><p className="text-[15px] font-extrabold">{totalStock}</p><p className="text-[9px] text-white/55">已加载库存</p></div></div></div>
       <p className="mt-3 text-[10px] leading-4 text-white/75">创作页联动：这里配置的颜色、材质、尺码及自定义规格属性会自动同步到 APP 创作页「属性设置」。为不同颜色/材质上传独立规格图后，用户切换属性即可实时切换画布实拍底图，并锁定给 AI 与下单页。调整库存、预警阈值或停用/恢复规格均免审即时生效。</p>
-      <div className="mt-4 grid grid-cols-2 gap-2"><button disabled={locked || controller.busy} onClick={openGeneration} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-950 disabled:opacity-35"><Sparkles aria-hidden="true" size={14} />批量生成组合</button><button disabled={locked || controller.busy} onClick={openCreate} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35"><Plus aria-hidden="true" size={14} />新增单个规格</button></div>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3"><button disabled={locked || controller.busy} onClick={openGeneration} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-950 disabled:opacity-35"><Sparkles aria-hidden="true" size={14} />批量生成组合</button><button disabled={locked || controller.busy} onClick={openCreate} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35"><Plus aria-hidden="true" size={14} />新增单个规格</button>{visualPhotoGroups.length > 0 && <button type="button" disabled={locked || controller.busy || uploadingImage} onClick={() => setBatchPhotoOpen(open => !open)} aria-expanded={batchPhotoOpen} className="col-span-2 flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35 sm:col-span-1"><ImageIcon aria-hidden="true" size={14} />按{visualPhotoGroups[0]!.axisLabel}批量配图</button>}</div>
     </section>
+
+    {batchPhotoOpen && visualPhotoGroups.length > 0 && (
+      <section aria-label="按属性批量同步规格图" className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <div>
+            <h3 className="text-[14px] font-extrabold text-slate-900">按{visualPhotoGroups[0]!.axisLabel}批量同步规格实拍图</h3>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              为每个{visualPhotoGroups[0]!.axisLabel}上传或选用 1 张实拍图，自动同步到该{visualPhotoGroups[0]!.axisLabel}下全部尺码/圈号规格。
+              {controller.hasMore ? "（仅作用于当前已加载规格，如需覆盖更多请先加载下一页）" : ""}
+            </p>
+          </div>
+          <button type="button" onClick={() => setBatchPhotoOpen(false)} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="关闭批量配图"><X aria-hidden="true" size={14} /></button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          {visualPhotoGroups.map(group => (
+            <div key={group.value} className="rounded-[16px] bg-slate-50 p-3 ring-1 ring-slate-200/80">
+              <div className="flex items-center gap-3">
+                <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-[12px] bg-white ring-1 ring-slate-200">
+                  {group.previewUrl ? <CatalogImage src={group.previewUrl} alt={`${group.value}规格图`} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-slate-300"><ImageIcon size={18} aria-hidden="true" /></div>}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-extrabold text-slate-900">{group.value}</p>
+                  <p className="text-[11px] text-slate-500">共 {group.variants.length} 个规格 · {group.previewUrl ? `${group.syncedCount}/${group.variants.length} 已用同图` : "尚未配图"}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-[10px] bg-slate-900 px-2.5 text-[11px] font-bold text-white hover:bg-slate-800">
+                      <Upload size={12} aria-hidden="true" />
+                      {uploadingGroup === group.value ? "同步中..." : "上传并同步"}
+                      <input type="file" accept="image/jpeg,image/png,image/webp" disabled={locked || controller.busy || uploadingImage} className="hidden" onChange={event => { void uploadGroupPhoto(group, event.target.files?.[0]); event.currentTarget.value = ""; }} />
+                    </label>
+                    {group.previewUrl && (
+                      <button type="button" disabled={locked || controller.busy || uploadingImage} onClick={() => void controller.batchUpdateImages(group.variants, null, `${group.axisLabel}：${group.value}`)} className="h-8 rounded-[10px] bg-white px-2.5 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100 disabled:opacity-40">清除本组图</button>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {productPhotos.length > 0 && (
+                <div className="mt-2.5 border-t border-slate-200/70 pt-2">
+                  <p className="mb-1.5 text-[10px] font-bold text-slate-500">或点选商品图一键同步给「{group.value}」全部规格：</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {productPhotos.map((url, index) => (
+                      <button key={url} type="button" disabled={locked || controller.busy || uploadingImage} onClick={() => void controller.batchUpdateImages(group.variants, url, `${group.axisLabel}：${group.value}`)} aria-label={`将商品图 ${index + 1} 同步给${group.value}`}
+                        className={`h-10 w-10 overflow-hidden rounded-[8px] bg-white ring-2 transition disabled:opacity-40 ${group.previewUrl === url && group.syncedCount === group.variants.length ? "ring-slate-900" : "ring-transparent hover:ring-slate-400"}`}>
+                        <CatalogImage src={url} alt="" className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
 
     {product.status === "active" && controller.items.length > 0 && activeSellableCount <= 1 && (
       <p role="status" className="rounded-[16px] border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] font-semibold leading-5 text-amber-900">
@@ -213,7 +316,13 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
 
     {generationOpen && <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-cyan-100">
       <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Sparkles aria-hidden="true" size={17} className="text-cyan-600" /><h2 className="text-[15px] font-extrabold">批量生成规格组合</h2></div><button disabled={controller.busy} onClick={() => setGenerationOpen(false)} className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500" aria-label="关闭规格组合生成器"><X aria-hidden="true" size={15} /></button></div>
-      <div className="space-y-2">{generation.axes.map((axis, index) => <div key={index} className="flex items-end gap-2"><div className="w-24 shrink-0"><TextField label={`属性 ${index + 1}`} value={axis.label} placeholder="颜色" onChange={value => setAxis(index, { label: value })} /></div><div className="min-w-0 flex-1"><TextField label={`${axis.label.trim() || `属性 ${index + 1}`}的选项（逗号分隔）`} value={axis.values} placeholder={index === 0 ? "极夜黑，冰川蓝" : "S，M，L"} onChange={value => setAxis(index, { values: value })} /></div><button type="button" disabled={generation.axes.length <= 1} onClick={() => setGeneration(current => ({ ...current, axes: current.axes.filter((_, position) => position !== index) }))} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-slate-50 text-slate-500 disabled:opacity-30" aria-label={`删除属性${axis.label || index + 1}`}><X aria-hidden="true" size={14} /></button></div>)}</div>
+      <div className="mb-3 flex flex-wrap items-center gap-1.5">
+        <span className="text-[10px] font-bold text-slate-500">常用组合模板：</span>
+        {QUICK_AXIS_TEMPLATES.map(template => (
+          <button key={template.label} type="button" onClick={() => setGeneration(current => ({ ...current, axes: template.axes() }))} className="h-7 rounded-full bg-slate-100 px-2.5 text-[10px] font-bold text-slate-700 hover:bg-slate-200">{template.label}</button>
+        ))}
+      </div>
+      <div className="space-y-2">{generation.axes.map((axis, index) => <div key={index} className="flex items-end gap-2"><div className="w-24 shrink-0"><TextField label={`属性 ${index + 1}`} value={axis.label} placeholder="颜色" onChange={value => setAxis(index, { label: value })} /></div><div className="min-w-0 flex-1"><TextField label={`${axis.label.trim() || `属性 ${index + 1}`}的选项（逗号分隔）`} value={axis.values} placeholder={index === 0 ? "极夜黑，冰川蓝 / 925银，18K金" : "S，M，L / 12号，14号"} onChange={value => setAxis(index, { values: value })} /></div><button type="button" disabled={generation.axes.length <= 1} onClick={() => setGeneration(current => ({ ...current, axes: current.axes.filter((_, position) => position !== index) }))} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-slate-50 text-slate-500 disabled:opacity-30" aria-label={`删除属性${axis.label || index + 1}`}><X aria-hidden="true" size={14} /></button></div>)}</div>
       {generation.axes.length < 3 && <div className="mt-2 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setGeneration(current => ({ ...current, axes: [...current.axes, { label: "", values: "" }] }))} className="h-9 rounded-[12px] px-3 text-[11px] font-bold text-cyan-700 ring-1 ring-cyan-100">+ 添加属性</button>
         {PRESET_EXTRA_AXES.filter(preset => !generation.axes.some(axis => axis.label.trim() === preset)).map(preset => (

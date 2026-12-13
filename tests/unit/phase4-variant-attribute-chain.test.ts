@@ -7,7 +7,7 @@ import {
 import { compileDesignerGeneration } from "../../server/context/designer-generation.ts";
 import { compileDesignerInput, type DesignerInputSource } from "../../server/storage/postgres/designer-continuation-input.ts";
 import { createMemoryProductGovernanceRepository } from "../../server/storage/memory/product-governance-repository.ts";
-import { variantFormToInput, variantToForm } from "../../src/app/features/catalog/MerchantProductVariantManager.tsx";
+import { buildVisualPhotoGroups, variantFormToInput, variantToForm } from "../../src/app/features/catalog/MerchantProductVariantManager.tsx";
 import type { ProductVariant } from "../../src/app/features/catalog/types.ts";
 
 const VARIANTS: readonly ProductVariantSpecRow[] = [
@@ -251,5 +251,31 @@ describe("Phase 4 server & Store Console variant-attribute chain", () => {
       sale_paused: true,
       pre_pause_stock: 20,
     });
+  });
+
+  it("groups variants by color or material for batch photo sync", () => {
+    const base = {
+      product_id: "p-ring",
+      sku: null,
+      barcode: null,
+      price: 199,
+      price_version: "pv-1",
+      price_updated_at: "2026-12-13T00:00:00Z",
+      stock: 5,
+      low_stock_threshold: 2,
+      weight_grams: null,
+      manufacturing_spec: {},
+      created_at: "2026-12-13T00:00:00Z",
+      updated_at: "2026-12-13T00:00:00Z",
+    };
+    const ringGroups = buildVisualPhotoGroups([
+      { ...base, id: "r1", name: "925银 / 12号", image_url: "https://api.fcztcx.com/s.png", attributes: { material: "925银", 圈号: "12号" } },
+      { ...base, id: "r2", name: "925银 / 14号", image_url: null, attributes: { material: "925银", 圈号: "14号" } },
+      { ...base, id: "r3", name: "18K金 / 12号", image_url: "https://api.fcztcx.com/g.png", attributes: { material: "18K金", 圈号: "12号" } },
+    ]);
+    expect(ringGroups).toHaveLength(2);
+    expect(ringGroups[0]).toMatchObject({ axisLabel: "材质", value: "925银", previewUrl: "https://api.fcztcx.com/s.png", syncedCount: 1 });
+    expect(ringGroups[0]!.variants).toHaveLength(2);
+    expect(ringGroups[1]).toMatchObject({ axisLabel: "材质", value: "18K金", previewUrl: "https://api.fcztcx.com/g.png", syncedCount: 1 });
   });
 });

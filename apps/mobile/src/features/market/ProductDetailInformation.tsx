@@ -14,6 +14,8 @@ export function ProductDetailInformation({ detail }: { readonly detail: PublicPr
     ...(product.category.trim() ? [{ label: copy.category, value: product.category }] : []),
     ...(product.store ? [{ label: copy.store, value: product.store.name }] : []),
     { label: copy.customization, value: product.customizable ? copy.customizable : copy.standardProduct },
+    ...(presentation.material ? [{ label: copy.material, value: presentation.material }] : []),
+    ...(presentation.sizeReference ? [{ label: copy.sizeReference, value: presentation.sizeReference }] : []),
   ];
   return <View testID="product-detail-information" style={styles.section}>
     <InformationRow icon="document" title={copy.information}>
@@ -24,6 +26,10 @@ export function ProductDetailInformation({ detail }: { readonly detail: PublicPr
         </View>)}
       </View>
     </InformationRow>
+    {presentation.customizationScope || presentation.customizationFee ? <InformationRow icon="wand" title={copy.customizationDetails} divided>
+      {presentation.customizationScope ? <Text style={styles.value}>{presentation.customizationScope}</Text> : null}
+      {presentation.customizationFee ? <Text style={presentation.customizationScope ? styles.caption : styles.value}>{presentation.customizationFee}</Text> : null}
+    </InformationRow> : null}
     {/* Only what the store filled in (2026-10-27 D1); "待店铺补充" placeholders were merchant wording. */}
     {presentation.delivery || presentation.shipping ? <InformationRow icon="truck" title={copy.fulfillment} divided>
       {presentation.delivery ? <Text style={styles.value}>{presentation.delivery}</Text> : null}
