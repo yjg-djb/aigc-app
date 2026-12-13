@@ -20,7 +20,6 @@ import { OrderReviewSheet } from "../orders/OrderReviewSheet.tsx";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
-import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { CommerceReadStateView } from "./CommerceReadStateView.tsx";
 import { useCommerceOrder } from "./useCommerceReads.ts";
@@ -70,24 +69,17 @@ export function OrderDetailScreen({ orderId, onAfterSales, onContact, onBack }: 
   const order = useCommerceOrder(orderId);
   const authenticate = session.status === "unverified" ? session.verify : session.signIn;
 
-  if (order.state.status === "content") {
-    return (
-      <View style={styles.screen}>
+  return (
+    <View style={styles.screen}>
+      <DetailHeader backLabel="我的订单" title="订单详情" onBack={onBack} />
+      {order.state.status === "content" ? (
         <OrderDetailContent
           order={order.state.data}
           onAfterSales={onAfterSales}
           onContact={onContact}
           onRefresh={order.retry}
-          onBack={onBack}
         />
-      </View>
-    );
-  }
-
-  return (
-    <View style={styles.screen}>
-      <DetailHeader backLabel="我的订单" title="订单详情" onBack={onBack} />
-      {order.state.status === "loading"
+      ) : order.state.status === "loading"
         ? <OrdersSkeleton label="正在读取订单" count={1} style={{ padding: spacing.md }} />
         : order.state.status === "authentication-required"
           ? <CommerceReadStateView title="需要重新登录" body={order.state.message} failure={order.state} actionLabel={session.status === "unverified" ? "重新验证" : "重新登录"} onAction={() => void authenticate()} />
@@ -100,12 +92,11 @@ export function OrderDetailScreen({ orderId, onAfterSales, onContact, onBack }: 
   );
 }
 
-function OrderDetailContent({ order, onAfterSales, onContact, onRefresh, onBack }: {
+function OrderDetailContent({ order, onAfterSales, onContact, onRefresh }: {
   readonly order: CommerceOrder;
   readonly onAfterSales: () => void;
   readonly onContact?: () => void;
   readonly onRefresh: () => void;
-  readonly onBack: () => void;
 }) {
   const latestTracking = order.fulfillments.find((fulfillment) => fulfillment.trackingNumber) ?? null;
   const trackingCarrier = latestTracking?.trackingCarrier ?? order.trackingCarrier;
@@ -202,36 +193,21 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh, onBack 
   return (
     <View style={styles.screenBody}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <View style={styles.darkHeaderBand}>
-          <View style={styles.darkNavBar}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="我的订单"
-              hitSlop={touchTargets.compactHeaderHitSlop}
-              onPress={onBack}
-              style={({ pressed }) => [styles.darkBackBtn, pressed && styles.pressed]}
-            >
-              <AppIcon color={colors.inverse} name="back" size={22} />
-            </Pressable>
-            <Text accessibilityRole="header" style={styles.darkNavTitle}>订单详情</Text>
-            <View style={styles.darkNavSpacer} />
-          </View>
-
-          <View style={styles.heroRow}>
-            <View style={styles.heroLeft}>
-              <Text style={styles.heroTitle}>{heroStatusTitles[order.status]}</Text>
-              <Text style={[styles.heroSub, order.status === "pending_payment" && styles.heroSubAmber]}>
-                {heroSubtitle}
-              </Text>
-            </View>
-            <View style={styles.heroRight}>
-              <Text style={styles.heroAmountLabel}>{amountLabel}</Text>
-              <Text style={styles.heroAmountValue}>{formatCommerceMoney(order.total, order.currency)}</Text>
-            </View>
-          </View>
-        </View>
-
         <View style={styles.cardsContainer}>
+          <View testID="order-detail-hero-card" style={styles.heroCard}>
+            <View style={styles.heroRow}>
+              <View style={styles.heroLeft}>
+                <Text style={styles.heroTitle}>{heroStatusTitles[order.status]}</Text>
+                <Text style={[styles.heroSub, order.status === "pending_payment" && styles.heroSubAmber]}>
+                  {heroSubtitle}
+                </Text>
+              </View>
+              <View style={styles.heroRight}>
+                <Text style={styles.heroAmountLabel}>{amountLabel}</Text>
+                <Text style={styles.heroAmountValue}>{formatCommerceMoney(order.total, order.currency)}</Text>
+              </View>
+            </View>
+          </View>
           {(order.address || showFulfillmentSection) ? (
             <View style={styles.card}>
               {showFulfillmentSection ? (
@@ -606,20 +582,16 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   screenBody: { flex: 1, minHeight: 0 },
   scrollContent: { paddingBottom: spacing.xxl },
-  darkHeaderBand: { backgroundColor: "#141824", paddingBottom: 32 },
-  darkNavBar: { minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6 },
-  darkBackBtn: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  darkNavTitle: { ...typography.heading, fontSize: 17, color: colors.inverse, fontWeight: "700" },
-  darkNavSpacer: { width: touchTargets.minimum },
-  heroRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.xs },
+  cardsContainer: { paddingHorizontal: spacing.md, paddingTop: spacing.sm + 2, gap: spacing.sm + 2 },
+  heroCard: { borderRadius: radii.lg, backgroundColor: "#141824", padding: spacing.md, ...shadows.card },
+  heroRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: spacing.md },
   heroLeft: { flex: 1, minWidth: 0, gap: 6 },
-  heroTitle: { fontSize: 22, lineHeight: 28, fontWeight: "800", color: colors.inverse },
+  heroTitle: { fontSize: 20, lineHeight: 26, fontWeight: "800", color: colors.inverse },
   heroSub: { ...typography.small, color: colors.inverseMuted },
   heroSubAmber: { color: "#FCD34D", fontWeight: "600" },
   heroRight: { alignItems: "flex-end", gap: 2, flexShrink: 0 },
   heroAmountLabel: { ...typography.caption, color: colors.inverseMuted },
-  heroAmountValue: { fontSize: 22, lineHeight: 28, fontWeight: "800", color: colors.inverse },
-  cardsContainer: { marginTop: -16, paddingHorizontal: spacing.md, gap: spacing.sm + 2 },
+  heroAmountValue: { fontSize: 20, lineHeight: 26, fontWeight: "800", color: colors.inverse },
   card: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, ...shadows.card },
   logisticsDivider: { paddingBottom: spacing.sm, marginBottom: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   trackingRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.xs },
