@@ -368,6 +368,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
   };
 
   const startVariants = (product: MarketApiProduct) => {
+    // Only the shortcut from an open editor should return to that unsaved form.
+    if (mode !== "form") setEditing(null);
     setVariantProduct(product);
     setNotice("");
     setMode("variants");

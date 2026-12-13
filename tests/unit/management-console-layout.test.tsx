@@ -61,13 +61,64 @@ describe("management console layout",()=>{
 
   it("console form labels every field and keeps brand/IP before the submit panel",async()=>{
     await openForm("console");
-    for(const label of ["商品名称 *","价格（元）*","购买方式","材质","尺寸 / 规格","商品描述"])expect(screen.getByLabelText(label)).toBeInTheDocument();
+    for(const label of ["商品名称 *","价格（元）*","购买方式",/^材质参数（展示用）/u,/^尺码 \/ 规格参考（展示用）/u,/^商品描述/u])expect(screen.getByLabelText(label)).toBeInTheDocument();
     const panel=screen.getByRole("region",{name:"提交商品"});
     expect(panel).toContainElement(screen.getByRole("button",{name:"提交平台审核"}));
     expect(panel).toHaveTextContent("主图");
     const brand=screen.getByRole("heading",{name:"品牌与 IP 授权"});
     expect(brand.compareDocumentPosition(panel)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("button",{name:"返回商品列表"})).toBeInTheDocument();
+  });
+
+  it.each(["active", "pending_review"])("returns from variants to the unsaved %s form without a product write", async status => {
+    const item = { id: "c2000000-0000-4000-8000-000000000002", store_id: store.id, name: "定制戒指", category: category.name,
+      category_id: category.id, resource_type: "product", description: "原文", base_price: 99, status };
+    catalog.listMerchantProducts.mockResolvedValue({ items: [item], next_cursor: null, has_more: false });
+    catalog.listMerchantProductVariants.mockResolvedValue({ items: [], next_cursor: null, has_more: false });
+    const user = userEvent.setup();
+    render(<StoreProductManagerPage store={store} onBack={vi.fn()} onChanged={vi.fn(async () => undefined)} layout="console" />);
+    await user.click(await screen.findByRole("button", { name: "编辑" }));
+    await user.type(await screen.findByLabelText(/^商品描述/u), "补充刻字位置");
+    await user.click(screen.getByRole("button", { name: "管理规格与库存" }));
+    await screen.findByText("当前商品");
+    await user.click(screen.getByRole("button", { name: "返回商品编辑" }));
+    expect(await screen.findByLabelText(/^商品描述/u)).toHaveValue("原文补充刻字位置");
+    expect(catalog.updateMerchantProduct).not.toHaveBeenCalled();
+    // A subsequent visit from the list must not reopen a stale editor.
+    await user.click(screen.getByRole("button", { name: "返回商品列表" }));
+    await user.click(await screen.findByRole("button", { name: "规格" }));
+    await screen.findByText("当前商品");
+    expect(screen.getByRole("button", { name: "返回商品列表" })).toBeInTheDocument();
+  });
+
+  it.each(["active", "draft"])("only allows batch photo changes before publication (%s)", async status => {
+    const item = { id: "c2000000-0000-4000-8000-000000000002", store_id: store.id, name: "定制戒指", category: category.name,
+      category_id: category.id, resource_type: "product", base_price: 99, status, cover_url: "https://example.test/cover.jpg" };
+    const variant = { id: "v1", product_id: item.id, name: "银色", sku: "R1", image_url: null, attributes: { color: "银色" },
+      price: 99, stock: 7, low_stock_threshold: 2, manufacturing_spec: { sale_paused: true }, updated_at: "2026-12-01T00:00:00.000000Z" };
+    catalog.listMerchantProducts.mockResolvedValue({ items: [item], next_cursor: null, has_more: false });
+    catalog.listMerchantProductVariants.mockResolvedValue({ items: [variant], next_cursor: null, has_more: false });
+    const user = userEvent.setup();
+    render(<StoreProductManagerPage store={store} onBack={vi.fn()} onChanged={vi.fn(async () => undefined)} layout="console" />);
+    await user.click(await screen.findByRole("button", { name: "规格" }));
+    const batch = await screen.findByRole("button", { name: "按颜色批量配图" });
+    if (status === "active") {
+      expect(batch).toBeDisabled();
+      expect(screen.getByText(/在售商品更换规格图需重新审核/u)).toBeInTheDocument();
+      await user.click(batch);
+      expect(screen.queryByRole("region", { name: "按属性批量同步规格图" })).toBeNull();
+      expect(catalog.updateMerchantProductVariant).not.toHaveBeenCalled();
+      return;
+    }
+    const changed = { ...variant, image_url: item.cover_url };
+    catalog.updateMerchantProductVariant.mockResolvedValue(changed);
+    catalog.listMerchantProductVariants.mockResolvedValue({ items: [changed], next_cursor: null, has_more: false });
+    await user.click(batch);
+    await user.click(screen.getByRole("button", { name: "将商品图 1 同步给银色" }));
+    await screen.findByText(/1\/1 已用同图/u);
+    expect(catalog.updateMerchantProductVariant).toHaveBeenCalledWith(item.id, variant.id,
+      expect.objectContaining({ image_url: item.cover_url, price: 99, stock: 7, manufacturing_spec: variant.manufacturing_spec }),
+      variant.updated_at, expect.any(String));
   });
 
   it("default panel layout used by the in-app marketplace is unchanged",async()=>{

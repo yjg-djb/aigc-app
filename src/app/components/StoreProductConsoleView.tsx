@@ -58,7 +58,8 @@ function ProductSearch({ query, onSearch }: { query: string; onSearch: (query: s
 export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleContext }) {
   const { mode, setMode, form, editing } = ctx;
   const [confirmLiveAction, setConfirmLiveAction] = useState<{ product: MarketApiProduct; nextStatus: "draft" | "archived" } | null>(null);
-  const back = <button type="button" onClick={() => setMode("list")} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-slate-600 hover:text-slate-900"><ArrowLeft size={16} aria-hidden="true" />返回商品列表</button>;
+  const returnToEditor = mode === "variants" && editing !== null && editing.id === ctx.variantProduct?.id;
+  const back = <button type="button" onClick={() => setMode(returnToEditor ? "form" : "list")} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-slate-600 hover:text-slate-900"><ArrowLeft size={16} aria-hidden="true" />{returnToEditor ? "返回商品编辑" : "返回商品列表"}</button>;
   const notice = ctx.notice && <p role="status" aria-live="polite" className="fixed bottom-6 right-6 z-40 max-w-sm rounded-lg bg-slate-900 px-4 py-3 text-[14px] text-white shadow-lg">{ctx.notice}</p>;
 
   if (mode === "list") return <div className="space-y-4">
@@ -160,6 +161,9 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
               </p>
               {editing ? (
                 <p className="pt-1 text-[13px] font-medium text-slate-700">
+                  {(editing.status === "active" || editing.status === "pending_review") && (
+                    <span className="block">进入规格页会保留当前修改，返回商品编辑后可继续填写。修改尚未保存或提交。</span>
+                  )}
                   {typeof editing.variant_count === "number" && editing.variant_count > 0
                     ? `当前已配置 ${editing.variant_count} 个规格，总库存 ${editing.stock_total ?? 0} 件。`
                     : "当前尚未设置可选规格（列表将显示“未设置规格”），点击右侧按钮可一键批量生成组合并同步配图。"}

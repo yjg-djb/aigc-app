@@ -178,6 +178,7 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
   const [form, setForm] = useState<VariantForm>(EMPTY_FORM);
   const [generation, setGeneration] = useState({ axes: defaultAxes(), skuPrefix: product.sku || `SKU-${product.id.slice(0, 8)}`, price: String(product.base_price), stock: "0", lowStockThreshold: "5" });
   const locked = product.status === "pending_review" || product.status === "suspended";
+  const batchPhotoLocked = locked || product.status === "active";
   const totalStock = useMemo(() => controller.items.reduce((sum, item) => sum + Number(item.stock || 0), 0), [controller.items]);
   const productPhotos = useMemo(() => [...new Set([product.cover_url, ...(product.gallery || [])].filter((url): url is string => Boolean(url && url.trim())))], [product.cover_url, product.gallery]);
   const visualPhotoGroups = useMemo(() => buildVisualPhotoGroups(controller.items), [controller.items]);
@@ -203,7 +204,7 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
     }
   };
   const uploadGroupPhoto = async (group: VisualPhotoGroup, file?: File) => {
-    if (!file || uploadingImage || controller.busy) return;
+    if (!file || uploadingImage || controller.busy || batchPhotoLocked) return;
     setUploadingImage(true);
     setUploadingGroup(group.value);
     controller.clearNotice();
@@ -250,10 +251,13 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
     <section className="rounded-[22px] bg-slate-950 p-4 text-white shadow-sm">
       <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-[10px] font-bold text-white/55">当前商品</p><h2 className="mt-1 truncate text-[15px] font-extrabold">{product.name}</h2><p className="mt-1 text-[10px] text-white/60">基础售价 ¥{Number(product.base_price).toLocaleString("zh-CN")}</p></div><div className="flex flex-shrink-0 gap-2 text-center"><div className="rounded-[14px] bg-white/10 px-3 py-2"><p className="text-[15px] font-extrabold">{controller.items.length}</p><p className="text-[9px] text-white/55">已加载规格</p></div><div className="rounded-[14px] bg-white/10 px-3 py-2"><p className="text-[15px] font-extrabold">{totalStock}</p><p className="text-[9px] text-white/55">已加载库存</p></div></div></div>
       <p className="mt-3 text-[10px] leading-4 text-white/75">创作页联动：这里配置的颜色、材质、尺码及自定义规格属性会自动同步到 APP 创作页「属性设置」。为不同颜色/材质上传独立规格图后，用户切换属性即可实时切换画布实拍底图，并锁定给 AI 与下单页。调整库存、预警阈值或停用/恢复规格均免审即时生效。</p>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3"><button disabled={locked || controller.busy} onClick={openGeneration} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-950 disabled:opacity-35"><Sparkles aria-hidden="true" size={14} />批量生成组合</button><button disabled={locked || controller.busy} onClick={openCreate} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35"><Plus aria-hidden="true" size={14} />新增单个规格</button>{visualPhotoGroups.length > 0 && <button type="button" disabled={locked || controller.busy || uploadingImage} onClick={() => setBatchPhotoOpen(open => !open)} aria-expanded={batchPhotoOpen} className="col-span-2 flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35 sm:col-span-1"><ImageIcon aria-hidden="true" size={14} />按{visualPhotoGroups[0]!.axisLabel}批量配图</button>}</div>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3"><button disabled={locked || controller.busy} onClick={openGeneration} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white text-[11px] font-extrabold text-slate-950 disabled:opacity-35"><Sparkles aria-hidden="true" size={14} />批量生成组合</button><button disabled={locked || controller.busy} onClick={openCreate} className="flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35"><Plus aria-hidden="true" size={14} />新增单个规格</button>{visualPhotoGroups.length > 0 && <button type="button" disabled={batchPhotoLocked || controller.busy || uploadingImage} onClick={() => setBatchPhotoOpen(open => !open)} aria-expanded={batchPhotoOpen} className="col-span-2 flex h-11 items-center justify-center gap-2 rounded-[14px] bg-white/10 text-[11px] font-extrabold text-white ring-1 ring-white/15 disabled:opacity-35 sm:col-span-1"><ImageIcon aria-hidden="true" size={14} />按{visualPhotoGroups[0]!.axisLabel}批量配图</button>}</div>
+      {product.status === "active" && visualPhotoGroups.length > 0 && (
+        <p className="mt-2 text-[12px] text-white/80">在售商品更换规格图需重新审核，暂不支持直接批量配图。库存和预警仍可单独调整。</p>
+      )}
     </section>
 
-    {batchPhotoOpen && visualPhotoGroups.length > 0 && (
+    {!batchPhotoLocked && batchPhotoOpen && visualPhotoGroups.length > 0 && (
       <section aria-label="按属性批量同步规格图" className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-200">
         <div className="mb-3 flex items-start justify-between gap-2">
           <div>
