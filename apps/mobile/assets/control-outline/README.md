@@ -4,7 +4,7 @@ These transparent controls replace the low-resolution order/history exports and 
 
 Run `apps/mobile/scripts/export-outline-icons.mjs` with the desktop runtime's `sharp` available on `NODE_PATH` to regenerate. SVGs remain the editable source representation; React Native selects bundled density-specific PNGs through the existing Image component. No mobile runtime dependency was added. Original Figma exports and their provenance remain intact.
 
-Controls: layers / bare check / horizontal sliders / eye for creation; user / sharing nodes / magic wand for studio; paper plane for sending; standard magnifying glass / trash / chevron / X for headers; credit card / package / truck / message / return arrow for orders; hollow message-circle for the profile. The studio product thumbnail and its count badge are unchanged.
+Controls: layers / bare check / horizontal sliders / eye for creation; user / sharing nodes / four-point sparkles for studio; paper plane for sending; standard magnifying glass / trash / chevron / X for headers; credit card / package / truck / message / return arrow for orders; hollow message-circle for the profile. The studio product thumbnail and its count badge are unchanged.
 
 The compact creation composer reuses the same stroke and density pipeline for mic / image / puzzle (IP elements). These exports add no microphone or photo SDK capability.
 

@@ -346,6 +346,18 @@ const analyticIcons = [
       arcOutline(x, y, 17.3, 18.2, 2.2, 0, Math.PI * 0.5),
     ) - SHARE_R,
   },
+  {
+    name: "sparkles", baseSize: 24, ss: 12,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 5.2 Q11.8 11.5 18.1 12.8 Q11.8 14.1 10.5 20.4 Q9.2 14.1 2.9 12.8 Q9.2 11.5 10.5 5.2 Z"/><path d="M18.6 3.2v4.6"/><path d="M16.3 5.5h4.6"/></svg>\n`,
+    sdf: (x, y) => Math.min(
+      quadBezierDist(x, y, 10.5, 5.2, 11.8, 11.5, 18.1, 12.8),
+      quadBezierDist(x, y, 18.1, 12.8, 11.8, 14.1, 10.5, 20.4),
+      quadBezierDist(x, y, 10.5, 20.4, 9.2, 14.1, 2.9, 12.8),
+      quadBezierDist(x, y, 2.9, 12.8, 9.2, 11.5, 10.5, 5.2),
+      segDist(x, y, 18.6, 3.2, 18.6, 7.8),
+      segDist(x, y, 16.3, 5.5, 20.9, 5.5),
+    ) - SHARE_R,
+  },
 ];
 
 for (const icon of analyticIcons) {

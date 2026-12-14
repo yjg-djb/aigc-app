@@ -89,6 +89,8 @@ export function AttributePanel({ value, title, groups = [], customGroups = [], p
 }) {
   const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
   const allGroups = [...groups, ...customGroups];
+  const selectableCustomGroups = customGroups.filter(group => group.options.length > 1);
+  const fixedCustomGroups = customGroups.filter(group => group.options.length === 1);
   const summary = allGroups.map(group => value[group.key]).filter(Boolean).join(" · ");
   const renderGroup = (group: AttributeGroup) => (
     <View key={group.key} style={styles.choiceSection}>
@@ -150,7 +152,17 @@ export function AttributePanel({ value, title, groups = [], customGroups = [], p
       {groups.length > 0 && customGroups.length > 0 ? <Text style={styles.groupHeading}>{attributeCopy.physicalSection}</Text> : null}
       {groups.map(renderGroup)}
       {customGroups.length > 0 ? <Text style={styles.groupHeading}>{attributeCopy.customSection}</Text> : null}
-      {customGroups.map(renderGroup)}
+      {selectableCustomGroups.map(renderGroup)}
+      {fixedCustomGroups.length > 0 ? (
+        <View style={styles.fixedFactsCard}>
+          {fixedCustomGroups.map((group, index) => (
+            <View key={group.key} style={[styles.fixedFactRow, index > 0 && styles.fixedFactRowBorder]}>
+              <Text style={styles.fixedFactLabel}>{group.label}</Text>
+              <Text style={styles.fixedFactValue}>{group.options[0]}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {allGroups.length ? <Pressable accessibilityRole="button" onPress={onClose} style={styles.primaryButton}><Text style={styles.primaryButtonText}>{attributeCopy.apply}</Text></Pressable> : null}
     </ScrollView>
   </SheetSurface>;
@@ -273,6 +285,11 @@ const styles = StyleSheet.create({
   verifiedPillText: { fontSize: 11, lineHeight: 14, fontWeight: "700", color: colors.teal },
   attributeScroll: { flexShrink: 1 },
   choiceSection: { borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11, marginBottom: 9 },
+  fixedFactsCard: { borderRadius: 18, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 9 },
+  fixedFactRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingVertical: 9 },
+  fixedFactRowBorder: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  fixedFactLabel: { ...typography.small, color: colors.muted, fontWeight: "700" },
+  fixedFactValue: { ...typography.small, color: colors.ink, fontWeight: "700", flexShrink: 1, textAlign: "right" },
   sectionLabel: { ...typography.small, color: colors.secondaryInk, fontWeight: "900" },
   sectionValue: { ...typography.utility, color: colors.muted, fontWeight: "700" },
   choiceRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },

@@ -8,6 +8,7 @@ import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { colors, productCards, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentReadState } from "../publication/useOwnedContentPublications.ts";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
+import { ProfileEmptyState } from "./ProfileEmptyState.tsx";
 
 const copy = zhCN.profileWorks;
 
@@ -39,7 +40,17 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
       </View>
     );
   }
-  if (state.status === "empty") return <View style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{copy.emptyTitle}</Text><Text style={styles.stateText}>{copy.emptyBody}</Text><Pressable accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{copy.create}</Text></Pressable></View>;
+  if (state.status === "empty") {
+    return (
+      <ProfileEmptyState
+        icon="shareUp"
+        title={copy.emptyTitle}
+        body={copy.emptyBody}
+        actionLabel={copy.create}
+        onAction={onOpenPublishing}
+      />
+    );
+  }
   const filteredItems = filter === "creation" ? state.items.filter(work => work.kind === "design" || work.kind === "product") : state.items;
   const visibleItems = filteredItems.slice(0, 6);
   return (
@@ -60,7 +71,15 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
           </Pressable>
         );
       })}
-      {visibleItems.length === 0 ? <View style={styles.state}><Text style={styles.stateText}>{copy.emptyTitle}</Text></View> : null}
+      {visibleItems.length === 0 ? (
+        <ProfileEmptyState
+          icon="shareUp"
+          title={copy.emptyTitle}
+          body={copy.emptyBody}
+          actionLabel={copy.create}
+          onAction={onOpenPublishing}
+        />
+      ) : null}
       {state.nextCursor || state.items.length > visibleItems.length ? <Pressable accessibilityHint={state.nextCursor ? copy.loadedHint.replace("{count}", String(state.items.length)) : copy.remainingHint.replace("{count}", String(state.items.length - visibleItems.length))} accessibilityRole="button" onPress={onOpenPublishing} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><Text style={styles.actionText}>{state.nextCursor ? copy.all : copy.allCount.replace("{count}", String(state.items.length))}</Text></Pressable> : null}
     </View>
   );

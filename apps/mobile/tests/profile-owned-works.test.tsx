@@ -155,7 +155,7 @@ it("leaves an empty account empty and opens the existing new-work flow", () => {
   const actions = handlers();
   const view = render(<ProfileOwnedWorks {...actions} state={{ status: "empty", items: [], nextCursor: null, capped: false, authority }} />);
   expect(view.getByText(copy.emptyTitle)).toBeDefined();
-  expect(view.container.querySelectorAll("img")).toHaveLength(0);
+  expect(view.container.querySelectorAll("img[src]")).toHaveLength(0);
   fireEvent.click(view.getByRole("button", { name: copy.create }));
   expect(actions.onOpenPublishing).toHaveBeenCalledTimes(1);
 });

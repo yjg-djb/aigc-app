@@ -111,6 +111,20 @@ it("offers store customization as its own groups that never change the selected 
   expect(visibleBasicAttributes(model, { ...withFont, "定制·旧选项": "x" })).toEqual(withFont);
   // A single declared process is a fact, not a choice.
   expect(customizationGroups({ ...engraving, processes: ["激光刻字"] }).map(group => group.label)).toEqual(["刻字字体"]);
+  // Duplicate "工艺" across editable options and allowed processes merges into a single group.
+  expect(customizationGroups({
+    verifiedByStore: true,
+    processes: ["UV 打印", "激光刻字"],
+    options: [
+      { label: "位置", options: ["背面插画下方"] },
+      { label: "工艺", options: ["UV 打印", "激光刻字"] },
+      { label: "刻字字体", options: ["无衬线"] },
+    ],
+  }).map(group => [group.key, group.label, group.options])).toEqual([
+    ["定制·位置", "位置", ["背面插画下方"]],
+    ["定制·工艺", "工艺", ["UV 打印", "激光刻字"]],
+    ["定制·刻字字体", "刻字字体", ["无衬线"]],
+  ]);
   expect(customizationGroups(null)).toEqual([]);
 });
 

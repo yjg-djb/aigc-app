@@ -14,6 +14,7 @@ import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { ProfileEmptyState } from "./ProfileEmptyState.tsx";
 
 type Item = { id: string; name: string; cover: string | null; unavailable?: boolean };
 export function ProfileProductFavorites({ onOpenProduct, onOpenAccount, onExplore }: { onOpenProduct: (id: string) => void; onOpenAccount: () => void; onExplore?: () => void }) {
@@ -110,14 +111,13 @@ export function ProfileProductFavorites({ onOpenProduct, onOpenAccount, onExplor
       ? <Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={styles.action}><Text style={styles.body}>{copy.listError}</Text></Pressable>
       : !current.items.length
         ? (
-          <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>{copy.empty}</Text>
-            {onExplore ? (
-              <Pressable accessibilityRole="button" onPress={onExplore} style={({ pressed }) => [styles.exploreButton, pressed && styles.pressed]}>
-                <Text style={styles.exploreButtonText}>{copy.explore}</Text>
-              </Pressable>
-            ) : null}
-          </View>
+          <ProfileEmptyState
+            icon="package"
+            title={copy.empty}
+            body={copy.emptyBody}
+            actionLabel={onExplore ? copy.explore : undefined}
+            onAction={onExplore}
+          />
         )
         : null}
     {current.cursor && !current.error ? <Pressable accessibilityRole="button" disabled={current.busy} onPress={() => loadNext.current?.()} style={styles.action}><Text style={styles.body}>{copy.more}</Text></Pressable> : null}
@@ -136,9 +136,4 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.5 },
   body: { ...typography.body, color: colors.secondaryInk, flexShrink: 1 },
   action: { width: "100%", minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", padding: spacing.md },
-  empty: { width: "100%", minHeight: 200, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.lg },
-  emptyTitle: { ...typography.heading, color: colors.ink },
-  exploreButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
-  exploreButtonText: { ...typography.small, color: colors.inverse, fontWeight: "800" },
-  pressed: { opacity: 0.68 },
 });

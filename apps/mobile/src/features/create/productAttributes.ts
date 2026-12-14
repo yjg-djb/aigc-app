@@ -103,10 +103,26 @@ export function productAttributes(variants: readonly PublicProductVariant[], pro
 }
 export function customizationGroups(customization: PublicProductCustomization | null | undefined): AttributeGroup[] {
   if (!customization) return [];
-  const groups = customization.options.filter(item => item.options.length).map(item => ({ key: CUSTOM_ATTRIBUTE_PREFIX + item.label, label: item.label, options: item.options }));
-  // A single process is a fact, not a choice; only offer it when the buyer can choose.
-  if (customization.processes.length > 1) groups.push({ key: CUSTOM_ATTRIBUTE_PREFIX + productAttributeCopy.process, label: productAttributeCopy.process, options: customization.processes });
-  return groups;
+  const byLabel = new Map<string, string[]>();
+  const mergeGroup = (rawLabel: string, rawOptions: readonly string[]) => {
+    const label = rawLabel.trim();
+    if (!label) return;
+    const unique = [...new Set(rawOptions.map(option => option.trim()).filter(Boolean))];
+    if (!unique.length) return;
+    const existing = byLabel.get(label);
+    if (existing) {
+      for (const option of unique) if (!existing.includes(option)) existing.push(option);
+    } else {
+      byLabel.set(label, unique);
+    }
+  };
+  for (const item of customization.options) mergeGroup(item.label, item.options);
+  // A single process is a fact, not a choice; only offer it when the buyer can choose,
+  // and always merge into any existing "工艺" option group instead of duplicating it.
+  const processOptions = [...new Set(customization.processes.map(option => option.trim()).filter(Boolean))];
+  if (byLabel.has(productAttributeCopy.process)) mergeGroup(productAttributeCopy.process, processOptions);
+  else if (processOptions.length > 1) mergeGroup(productAttributeCopy.process, processOptions);
+  return [...byLabel.entries()].map(([label, options]) => ({ key: CUSTOM_ATTRIBUTE_PREFIX + label, label, options }));
 }
 export function allAttributeGroups(model: ProductAttributes): readonly AttributeGroup[] {
   return [...model.groups, ...(model.customGroups ?? [])];

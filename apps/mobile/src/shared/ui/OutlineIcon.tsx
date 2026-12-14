@@ -29,6 +29,7 @@ const assets = {
   shareUp: require("../../../assets/control-outline/share-up.png"),
   share: require("../../../assets/control-outline/share-2.png"),
   wand: require("../../../assets/control-outline/wand-sparkles.png"),
+  sparkles: require("../../../assets/control-outline/sparkles.png"),
   send: require("../../../assets/control-outline/send.png"),
   search: require("../../../assets/control-outline/search.png"),
   trash: require("../../../assets/control-outline/trash-2.png"),

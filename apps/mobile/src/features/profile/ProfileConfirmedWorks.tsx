@@ -8,6 +8,7 @@ import { useConfirmedWorks, type ConfirmedWorksClient } from "./useConfirmedWork
 import { confirmedProductCopy as copy } from "../../shared/messages/confirmedProduct.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { colors, productCards, spacing, typography, touchTargets } from "../../shared/theme/tokens.ts";
+import { ProfileEmptyState } from "./ProfileEmptyState.tsx";
 
 export function ProfileConfirmedWorks({ binding, onOpen, onCreate }: { binding: string; onOpen: (id: string) => void; onCreate: () => void }) {
   const works = useConfirmedWorks(binding), [visible, setVisible] = useState(6);
@@ -17,7 +18,15 @@ export function ProfileConfirmedWorks({ binding, onOpen, onCreate }: { binding: 
     {works.page?.items.slice(0, visible).map(item => <Work key={item.id} item={item} client={works.page!.client} width={grid.cardWidth} onOpen={() => onOpen(item.id)} />)}
     {works.busy ? <CardsSkeleton label={copy.worksLoading} count={4} imageHeight={150} /> : null}
     {works.error ? <View accessibilityRole="alert" style={styles.state}><Text style={styles.body}>{copy.worksError}</Text><Action label={copy.retry} onPress={works.retry} /></View> : null}
-    {!works.busy && !works.error && works.page && !works.page.items.length ? <View style={styles.state}><Text style={styles.title}>{copy.worksEmpty}</Text><Text style={styles.body}>{copy.worksBody}</Text><Action label={copy.create} onPress={onCreate} /></View> : null}
+    {!works.busy && !works.error && works.page && !works.page.items.length ? (
+      <ProfileEmptyState
+        icon="wand"
+        title={copy.worksEmpty}
+        body={copy.worksBody}
+        actionLabel={copy.create}
+        onAction={onCreate}
+      />
+    ) : null}
     {works.page && (works.page.items.length > visible || works.page.nextAfter) ? <Action label={copy.moreWorks} disabled={works.busy} onPress={() => { setVisible(value => value + 6); if (visible >= works.page!.items.length) void works.more(); }} /> : null}
   </View>;
 }

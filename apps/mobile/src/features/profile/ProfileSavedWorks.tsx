@@ -12,6 +12,7 @@ import { savedWorksCopy as copy } from "../../shared/messages/productFavorites.z
 import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
+import { ProfileEmptyState } from "./ProfileEmptyState.tsx";
 
 type State = {
   binding: string | null;
@@ -106,12 +107,13 @@ export function ProfileSavedWorks({ onOpenWork, onOpenAccount, onExplore }: {
           ? <Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={styles.action}><Text style={styles.body}>{copy.listError}</Text></Pressable>
           : !current.items.length
             ? (
-              <View style={styles.empty}>
-                <Text style={styles.emptyTitle}>{copy.empty}</Text>
-                <Pressable accessibilityRole="button" onPress={onExplore} style={({ pressed }) => [styles.exploreButton, pressed && styles.pressed]}>
-                  <Text style={styles.exploreButtonText}>{copy.explore}</Text>
-                </Pressable>
-              </View>
+              <ProfileEmptyState
+                icon="starOutline"
+                title={copy.empty}
+                body={copy.emptyBody}
+                actionLabel={copy.explore}
+                onAction={onExplore}
+              />
             )
             : null}
       {current.cursor && !current.error
@@ -133,9 +135,5 @@ const styles = StyleSheet.create({
   author: { ...typography.utility, color: colors.secondaryInk },
   body: { ...typography.body, color: colors.secondaryInk, flexShrink: 1 },
   action: { width: "100%", minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", padding: spacing.md },
-  empty: { width: "100%", minHeight: 200, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.lg },
-  emptyTitle: { ...typography.heading, color: colors.ink },
-  exploreButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
-  exploreButtonText: { ...typography.small, color: colors.inverse, fontWeight: "800" },
   pressed: { opacity: 0.68 },
 });
