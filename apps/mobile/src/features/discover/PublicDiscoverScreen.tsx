@@ -72,7 +72,6 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
     if (next != null) setActiveIndex(next);
   }, []);
   const [scrolling, setScrolling] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
   const [productMode, setProductMode] = useState<"half" | "full" | null>(null);
   const [relatedContentId, setRelatedContentId] = useState("");
   const feedbackScope = `${session.status}:${session.sessionBinding ?? "anonymous"}`;
@@ -108,7 +107,6 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
     lastViewed.current = null;
     setResume(null);
     setProductMode(null);
-    setShowDetails(false);
     setActiveIndex(0);
     setScrolling(false);
     list.current?.scrollToOffset({ offset: 0, animated: false });
@@ -170,7 +168,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
         </Pressable>
       </View>
       <View style={styles.tabs} accessibilityRole="tablist">
-        {(["recommend", "following"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={() => { if (value === "following" && session.status !== "authenticated") { onOpenAccount(); return; } setMode(value); setShowDetails(false); }} style={styles.tab}>
+        {(["recommend", "following"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={() => { if (value === "following" && session.status !== "authenticated") { onOpenAccount(); return; } setMode(value); }} style={styles.tab}>
           <Text style={[styles.tabText, mode === value && styles.tabTextActive]}>{copy[value]}</Text>
           {mode === value ? <View style={styles.underline} /> : null}
         </Pressable>)}
@@ -223,8 +221,9 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={styles.footer}>
           {feed.loadingMore ? <ActivityIndicator color={colors.inverse} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMoreError.code === "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" ? refresh : feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
-          <Pressable accessibilityRole="button" accessibilityState={feed.state.data.nextCursor ? { expanded: showDetails } : undefined} onPress={() => feed.state.status === "content" && !feed.state.data.nextCursor ? refresh() : setShowDetails(value => !value)} style={styles.detailsButton}><Text style={styles.footerText}>{!feed.state.data.nextCursor ? copy.refreshForMore : showDetails ? copy.hideDetails : copy.details}</Text></Pressable>
-          {showDetails ? <View><></>{feed.state.data.capped ? <Text style={styles.footerText}>{`当前最多保留前 ${feed.maxLoaded} 条真实作品；重新读取可获取最新排序。`}</Text> : null}</View> : null}
+          {!feed.state.data.nextCursor ? (
+            <Pressable accessibilityRole="button" onPress={refresh} style={styles.detailsButton}><Text style={styles.footerText}>{copy.refreshForMore}</Text></Pressable>
+          ) : null}
         </View>}
       /> : null}
     </View>

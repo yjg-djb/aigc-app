@@ -38,9 +38,11 @@ it("groups settings, removes redundant entries and closes before navigating", ()
   }
 });
 
-it("opens real OS settings for notification and sound/vibration without claiming push is enabled", async () => {
+it("opens real OS settings for notification and sound/vibration without verbose beta notice", async () => {
   const view = render(<ProfileSettingsSheet {...actions()} visible reducedMotion maxHeight={700} accountCard={null} preferences={null} />);
-  expect(view.getByText(/系统推送尚未启用/)).toBeDefined();
+  expect(view.queryByText(/系统推送尚未启用/)).toBeNull();
+  expect(view.queryByText("关于与合规")).toBeNull();
+  expect(view.getByRole("button", { name: "关于具象" })).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "消息通知", exact: true })); await waitFor(() => expect(boundary.openSettings).toHaveBeenCalledOnce());
   await act(async () => {});
   boundary.openSettings.mockRejectedValueOnce(new Error("OS settings unavailable"));

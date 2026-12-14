@@ -2,7 +2,7 @@ import { AppSafeArea } from "./src/shared/ui/AppSafeArea";
 import { ToastProvider } from "./src/shared/ui/ToastProvider.tsx";
 import { useKeyboardVisible } from "./src/shared/layout/useKeyboardVisible";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BackHandler, KeyboardAvoidingView, Linking, Platform, StatusBar, StyleSheet, View } from "react-native";
+import { Alert, BackHandler, KeyboardAvoidingView, Linking, Platform, StatusBar, StyleSheet, View } from "react-native";
 
 import { CreateScreen } from "./src/features/create/CreateScreen";
 import { ConfirmedProductScreen } from "./src/features/commerce/ConfirmedProductScreen.tsx";
@@ -11,6 +11,7 @@ import type { DesignerCartItem } from "./src/shared/commerce/designerCartClient.
 import type { ConfirmedDesign } from "./src/shared/ai/agentClient/index.ts";
 import type { CreateTemplate } from "./src/features/create/CreatePanels";
 import { AccountCenterScreen } from "./src/features/account/AccountCenterScreen";
+import { accountPasswordMessages } from "./src/shared/messages/accountPassword.ts";
 import { SignInPanel } from "./src/features/account/SignInPanel";
 import { createLoginNavigation, routeRequiresLogin, type LoginDestination } from "./src/platform/navigation/loginNavigation.ts";
 import { LoginRedirectContext } from "./src/platform/navigation/LoginRedirect.tsx";
@@ -92,9 +93,21 @@ function ConsumerSessionNavigation() {
   // The secure continuation store is deliberately outside this account-owned subtree.
   const [replayGuard] = useState(() => new ConsumerLinkReplayGuard());
   const [loginNavigation] = useState(() => createLoginNavigation());
+  const announcedPasswordBinding = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (session.operation === "sign-out") loginNavigation.clear();
   }, [loginNavigation, session.operation]);
+  useEffect(() => {
+    if (
+      session.status === "authenticated"
+      && session.sessionBinding
+      && session.message === accountPasswordMessages.success
+      && announcedPasswordBinding.current !== session.sessionBinding
+    ) {
+      announcedPasswordBinding.current = session.sessionBinding;
+      Alert.alert("密码修改成功", "新密码已生效，已为您自动保持登录状态。", [{ text: "知道了" }]);
+    }
+  }, [session.message, session.sessionBinding, session.status]);
   const [linkStorage] = useState(() => createProtectedLinkOperations({ clearProtectedLinkContinuation, consumeProtectedLinkContinuation, readProtectedLinkContinuation, storeProtectedLinkContinuation }));
   const initialUrl = useRef<Promise<string | null> | null>(null);
   const initialUrlClaimed = useRef(false);

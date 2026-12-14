@@ -11,7 +11,7 @@ export function CreateViewSwipe({ width, disabled, count, index, onStep }: {
 }) {
   const pan = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_, gesture) => !disabled && isCanvasViewSwipe(gesture.dx, gesture.dy, gesture.x0, width, gesture.numberActiveTouches),
-    onPanResponderRelease: (_, gesture) => { if (!disabled && Math.abs(gesture.dx) >= 36 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.8) onStep(gesture.dx < 0 ? 1 : -1); },
+    onPanResponderRelease: (_, gesture) => { if (!disabled && Math.abs(gesture.dx) >= 28 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.8) onStep(gesture.dx < 0 ? 1 : -1); },
     onPanResponderTerminationRequest: () => true,
   }), [disabled, onStep, width]);
   return <View testID="create-view-swipe" {...pan.panHandlers} style={StyleSheet.absoluteFill}

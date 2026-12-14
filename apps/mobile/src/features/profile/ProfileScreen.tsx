@@ -161,7 +161,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
             {savedWorks.length ? <WorkGrid works={savedWorks} onCustomize={() => onNavigate("create")} onToggleSave={onToggleSave} /> : <View style={styles.emptyState}><View style={styles.emptyCircle}><AppIcon color={colors.muted} name="favorite" size={25} /></View><Text style={styles.emptyTitle}>还没有收藏</Text><Pressable accessibilityRole="button" onPress={() => onNavigate("market")} style={({ pressed }) => [styles.emptyAction, pressed && styles.pressed]}><Text style={styles.emptyActionText}>去市场看看</Text></Pressable></View>}
           </>
         ) : null}
-        {activeTab === 2 && !allowLocalPreview && savedFilter === "creation" ? <ProfileProductFavorites onOpenProduct={onOpenProduct} onOpenAccount={onOpenAccount} /> : null}
+        {activeTab === 2 && !allowLocalPreview && savedFilter === "creation" ? <ProfileProductFavorites onOpenProduct={onOpenProduct} onOpenAccount={onOpenAccount} onExplore={() => onNavigate("market")} /> : null}
         {activeTab === 2 && savedFilter === "sharing" ? (allowLocalPreview
           ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View>
           : <ProfileSavedWorks onOpenWork={onOpenSharedWork} onOpenAccount={onOpenAccount} onExplore={() => onNavigate("discover")} />) : null}

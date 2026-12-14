@@ -16,7 +16,7 @@ import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 
 type Item = { id: string; name: string; cover: string | null; unavailable?: boolean };
-export function ProfileProductFavorites({ onOpenProduct, onOpenAccount }: { onOpenProduct: (id: string) => void; onOpenAccount: () => void }) {
+export function ProfileProductFavorites({ onOpenProduct, onOpenAccount, onExplore }: { onOpenProduct: (id: string) => void; onOpenAccount: () => void; onExplore?: () => void }) {
   const viewport = useWindowDimensions();
   const grid = useProductGrid(viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2);
   const session = useMobileSession(), binding = resolveCommerceReadSession(session).binding;
@@ -108,7 +108,18 @@ export function ProfileProductFavorites({ onOpenProduct, onOpenAccount }: { onOp
     ))}
     {current.busy ? (current.items.length ? <ActivityIndicator accessibilityLabel={copy.loading} /> : <CardsSkeleton label={copy.loading} count={4} imageHeight={150} style={{ width: "100%" }} />) : current.error
       ? <Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={styles.action}><Text style={styles.body}>{copy.listError}</Text></Pressable>
-      : !current.items.length ? <Text style={styles.body}>{copy.empty}</Text> : null}
+      : !current.items.length
+        ? (
+          <View style={styles.empty}>
+            <Text style={styles.emptyTitle}>{copy.empty}</Text>
+            {onExplore ? (
+              <Pressable accessibilityRole="button" onPress={onExplore} style={({ pressed }) => [styles.exploreButton, pressed && styles.pressed]}>
+                <Text style={styles.exploreButtonText}>{copy.explore}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )
+        : null}
     {current.cursor && !current.error ? <Pressable accessibilityRole="button" disabled={current.busy} onPress={() => loadNext.current?.()} style={styles.action}><Text style={styles.body}>{copy.more}</Text></Pressable> : null}
   </View>;
 }
@@ -125,4 +136,9 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.5 },
   body: { ...typography.body, color: colors.secondaryInk, flexShrink: 1 },
   action: { width: "100%", minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", padding: spacing.md },
+  empty: { width: "100%", minHeight: 200, alignItems: "center", justifyContent: "center", gap: spacing.sm, padding: spacing.lg },
+  emptyTitle: { ...typography.heading, color: colors.ink },
+  exploreButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 18, alignItems: "center", justifyContent: "center" },
+  exploreButtonText: { ...typography.small, color: colors.inverse, fontWeight: "800" },
+  pressed: { opacity: 0.68 },
 });

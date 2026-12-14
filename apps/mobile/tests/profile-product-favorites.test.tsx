@@ -43,3 +43,11 @@ it("requires login without sending private reads for a signed-out visitor", () =
   fireEvent.click(view.getByRole("button", { name: "登录后查看收藏商品" }));
   expect(signIn).toHaveBeenCalledOnce(); expect(h.request).not.toHaveBeenCalled();
 });
+it("renders centered empty state with a market action consistent with saved works", async () => {
+  h.request.mockResolvedValueOnce({ status: 200, data: { items: [], next_cursor: null, has_more: false } });
+  const explore = vi.fn();
+  const view = render(<ProfileProductFavorites onExplore={explore} onOpenAccount={vi.fn()} onOpenProduct={vi.fn()} />);
+  await waitFor(() => expect(view.getByText("还没有收藏商品")).toBeDefined());
+  fireEvent.click(view.getByRole("button", { name: "去市场看看" }));
+  expect(explore).toHaveBeenCalledOnce();
+});

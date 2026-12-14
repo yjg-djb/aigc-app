@@ -139,6 +139,7 @@ it("keeps search and retry on failure and makes subsidiary collections reachable
 });
 it("filters real product rows by category and routes exact IDs to detail", () => {
   const view = render(market({ status: "content", data }));
+  expect(view.queryByText("查看连接详情")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: "戒指" })); expect(view.getByText(product.name)).toBeDefined(); expect(view.queryByText("雪山模板")).toBeNull();
   fireEvent.click(view.getByRole("button", { name: /查看星环戒指/ })); expect(openProduct).toHaveBeenCalledWith(product.id); expect(view.queryByText(/GET Request ID/)).toBeNull();
 });

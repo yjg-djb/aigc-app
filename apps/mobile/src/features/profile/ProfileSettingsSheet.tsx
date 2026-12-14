@@ -56,7 +56,6 @@ export function ProfileSettingsSheet({ visible, reducedMotion, maxHeight, accoun
           </View>
           <SystemNotificationSettings />
           <View style={styles.group}>
-            <Text accessibilityRole="header" style={styles.sectionTitle}>{copy.aboutSection}</Text>
             <SettingsRow label={copy.aboutApp} description={copy.aboutAppBody} detail={`v${APP_VERSION}`} onPress={() => setAboutVisible(true)} />
           </View>
           <SettingsSignOut onSignedOut={onClose} />
@@ -89,9 +88,8 @@ function SystemNotificationSettings() {
     if (mounted.current) setState(result === "opened" ? "idle" : "error");
   };
   return <View style={styles.group}>
-    <SettingsRow label={copy.systemNotifications} description={copy.systemNotificationsBody} detail={copy.systemManaged} disabled={state === "opening"} onPress={() => void open()} />
-    <SettingsRow label={copy.soundVibration} description={copy.soundVibrationBody} disabled={state === "opening"} onPress={() => void open()} />
-    <Text style={styles.notice}>{copy.systemNotice}</Text>
+    <SettingsRow label={copy.systemNotifications} detail={copy.systemManaged} disabled={state === "opening"} onPress={() => void open()} />
+    <SettingsRow label={copy.soundVibration} disabled={state === "opening"} onPress={() => void open()} />
     {state === "opening" ? <Text accessibilityLiveRegion="polite" style={styles.body}>{copy.opening}</Text> : null}
     {state === "error" ? <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={styles.error}>{copy.settingsError}</Text> : null}
   </View>;
@@ -139,7 +137,7 @@ const styles = StyleSheet.create({
   sectionTitle: { ...typography.heading, color: colors.ink, paddingTop: spacing.md, paddingBottom: spacing.xs },
   row: { minHeight: 64, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingVertical: spacing.sm },
   copy: { flex: 1, minWidth: 0 }, label: { ...typography.body, color: colors.ink, fontWeight: "700" }, body: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
-  detail: { ...typography.small, color: colors.muted, flexShrink: 1, textAlign: "right" }, notice: { ...typography.small, color: colors.muted, paddingBottom: spacing.md },
+  detail: { ...typography.small, color: colors.muted, flexShrink: 1, textAlign: "right" },
   statusBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: radii.pill },
   statusBadgeText: { ...typography.caption, fontWeight: "700" },
   signOutArea: { gap: spacing.xs, paddingTop: spacing.xs }, signOut: { minHeight: 52, borderRadius: radii.lg, backgroundColor: colors.surface, flexDirection: "row", gap: spacing.sm, alignItems: "center", justifyContent: "center", padding: spacing.sm },

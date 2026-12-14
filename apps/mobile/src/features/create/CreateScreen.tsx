@@ -391,7 +391,6 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
               : <Pressable accessibilityRole="button" onPress={() => setTemplatePickerOpen(true)} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", padding: spacing.lg }]}><Text style={{ ...typography.body, color: colors.muted }}>{selectedTemplate.productId ? selectedTemplate.title : shopTemplates.loading ? shopTemplateCopy.loading : shopTemplates.error ?? shopTemplateCopy.selectFirst}</Text></Pressable>}
           {templateReady ? <CreateViewSwipe width={viewport.width} disabled={canvasBusy || keyboardVisible || toolsExpanded} count={appliedImage ? 1 : views.count} index={views.index} onStep={stepView} /> : null}
           <CanvasProgress active={canvasBusy} label={localPreview ? stageLabel : progressLabel} />
-          {views.count > 1 && !appliedImage ? <View pointerEvents="none" style={styles.angleNotice}><Text style={styles.angleNoticeText}>{experience.viewPosition(views.index, views.count)}</Text></View> : null}
 
           <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
@@ -408,6 +407,31 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
               ) : null}
               {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
             </View>
+            {views.count > 1 && !appliedImage ? (
+              <View style={styles.viewSwitcher} testID="create-view-switcher">
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={experience.previousView}
+                  disabled={canvasBusy}
+                  hitSlop={8}
+                  onPress={() => stepView(-1)}
+                  style={({ pressed }) => [styles.viewStepButton, pressed && styles.accountPressed]}
+                >
+                  <AppIcon name="back" size={14} color={colors.ink} />
+                </Pressable>
+                <Text style={styles.viewCounterText}>{`${views.index + 1} / ${views.count}`}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={experience.nextView}
+                  disabled={canvasBusy}
+                  hitSlop={8}
+                  onPress={() => stepView(1)}
+                  style={({ pressed }) => [styles.viewStepButton, pressed && styles.accountPressed]}
+                >
+                  <AppIcon name="chevron-right" size={14} color={colors.ink} />
+                </Pressable>
+              </View>
+            ) : null}
             <CanvasActionButton label={creationDraftCopy.open} onPress={openDrafts} icon="draft" />
           </View>
           {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading || designer.loading} busy={live.busy || designer.busy}
@@ -525,14 +549,15 @@ const styles = StyleSheet.create({
   accountButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center", backgroundColor: colors.surface, borderRadius: radii.pill },
   accountText: { ...typography.small, color: colors.ink, fontWeight: "700" },
   accountPressed: { opacity: 0.68 },
-  heroBottom: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
+  heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
   heroBottomLeft: { flexDirection: "row", alignItems: "center", gap: 7, flexShrink: 1 },
-  specPill: { maxWidth: 168, minHeight: 34, paddingHorizontal: 11, borderRadius: radii.pill, backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, justifyContent: "center" },
+  specPill: { maxWidth: 132, minHeight: 34, paddingHorizontal: 11, borderRadius: radii.pill, backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, justifyContent: "center" },
   specPillText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
   heroBottomLeftHidden: { display: "none" },
   heroBottomExpanded: { justifyContent: "flex-end" },
-  angleNotice: { position: "absolute", bottom: 64, left: 16, right: 16, alignItems: "center" },
-  angleNoticeText: { ...typography.small, color: colors.ink, backgroundColor: colors.glass, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6, overflow: "hidden" },
+  viewSwitcher: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 34, paddingHorizontal: 6, borderRadius: radii.pill, backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine },
+  viewStepButton: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  viewCounterText: { ...typography.caption, color: colors.ink, fontWeight: "700", minWidth: 32, textAlign: "center" },
   centeredModalRoot: { justifyContent: "center", paddingHorizontal: 24 },
   generatingOverlay: { ...StyleSheet.absoluteFill, zIndex: 10, backgroundColor: "rgba(15,23,42,0.58)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   generatingOrb: { width: 68, height: 68, borderRadius: 34, borderWidth: 10, borderColor: "rgba(255,255,255,0.18)", backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },

@@ -242,8 +242,12 @@ function ProductPagination({ productCount, nextCursor, capped, maxLoaded, loadin
   const restart = Boolean(failure && !failure.retryable);
   const [details, setDetails] = useState(false);
   return <View style={styles.pagination}>
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable>
-    {details ? <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 件商品；刷新可获取最新目录排序。` : nextCursor ? `已加载 ${productCount} 件商品，还有更多` : `共 ${productCount} 件商品`}</Text> : null}
+    {failure ? (
+      <>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable>
+        {details ? <Text accessibilityLiveRegion="polite" style={styles.loadedScope}>{capped ? `当前最多保留前 ${maxLoaded} 件商品；刷新可获取最新目录排序。` : nextCursor ? `已加载 ${productCount} 件商品，还有更多` : `共 ${productCount} 件商品`}</Text> : null}
+      </>
+    ) : null}
     {failure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}>
       <Text accessibilityRole="header" style={styles.pageFailureTitle}>更多商品读取失败</Text>
       <Text style={styles.pageFailureBody}>{messages.errorBody}</Text>
