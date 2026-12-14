@@ -44,10 +44,42 @@ function StudioHeroImageAttempt({ source, accessibilityLabel, onLoad, onError, b
   }, [blur, busy, ready, focused, reduced]);
 
   const hasSideMargins = !!bounds && bounds.left > 1;
+  const leftMargin = bounds ? Math.ceil(bounds.left) : 0;
+  const rightMargin = bounds ? Math.ceil(Math.max(0, frame.width - (bounds.left + bounds.width))) : 0;
+  const leftStripWidth = leftMargin + 2;
+  const rightStripWidth = rightMargin + 2;
   return <View testID="studio-image-stage" pointerEvents="none" style={StyleSheet.absoluteFill} onLayout={event => {
     const { width, height } = event.nativeEvent.layout;
     setFrame(previous => previous.width === width && previous.height === height ? previous : { width, height });
   }}>
+    {featherEdges && hasSideMargins && bounds ? (
+      <View testID="studio-image-feather" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, { opacity: ready ? 1 : 0 }]}>
+        {leftMargin > 0 ? (
+          <View style={[styles.edgeStrip, { left: 0, top: bounds.top, width: leftStripWidth, height: bounds.height }]}>
+            <Image
+              source={source}
+              resizeMode="stretch"
+              fadeDuration={0}
+              blurRadius={10}
+              accessible={false}
+              style={{ position: "absolute", left: 0, top: 0, height: bounds.height, width: Math.max(bounds.width, leftStripWidth * 14) }}
+            />
+          </View>
+        ) : null}
+        {rightMargin > 0 ? (
+          <View style={[styles.edgeStrip, { right: 0, top: bounds.top, width: rightStripWidth, height: bounds.height }]}>
+            <Image
+              source={source}
+              resizeMode="stretch"
+              fadeDuration={0}
+              blurRadius={10}
+              accessible={false}
+              style={{ position: "absolute", right: 0, top: 0, height: bounds.height, width: Math.max(bounds.width, rightStripWidth * 14) }}
+            />
+          </View>
+        ) : null}
+      </View>
+    ) : null}
     <View testID="studio-image-frame" style={[styles.frame, bounds ?? StyleSheet.absoluteFill, { opacity: ready ? 1 : 0 }]}>
       <AnimatedImage source={source} accessibilityLabel={accessibilityLabel} resizeMode="contain" fadeDuration={0} blurRadius={blur}
         style={styles.image} onLoad={event => {
@@ -61,12 +93,6 @@ function StudioHeroImageAttempt({ source, accessibilityLabel, onLoad, onError, b
           setImage({ width: dimensions.width, height: dimensions.height });
           onLoad?.(event);
         }} onError={event => { if (active.current) { setImage(null); onError?.(event); } }} />
-      {featherEdges && hasSideMargins ? <View testID="studio-image-feather" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}>
-        <View style={styles.featherLeft} />
-        <View style={styles.featherRight} />
-        <View style={styles.featherTop} />
-        <View style={styles.featherBottom} />
-      </View> : null}
     </View>
   </View>;
 }
@@ -74,12 +100,5 @@ function StudioHeroImageAttempt({ source, accessibilityLabel, onLoad, onError, b
 const styles = StyleSheet.create({
   frame: { position: "absolute", overflow: "hidden" },
   image: { width: "100%", height: "100%" },
-  featherLeft: { position: "absolute", left: 0, top: 0, bottom: 0, width: "16%",
-    experimental_backgroundImage: "linear-gradient(90deg, #EAECED 0%, rgba(234,236,237,0.72) 38%, rgba(234,236,237,0) 100%)" },
-  featherRight: { position: "absolute", right: 0, top: 0, bottom: 0, width: "16%",
-    experimental_backgroundImage: "linear-gradient(270deg, #EAECED 0%, rgba(234,236,237,0.72) 38%, rgba(234,236,237,0) 100%)" },
-  featherTop: { position: "absolute", left: 0, right: 0, top: 0, height: "7%",
-    experimental_backgroundImage: "linear-gradient(180deg, #EAECED 0%, rgba(234,236,237,0) 100%)" },
-  featherBottom: { position: "absolute", left: 0, right: 0, bottom: 0, height: "9%",
-    experimental_backgroundImage: "linear-gradient(0deg, #EAECED 0%, rgba(234,236,237,0) 100%)" },
+  edgeStrip: { position: "absolute", overflow: "hidden", transform: [{ scaleX: -1 }] },
 });

@@ -408,29 +408,18 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
               {appliedImage ? <RoundButton label="回到上一版" onPress={() => { setAppliedImage(undefined); setAppliedItemId(""); showNotice("已回到上一版"); }}>↶</RoundButton> : null}
             </View>
             {views.count > 1 && !appliedImage ? (
-              <View style={styles.viewSwitcher} testID="create-view-switcher">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={experience.previousView}
-                  disabled={canvasBusy}
-                  hitSlop={8}
-                  onPress={() => stepView(-1)}
-                  style={({ pressed }) => [styles.viewStepButton, pressed && styles.accountPressed]}
-                >
-                  <AppIcon name="back" size={14} color={colors.ink} />
-                </Pressable>
+              <Pressable
+                testID="create-view-switcher"
+                accessibilityRole="button"
+                accessibilityLabel={experience.viewPosition(views.index, views.count)}
+                accessibilityHint={experience.viewHint}
+                disabled={canvasBusy}
+                hitSlop={10}
+                onPress={() => stepView(1)}
+                style={({ pressed }) => [styles.viewCounterHit, pressed && styles.accountPressed]}
+              >
                 <Text style={styles.viewCounterText}>{`${views.index + 1} / ${views.count}`}</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={experience.nextView}
-                  disabled={canvasBusy}
-                  hitSlop={8}
-                  onPress={() => stepView(1)}
-                  style={({ pressed }) => [styles.viewStepButton, pressed && styles.accountPressed]}
-                >
-                  <AppIcon name="chevron-right" size={14} color={colors.ink} />
-                </Pressable>
-              </View>
+              </Pressable>
             ) : null}
             <CanvasActionButton label={creationDraftCopy.open} onPress={openDrafts} icon="draft" />
           </View>
@@ -555,9 +544,8 @@ const styles = StyleSheet.create({
   specPillText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
   heroBottomLeftHidden: { display: "none" },
   heroBottomExpanded: { justifyContent: "flex-end" },
-  viewSwitcher: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 34, paddingHorizontal: 6, borderRadius: radii.pill, backgroundColor: colors.glass, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine },
-  viewStepButton: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
-  viewCounterText: { ...typography.caption, color: colors.ink, fontWeight: "700", minWidth: 32, textAlign: "center" },
+  viewCounterHit: { minHeight: 34, minWidth: 44, alignItems: "center", justifyContent: "center" },
+  viewCounterText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "700", letterSpacing: 0.4, textAlign: "center", fontVariant: ["tabular-nums"] },
   centeredModalRoot: { justifyContent: "center", paddingHorizontal: 24 },
   generatingOverlay: { ...StyleSheet.absoluteFill, zIndex: 10, backgroundColor: "rgba(15,23,42,0.58)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
   generatingOrb: { width: 68, height: 68, borderRadius: 34, borderWidth: 10, borderColor: "rgba(255,255,255,0.18)", backgroundColor: "rgba(255,255,255,0.14)", alignItems: "center", justifyContent: "center" },

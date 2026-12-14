@@ -439,9 +439,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       </Pressable> : null}
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
-        {localPreview ? <StudioHeroImage busy={canvasBusy} featherEdges={generationState !== "generated"} source={heroSource} />
+        {localPreview ? <StudioHeroImage busy={canvasBusy} featherEdges source={heroSource} />
           : vehicle.selected&&!resultPreview ? vehicle.preview ? <StudioHeroImage busy={canvasBusy} onError={vehicle.onImageError} accessibilityLabel={vehicleCopy.preview} source={{uri:vehicle.preview}} /> : null
-          : liveImage ? <StudioHeroImage busy={canvasBusy} featherEdges={!result.preview && !sceneOnly} onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
+          : liveImage ? <StudioHeroImage busy={canvasBusy} featherEdges onReady={() => setReadyImage(liveImage.dataUri)} onError={result.preview ? result.onImageError : sceneOnly ? scenePreview.onImageError : modelPreview.onImageError} accessibilityLabel={result.preview ? aiCopy.result : sceneOnly ? aiCopy.scenePreview : aiCopy.model} source={{ uri: liveImage.dataUri }} /> : null}
         {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={StyleSheet.absoluteFill} /> : null}
         <CanvasProgress notice={generatingCanvas ? costNotice.label : undefined} cancel={!localPreview && shownTask?.canCancel ? { label: aiCopy.cancelWaiting,
           disabled: live.busy || wearable.busy || vehicleGeneration.busy, onPress: () => { if (vehicleMatches) void vehicleGeneration.cancel(); else if (wearableMatches) void wearable.cancel(); else void live.cancel(); } } : undefined}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps, type Ref, type RefObject } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
@@ -77,9 +77,13 @@ function normalizedDraft(draft: CommerceAddressInput): CommerceAddressInput {
 export function AddressCenterScreen({
   onBack,
   onDraftStateChange,
+  backLabel = "我的",
+  returnOnCreate = false,
 }: {
   readonly onBack: () => void;
   readonly onDraftStateChange?: (hasUnsavedDraft: boolean) => void;
+  readonly backLabel?: string;
+  readonly returnOnCreate?: boolean;
 }) {
   const session = useMobileSession();
   const toast = useToast();
@@ -170,7 +174,10 @@ export function AddressCenterScreen({
     });
     if (outcome === "success" || outcome === "conflict-refreshed") {
       setEditor(null);
-      if (outcome === "success") toast.show(base ? "收货地址已保存" : "收货地址已添加", "success");
+      if (outcome === "success") {
+        toast.show(base ? "收货地址已保存" : "收货地址已添加", "success");
+        if (!base && returnOnCreate) onBack();
+      }
     }
   };
 
@@ -190,9 +197,19 @@ export function AddressCenterScreen({
     }
   };
 
+  const closeEditor = () => {
+    setEditor(null);
+    setErrors({});
+    mutation.reset();
+  };
+
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="我的" title="收货地址"  onBack={onBack} />
+      <DetailHeader
+        backLabel={editor ? "返回" : backLabel}
+        title={editor ? (editor.base ? "编辑收货地址" : "新增收货地址") : "收货地址"}
+        onBack={editor ? closeEditor : onBack}
+      />
       {addresses.state.status === "loading"
         ? <CommerceReadStateView busy title="正在读取收货地址" body="请稍候。" />
         : addresses.state.status === "authentication-required"
@@ -202,8 +219,12 @@ export function AddressCenterScreen({
             : addresses.state.status === "error"
               ? <CommerceReadStateView title="地址读取失败" body={addresses.state.message} failure={addresses.state} actionLabel={addresses.state.retryable ? "重新读取" : "返回"} onAction={addresses.state.retryable ? addresses.retry : onBack} />
               : (
-                <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-                  <></>
+                <ScrollView
+                  contentContainerStyle={styles.content}
+                  keyboardShouldPersistTaps="handled"
+                  showsVerticalScrollIndicator={false}
+                  refreshControl={editor ? undefined : <RefreshControl refreshing={false} onRefresh={addresses.retry} />}
+                >
                   <MutationFeedbackView feedback={mutation.feedback} onAuthenticate={() => void authenticate()} onRetry={() => void mutation.retry()} />
                   {editor ? (
                     <AddressEditor
@@ -212,36 +233,37 @@ export function AddressCenterScreen({
                       editor={editor}
                       errors={errors}
                       inputRefs={{ recipient: firstInput, phone: phoneInput, detail: detailInput }}
-                      onCancel={() => { setEditor(null); setErrors({}); mutation.reset(); }}
+                      onCancel={closeEditor}
                       onChange={change}
                       onRegionChange={changeRegion}
                       onDefaultChange={() => { setEditor({ ...editor, draft: { ...editor.draft, isDefault: !editor.draft.isDefault } }); mutation.reset(); }}
                       onSubmit={() => void submit()}
                     />
                   ) : (
-                    <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={openCreate} style={({ pressed }) => [styles.addButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}>
-                      <Text style={styles.addButtonText}>新增收货地址</Text>
-                    </Pressable>
+                    <>
+                      <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={openCreate} style={({ pressed }) => [styles.addButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}>
+                        <Text style={styles.addButtonText}>新增收货地址</Text>
+                      </Pressable>
+                      {addresses.state.status === "empty" ? (
+                        <View style={styles.emptyCard}><Text style={styles.emptyTitle}>还没有收货地址</Text></View>
+                      ) : addresses.state.data.map((address) => (
+                        <View key={address.id} style={styles.addressCard}>
+                          <View style={styles.addressHeader}><Text style={styles.addressName}>{address.recipient}</Text>{address.isDefault ? <Text style={styles.defaultBadge}>默认</Text> : null}</View>
+                          <Text style={styles.addressPhone}>{address.phone}</Text>
+                          <Text style={styles.addressLine}>{addressLine(address)}</Text>
+                          <View style={styles.rowActions}>
+                            <Pressable accessibilityLabel={`编辑${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => openEdit(address)} style={({ pressed }) => [styles.secondaryButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.secondaryText}>编辑</Text></Pressable>
+                            {confirmDeleteId === address.id ? (
+                              <>
+                                <Pressable accessibilityLabel={`确认删除${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ busy: mutation.busy, disabled: controlsLocked }} disabled={controlsLocked} onPress={() => void remove(address)} style={({ pressed }) => [styles.dangerButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}>{mutation.busy && mutation.feedback.status === "submitting" && mutation.feedback.targetId === address.id ? <ActivityIndicator accessibilityLabel="正在删除地址" color={colors.inverse} /> : <Text style={styles.dangerText}>确认删除</Text>}</Pressable>
+                                <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => setConfirmDeleteId(null)} style={[styles.cancelButton, controlsLocked && styles.disabled]}><Text style={styles.secondaryText}>取消</Text></Pressable>
+                              </>
+                            ) : <Pressable accessibilityLabel={`删除${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => setConfirmDeleteId(address.id)} style={({ pressed }) => [styles.deleteLink, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.deleteLinkText}>删除</Text></Pressable>}
+                          </View>
+                        </View>
+                      ))}
+                    </>
                   )}
-                  {addresses.state.status === "empty" ? (
-                    <View style={styles.emptyCard}><Text style={styles.emptyTitle}>还没有收货地址</Text></View>
-                  ) : addresses.state.data.map((address) => (
-                    <View key={address.id} style={styles.addressCard}>
-                      <View style={styles.addressHeader}><Text style={styles.addressName}>{address.recipient}</Text>{address.isDefault ? <Text style={styles.defaultBadge}>默认</Text> : null}</View>
-                      <Text style={styles.addressPhone}>{address.phone}</Text>
-                      <Text style={styles.addressLine}>{addressLine(address)}</Text>
-                      <View style={styles.rowActions}>
-                        <Pressable accessibilityLabel={`编辑${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => openEdit(address)} style={({ pressed }) => [styles.secondaryButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.secondaryText}>编辑</Text></Pressable>
-                        {confirmDeleteId === address.id ? (
-                          <>
-                            <Pressable accessibilityLabel={`确认删除${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ busy: mutation.busy, disabled: controlsLocked }} disabled={controlsLocked} onPress={() => void remove(address)} style={({ pressed }) => [styles.dangerButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}>{mutation.busy && mutation.feedback.status === "submitting" && mutation.feedback.targetId === address.id ? <ActivityIndicator accessibilityLabel="正在删除地址" color={colors.inverse} /> : <Text style={styles.dangerText}>确认删除</Text>}</Pressable>
-                            <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => setConfirmDeleteId(null)} style={[styles.cancelButton, controlsLocked && styles.disabled]}><Text style={styles.secondaryText}>取消</Text></Pressable>
-                          </>
-                        ) : <Pressable accessibilityLabel={`删除${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => setConfirmDeleteId(address.id)} style={({ pressed }) => [styles.deleteLink, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.deleteLinkText}>删除</Text></Pressable>}
-                      </View>
-                    </View>
-                  ))}
-                  <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={addresses.retry} style={({ pressed }) => [styles.refreshButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.refreshText}>刷新地址</Text></Pressable>
                 </ScrollView>
               )}
     </View>
@@ -267,17 +289,16 @@ function AddressEditor({ editor, errors, busy, locked, inputRefs, onChange, onRe
   const region = [editor.draft.province, editor.draft.city === editor.draft.province ? "" : editor.draft.city, editor.draft.district].filter(Boolean).join(" ");
   return (
     <View style={styles.editor}>
-      <Text accessibilityRole="header" style={styles.editorTitle}>{editor.base ? "编辑收货地址" : "新增收货地址"}</Text>
-      <AddressInput inputRef={inputRefs.recipient} label="收货人（必填）" maxLength={80} value={editor.draft.recipient} error={errors.recipient} onChangeText={(value) => onChange("recipient", value)} editable={!locked} />
-      <AddressInput inputRef={inputRefs.phone} keyboardType="phone-pad" label="联系电话（必填）" maxLength={40} value={editor.draft.phone} error={errors.phone} onChangeText={(value) => onChange("phone", value)} editable={!locked} />
+      <AddressInput inputRef={inputRefs.recipient} label="收货人" maxLength={80} value={editor.draft.recipient} error={errors.recipient} onChangeText={(value) => onChange("recipient", value)} editable={!locked} />
+      <AddressInput inputRef={inputRefs.phone} keyboardType="phone-pad" label="联系电话" maxLength={40} value={editor.draft.phone} error={errors.phone} onChangeText={(value) => onChange("phone", value)} editable={!locked} />
       {manualRegion ? <>
         <View style={styles.regionRow}>
-          <AddressInput compact label="省份（必填）" maxLength={80} value={editor.draft.province} onChangeText={(value) => onChange("province", value)} editable={!locked} />
-          <AddressInput compact label="城市（必填）" maxLength={80} value={editor.draft.city} onChangeText={(value) => onChange("city", value)} editable={!locked} />
+          <AddressInput compact label="省份" maxLength={80} value={editor.draft.province} onChangeText={(value) => onChange("province", value)} editable={!locked} />
+          <AddressInput compact label="城市" maxLength={80} value={editor.draft.city} onChangeText={(value) => onChange("city", value)} editable={!locked} />
         </View>
-        <AddressInput label="区县（必填）" maxLength={80} value={editor.draft.district} error={errors.province} onChangeText={(value) => onChange("district", value)} editable={!locked} />
+        <AddressInput label="区县" maxLength={80} value={editor.draft.district} error={errors.province} onChangeText={(value) => onChange("district", value)} editable={!locked} />
       </> : <View style={styles.field}>
-        <Text style={styles.fieldLabel}>所在地区（必填）</Text>
+        <Text style={styles.fieldLabel}>所在地区</Text>
         <Pressable accessibilityRole="button" accessibilityLabel={region ? `所在地区，${region}` : "选择所在地区"} disabled={locked} onPress={() => setPicking(true)}
           style={({ pressed }) => [styles.input, styles.regionPicker, errors.province && styles.inputError, pressed && !locked && styles.pressed]}>
           <Text style={region ? styles.regionValue : styles.regionPlaceholder}>{region || "选择省 / 市 / 区县"}</Text><Text style={styles.regionChevron}>›</Text>
@@ -289,9 +310,10 @@ function AddressEditor({ editor, errors, busy, locked, inputRefs, onChange, onRe
       </Pressable>
       <RegionPickerSheet visible={picking} onClose={() => setPicking(false)}
         onPick={(province, city, district) => { onRegionChange(province, city, district); setPicking(false); }} />
-      <AddressInput inputRef={inputRefs.detail} label="详细地址（必填）" maxLength={300} multiline value={editor.draft.detail} error={errors.detail} onChangeText={(value) => onChange("detail", value)} editable={!locked} />
-      <Pressable accessibilityHint="保存成功后，服务端会将其他地址取消默认" accessibilityLabel="设为默认收货地址" accessibilityRole="switch" accessibilityState={{ checked: editor.draft.isDefault, disabled: locked }} disabled={locked} onPress={onDefaultChange} style={({ pressed }) => [styles.defaultRow, locked && styles.disabled, pressed && !locked && styles.pressed]}>
-        <View><Text style={styles.defaultTitle}>设为默认地址</Text><Text style={styles.defaultBody}>下次下单自动优先选择</Text></View><View style={[styles.switchTrack, editor.draft.isDefault && styles.switchTrackActive]}><View style={[styles.switchThumb, editor.draft.isDefault && styles.switchThumbActive]} /></View>
+      <AddressInput inputRef={inputRefs.detail} label="详细地址" maxLength={300} multiline value={editor.draft.detail} error={errors.detail} onChangeText={(value) => onChange("detail", value)} editable={!locked} />
+      <Pressable accessibilityLabel="设为默认收货地址" accessibilityRole="switch" accessibilityState={{ checked: editor.draft.isDefault, disabled: locked }} disabled={locked} onPress={onDefaultChange} style={({ pressed }) => [styles.defaultRow, locked && styles.disabled, pressed && !locked && styles.pressed]}>
+        <Text style={styles.defaultTitle}>设为默认地址</Text>
+        <View style={[styles.switchTrack, editor.draft.isDefault && styles.switchTrackActive]}><View style={[styles.switchThumb, editor.draft.isDefault && styles.switchThumbActive]} /></View>
       </Pressable>
       <View style={styles.editorActions}>
         <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: locked }} disabled={locked} onPress={onSubmit} style={({ pressed }) => [styles.submitButton, locked && styles.disabled, pressed && !locked && styles.pressed]}>{busy ? <ActivityIndicator accessibilityLabel="正在保存地址" color={colors.inverse} /> : null}<Text style={styles.submitText}>{busy ? "正在保存…" : "保存地址"}</Text></Pressable>
@@ -308,8 +330,7 @@ function AddressInput({ label, error, compact = false, inputRef, multiline = fal
 }
 
 function MutationFeedbackView({ feedback, onAuthenticate, onRetry }: { readonly feedback: CommerceMutationFeedback; readonly onAuthenticate: () => void; readonly onRetry: () => void }) {
-  if (feedback.status === "idle" || feedback.status === "submitting") return null;
-  if (feedback.status === "success") return <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.feedbackSuccess]}><Text style={styles.feedbackTitle}>{feedback.message}</Text></View>;
+  if (feedback.status === "idle" || feedback.status === "submitting" || feedback.status === "success") return null;
   const refreshFailure = feedback.authorityRefreshFailure;
   const recovery = feedback.retryPolicy === "same-key" ? "结果尚未确认，请重试。" : feedback.retryPolicy === "refresh" ? (feedback.authorityRefreshed ? "地址已更新，请重新操作。" : refreshFailure?.status === "authentication-required" ? "请重新登录后刷新地址。" : "自动重读失败，请先手动刷新地址。") : feedback.retryPolicy === "sign-in" ? "请重新登录。" : "请修正问题后再试。";
   const requiresAuthentication = feedback.retryPolicy === "sign-in" || refreshFailure?.status === "authentication-required";

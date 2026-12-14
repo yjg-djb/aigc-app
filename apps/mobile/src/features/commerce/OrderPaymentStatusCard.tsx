@@ -35,6 +35,15 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false 
   const alipayDisabled = !alipay.canBegin || Boolean(consent?.enabled && !consent.accepted);
   const formattedTotal = formatCommerceMoney(order.total, order.currency);
 
+  const compactReadFailure = Boolean(view.failureBody && !payment.state.creationUnconfirmed && payment.state.failure?.recovery !== "sign-in" && payment.state.phase !== "unavailable");
+  const showCompactStatus = !routine && (
+    view.busy
+    || Boolean(view.failureBody)
+    || Boolean(view.pauseBody)
+    || Boolean(payment.state.authority)
+    || view.tone === "attention"
+  );
+
   if (!binding) return <View style={styles.card}><Text accessibilityRole="header" style={styles.title}>{copy.accountTitle}</Text><Text style={styles.body}>{copy.signInBody}</Text></View>;
 
   if (compact) {
@@ -47,8 +56,8 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false 
               <Text style={[styles.title, styles.success, styles.paidTitle]}>{view.title}</Text>
               <Text style={styles.paidSubtitle}>{copy.paidBody}</Text>
             </View>
-            <View style={[styles.actions, styles.paidActions]}>
-              <Action primary stacked label={checkoutCopy.orderDetails} onPress={onRefreshOrder} />
+            <View style={[styles.compactButtons, styles.paidActions]}>
+              <Action primary fullWidth label={checkoutCopy.orderDetails} onPress={onRefreshOrder} />
             </View>
           </View>
         ) : (
@@ -62,13 +71,35 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false 
                   <View style={styles.methodSelected}><Text style={styles.methodSelectedMark}>✓</Text></View>
                 </View>
               ) : null}
-              {!routine || view.busy ? (
+              {showCompactStatus ? (
                 <View accessibilityLiveRegion="polite" accessibilityState={{ busy: view.busy }} style={styles.compactStatus}>
-                  <Text style={[styles.compactStatusTitle, view.tone === "success" && styles.success, view.tone === "attention" && styles.attention]}>{view.title}</Text>
-                  {!routine ? <Text style={styles.compactStatusBody}>{view.body}</Text> : null}
-                  {view.activity ? <Text style={styles.meta}>{view.activity}</Text> : null}
-                  {view.failureBody ? <Text style={styles.failure}>{view.failureBody}</Text> : null}
-                  {view.pauseBody ? <Text style={styles.meta}>{view.pauseBody}</Text> : null}
+                  {compactReadFailure && !view.busy ? (
+                    <View style={styles.compactFailureRow}>
+                      <Text style={styles.compactFailureText}>支付状态获取失败</Text>
+                      {view.canRead ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={copy.read}
+                          onPress={payment.read}
+                          style={({ pressed }) => [styles.compactRetryPill, pressed && styles.pressed]}
+                        >
+                          <Text style={styles.compactRetryText}>重试</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : (
+                    <>
+                      {payment.state.authority || view.tone === "attention" ? (
+                        <>
+                          <Text style={[styles.compactStatusTitle, view.tone === "success" && styles.success, view.tone === "attention" && styles.attention]}>{view.title}</Text>
+                          <Text style={styles.compactStatusBody}>{view.body}</Text>
+                        </>
+                      ) : null}
+                      {view.activity ? <Text style={styles.compactMeta}>{view.activity}</Text> : null}
+                      {view.failureBody ? <Text style={styles.compactFailureText}>{view.failureBody}</Text> : null}
+                      {view.pauseBody ? <Text style={styles.compactMeta}>{view.pauseBody}</Text> : null}
+                    </>
+                  )}
                 </View>
               ) : null}
             </View>
@@ -101,12 +132,12 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false 
 
               <View style={styles.compactButtons}>
                 {view.showPay && payment.wechatpayAvailable ? (
-                  <Action primary stacked disabled={!wechat.canBegin} label={copy.payWechat} onPress={() => payment.begin("wechatpay")} />
+                  <Action primary fullWidth disabled={!wechat.canBegin} label={copy.payWechat} onPress={() => payment.begin("wechatpay")} />
                 ) : null}
                 {view.showPay && (payment.alipayAvailable || consent?.enabled) ? (
                   <Action
                     primary
-                    stacked
+                    fullWidth
                     disabled={alipayDisabled}
                     accessibilityLabel={copy.payAlipay}
                     label={`确认支付 ${formattedTotal}`}
@@ -114,13 +145,13 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false 
                   />
                 ) : null}
                 {view.showPay && alipay.canContinuePending ? (
-                  <Action primary stacked disabled={Boolean(consent?.enabled && !consent.accepted)} label={copy.continueAlipay} onPress={payment.continuePending} />
+                  <Action primary fullWidth disabled={Boolean(consent?.enabled && !consent.accepted)} label={copy.continueAlipay} onPress={payment.continuePending} />
                 ) : null}
-                {view.canRetry ? <Action stacked label={copy.retryOriginal} onPress={payment.retry} /> : null}
-                {view.canRead && !routine && !view.canObserve ? <Action stacked label={copy.read} onPress={payment.read} /> : null}
-                {view.canObserve ? <Action stacked label={copy.observe} onPress={payment.observe} /> : null}
-                {view.canPause ? <Action stacked label={copy.pause} onPress={payment.pause} /> : null}
-                {view.canRefreshOrder ? <Action stacked label={copy.refreshOrder} onPress={onRefreshOrder} /> : null}
+                {view.canRetry ? <Action fullWidth label={copy.retryOriginal} onPress={payment.retry} /> : null}
+                {view.canRead && !routine && !view.canObserve && !compactReadFailure ? <Action fullWidth label={copy.read} onPress={payment.read} /> : null}
+                {view.canObserve ? <Action fullWidth label={copy.observe} onPress={payment.observe} /> : null}
+                {view.canPause ? <Action fullWidth label={copy.pause} onPress={payment.pause} /> : null}
+                {view.canRefreshOrder ? <Action fullWidth label={copy.refreshOrder} onPress={onRefreshOrder} /> : null}
               </View>
               {view.orderChanged ? <Text style={[styles.meta, styles.centeredText]}>{copy.orderChangedBody}</Text> : null}
             </View>
@@ -183,21 +214,22 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false 
   );
 }
 
-function Action({ label, accessibilityLabel, onPress, stacked, disabled = false, primary = false }: {
+function Action({ label, accessibilityLabel, onPress, stacked = false, fullWidth = false, disabled = false, primary = false }: {
   readonly label: string;
   readonly accessibilityLabel?: string;
   readonly onPress: () => void;
-  readonly stacked: boolean;
+  readonly stacked?: boolean;
+  readonly fullWidth?: boolean;
   readonly disabled?: boolean;
   readonly primary?: boolean;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled }} disabled={disabled} onPress={disabled ? undefined : onPress}
-    style={({ pressed }) => [styles.action, primary && !disabled && styles.primaryAction, disabled && styles.disabledAction, stacked && styles.stackedAction, pressed && !disabled && styles.pressed]}>
+    style={({ pressed }) => [styles.action, fullWidth && styles.fullWidthAction, !fullWidth && stacked && styles.stackedAction, primary && !disabled && styles.primaryAction, disabled && styles.disabledAction, pressed && !disabled && styles.pressed]}>
     <Text style={[styles.actionText, primary && !disabled && styles.primaryText, disabled && styles.disabledText]}>{label}</Text>
   </Pressable>;
 }
 const styles = StyleSheet.create({
-  compactWrap: { gap: spacing.lg },
+  compactWrap: { gap: spacing.md },
   methodCard: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, gap: spacing.sm },
   methodCardTitle: { ...typography.small, color: colors.muted, fontWeight: "600" },
   methodRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm + 2, paddingVertical: spacing.xs },
@@ -206,9 +238,14 @@ const styles = StyleSheet.create({
   methodName: { ...typography.body, fontSize: 15, fontWeight: "700", color: colors.ink, flex: 1 },
   methodSelected: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   methodSelectedMark: { color: colors.inverse, fontSize: 12, fontWeight: "800" },
-  compactStatus: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: spacing.sm, gap: 2 },
+  compactStatus: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, paddingTop: spacing.sm, gap: 4 },
   compactStatusTitle: { ...typography.label, color: colors.ink },
   compactStatusBody: { ...typography.small, color: colors.secondaryInk },
+  compactMeta: { ...typography.small, color: colors.muted },
+  compactFailureRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  compactFailureText: { ...typography.small, color: colors.warning, flex: 1 },
+  compactRetryPill: { minHeight: 32, paddingHorizontal: 14, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  compactRetryText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
   compactActionArea: { gap: spacing.sm },
   compactConsent: { gap: spacing.xxs },
   rememberedRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", columnGap: 2 },
@@ -216,7 +253,7 @@ const styles = StyleSheet.create({
   rememberedLinkHit: { minHeight: 36, justifyContent: "center" },
   rememberedLinkText: { ...typography.small, color: colors.secondaryInk, fontWeight: "600", textDecorationLine: "underline" },
   consentInlineCentered: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", columnGap: 2 },
-  compactButtons: { gap: spacing.sm },
+  compactButtons: { gap: spacing.sm, width: "100%" },
   centeredText: { textAlign: "center" },
   consent: { marginTop: spacing.sm },
   consentInline: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 2 },
@@ -245,6 +282,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm },
   action: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0, minHeight: 50, borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.strongLine, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, alignItems: "center", justifyContent: "center" },
+  fullWidthAction: { flexGrow: 0, flexShrink: 0, flexBasis: "auto", width: "100%", height: 50 },
   stackedAction: { flexBasis: "100%" },
   primaryAction: { backgroundColor: colors.ink, borderColor: colors.ink }, primaryText: { color: colors.inverse, fontWeight: "800" },
   disabledAction: { backgroundColor: colors.softFill, borderColor: colors.line }, disabledText: { color: colors.muted },

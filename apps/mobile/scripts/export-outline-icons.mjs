@@ -358,6 +358,16 @@ const analyticIcons = [
       segDist(x, y, 16.3, 5.5, 20.9, 5.5),
     ) - SHARE_R,
   },
+  {
+    name: "map-pin", baseSize: 24, ss: 12,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 10c0 4.8-4.7 8.8-7.5 11.5C9.2 18.8 4.5 14.8 4.5 10a7.5 7.5 0 0 1 15 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>\n`,
+    sdf: (x, y) => Math.min(
+      arcOutline(x, y, 12, 10, 7.5, Math.PI, Math.PI * 2),
+      cubicBezierDist(x, y, 4.5, 10, 4.5, 14.8, 9.2, 18.8, 12, 21.5),
+      cubicBezierDist(x, y, 19.5, 10, 19.5, 14.8, 14.8, 18.8, 12, 21.5),
+      circleOutline(x, y, 12, 10, 2.8),
+    ) - SHARE_R,
+  },
 ];
 
 for (const icon of analyticIcons) {

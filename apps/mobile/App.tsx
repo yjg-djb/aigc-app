@@ -573,7 +573,11 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
       : activeRoute === "address-center"
-      ? <AddressCenterScreen onBack={popRoute} onDraftStateChange={handleAddressDraftChange} />
+      ? (() => {
+          const previousRoute = routeStack.length >= 2 ? routeStack[routeStack.length - 2]?.route : null;
+          const fromCommerce = previousRoute === "checkout" || previousRoute === "cart" || previousRoute === "confirmed-product";
+          return <AddressCenterScreen backLabel={fromCommerce ? "返回" : "我的"} returnOnCreate={fromCommerce} onBack={popRoute} onDraftStateChange={handleAddressDraftChange} />;
+        })()
       : activeRouteEntry?.route === "confirmed-product" && activeRouteEntry.generationId && session.sessionBinding
         ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} onOpenProduct={openProduct} onOpenContent={openContent} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
             onCart={() => setRouteStack(current => pushConsumerRoute(current, { route: "cart", section: "designs" }))} />

@@ -170,9 +170,11 @@ describe("UX polish round 2 guarantees", () => {
   it("validates mainland 11-digit phone and required region before submitting an address", () => {
     const view = render(<AddressCenterScreen onBack={vi.fn()} />);
     fireEvent.click(view.getByRole("button", { name: "新增收货地址" }));
-    fireEvent.change(view.getByRole("textbox", { name: "收货人（必填）" }), { target: { value: "张三" } });
-    fireEvent.change(view.getByRole("textbox", { name: "联系电话（必填）" }), { target: { value: "12345" } });
-    fireEvent.change(view.getByRole("textbox", { name: "详细地址（必填）" }), { target: { value: "科技园 1 号" } });
+    expect(view.queryByText("还没有收货地址")).toBeNull();
+    expect(view.queryByText("下次下单自动优先选择")).toBeNull();
+    fireEvent.change(view.getByRole("textbox", { name: "收货人" }), { target: { value: "张三" } });
+    fireEvent.change(view.getByRole("textbox", { name: "联系电话" }), { target: { value: "12345" } });
+    fireEvent.change(view.getByRole("textbox", { name: "详细地址" }), { target: { value: "科技园 1 号" } });
     fireEvent.click(view.getByRole("button", { name: "保存地址" }));
     expect(view.getByText("请输入正确的 11 位大陆手机号。")).toBeDefined();
     expect(view.getByText("请选择或填写完整的省 / 市 / 区县。")).toBeDefined();
@@ -282,19 +284,22 @@ describe("UX polish round 2 guarantees", () => {
     await waitFor(() => expect(view.getByText("已收到举报，已为你隐藏该作品")).toBeDefined());
   });
 
-  it("normalizes formatted 11-digit phones before saving an address (#31)", () => {
-    const view = render(<AddressCenterScreen onBack={vi.fn()} />);
+  it("normalizes formatted 11-digit phones before saving an address (#31)", async () => {
+    const onBack = vi.fn();
+    h.execute.mockResolvedValueOnce("success");
+    const view = render(<AddressCenterScreen onBack={onBack} returnOnCreate />);
     fireEvent.click(view.getByRole("button", { name: "新增收货地址" }));
-    fireEvent.change(view.getByRole("textbox", { name: "收货人（必填）" }), { target: { value: "张三" } });
-    fireEvent.change(view.getByRole("textbox", { name: "联系电话（必填）" }), { target: { value: "138 0013-8000" } });
+    fireEvent.change(view.getByRole("textbox", { name: "收货人" }), { target: { value: "张三" } });
+    fireEvent.change(view.getByRole("textbox", { name: "联系电话" }), { target: { value: "138 0013-8000" } });
     fireEvent.click(view.getByText("找不到地区？手动填写"));
-    fireEvent.change(view.getByRole("textbox", { name: "省份（必填）" }), { target: { value: "广东省" } });
-    fireEvent.change(view.getByRole("textbox", { name: "城市（必填）" }), { target: { value: "深圳市" } });
-    fireEvent.change(view.getByRole("textbox", { name: "区县（必填）" }), { target: { value: "南山区" } });
-    fireEvent.change(view.getByRole("textbox", { name: "详细地址（必填）" }), { target: { value: "科技园 1 号" } });
+    fireEvent.change(view.getByRole("textbox", { name: "省份" }), { target: { value: "广东省" } });
+    fireEvent.change(view.getByRole("textbox", { name: "城市" }), { target: { value: "深圳市" } });
+    fireEvent.change(view.getByRole("textbox", { name: "区县" }), { target: { value: "南山区" } });
+    fireEvent.change(view.getByRole("textbox", { name: "详细地址" }), { target: { value: "科技园 1 号" } });
     fireEvent.click(view.getByRole("button", { name: "保存地址" }));
     expect(h.execute).toHaveBeenCalledOnce();
     expect(view.queryByText("请输入正确的 11 位大陆手机号。")).toBeNull();
+    await waitFor(() => expect(onBack).toHaveBeenCalledOnce());
   });
 
   it("validates report response receipts strictly in publicContentRepository (#30)", async () => {

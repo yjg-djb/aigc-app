@@ -236,7 +236,7 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh }: {
               {order.address ? (
                 <View style={styles.addressRow}>
                   <View style={styles.addressPin}>
-                    <OutlineIcon name="truck" size={16} color={colors.secondaryInk} />
+                    <OutlineIcon name="mapPin" size={16} color={colors.secondaryInk} />
                   </View>
                   <View style={styles.addressCopy}>
                     <View style={styles.addressNameRow}>
@@ -383,6 +383,14 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh }: {
 
       <ConsumerSheet fit visible={paySheetOpen && canPay} onClose={() => setPaySheetOpen(false)} title="订单支付">
         <View style={styles.paySheetBody}>
+          <View style={styles.paySheetSummary}>
+            <Text style={styles.paySheetAmount}>{formatCommerceMoney(order.total, order.currency)}</Text>
+            {countdown ? (
+              <View style={styles.paySheetCountdownPill}>
+                <Text style={styles.paySheetCountdownText}>剩 {countdown} 自动关闭</Text>
+              </View>
+            ) : null}
+          </View>
           <OrderPaymentStatusCard
             compact
             order={order}
@@ -661,7 +669,11 @@ const styles = StyleSheet.create({
   footerOutlineText: { ...typography.small, color: colors.ink, fontWeight: "700" },
   footerPrimaryBtn: { minHeight: 38, paddingHorizontal: 18, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   footerPrimaryText: { ...typography.small, color: colors.inverse, fontWeight: "800" },
-  paySheetBody: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.lg },
+  paySheetBody: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.lg, gap: spacing.md },
+  paySheetSummary: { alignItems: "center", gap: spacing.xs, paddingVertical: spacing.xs },
+  paySheetAmount: { fontSize: 32, lineHeight: 38, fontWeight: "900", color: colors.ink, letterSpacing: -0.4 },
+  paySheetCountdownPill: { paddingHorizontal: 12, paddingVertical: 4, borderRadius: radii.pill, backgroundColor: "#FEF3C7" },
+  paySheetCountdownText: { ...typography.caption, color: "#B45309", fontWeight: "700" },
   pickerContent: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.xs },
   pickerRow: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   pickerCopy: { flex: 1, minWidth: 0, gap: 2 },
