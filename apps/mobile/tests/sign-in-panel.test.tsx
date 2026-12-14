@@ -1,6 +1,8 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MobileAccountReadState } from "../src/platform/auth/accountReadState";
+import * as nativeSignInModule from "../src/platform/auth/nativeSignIn";
+import { nativeSignInCopy } from "../src/shared/messages/nativeSignIn";
 import { zhCN } from "../src/shared/messages/zh-CN";
 import { phoneSignInCopy } from "../src/shared/messages/phoneSignIn";
 
@@ -155,4 +157,67 @@ it("returns from registration to login before leaving the protected destination"
   expect(view.getByRole("button", { name: "登录", exact: true })).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: zhCN.signIn.returning })); expect(back).toHaveBeenCalledOnce();
   availability.mockRestore();
+});
+
+const nativeAvailability: nativeSignInModule.NativeSignInAvailability = {
+  password: true,
+  sms: true,
+  policy: { version: "2026-10", termsUrl: "https://example.invalid/t", privacyUrl: "https://example.invalid/p" },
+};
+
+function stubNativeAvailability() {
+  return vi.spyOn(nativeSignInModule, "createNativeSignIn").mockReturnValue({
+    availability: vi.fn(async () => nativeAvailability),
+    sendCode: vi.fn(),
+    signInWithCode: vi.fn(),
+    signInWithPassword: vi.fn(),
+    resetPassword: vi.fn(),
+  });
+}
+
+it("renders the native in-app form without browser 'other method' for signed-out visitors when available", async () => {
+  const spy = stubNativeAvailability();
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  await waitFor(() => expect(view.getByRole("button", { name: nativeSignInCopy.submitCode })).toBeDefined());
+  expect(view.queryByText(nativeSignInCopy.otherMethod)).toBeNull();
+  expect(view.queryByText(nativeSignInCopy.expiredBanner)).toBeNull();
+  expect(state.signIn).not.toHaveBeenCalled();
+  spy.mockRestore();
+});
+
+it("keeps expired retained sessions on the in-app native phone form with an expiry banner instead of browser fallback", async () => {
+  const spy = stubNativeAvailability();
+  state.status = "unverified";
+  state.message = "账号服务拒绝了当前登录";
+  state.accountRead = { status: "authentication-required", code: "AUTHENTICATION_REQUIRED", message: state.message, retryable: false, traceId: null };
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  await waitFor(() => expect(view.getByRole("button", { name: nativeSignInCopy.submitCode })).toBeDefined());
+  expect(view.getByText(nativeSignInCopy.expiredBanner)).toBeDefined();
+  expect(view.queryByText(nativeSignInCopy.otherMethod)).toBeNull();
+  expect(view.queryByRole("button", { name: zhCN.signIn.verify })).toBeNull();
+  expect(state.signIn).not.toHaveBeenCalled();
+  spy.mockRestore();
+});
+
+it("shows the expiry banner on mid-session re-authentication or refresh rejection without browser fallback", async () => {
+  const spy = stubNativeAvailability();
+  state.status = "signed-out";
+  state.accountRead = { status: "authentication-required", code: "REFRESH_REJECTED", message: "expired", retryable: false, traceId: null };
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  await waitFor(() => expect(view.getByText(nativeSignInCopy.expiredBanner)).toBeDefined());
+  expect(view.queryByText(nativeSignInCopy.otherMethod)).toBeNull();
+  spy.mockRestore();
+});
+
+it("keeps transient offline retained sessions on in-app verify while allowing switch to native form", async () => {
+  const spy = stubNativeAvailability();
+  state.status = "unverified";
+  state.accountRead = { status: "offline", code: "NETWORK_UNAVAILABLE", message: "offline", retryable: true, traceId: null };
+  const view = render(<SignInPanel onBack={() => undefined} />);
+  await waitFor(() => expect(spy).toHaveBeenCalled());
+  expect(view.getByRole("button", { name: zhCN.signIn.verify })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: zhCN.signIn.changeAccount }));
+  await waitFor(() => expect(view.getByRole("button", { name: nativeSignInCopy.submitCode })).toBeDefined());
+  expect(state.signIn).not.toHaveBeenCalled();
+  spy.mockRestore();
 });

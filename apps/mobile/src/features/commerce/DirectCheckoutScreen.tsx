@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import type { DirectPurchaseSelection } from "../../shared/commerce/directPurchase.ts";
 import { checkoutCopy as copy } from "../../shared/messages/checkout.ts";
 import { colors } from "../../shared/theme/tokens.ts";
@@ -16,7 +17,8 @@ export function DirectCheckoutScreen({ purchase, onBack, onOpenAddresses, onOpen
 }) {
   const session = useMobileSession();
   const addresses = useCommerceAddresses();
-  const authenticate = session.status === "unverified" ? session.verify : session.signIn;
+  const requestLogin = useLoginRedirect();
+  const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
   const state = addresses.state;
   const [changedReason, setChangedReason] = useState<string | null>(null);
   const refreshSelection = useCallback((reasonCode?: string) => setChangedReason(reasonCode ?? "CHANGED"), []);

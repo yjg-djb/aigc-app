@@ -176,6 +176,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const selectedStoreId = activeRouteEntry?.route === "store-detail" ? activeRouteEntry.storeId : "snowline";
   const selectedOrderId = activeRouteEntry?.route === "order-detail" || activeRouteEntry?.route === "after-sales" ? activeRouteEntry.orderId : "";
   const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "store-detail";
+  const pureSurface = activeRoute === "login";
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -597,12 +598,12 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     : null;
 
   return (
-    <LoginRedirectContext.Provider value={() => requestSignIn()}><ToastProvider><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea]}
+    <LoginRedirectContext.Provider value={() => requestSignIn()}><ToastProvider><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea, pureSurface && styles.surfaceSafeArea]}
       onContentWindowTopChange={Platform.OS === "ios" ? setKeyboardVerticalOffset : undefined}
-      bottomBackgroundColor={!activeRoute && !keyboardVisible ? colors.surface : immersive ? colors.ink : colors.canvas}>
+      bottomBackgroundColor={pureSurface || (!activeRoute && !keyboardVisible) ? colors.surface : immersive ? colors.ink : colors.canvas}>
       <StatusBar
         barStyle={immersive ? "light-content" : "dark-content"}
-        backgroundColor={immersive ? colors.ink : colors.canvas}
+        backgroundColor={immersive ? colors.ink : pureSurface ? colors.surface : colors.canvas}
       />
       <KeyboardAvoidingView keyboardVerticalOffset={keyboardVerticalOffset} behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
         <View pointerEvents={activeRoute ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeRoute)} importantForAccessibility={activeRoute ? "no-hide-descendants" : "auto"} style={styles.screen}>
@@ -653,6 +654,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.canvas,
   },
   immersiveSafeArea: { backgroundColor: colors.ink },
+  surfaceSafeArea: { backgroundColor: colors.surface },
   root: { flex: 1, backgroundColor: colors.canvas },
   immersiveRoot: { backgroundColor: colors.ink },
   screen: { flex: 1, overflow: "hidden" },

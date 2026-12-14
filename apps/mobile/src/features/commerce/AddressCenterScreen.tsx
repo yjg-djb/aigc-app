@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps, type Ref, type RefObj
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { assertAddressDeletionAuthority, assertAddressMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import type { CommerceAddress, CommerceAddressInput } from "../../shared/commerce/commerceTypes.ts";
@@ -104,7 +105,8 @@ export function AddressCenterScreen({
   const firstInput = useRef<TextInput>(null);
   const phoneInput = useRef<TextInput>(null);
   const detailInput = useRef<TextInput>(null);
-  const authenticate = session.status === "unverified" ? session.verify : session.signIn;
+  const requestLogin = useLoginRedirect();
+  const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
   const controlsLocked = mutation.busy || mutation.canRetrySameKey;
 
   const openCreate = () => {

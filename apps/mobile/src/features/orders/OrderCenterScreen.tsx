@@ -3,6 +3,7 @@ import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { FlatList, Keyboard, Pressable, RefreshControl, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import {
   commerceOrderStatusLabel,
   formatCommerceDate,
@@ -64,7 +65,8 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
   const query = useSettledQuery(draft);
   const bucket: CommerceOrderBucket = filter === "pending_review" || filter === "after_sales" ? "all" : filter;
   const orders = useCommerceOrders(bucket, query);
-  const authenticate = session.status === "unverified" ? session.verify : session.signIn;
+  const requestLogin = useLoginRedirect();
+  const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
   const horizontalPadding = width >= 430 ? spacing.lg : spacing.md;
   const page = orders.state.status === "content" ? orders.state.data : null;
   // Counts stay on screen while another bucket loads.

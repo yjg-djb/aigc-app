@@ -2,6 +2,7 @@ import type { CreateOwnedDraftInput, OwnedContentKind } from "../../shared/conte
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, ScrollView, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import type { LinkedProduct } from "./LinkedProductsField.tsx";
@@ -17,6 +18,8 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
   const publishAfterCreate=useRef<{input:CreateOwnedDraftInput;kind:Exclude<OwnedContentKind,"design">;relatedProductIds?:readonly string[];linkedProducts?:readonly LinkedProduct[]}|null>(null);
   const [preservedLinks, setPreservedLinks] = useState<{ readonly draftId: string; readonly items: readonly LinkedProduct[] } | null>(null);
   const publications = useOwnedContentPublications();
+  const requestLogin = useLoginRedirect();
+  const handleSignIn = () => void (requestLogin ?? publications.session.signIn)();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const readyState = publications.state.status === "content" || publications.state.status === "empty" ? publications.state : null;
   const ready = readyState !== null;
@@ -58,9 +61,9 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
   useEffect(()=>{publishAfterCreate.current=null;setPreservedLinks(null);setSelectedId(null);},[publications.session.sessionBinding]);
   const initialLinkedForSelected = selected && preservedLinks?.draftId === selected.id ? preservedLinks.items : undefined;
   const editor=<>
-    <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={()=>void publications.session.signIn()}/>
+    <PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={handleSignIn}/>
     {ready?<PublicationComposer key={`${publications.session.sessionBinding}:${selected?.id??"new"}`} selected={selected} initialLinkedProducts={initialLinkedForSelected} busy={mutations.busy} payloadLocked={mutations.payloadLocked}
-      feedback={<PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/>}
+      feedback={<PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={handleSignIn}/>}
       onClearSelection={()=>{setSelectedId(null);setPreservedLinks(null);mutations.reset();}}
       onOpenAccount={onOpenAccount}
       sessionBinding={publications.session.sessionBinding}
@@ -77,7 +80,7 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
         <View style={[styles.flex,!records&&styles.hidden]}><OwnedPublicationList
           busy={mutations.busy||publications.loadingMore}
           capped={capped}
-          header={<><PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={()=>void publications.session.signIn()}/><PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={()=>void publications.session.signIn()}/></>}
+          header={<><PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={handleSignIn}/><PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={handleSignIn}/></>}
           items={items}
           loadingMore={publications.loadingMore}
           maxLoaded={publications.maxLoaded}

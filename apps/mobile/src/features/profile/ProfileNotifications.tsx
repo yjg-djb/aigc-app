@@ -2,6 +2,7 @@ import { useState } from "react";
 import { RowsSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import type { MobileNotification } from "../../shared/notifications/notificationTypes.ts";
 import type { useNotificationCenter } from "./useNotificationCenter.ts";
@@ -19,25 +20,27 @@ function category(item:MobileNotification):Exclude<Category,"全部">{
   return"系统";
 }
 
-function mutationStatus(controller:Controller){
+function mutationStatus(controller:Controller,onSignIn:()=>void){
   const mutation=controller.readMutation;
   if(mutation.status==="idle")return null;
   if(mutation.status==="submitting")return <View accessibilityLiveRegion="polite" style={styles.feedback}><ActivityIndicator accessibilityLabel="正在确认通知已读状态" color={colors.info}/><Text style={styles.feedbackText}>{mutation.message}</Text></View>;
   if(mutation.status==="success")return <View accessibilityLiveRegion="polite" style={styles.feedback}><Text style={styles.success}>{mutation.message}</Text>{mutation.receipt?<></>:null}</View>;
   const authorityFailure=mutation.authorityFailure,requiresAuthentication=mutation.failure.status==="authentication-required"||authorityFailure?.status==="authentication-required",retryable=mutation.failure.retryable||authorityFailure?.retryable;
-  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.feedback}><Text style={styles.error}>{mutation.failure.message}</Text><ProblemReference code={mutation.failure.code} traceId={mutation.failure.traceId} style={styles.meta} />{mutation.receipt?<></>:null}{authorityFailure?<><Text style={styles.meta}>状态更新失败：{authorityFailure.message}</Text><ProblemReference code={authorityFailure.code} traceId={authorityFailure.traceId} style={styles.meta} /></>:null}{requiresAuthentication?<Pressable accessibilityRole="button" onPress={()=>void controller.session.signIn()} style={({pressed})=>[styles.secondaryAction,pressed&&styles.pressed]}><Text style={styles.secondaryActionText}>重新登录</Text></Pressable>:retryable?<Pressable accessibilityHint="重试上次操作并核对消息状态" accessibilityRole="button" onPress={controller.retryRead} style={({pressed})=>[styles.secondaryAction,pressed&&styles.pressed]}><Text style={styles.secondaryActionText}>重试</Text></Pressable>:null}</View>;
+  return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.feedback}><Text style={styles.error}>{mutation.failure.message}</Text><ProblemReference code={mutation.failure.code} traceId={mutation.failure.traceId} style={styles.meta} />{mutation.receipt?<></>:null}{authorityFailure?<><Text style={styles.meta}>状态更新失败：{authorityFailure.message}</Text><ProblemReference code={authorityFailure.code} traceId={authorityFailure.traceId} style={styles.meta} /></>:null}{requiresAuthentication?<Pressable accessibilityRole="button" onPress={onSignIn} style={({pressed})=>[styles.secondaryAction,pressed&&styles.pressed]}><Text style={styles.secondaryActionText}>重新登录</Text></Pressable>:retryable?<Pressable accessibilityHint="重试上次操作并核对消息状态" accessibilityRole="button" onPress={controller.retryRead} style={({pressed})=>[styles.secondaryAction,pressed&&styles.pressed]}><Text style={styles.secondaryActionText}>重试</Text></Pressable>:null}</View>;
 }
 
 export function ProfileNotifications({controller}:{readonly controller:Controller}){
+  const requestLogin=useLoginRedirect();
+  const handleSignIn=()=>void (requestLogin??controller.session.signIn)();
   const [selected,setSelected]=useState<Category>("全部"),state=controller.state;
   if(state.status==="loading")return <RowsSkeleton label="正在读取通知中心" count={4} style={{ paddingHorizontal: spacing.md }}/>;
   if(state.status==="authentication-required"||state.status==="offline"||state.status==="error"){
     const signIn=state.status==="authentication-required";
-    return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{signIn?"登录后查看通知":state.status==="offline"?"网络不可用":"通知读取失败"}</Text><Text style={styles.stateText}>{state.failure.message}</Text><ProblemReference code={state.failure.code} traceId={state.failure.traceId} style={styles.meta} /><Pressable accessibilityRole="button" accessibilityState={{disabled:controller.session.busy}} disabled={controller.session.busy} onPress={signIn?()=>void controller.session.signIn():controller.retry} style={({pressed})=>[styles.action,controller.session.busy&&styles.disabled,pressed&&!controller.session.busy&&styles.pressed]}><Text style={styles.actionText}>{signIn?"重新登录":"重新读取"}</Text></Pressable></View>;
+    return <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.state}><Text accessibilityRole="header" style={styles.stateTitle}>{signIn?"登录后查看通知":state.status==="offline"?"网络不可用":"通知读取失败"}</Text><Text style={styles.stateText}>{state.failure.message}</Text><ProblemReference code={state.failure.code} traceId={state.failure.traceId} style={styles.meta} /><Pressable accessibilityRole="button" accessibilityState={{disabled:controller.session.busy}} disabled={controller.session.busy} onPress={signIn?handleSignIn:controller.retry} style={({pressed})=>[styles.action,controller.session.busy&&styles.disabled,pressed&&!controller.session.busy&&styles.pressed]}><Text style={styles.actionText}>{signIn?"重新登录":"重新读取"}</Text></Pressable></View>;
   }
   const items=selected==="全部"?state.items:state.items.filter(item=>category(item)===selected);
   return <View style={styles.root}>
-    {mutationStatus(controller)}
+    {mutationStatus(controller,handleSignIn)}
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
       {categories.map(item=><Pressable key={item} accessibilityRole="tab" accessibilityState={{selected:item===selected}} onPress={()=>setSelected(item)} style={({pressed})=>[styles.filter,item===selected&&styles.filterActive,pressed&&styles.pressed]}><Text style={[styles.filterText,item===selected&&styles.filterTextActive]}>{item}{item==="全部"?` (${state.unreadCount})`:""}</Text></Pressable>)}
     </ScrollView>

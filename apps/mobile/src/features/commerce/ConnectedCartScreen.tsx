@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { assertCartDeletionAuthority, assertCartMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
 import { cartReferenceTotal, formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
@@ -87,7 +88,8 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
   const [activeStore, setActiveStore] = useState<{ readonly id: string; readonly name: string } | null>(null);
   const [excludedIds, setExcludedIds] = useState<ReadonlySet<string>>(() => new Set());
 
-  const authenticate = session.status === "unverified" ? session.verify : session.signIn;
+  const requestLogin = useLoginRedirect();
+  const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
   const controlsLocked = mutation.busy || mutation.canRetrySameKey || batchBusy;
   const items = useMemo(() => cart.state.status === "content" ? cart.state.data.items : [], [cart.state]);
   const activeItems = useMemo(() => items.filter(isItemAvailable), [items]);

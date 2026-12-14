@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import type { CommerceReadFailure, CommerceReadState } from "../../shared/commerce/commerceReadState.ts";
 import type { CommerceAddress, CommerceCartSnapshot } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -39,7 +40,8 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
   const retryCart = cart.retry;
   const [autoRefreshedVersion, setAutoRefreshedVersion] = useState<string | null>(null);
   const refreshAuthority = useCallback(() => { retryAddresses(); retryCart(); }, [retryAddresses, retryCart]);
-  const authenticate = session.status === "unverified" ? session.verify : session.signIn;
+  const requestLogin = useLoginRedirect();
+  const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
   const selectedIdSet = useMemo(() => selectedItemIds && selectedItemIds.length > 0 ? new Set(selectedItemIds) : null, [selectedItemIds]);
   const boundary = resolveBoundary(addresses.state, cart.state);
   const addressData = addresses.state.status === "content" ? addresses.state.data : [];

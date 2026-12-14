@@ -37,7 +37,7 @@ export function PublicationMutationFeedback({ feedback, onRetry, onSignIn, onDis
       <Text accessibilityRole="header" style={styles.title}>{feedback.kind === "offline" ? "网络不可用" : feedback.kind === "conflict" ? "作品状态已变化" : signIn ? "需要重新登录" : "暂未完成提交"}</Text>
       <Text style={styles.body}>{feedback.message}{recovery ? ` ${recovery}` : ""}</Text>
       {refreshFailure ? <Text style={styles.body}>{refreshFailure.message}</Text> : null}
-      {retry || signIn ? <Pressable accessibilityHint={retry ? "重试确认上次操作" : "使用系统浏览器完成登录"} accessibilityRole="button" onPress={retry ? onRetry : onSignIn} style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}><Text style={styles.primaryActionText}>{retry ? "重试" : "登录"}</Text></Pressable> : null}
+      {retry || signIn ? <Pressable accessibilityHint={retry ? "重试确认上次操作" : "打开登录页重新登录"} accessibilityRole="button" onPress={retry ? onRetry : onSignIn} style={({ pressed }) => [styles.primaryAction, pressed && styles.pressed]}><Text style={styles.primaryActionText}>{retry ? "重试" : "登录"}</Text></Pressable> : null}
       {!retry && !signIn ? <Pressable accessibilityRole="button" onPress={onDismiss} style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}><Text style={styles.secondaryActionText}>关闭提示</Text></Pressable> : null}
     </View>
   );

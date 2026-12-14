@@ -3,6 +3,7 @@ import { OrdersSkeleton } from "../../shared/ui/Skeleton.tsx";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
 import {
   commerceOrderStatusLabel,
@@ -67,7 +68,8 @@ type Props = {
 export function OrderDetailScreen({ orderId, onAfterSales, onContact, onBack }: Props) {
   const session = useMobileSession();
   const order = useCommerceOrder(orderId);
-  const authenticate = session.status === "unverified" ? session.verify : session.signIn;
+  const requestLogin = useLoginRedirect();
+  const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
 
   return (
     <View style={styles.screen}>

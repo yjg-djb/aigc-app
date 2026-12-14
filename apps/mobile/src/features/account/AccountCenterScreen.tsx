@@ -4,6 +4,7 @@ import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
 import { useMobileSession, type MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { accountRightsActions as rightsCopy } from "../../shared/messages/accountRightsActions.ts";
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
@@ -29,6 +30,7 @@ type AccountView = "main" | "export" | "deletion" | "password" | "real-name" | "
 
 export function AccountCenterScreen({ onBack, pendingDestination, initialView = "main", backLabel = "我的" }: { onBack: () => void; pendingDestination?: string; initialView?: AccountView; backLabel?: string }) {
   const session = useMobileSession();
+  const requestLogin = useLoginRedirect();
   const [connectionDetails, setConnectionDetails] = useState(false);
   const [view, setView] = useState<AccountView>(initialView);
   const [trust, setTrust] = useState<ConsumerTrustSnapshot | null>(null);
@@ -69,7 +71,7 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
   const readState = <AccountReadStatePanel
     busy={session.busy}
     onRetry={() => void session.verify()}
-    onSignIn={() => void session.signIn()}
+    onSignIn={() => void (requestLogin ?? session.signIn)()}
     sessionStatus={session.status}
     state={session.accountRead}
   />;
@@ -269,7 +271,7 @@ function AccountReadStatePanel({ state, sessionStatus, busy, onSignIn, onRetry }
         <ProblemReference code={state.code} traceId={state.traceId} style={styles.readStateMeta} />
       </View>
       <Pressable
-        accessibilityHint={authenticationRequired ? "使用系统浏览器完成安全登录" : "重新验证账号信息"}
+        accessibilityHint={authenticationRequired ? "打开登录页重新登录" : "重新验证账号信息"}
         accessibilityRole="button"
         accessibilityState={{ disabled: busy }}
         disabled={busy}

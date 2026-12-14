@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import type { PublicProduct, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
 import { assertCartMutationAuthority } from "../../shared/commerce/commerceMutationAuthority.ts";
 import { commerceMutationFingerprint } from "../../shared/commerce/commerceMutationState.ts";
@@ -60,7 +61,8 @@ export function usePublicProductCart(product: PublicProduct) {
   }, [cart.state.status, customizationConflict, existingItem, mutation, product.id, selectedVariant, selectionReady, targetVariantId]);
 
   const retryMutation = useCallback(() => mutation.retry(), [mutation]);
-  const authenticate = session.status === "unverified" ? session.verify : session.signIn;
+  const requestLogin = useLoginRedirect();
+  const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
 
   return {
     authenticated: session.status === "authenticated" && session.sessionBinding !== null,
