@@ -1,7 +1,7 @@
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { HomeMessageEntry } from "../messages/HomeMessageEntry.tsx";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, FlatList, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
+import { ActivityIndicator, Animated, FlatList, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewToken } from "react-native";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -156,6 +156,18 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
   }, [anchorPending, feed.revalidating, feed.state, visibleFeedItems, resumeContentId, activeIndex]);
   const visibleContentId = !scrolling && !panelOpen && activeIndex >= 0 && visibleIndex === activeIndex ? visibleFeedItems[activeIndex]?.id ?? null : null;
   useRecordViewing("content", visibleContentId, HISTORY_MINIMUM_VISIBLE_MS);
+  const prefetchedCovers = useRef(new Set<string>());
+  useEffect(() => {
+    if (!foreground || visibleFeedItems.length === 0 || typeof Image.prefetch !== "function") return;
+    const base = activeIndex >= 0 ? activeIndex : 0;
+    for (const offset of [0, 1, 2, -1]) {
+      const coverUrl = visibleFeedItems[base + offset]?.coverUrl;
+      if (!coverUrl || prefetchedCovers.current.has(coverUrl)) continue;
+      if (prefetchedCovers.current.size >= 120) prefetchedCovers.current.clear();
+      prefetchedCovers.current.add(coverUrl);
+      void Promise.resolve(Image.prefetch(coverUrl)).catch(() => { prefetchedCovers.current.delete(coverUrl); });
+    }
+  }, [foreground, visibleFeedItems, activeIndex]);
   const refresh=()=>{setResume(null);setActiveIndex(-1);setScrolling(false);feed.retry();};
   const relatedContent=visibleFeedItems.find(item=>item.id===relatedContentId);
   if(productMode&&(!relatedContent||!relatedContent.relatedProductIds.length))setProductMode(null);
@@ -220,7 +232,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
           onOpenProduct={id => { setResume({scope:resumeScope,id:item.id}); onOpenProduct(id); }} /> }
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={styles.footer}>
-          {feed.loadingMore ? <ActivityIndicator color={colors.inverse} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMoreError.code === "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" ? refresh : feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
+          {feed.loadingMore ? <LogoRevealLoading label={copy.loading} width={88} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMoreError.code === "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" ? refresh : feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
           {!feed.state.data.nextCursor ? (
             <Pressable accessibilityRole="button" onPress={refresh} style={styles.detailsButton}><Text style={styles.footerText}>{copy.refreshForMore}</Text></Pressable>
           ) : null}

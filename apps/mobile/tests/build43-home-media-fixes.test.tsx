@@ -19,14 +19,15 @@ vi.mock("../src/shared/config/mobileRuntime.ts", () => ({
 
 vi.mock("react-native", async original => ({
   ...await original<Record<string, unknown>>(),
-  View: ({ children, onLayout, accessibilityLabel }: {
+  View: ({ children, onLayout, accessibilityLabel, testID }: {
     children?: ReactNode;
     accessibilityLabel?: string;
+    testID?: string;
     onLayout?: (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
   }) => (
     <div
       aria-label={accessibilityLabel}
-      data-testid={onLayout ? "remote-frame" : undefined}
+      data-testid={testID ?? (onLayout ? "remote-frame" : undefined)}
       onClick={() => onLayout?.({ nativeEvent: { layout: { width: 390, height: 720 } } })}
     >
       {children}
@@ -34,13 +35,16 @@ vi.mock("react-native", async original => ({
   ),
   PixelRatio: { get: () => 1 },
   Image: ({ source, accessibilityLabel, onLoad, onError }: {
-    source: { uri: string; cache?: string };
-    accessibilityLabel: string;
+    source: { uri: string; cache?: string } | number;
+    accessibilityLabel?: string;
     onLoad?: () => void;
     onError?: (e?: unknown) => void;
   }) => {
-    captured.imageProps.push({ onLoad, onError });
-    return <img src={source.uri} alt={accessibilityLabel} onLoad={onLoad} onError={onError} />;
+    if (typeof source === "object" && source && "uri" in source) {
+      captured.imageProps.push({ onLoad, onError });
+      return <img src={source.uri} alt={accessibilityLabel ?? ""} onLoad={onLoad} onError={onError} />;
+    }
+    return <img src="asset" alt={accessibilityLabel ?? ""} />;
   },
 }));
 
@@ -132,5 +136,31 @@ describe("Build 43 home caption title cleanup and background/foreground media re
     expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
     act(() => vi.advanceTimersByTime(900));
     expect(captured.videoProps.length).toBeGreaterThan(afterResumeCount);
+  });
+
+  it("RemoteImage with loader=logo shows unified brand LogoRevealLoading after 220ms and clears on load", () => {
+    vi.useFakeTimers();
+    const view = render(
+      <RemoteImage
+        uri="https://api.fcztcx.com/app-api/api/ai/materials/cover/public"
+        label="视频封面"
+        usage="display"
+        dark
+        loader="logo"
+      />,
+    );
+    fireEvent.click(view.getByTestId("remote-frame"));
+
+    // Cached/instant loads (< 220ms) do not flash any loader.
+    act(() => vi.advanceTimersByTime(200));
+    expect(view.queryByTestId("logo-reveal-loading")).toBeNull();
+
+    // Uncached network loads show unified LogoRevealLoading instead of a grey ActivityIndicator.
+    act(() => vi.advanceTimersByTime(25));
+    expect(view.getByTestId("logo-reveal-loading")).toBeDefined();
+
+    // Clears immediately once image finishes loading.
+    act(() => captured.imageProps.at(-1)?.onLoad?.());
+    expect(view.queryByTestId("logo-reveal-loading")).toBeNull();
   });
 });

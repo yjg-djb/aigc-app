@@ -69,7 +69,7 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
  const progress=(next:number,actuallyPlaying:boolean)=>{if(actuallyPlaying)resumeRetryBudget.current=0;if(Number.isFinite(next)&&next>=0)position.current=next;remember(callbacks.current.paused);callbacks.current.onProgress?.(next,actuallyPlaying&&callbacks.current.playing);};
  const message=!Video?mediaCopy.video.unavailable:!content.videoUrl?mediaCopy.video.missing:failed?mediaCopy.video.retry:"";
  return <>
-  {content.coverUrl?<RemoteImage uri={content.coverUrl} label={content.title} usage="display" resizeMode={content.kind==="product"?"contain":"cover"} dark style={StyleSheet.absoluteFill}/>:<View style={styles.missing}><Text style={styles.muted}>{discoverMessages.coverMissing}</Text></View>}
+  {content.coverUrl?<RemoteImage uri={content.coverUrl} label={content.title} usage="display" resizeMode={content.kind==="product"?"contain":"cover"} dark loader="logo" style={StyleSheet.absoluteFill}/>:<View style={styles.missing}><Text style={styles.muted}>{discoverMessages.coverMissing}</Text></View>}
   {mountPlayer?<MountedVideo key={`${content.videoUrl}:${attempt}`} Video={Video} uri={content.videoUrl!} playing={playing} initialPositionSeconds={playbackMemory.get(identity)?.position??0} onProgress={progress} onError={handleVideoError}/>:null}
   {(isVideo&&Video&&content.videoUrl)||onFeedback?<Pressable testID="story-media-control" style={StyleSheet.absoluteFill} accessibilityRole={isVideo?"button":"image"}
    accessibilityLabel={isVideo?failed?mediaCopy.video.retry:paused?mediaCopy.video.play:mediaCopy.video.pause:content.title}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CanvasImage } from "./CanvasImage.tsx";
+import { LogoRevealLoading } from "./LogoRevealLoading.tsx";
 import { ActivityIndicator, Animated, Image, PixelRatio, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { colors, motion, spacing, touchTargets, typography } from "../theme/tokens.ts";
 import { useReducedMotion } from "../accessibility/useReducedMotion.ts";
@@ -14,15 +15,17 @@ const publicOrigin = mobileApiConfiguration.status === "configured" ? new URL(mo
 type Props = {
   uri: string; label: string; style?: StyleProp<ViewStyle>; resizeMode?: "contain" | "cover"; dark?: boolean;
   usage?: PublicImageUsage; canvas?: boolean; busy?: boolean;
+  /** "logo" uses the unified brand reveal animation on dark full-bleed media (home feed / hero). */
+  loader?: "spinner" | "logo";
   /** With `canvas`: false keeps the picture's lower edge (no fade into the panel below). */
   canvasFade?: boolean;
 };
 /** Public media only. Private generated images retain their authenticated expiry boundary. */
-export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false, usage = "original", canvas = false, busy = false, canvasFade = true }: Props) {
-  return <RemoteImageAttempt key={`${uri}:${usage}`} uri={uri} label={label} style={style} resizeMode={resizeMode} dark={dark} usage={usage} canvas={canvas} busy={busy} canvasFade={canvasFade} />;
+export function RemoteImage({ uri, label, style, resizeMode = "contain", dark = false, usage = "original", canvas = false, busy = false, loader = "spinner", canvasFade = true }: Props) {
+  return <RemoteImageAttempt key={`${uri}:${usage}`} uri={uri} label={label} style={style} resizeMode={resizeMode} dark={dark} usage={usage} canvas={canvas} busy={busy} loader={loader} canvasFade={canvasFade} />;
 }
 
-function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "original", canvas = false, busy = false, canvasFade = true }: Props) {
+function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "original", canvas = false, busy = false, loader = "spinner", canvasFade = true }: Props) {
   const foregroundActivity = useScreenActivity();
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, setAttempt] = useState(0);
@@ -75,11 +78,12 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
   // The attempt that has been loading for 1.5 s (a later attempt or a finished load is not slow).
   const [slowAttempt, setSlowAttempt] = useState<number | null>(null);
   const slow = status === "loading" && slowAttempt === attempt;
+  const loaderDelayMs = loader === "logo" ? LOGO_LOADER_DELAY_MS : SLOW_IMAGE_MS;
   useEffect(() => {
     if (!foregroundActivity || status !== "loading") return;
-    const timer = setTimeout(() => setSlowAttempt(attempt), SLOW_IMAGE_MS);
+    const timer = setTimeout(() => setSlowAttempt(attempt), loaderDelayMs);
     return () => clearTimeout(timer);
-  }, [foregroundActivity, status, attempt]);
+  }, [foregroundActivity, status, attempt, loaderDelayMs]);
   useEffect(() => {
     if (status !== "ready") return;
     if (reducedMotion || instant.current) { reveal.setValue(1); return; }
@@ -144,7 +148,9 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
       }}
       style={[styles.image, size]} /></Animated.View> : null}
     {status !== "ready" ? <View style={styles.state} accessibilityLiveRegion="polite" accessible={status === "loading"} accessibilityLabel={status === "loading" ? copy.loading : undefined}>
-      {status === "loading" ? slow ? <ActivityIndicator size="small" color={foreground} /> : null
+      {status === "loading" ? slow ? (
+        loader === "logo" ? <LogoRevealLoading label={copy.loading} width={112} /> : <ActivityIndicator size="small" color={foreground} />
+      ) : null
         : <><Text style={[styles.label, { color: foreground }]}>{copy.failed}</Text><Pressable accessibilityRole="button" accessibilityLabel={`${copy.retry}：${label}`}
           onPress={event => { event.stopPropagation(); generation.current++; startedAt.current = Date.now(); setStatus("loading"); setAttempt(generation.current); setReloadCache(true); }} style={styles.retry}><Text style={[styles.label, { color: foreground }]}>{copy.retry}</Text></Pressable></>}
     </View> : null}
@@ -152,6 +158,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
 }
 
 const SLOW_IMAGE_MS = 1500;
+const LOGO_LOADER_DELAY_MS = 220;
 const CACHED_IMAGE_MS = 120;
 const RESUME_RETRY_DELAY_MS = 900;
 const styles = StyleSheet.create({

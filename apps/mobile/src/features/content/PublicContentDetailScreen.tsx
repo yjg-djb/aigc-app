@@ -47,7 +47,7 @@ function ContentDetailLoading({ contentId, onBack }: { readonly contentId: strin
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} scrollEnabled={false}>
       <View style={styles.hero}>
-        {preview?.coverUrl ? <RemoteImage uri={preview.coverUrl} label={`${preview.title}作品封面`} usage="display" resizeMode={preview.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : null}
+        {preview?.coverUrl ? <RemoteImage uri={preview.coverUrl} label={`${preview.title}作品封面`} usage="display" resizeMode={preview.kind === "product" ? "contain" : "cover"} dark loader="logo" style={styles.heroImage} /> : null}
         <View pointerEvents="none" style={styles.heroShade} />
         <View style={styles.heroCaption}>
           {preview ? <><Text accessibilityRole="header" style={styles.heroTitle}>{preview.title}</Text><Text style={styles.heroMeta}>{preview.authorName}</Text></>
@@ -101,7 +101,7 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={[styles.hero, dimensions.fontScale >= 1.5 && styles.heroLargeText]}>
-        {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${shareTitle}作品封面`} usage="display" resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><OutlineIcon name="image" size={36} color={colors.inverseMuted} /></View>}
+        {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${shareTitle}作品封面`} usage="display" resizeMode={content.kind === "product" ? "contain" : "cover"} dark loader="logo" style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><OutlineIcon name="image" size={36} color={colors.inverseMuted} /></View>}
         <View pointerEvents="none" style={styles.heroShade} />
         <View style={styles.heroCaption}>
           <View style={styles.heroBadge}><Text style={styles.inverseLabel}>{kindLabel(content.kind)}</Text></View>
