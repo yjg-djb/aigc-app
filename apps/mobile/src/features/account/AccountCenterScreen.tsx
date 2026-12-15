@@ -102,7 +102,7 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
           {/* The records shown here are re-read from the server each time the page opens. */}
           <RefreshOnOpen canRefresh={session.status === "authenticated"} onRefresh={() => void session.verify()} />
           {readState}
-          {view === "password" ? <AccountPasswordPanel completed={session.message === passwordCopy.success} key={session.sessionBinding} disabled={rights.disabled} sessionBinding={session.sessionBinding} readPasswordAccount={session.readPasswordAccount} changePasswordWithNativeChallenge={session.changePasswordWithNativeChallenge} changePassword={session.changePassword} />
+          {view === "password" ? <AccountPasswordPanel completed={session.message === passwordCopy.success} key={session.sessionBinding} disabled={rights.disabled} sessionBinding={session.sessionBinding} readPasswordAccount={session.readPasswordAccount} changePasswordWithNativeChallenge={session.changePasswordWithNativeChallenge} changePassword={session.changePassword} onDone={handleSubBack} />
             : view === "export" ? <AccountExportPanel {...rights} />
               : view === "real-name" && session.sessionBinding ? <RealNameVerificationPanel sessionBinding={session.sessionBinding} onUpdated={setTrust} onOpenCreator={() => setView("creator")} />
                 : view === "creator" && session.sessionBinding ? <CreatorCertificationPanel sessionBinding={session.sessionBinding} onOpenRealName={() => setView("real-name")} onUpdated={setTrust} />

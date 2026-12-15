@@ -6,10 +6,11 @@ import { describeMobileSessionError, type PasswordAccount } from "../../platform
 import { accountPasswordMessages as copy } from "../../shared/messages/accountPassword.ts";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens";
 
-export function AccountPasswordPanel({ disabled, changePassword, sessionBinding, readPasswordAccount, changePasswordWithNativeChallenge, completed = false }: {
+export function AccountPasswordPanel({ disabled, changePassword, sessionBinding, readPasswordAccount, changePasswordWithNativeChallenge, completed = false, onDone }: {
   disabled: boolean; completed?: boolean; changePassword: () => Promise<void>; sessionBinding?: string | null;
   readPasswordAccount?: (binding: string) => Promise<PasswordAccount>;
   changePasswordWithNativeChallenge?: (account: PasswordAccount, authorize: (challenge: string, signal: AbortSignal) => Promise<string>, signal: AbortSignal) => Promise<void>;
+  onDone?: () => void;
 }) {
   const signIn = useMemo(() => createNativeSignIn(), []);
   const [sms, setSms] = useState<{ account: PasswordAccount; availability: NativeSignInAvailability } | null>(null);
@@ -58,7 +59,18 @@ export function AccountPasswordPanel({ disabled, changePassword, sessionBinding,
     {sms && sms.account.phone && changePasswordWithNativeChallenge && !done ? <NativeSignInForm disabled={busy || loading} signIn={signIn} availability={sms.availability}
       session={{ signInWithNativeChallenge: (authorize, signal) => changePasswordWithNativeChallenge(sms.account, authorize, signal) }}
       resetAccount={{ phone: sms.account.phone, onComplete: () => setSmsDone(true) }} onOtherMethod={() => undefined} /> : null}
-    {done ? <Text accessibilityLiveRegion="polite" style={styles.message}>{copy.success}</Text> : <>
+    {done ? (
+      <View accessibilityLiveRegion="polite" style={styles.doneCard}>
+        <View accessible={false} style={styles.doneBadge}><Text style={styles.doneBadgeMark}>✓</Text></View>
+        <Text style={styles.doneHeading}>密码已修改</Text>
+        <Text style={styles.doneSubtitle}>{copy.success}</Text>
+        {onDone ? (
+          <Pressable accessibilityRole="button" onPress={onDone} style={({ pressed }) => [styles.doneButton, pressed && styles.pressed]}>
+            <Text style={styles.buttonText}>返回账号与安全</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    ) : <>
       <Text style={styles.description}>{sms ? copy.browserAlternative : copy.description}</Text>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy || loading, busy: pending }} disabled={busy || loading}
         onPress={() => void submit()} style={({ pressed }) => [sms ? styles.secondary : styles.button, (busy || loading) && styles.disabled, pressed && !busy && styles.pressed]}>
@@ -80,4 +92,10 @@ const styles = StyleSheet.create({
   secondaryText: { color: colors.ink },
   disabled: { opacity: 0.5 }, pressed: { opacity: 0.76 },
   message: { ...typography.small, color: colors.teal }, error: { color: colors.rose },
+  doneCard: { alignItems: "center", paddingVertical: spacing.md, gap: spacing.sm },
+  doneBadge: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.teal, alignItems: "center", justifyContent: "center" },
+  doneBadgeMark: { color: colors.inverse, fontSize: 22, fontWeight: "800" },
+  doneHeading: { ...typography.heading, color: colors.ink },
+  doneSubtitle: { ...typography.small, color: colors.secondaryInk, textAlign: "center" },
+  doneButton: { width: "100%", minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
 });

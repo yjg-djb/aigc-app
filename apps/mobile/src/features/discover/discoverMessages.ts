@@ -5,7 +5,7 @@ export const discoverMessages = {
   signInTitle: "登录后查看关注", signInBody: "关注创作者，随时发现他们的新作品。", signIn: "登录", verify: "重新登录",
   empty: "暂无作品", emptyBody: "稍后再来看看。",
   followingEmpty: "还没有关注内容", followingEmptyBody: "关注创作者后，他们的作品会出现在这里。",
-  backToRecommend: "看看推荐", retry: "重新加载", more: "继续浏览", end: "已看完", refreshForMore: "刷新看看新作品",
+  backToRecommend: "看看推荐", retry: "重新加载", more: "继续浏览", end: "已经到底了", refreshForMore: "刷新看看新作品",
   moreError: "更多作品暂时无法加载", details: "查看连接详情", hideDetails: "收起详情",
   coverMissing: "暂无作品封面", videoCover: "视频封面 · 播放暂未开放", detailsHint: "打开作品详情，阅读完整说明",
   follow: "关注", followed: "已关注", like: "点赞", unlike: "取消点赞", comment: "评论", save: "收藏", unsave: "取消收藏",

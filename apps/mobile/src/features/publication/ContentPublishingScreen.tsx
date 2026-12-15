@@ -55,7 +55,7 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
   useEffect(()=>{
     const f=mutations.feedback;
     if(f.status==="success"&&f.operation==="content-publication-publish"&&notified.current!==f.requestId){
-      notified.current=f.requestId;setPreservedLinks(null);onPublished?.();
+      notified.current=f.requestId;setPreservedLinks(null);setSelectedId(null);setRecords(true);onPublished?.();
     }
   },[mutations.feedback,onPublished]);
   useEffect(()=>{publishAfterCreate.current=null;setPreservedLinks(null);setSelectedId(null);},[publications.session.sessionBinding]);
@@ -80,7 +80,7 @@ export function ContentPublishingScreen({ onBack, onPublished, onOpenAccount }: 
         <View style={[styles.flex,!records&&styles.hidden]}><OwnedPublicationList
           busy={mutations.busy||publications.loadingMore}
           capped={capped}
-          header={<><PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={handleSignIn}/><PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={handleSignIn}/></>}
+          header={<><PublicationReadState state={publications.state} busy={publications.session.busy} onRetry={publications.retry} onSignIn={handleSignIn}/><PublicationMutationFeedback feedback={mutations.feedback} onDismiss={mutations.reset} onRetry={()=>void mutations.retry()} onSignIn={handleSignIn} onDone={mutations.feedback.status==="success"&&mutations.feedback.operation==="content-publication-publish"?onBack:undefined} doneLabel="返回首页"/></>}
           items={items}
           loadingMore={publications.loadingMore}
           maxLoaded={publications.maxLoaded}

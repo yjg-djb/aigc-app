@@ -4,9 +4,10 @@ import { useConsumerMedia, type FeedVideoProps } from "../../platform/media/cons
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { mediaCopy } from "../../shared/messages/media.zh-CN.ts";
-import { colors, motion, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { colors, motion, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { discoverMessages } from "./discoverMessages.ts";
@@ -38,21 +39,23 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
  const mountPlayer=isVideo&&Video!==null&&!!content.videoUrl&&inWindow&&foreground&&!failed;
  const playing=active&&!obscured&&!paused&&foreground;
  const callbacks=useRef({onProgress,paused,playing,foreground});
- useLayoutEffect(()=>{callbacks.current={onProgress,paused,playing,foreground};},[onProgress,paused,playing,foreground]);
- useEffect(()=>{
-  if(!previousForeground.current&&foreground)resumeRetryBudget.current=1;
+ useLayoutEffect(()=>{
+  callbacks.current={onProgress,paused,playing,foreground};
+  if(!previousForeground.current&&foreground)resumeRetryBudget.current=VIDEO_RESUME_RETRY_DELAYS_MS.length;
   previousForeground.current=foreground;
- },[foreground]);
+ },[onProgress,paused,playing,foreground]);
  useEffect(()=>()=>{if(resumeRetryTimer.current){clearTimeout(resumeRetryTimer.current);resumeRetryTimer.current=null;}},[]);
  const handleVideoError=()=>{
   if(!callbacks.current.foreground)return;
   if(resumeRetryBudget.current>0){
+   const retryIndex=VIDEO_RESUME_RETRY_DELAYS_MS.length-resumeRetryBudget.current;
+   const delayMs=VIDEO_RESUME_RETRY_DELAYS_MS[retryIndex]??VIDEO_RESUME_RETRY_DELAYS_MS[VIDEO_RESUME_RETRY_DELAYS_MS.length-1]!;
    resumeRetryBudget.current-=1;
    if(resumeRetryTimer.current)clearTimeout(resumeRetryTimer.current);
    resumeRetryTimer.current=setTimeout(()=>{
     resumeRetryTimer.current=null;
     if(callbacks.current.foreground){setFailed(false);setAttempt(v=>v+1);}
-   },VIDEO_RESUME_RETRY_DELAY_MS);
+   },delayMs);
    return;
   }
   setFailed(true);
@@ -78,14 +81,14 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
    onLongPress={onFeedback}
    onPress={()=>{if(!isVideo||!Video||!content.videoUrl)return;if(failed){setFailed(false);setAttempt(v=>v+1);}else{const next=!paused;setPaused(next);remember(next);if(next)onProgress?.(position.current,false);}}}/>:null}
   {mountPlayer&&active&&!obscured?<Animated.View testID="story-paused-indicator" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.playIndicator,{opacity}]}><AppIcon name="play" size={64} color={colors.inverse}/></Animated.View>:null}
-  {isVideo&&message?<Text pointerEvents="none" style={styles.notice}>{message}</Text>:null}
+  {isVideo&&message?<View pointerEvents="none" style={styles.noticeWrap}><View style={styles.noticePill}>{failed?<OutlineIcon name="repeat" size={14} color={colors.inverse}/>:null}<Text style={styles.noticeText}>{message}</Text></View></View>:null}
  </>;
 }
 /** Product videos open on a black frame and fade in over ~0.1 s (2026-11-04, every feed video's frame 0 is black).
  * A preloaded neighbour sits on that frame, so the cover stays on top until playback has really moved past it. */
 export const REVEAL_POSITION_SECONDS = 0.15;
 export const REVEAL_PLAYING_MS = 250;
-const VIDEO_RESUME_RETRY_DELAY_MS = 900;
+const VIDEO_RESUME_RETRY_DELAYS_MS = [900, 2200] as const;
 /** Resume position is captured once per native mount, so progress cannot replace the source. */
 function MountedVideo({Video,initialPositionSeconds,onProgress,playing,...props}:Omit<FeedVideoProps,"style"|"onReady">&{Video:ComponentType<FeedVideoProps>}) {
  const [initialPosition]=useState(initialPositionSeconds);
@@ -104,7 +107,9 @@ function MountedVideo({Video,initialPositionSeconds,onProgress,playing,...props}
  return <Video {...props} playing={playing} onProgress={progress} initialPositionSeconds={initialPosition} style={[StyleSheet.absoluteFill,{opacity:rendered&&revealed?1:0}]} onReady={()=>setRendered(true)}/>;
 }
 const styles=StyleSheet.create({
- notice:{...typography.small,color:colors.inverse,padding:spacing.md,marginTop:touchTargets.minimum+spacing.xs},
+ noticeWrap:{...StyleSheet.absoluteFill,alignItems:"center",justifyContent:"center",paddingHorizontal:spacing.lg},
+ noticePill:{flexDirection:"row",alignItems:"center",gap:spacing.xs,paddingHorizontal:spacing.md,paddingVertical:10,borderRadius:radii.pill,backgroundColor:"rgba(16,18,24,0.72)",borderWidth:StyleSheet.hairlineWidth,borderColor:"rgba(255,255,255,0.22)"},
+ noticeText:{...typography.small,color:colors.inverse,fontWeight:"600"},
  missing:{...StyleSheet.absoluteFill,alignItems:"center",justifyContent:"center"},muted:{...typography.small,color:colors.inverseMuted},
  playIndicator:{...StyleSheet.absoluteFill,alignItems:"center",justifyContent:"center"},
 });

@@ -24,6 +24,7 @@ export function CheckoutCashier({ order, onBack, onOpenOrder }: {
   readonly order: CommerceOrder; readonly onBack: () => void; readonly onOpenOrder: (id: string) => void;
 }) {
   const openOrder = () => onOpenOrder(order.id);
+  const [paidConfirmed, setPaidConfirmed] = useState(order.paymentStatus === "paid");
   const [nowMs, setNowMs] = useState(() => Date.now());
   const shouldTick = order.status === "pending_payment" && Boolean(order.paymentDueAt);
   useEffect(() => {
@@ -49,10 +50,12 @@ export function CheckoutCashier({ order, onBack, onOpenOrder }: {
         <Text style={styles.total}>{formatCommerceMoney(order.total, order.currency)}</Text>
         {summaryLine ? <Text numberOfLines={1} style={styles.summary}>{summaryLine}</Text> : null}
       </View>
-      <OrderPaymentStatusCard compact order={order} onRefreshOrder={openOrder} />
-      <Pressable accessibilityRole="button" onPress={openOrder} style={({ pressed }) => [styles.details, pressed && styles.pressed]}>
-        <Text style={styles.detailsText}>{copy.orderDetails}</Text>
-      </Pressable>
+      <OrderPaymentStatusCard compact order={order} onRefreshOrder={openOrder} onPaidChange={setPaidConfirmed} />
+      {!paidConfirmed && order.paymentStatus !== "paid" ? (
+        <Pressable accessibilityRole="button" onPress={openOrder} style={({ pressed }) => [styles.details, pressed && styles.pressed]}>
+          <Text style={styles.detailsText}>{copy.orderDetails}</Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   </View>;
 }

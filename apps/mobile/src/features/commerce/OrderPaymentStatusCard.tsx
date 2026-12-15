@@ -13,7 +13,7 @@ import { usePaymentSession } from "../../shared/payments/usePaymentSession.ts";
 
 import { checkoutCopy } from "../../shared/messages/checkout.ts";
 const copy = zhCN.paymentStatus;
-export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false }: { readonly order: CommerceOrder; readonly onRefreshOrder: () => void; readonly compact?: boolean }) {
+export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false, onPaidChange }: { readonly order: CommerceOrder; readonly onRefreshOrder: () => void; readonly compact?: boolean; readonly onPaidChange?: (paid: boolean) => void }) {
   const session = useMobileSession();
   const { fontScale, width } = useWindowDimensions();
   const stackActions = fontScale >= 1.35 || width < 360;
@@ -31,6 +31,7 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false 
   const readyToPay = wechat.canBegin || alipay.canBegin;
   const routine = view.showPay && !view.failureBody && !view.pauseBody && !payment.state.reference && !payment.state.creationUnconfirmed && (readyToPay || Boolean(alipay.canOfferConsent && consent?.enabled && !consent.accepted));
   const compactPaid = compact && view.tone === "success" && !view.showPay && !view.busy;
+  useEffect(() => { onPaidChange?.(compactPaid); }, [compactPaid, onPaidChange]);
   const rememberedConsent = Boolean(consent?.enabled && consent.remembered && consent.accepted);
   const alipayDisabled = !alipay.canBegin || Boolean(consent?.enabled && !consent.accepted);
   const formattedTotal = formatCommerceMoney(order.total, order.currency);

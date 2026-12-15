@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentMutationFeedback } from "./useOwnedContentMutationController.ts";
 
-export function PublicationMutationFeedback({ feedback, onRetry, onSignIn, onDismiss }: {
+export function PublicationMutationFeedback({ feedback, onRetry, onSignIn, onDismiss, onDone, doneLabel = "返回首页" }: {
   readonly feedback: OwnedContentMutationFeedback;
   readonly onRetry: () => void;
   readonly onSignIn: () => void;
   readonly onDismiss: () => void;
+  readonly onDone?: () => void;
+  readonly doneLabel?: string;
 }) {
   if (feedback.status === "idle") return null;
   if (feedback.status === "submitting") {
@@ -16,9 +18,19 @@ export function PublicationMutationFeedback({ feedback, onRetry, onSignIn, onDis
   if (feedback.status === "success") {
     return (
       <View accessibilityLiveRegion="polite" style={[styles.panel, styles.success]}>
-        <Text accessibilityRole="header" style={styles.title}>操作已完成</Text>
-        <Text style={styles.body}>{feedback.message}</Text>
-        <Pressable accessibilityRole="button" onPress={onDismiss} style={({ pressed }) => [styles.secondaryAction, pressed && styles.pressed]}><Text style={styles.secondaryActionText}>知道了</Text></Pressable>
+        <View style={styles.successRow}>
+          <Text style={styles.successBody}>✓ {feedback.message}</Text>
+          <View style={styles.successActions}>
+            {onDone ? (
+              <Pressable accessibilityRole="button" onPress={onDone} style={({ pressed }) => [styles.donePill, pressed && styles.pressed]}>
+                <Text style={styles.donePillText}>{doneLabel}</Text>
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityRole="button" onPress={onDismiss} style={({ pressed }) => [styles.dismissLink, pressed && styles.pressed]}>
+              <Text style={styles.dismissText}>知道了</Text>
+            </Pressable>
+          </View>
+        </View>
       </View>
     );
   }
@@ -55,5 +67,12 @@ const styles = StyleSheet.create({
   primaryActionText: { ...typography.label, color: colors.inverse },
   secondaryAction: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   secondaryActionText: { ...typography.label, color: colors.secondaryInk },
+  successRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: spacing.xs },
+  successBody: { ...typography.small, color: colors.ink, fontWeight: "600", flex: 1, minWidth: 160 },
+  successActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  donePill: { minHeight: 34, paddingHorizontal: spacing.sm + 4, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  donePillText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
+  dismissLink: { minHeight: 34, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center" },
+  dismissText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "600" },
   pressed: { opacity: 0.72 },
 });

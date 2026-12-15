@@ -131,11 +131,21 @@ describe("Build 43 home caption title cleanup and background/foreground media re
     expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
     const afterResumeCount = captured.videoProps.length;
 
-    // A transient wake-up network error silently retries once after 900ms instead of showing error immediately.
+    // Two progressive silent wake-up retries (900ms, then 2200ms) absorb slow iOS network wake before surfacing error.
     act(() => captured.videoProps.at(-1)?.onError());
     expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
     act(() => vi.advanceTimersByTime(900));
-    expect(captured.videoProps.length).toBeGreaterThan(afterResumeCount);
+    const afterFirstRetry = captured.videoProps.length;
+    expect(afterFirstRetry).toBeGreaterThan(afterResumeCount);
+
+    act(() => captured.videoProps.at(-1)?.onError());
+    expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
+    act(() => vi.advanceTimersByTime(2200));
+    expect(captured.videoProps.length).toBeGreaterThan(afterFirstRetry);
+
+    // Exhausting both wake retries cleanly surfaces the centered retry pill.
+    act(() => captured.videoProps.at(-1)?.onError());
+    expect(view.getByText("视频加载失败，点此重试")).toBeDefined();
   });
 
   it("RemoteImage with loader=logo shows unified brand LogoRevealLoading after 220ms and clears on load", () => {

@@ -225,7 +225,7 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
       setStoredProfileErrors({ sessionBinding: input.sessionBinding, sourceVersion: result.account.profile.version, value: {} });
       setProfileFeedback({
         status: "success",
-        message: "公开资料已保存，并已从服务端重新读取。",
+        message: "公开资料已保存",
         mutationRequestId: result.mutationRequestId,
         accountRequestId: result.requestId,
       });
@@ -251,7 +251,7 @@ export function useAccountWriteController(input: UseAccountWriteControllerInput)
       setStoredPreferences({ sessionBinding: input.sessionBinding, sourceVersion: result.account.preferences.version, value: preferencesDraft(result.account), dirty: false });
       setPreferencesFeedback({
         status: "success",
-        message: "隐私与创作偏好已保存，并已从服务端重新读取。",
+        message: "偏好设置已保存",
         mutationRequestId: result.mutationRequestId,
         accountRequestId: result.requestId,
       });

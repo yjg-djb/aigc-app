@@ -38,6 +38,12 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
   const preferencesDisabled = busy || controller.editingLocked;
   const displayNameRef = useRef<TextInput>(null);
   const bioRef = useRef<TextInput>(null);
+  const [profileExpanded, setProfileExpanded] = useState(false);
+  const [lastSavedProfileReq, setLastSavedProfileReq] = useState<string | null>(null);
+  if (controller.profileFeedback.status === "success" && controller.profileFeedback.mutationRequestId !== lastSavedProfileReq) {
+    setLastSavedProfileReq(controller.profileFeedback.mutationRequestId);
+    setProfileExpanded(false);
+  }
 
   const submitProfile = async () => {
     const invalidField = await controller.submitProfile();
@@ -51,8 +57,10 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
       {controller.editingLocked ? <View accessibilityLiveRegion="polite" style={[styles.feedback, styles.pendingFeedback]}><Text style={styles.feedbackTitle}>{zhCN.accountWrites.pending}</Text><Text style={styles.feedbackMeta}>{zhCN.accountWrites.localOnly}</Text></View> : null}
       <WriteSection
         collapsed
+        expanded={profileExpanded}
+        onToggle={() => setProfileExpanded(value => !value)}
         title="公开资料"
-        summary={<ProfileSummary name={props.account.profile.displayName} bio={props.account.profile.bio} avatarUrl={props.account.profile.avatarUrl} />}
+        summary={<ProfileSummary name={props.account.profile.displayName} bio={props.account.profile.bio} avatarUrl={props.account.profile.avatarUrl} saved={controller.profileFeedback.status === "success"} />}
       >
         <WriteFeedbackView feedback={controller.profileFeedback} />
         {controller.profileConflict && controller.pendingKind !== "profile" ? <Text accessibilityRole="alert" style={styles.feedbackTitle}>{zhCN.accountWrites.conflict}</Text> : null}
@@ -118,11 +126,13 @@ export function AccountWriteSections(props: AccountWriteSectionsProps) {
 
 type Controller = ReturnType<typeof useAccountWriteController>;
 
-function WriteSection({ title, summary, children, collapsed = false }: { title: string; summary: ReactNode; children: ReactNode; collapsed?: boolean }) {
-  const [expanded, setExpanded] = useState(!collapsed);
+function WriteSection({ title, summary, children, collapsed = false, expanded: controlledExpanded, onToggle }: { title: string; summary: ReactNode; children: ReactNode; collapsed?: boolean; expanded?: boolean; onToggle?: () => void }) {
+  const [uncontrolledExpanded, setUncontrolledExpanded] = useState(!collapsed);
+  const expanded = controlledExpanded ?? uncontrolledExpanded;
+  const toggle = onToggle ?? (() => setUncontrolledExpanded(value => !value));
   return (
     <View style={styles.section}>
-      <Pressable accessibilityLabel={`${title}，${expanded ? "收起" : "展开编辑"}`} accessibilityRole="button" accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.sectionHeader}>
+      <Pressable accessibilityLabel={`${title}，${expanded ? "收起" : "展开编辑"}`} accessibilityRole="button" accessibilityState={{ expanded }} onPress={toggle} style={styles.sectionHeader}>
         <View style={styles.rowCopy}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
           {summary}
@@ -135,7 +145,7 @@ function WriteSection({ title, summary, children, collapsed = false }: { title: 
   );
 }
 
-function ProfileSummary({ name, bio, avatarUrl }: { readonly name: string; readonly bio: string | null; readonly avatarUrl: string | null }) {
+function ProfileSummary({ name, bio, avatarUrl, saved = false }: { readonly name: string; readonly bio: string | null; readonly avatarUrl: string | null; readonly saved?: boolean }) {
   const [failed, setFailed] = useState(false);
   return (
     <View style={styles.profileSummary}>
@@ -143,7 +153,10 @@ function ProfileSummary({ name, bio, avatarUrl }: { readonly name: string; reado
         ? <Image accessibilityLabel="头像" source={{ uri: avatarUrl }} onError={() => setFailed(true)} style={styles.summaryAvatar} />
         : <View accessibilityLabel="默认头像" accessibilityRole="image" style={styles.summaryAvatar}><View style={styles.avatarHead} /><View style={styles.avatarShoulders} /></View>}
       <View style={styles.rowCopy}>
-        <Text numberOfLines={1} style={styles.rowTitle}>{name}</Text>
+        <View style={styles.profileNameRow}>
+          <Text numberOfLines={1} style={styles.rowTitle}>{name}</Text>
+          {saved ? <View style={styles.savedPill}><Text style={styles.savedPillText}>已保存</Text></View> : null}
+        </View>
         <Text numberOfLines={1} style={styles.rowDescription}>{bio || "暂无简介"}</Text>
       </View>
     </View>
@@ -288,6 +301,9 @@ const styles = StyleSheet.create({
   sectionSubtitle: { ...typography.small, color: colors.muted, marginTop: spacing.xxs },
   editHint: { ...typography.small, color: colors.muted },
   profileSummary: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
+  profileNameRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  savedPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.pill, backgroundColor: colors.successSoft },
+  savedPillText: { ...typography.utility, color: colors.teal, fontWeight: "700" },
   summaryAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: 2, overflow: "hidden" },
   avatarHead: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: colors.muted },
   avatarShoulders: { width: 20, height: 10, borderTopLeftRadius: 10, borderTopRightRadius: 10, backgroundColor: colors.muted },

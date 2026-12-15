@@ -8,6 +8,7 @@ import { colors, motion, radii, spacing, touchTargets, typography } from "../../
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { SearchGlyph } from "../../shared/ui/Primitives.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { LogoRevealLoading } from "../../shared/ui/LogoRevealLoading.tsx";
 import { usePublicContentFeed, type PublicContentFeedMode } from "../content/usePublicContentFeed.ts";
 import { PublicStoryPage } from "./PublicStoryPage.tsx";
@@ -180,7 +181,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
         </Pressable>
       </View>
       <View style={styles.tabs} accessibilityRole="tablist">
-        {(["recommend", "following"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={() => { if (value === "following" && session.status !== "authenticated") { onOpenAccount(); return; } setMode(value); }} style={styles.tab}>
+        {(["recommend", "following"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} onPress={() => { if (value === "following" && session.status !== "authenticated") { onOpenAccount(); return; } if (value === mode) { list.current?.scrollToOffset?.({ offset: 0, animated: true }); refresh(); return; } setMode(value); }} style={styles.tab}>
           <Text style={[styles.tabText, mode === value && styles.tabTextActive]}>{copy[value]}</Text>
           {mode === value ? <View style={styles.underline} /> : null}
         </Pressable>)}
@@ -232,10 +233,25 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
           onOpenProduct={id => { setResume({scope:resumeScope,id:item.id}); onOpenProduct(id); }} /> }
         showsVerticalScrollIndicator={false}
         ListFooterComponent={<View style={styles.footer}>
-          {feed.loadingMore ? <LogoRevealLoading label={copy.loading} width={88} /> : feed.loadMoreError ? <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMoreError.code === "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" ? refresh : feed.loadMore} details={errorMeta(feed.loadMoreError)} /> : <Text style={styles.footerText}>{feed.state.data.nextCursor ? copy.more : feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>}
-          {!feed.state.data.nextCursor ? (
-            <Pressable accessibilityRole="button" onPress={refresh} style={styles.detailsButton}><Text style={styles.footerText}>{copy.refreshForMore}</Text></Pressable>
-          ) : null}
+          {feed.loadingMore ? (
+            <LogoRevealLoading label={copy.loading} width={88} />
+          ) : feed.loadMoreError ? (
+            <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMoreError.code === "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" ? refresh : feed.loadMore} details={errorMeta(feed.loadMoreError)} />
+          ) : feed.state.data.nextCursor ? (
+            <Text style={styles.footerText}>{copy.more}</Text>
+          ) : (
+            <>
+              <View style={styles.endDividerRow}>
+                <View style={styles.endDividerLine} />
+                <Text style={styles.footerText}>{feed.state.data.capped ? copy.refreshForMore : copy.end}</Text>
+                <View style={styles.endDividerLine} />
+              </View>
+              <Pressable accessibilityRole="button" onPress={() => { list.current?.scrollToOffset?.({ offset: 0, animated: false }); refresh(); }} style={({ pressed }) => [styles.refreshPill, pressed && styles.pressed]}>
+                <OutlineIcon name="repeat" size={14} color={colors.inverse} />
+                <Text style={styles.refreshPillText}>{copy.refreshForMore}</Text>
+              </Pressable>
+            </>
+          )}
         </View>}
       /> : null}
     </View>
@@ -278,7 +294,12 @@ const styles = StyleSheet.create({
   stateTitle: { ...typography.heading, color: colors.inverse, textAlign: "center", marginTop: spacing.sm },
   stateBody: { ...typography.body, color: colors.inverseMuted, textAlign: "center", marginTop: spacing.sm },
   stateAction: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.inverse, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center", marginTop: spacing.md },
-  stateActionText: { ...typography.label, color: colors.ink }, footer: { padding: spacing.lg, gap: spacing.sm },
+  stateActionText: { ...typography.label, color: colors.ink },
+  footer: { paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.1)" },
+  endDividerRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  endDividerLine: { width: 28, height: StyleSheet.hairlineWidth, backgroundColor: "rgba(255,255,255,0.22)" },
   footerText: { ...typography.small, color: colors.inverseMuted, textAlign: "center" },
+  refreshPill: { minHeight: 38, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: "rgba(255,255,255,0.14)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.24)", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  refreshPillText: { ...typography.small, color: colors.inverse, fontWeight: "600" },
   detailsButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center" }, pressed: { opacity: 0.68 },
 });

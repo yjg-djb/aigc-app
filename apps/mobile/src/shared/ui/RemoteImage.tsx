@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CanvasImage } from "./CanvasImage.tsx";
 import { LogoRevealLoading } from "./LogoRevealLoading.tsx";
 import { ActivityIndicator, Animated, Image, PixelRatio, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { colors, motion, spacing, touchTargets, typography } from "../theme/tokens.ts";
+import { colors, motion, radii, spacing, touchTargets, typography } from "../theme/tokens.ts";
 import { useReducedMotion } from "../accessibility/useReducedMotion.ts";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { mediaMessages as copy } from "../messages/media.ts";
@@ -53,13 +53,11 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
   useLayoutEffect(() => {
     generation.current = attempt;
     if (size.width > 0 && size.height > 0) startedAt.current = Date.now();
-  }, [attempt, size.width, size.height]);
-  useEffect(() => {
     if (!previousForeground.current && foregroundActivity) {
-      resumeRetryBudget.current = 1;
+      resumeRetryBudget.current = RESUME_RETRY_DELAYS_MS.length;
     }
     previousForeground.current = foregroundActivity;
-  }, [foregroundActivity]);
+  }, [attempt, size.width, size.height, foregroundActivity]);
   useEffect(() => {
     live.current = true;
     return () => {
@@ -135,6 +133,8 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
           // A missing thumbnail must never make the original inaccessible.
           generation.current++; startedAt.current = Date.now(); setAttempt(generation.current); setUseOriginal(true); setStatus("loading"); setReloadCache(false);
         } else if (resumeRetryBudget.current > 0) {
+          const retryIndex = RESUME_RETRY_DELAYS_MS.length - resumeRetryBudget.current;
+          const delayMs = RESUME_RETRY_DELAYS_MS[retryIndex] ?? RESUME_RETRY_DELAYS_MS[RESUME_RETRY_DELAYS_MS.length - 1]!;
           resumeRetryBudget.current -= 1;
           if (resumeRetryTimer.current) clearTimeout(resumeRetryTimer.current);
           resumeRetryTimer.current = setTimeout(() => {
@@ -143,7 +143,7 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
             setAttempt(value => value + 1);
             setStatus("loading");
             setReloadCache(false);
-          }, RESUME_RETRY_DELAY_MS);
+          }, delayMs);
         } else setStatus("error");
       }}
       style={[styles.image, size]} /></Animated.View> : null}
@@ -151,8 +151,8 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
       {status === "loading" ? slow ? (
         loader === "logo" ? <LogoRevealLoading label={copy.loading} width={112} /> : <ActivityIndicator size="small" color={foreground} />
       ) : null
-        : <><Text style={[styles.label, { color: foreground }]}>{copy.failed}</Text><Pressable accessibilityRole="button" accessibilityLabel={`${copy.retry}：${label}`}
-          onPress={event => { event.stopPropagation(); generation.current++; startedAt.current = Date.now(); setStatus("loading"); setAttempt(generation.current); setReloadCache(true); }} style={styles.retry}><Text style={[styles.label, { color: foreground }]}>{copy.retry}</Text></Pressable></>}
+        : <View style={dark ? styles.errorCardDark : styles.errorCard}><Text style={[styles.label, { color: foreground }]}>{copy.failed}</Text><Pressable accessibilityRole="button" accessibilityLabel={`${copy.retry}：${label}`}
+          onPress={event => { event.stopPropagation(); generation.current++; startedAt.current = Date.now(); setStatus("loading"); setAttempt(generation.current); setReloadCache(true); }} style={({ pressed }) => [styles.retry, dark && styles.retryPillDark, pressed && styles.pressed]}><Text style={[styles.label, dark && styles.retryPillText, { color: foreground }]}>{copy.retry}</Text></Pressable></View>}
     </View> : null}
   </View>;
 }
@@ -160,9 +160,15 @@ function RemoteImageAttempt({ uri, label, style, resizeMode, dark, usage = "orig
 const SLOW_IMAGE_MS = 1500;
 const LOGO_LOADER_DELAY_MS = 220;
 const CACHED_IMAGE_MS = 120;
-const RESUME_RETRY_DELAY_MS = 900;
+const RESUME_RETRY_DELAYS_MS = [900, 2200] as const;
 const styles = StyleSheet.create({
   frame: { overflow: "hidden" }, image: { position: "absolute", top: 0, left: 0 },
   state: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center", gap: spacing.xs },
-  label: { ...typography.small, textAlign: "center" }, retry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center" },
+  errorCard: { alignItems: "center", justifyContent: "center", gap: spacing.xs },
+  errorCardDark: { alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radii.lg, backgroundColor: "rgba(16,18,24,0.72)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.18)" },
+  label: { ...typography.small, textAlign: "center" },
+  retry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center" },
+  retryPillDark: { minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.24)" },
+  retryPillText: { fontWeight: "600" },
+  pressed: { opacity: 0.72 },
 });
