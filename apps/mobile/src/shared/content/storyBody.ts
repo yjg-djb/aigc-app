@@ -12,6 +12,13 @@ const videoDescription = "连帽轮廓、拉链与拼接细节。";
 const legacyBodies = new Map(legacyCatalogDescriptions.map((text) => [text + catalogFooter, text]));
 legacyBodies.set(videoDescription + "点击关联商品，查看商品详情或定制同款。", videoDescription);
 
+const PLACEHOLDER_TITLES = new Set(["未命名作品"]);
+
+export function cleanPublicContentTitle(title: string | null | undefined): string {
+  const trimmed = (title ?? "").trim();
+  return !trimmed || PLACEHOLDER_TITLES.has(trimmed) ? "" : trimmed;
+}
+
 export function cleanPublicContentBody(body: string | null | undefined): string {
   if (!body) return "";
   return legacyBodies.get(body.replace(/\r\n/g, "\n")) ?? body;

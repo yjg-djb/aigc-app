@@ -36,7 +36,7 @@ export function ExpoFeedVideo({ uri, playing, style, onReady, onError, onProgres
     return () => {
       control.current = null;
       status.remove();progress.remove();playback.remove();
-      if (!instance.dispose()) callbacks.current.onError();
+      instance.dispose();
     };
   }, [player, uri, initialPositionSeconds]);
   useEffect(() => { control.current?.setPlaying(playing); }, [playing]);

@@ -6,7 +6,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useW
 
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
-import { cleanPublicContentBody } from "../../shared/content/storyBody.ts";
+import { cleanPublicContentBody, cleanPublicContentTitle } from "../../shared/content/storyBody.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
@@ -94,16 +94,18 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
   const run = (operation: () => Promise<unknown>) => actions.sessionStatus === "authenticated" ? void operation() : void actions.authenticate();
 
   const displayBody = cleanPublicContentBody(content.body);
+  const displayTitle = cleanPublicContentTitle(content.title);
+  const shareTitle = displayTitle || displayBody || "作品分享";
   if (authorVisible) return <PublicEntityDetailScreen entity={contentAuthorSummary(content.author)} backLabel="返回作品" onBack={() => setAuthorVisible(false)} onOpenContent={onOpenContent ? id => { setAuthorVisible(false); onOpenContent(id); } : undefined} onOpenProduct={id => { setAuthorVisible(false); onOpenProduct(id); }} />;
 
   return <View style={styles.screen}>
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={[styles.hero, dimensions.fontScale >= 1.5 && styles.heroLargeText]}>
-        {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${content.title}作品封面`} usage="display" resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><OutlineIcon name="image" size={36} color={colors.inverseMuted} /></View>}
+        {content.coverUrl ? <RemoteImage uri={content.coverUrl} label={`${shareTitle}作品封面`} usage="display" resizeMode={content.kind === "product" ? "contain" : "cover"} dark style={styles.heroImage} /> : <View style={styles.heroPlaceholder}><OutlineIcon name="image" size={36} color={colors.inverseMuted} /></View>}
         <View pointerEvents="none" style={styles.heroShade} />
         <View style={styles.heroCaption}>
           <View style={styles.heroBadge}><Text style={styles.inverseLabel}>{kindLabel(content.kind)}</Text></View>
-          <Text accessibilityRole="header" style={styles.heroTitle}>{content.title}</Text>
+          {displayTitle ? <Text accessibilityRole="header" style={styles.heroTitle}>{displayTitle}</Text> : null}
           <Text style={styles.heroMeta}>{content.author.name} · {new Date(content.publishedAt).toLocaleDateString("zh-CN")}</Text>
         </View>
         <Pressable accessibilityLabel="返回" accessibilityRole="button" onPress={onBack} style={[styles.heroAction, styles.back]}><AppIcon name="back" color={colors.inverse} size={24} /></Pressable>
@@ -134,7 +136,7 @@ function ContentDetailContent({ content, onBack, onContentChange, onOpenProduct,
       <Pressable accessibilityRole="button" onPress={() => setShareVisible(true)} style={styles.secondaryAction}><Text style={styles.label}>分享</Text></Pressable>
     </View>
     <PublicContentCommentsSheet content={content} visible={commentsVisible} onClose={() => setCommentsVisible(false)} onContentChange={onContentChange} />
-    <ShareSheet target={{ kind: "content", id: content.id, title: content.title }} title={content.title} coverUrl={content.coverUrl} authorName={content.author.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
+    <ShareSheet target={{ kind: "content", id: content.id, title: shareTitle }} title={shareTitle} coverUrl={content.coverUrl} authorName={content.author.name} visible={shareVisible} onClose={() => setShareVisible(false)} />
   </View>;
 }
 

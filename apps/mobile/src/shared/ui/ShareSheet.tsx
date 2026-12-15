@@ -276,7 +276,6 @@ export function ShareSheet({
                     <AppIcon name="plus" size={18} color={dark ? "rgba(255,255,255,0.78)" : "#52525B"} />
                   </View>
                   <Text numberOfLines={1} style={[styles.friendName, dark && styles.friendNameDark]}>{flow.authenticated ? "暂无好友" : "登录选好友"}</Text>
-                  <Text numberOfLines={1} style={[styles.friendRole, dark && styles.friendRoleDark]}>{flow.authenticated ? "私信后显示" : "站内直发"}</Text>
                 </Pressable>
               )}
             </ScrollView>
@@ -314,7 +313,6 @@ export function ShareSheet({
                 <View style={styles.subMetaRow}>
                   <View style={styles.subMetaCopy}>
                     <Text numberOfLines={1} style={[styles.subTitle, dark && styles.subTitleDark]}>私信发送给 {subMode.contact.name}</Text>
-                    <Text numberOfLines={1} style={[styles.subHint, dark && styles.subHintDark]}>附带「{title}」发送至站内会话</Text>
                   </View>
                 </View>
                 <TextInput
@@ -343,7 +341,6 @@ export function ShareSheet({
                 <View style={styles.subMetaRow}>
                   <View style={styles.subMetaCopy}>
                     <Text numberOfLines={1} style={[styles.subTitle, dark && styles.subTitleDark]}>转发到日常 · {title}</Text>
-                    <Text numberOfLines={1} style={[styles.subHint, dark && styles.subHintDark]}>将作为公开动态发布到你的个人主页与动态流</Text>
                   </View>
                 </View>
                 <TextInput

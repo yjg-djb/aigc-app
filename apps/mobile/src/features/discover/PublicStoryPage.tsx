@@ -9,7 +9,7 @@ import { createSessionBoundIdempotencyKey } from "../../platform/network/idempot
 import { publicContent } from "../../shared/content/publicContent.ts";
 import type { ContentReportCategory } from "../../shared/content/publicContentRepository.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
-import { cleanPublicContentBody } from "../../shared/content/storyBody.ts";
+import { cleanPublicContentBody, cleanPublicContentTitle } from "../../shared/content/storyBody.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { ACTIVE_NAVIGATION_APPEARANCE } from "../../shared/theme/sheetAppearance.ts";
 import { brandGradients, colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
@@ -245,8 +245,10 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const optionsIconColor = optionsDark ? colors.inverse : colors.ink;
   const optionsChevronColor = optionsDark ? "rgba(255,255,255,0.45)" : colors.muted;
   const displayBody = cleanPublicContentBody(content.body);
-  const cleanTitle = content.title.trim();
+  const cleanTitle = cleanPublicContentTitle(content.title);
   const showCombinedTitle = Boolean(cleanTitle && displayBody && !displayBody.startsWith(cleanTitle));
+  const hasCaption = Boolean(showCombinedTitle || displayBody || cleanTitle);
+  const shareTitle = cleanTitle || displayBody || "作品分享";
   return <View ref={page} collapsable={false} style={[styles.page, { height }]} testID="public-story-page">
     <Animated.View testID="story-media-frame" collapsable={false} style={[StyleSheet.absoluteFill, mediaStyle]}>
       <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={openOptions} />
@@ -266,24 +268,26 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       <RailAction icon="railShare" label={copy.share} count={content.metrics.shares} word={copy.share} onPress={() => setShareVisible(true)} />
     </ScrollView>
     <View style={styles.bottom} accessibilityElementsHidden={relatedProductsOpen} importantForAccessibility={relatedProductsOpen ? "no-hide-descendants" : "auto"}>
-      <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption}>
+      <ScrollView style={styles.captionScroll} contentContainerStyle={styles.caption} showsVerticalScrollIndicator={false}>
         <View style={styles.authorRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`打开${content.author.name}的主页`} onPress={() => setAuthorVisible(true)} style={styles.authorLink}><Text style={styles.author}>@{content.author.name}</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`打开${content.author.name}的主页`} hitSlop={{ top: 10, bottom: 4, left: 4, right: 12 }} onPress={() => setAuthorVisible(true)} style={styles.authorLink}><Text style={styles.author}>@{content.author.name}</Text></Pressable>
           {content.aiGenerated === true ? <View style={styles.aiBadge}><Text style={styles.aiBadgeText}>AI 生成</Text></View> : null}
         </View>
-        <Pressable accessibilityRole="button" accessibilityHint={copy.detailsHint} onPress={() => onOpenContent(content.id)} style={styles.captionAction}>
-          {showCombinedTitle ? (
-            <Text numberOfLines={3} style={styles.body}>
-              <Text style={styles.inlineTitle}>{cleanTitle}</Text>
-              <Text style={styles.inlineSeparator}> ｜ </Text>
-              {displayBody}
-            </Text>
-          ) : displayBody ? (
-            <Text numberOfLines={3} style={styles.body}>{displayBody}</Text>
-          ) : cleanTitle ? (
-            <Text numberOfLines={3} style={styles.body}><Text style={styles.inlineTitle}>{cleanTitle}</Text></Text>
-          ) : null}
-        </Pressable>
+        {hasCaption ? (
+          <Pressable accessibilityRole="button" accessibilityHint={copy.detailsHint} hitSlop={{ top: 6, bottom: 10, left: 4, right: 12 }} onPress={() => onOpenContent(content.id)} style={styles.captionAction}>
+            {showCombinedTitle ? (
+              <Text numberOfLines={3} style={styles.body}>
+                <Text style={styles.inlineTitle}>{cleanTitle}</Text>
+                <Text style={styles.inlineSeparator}> ｜ </Text>
+                {displayBody}
+              </Text>
+            ) : displayBody ? (
+              <Text numberOfLines={3} style={styles.body}>{displayBody}</Text>
+            ) : (
+              <Text numberOfLines={3} style={styles.body}><Text style={styles.inlineTitle}>{cleanTitle}</Text></Text>
+            )}
+          </Pressable>
+        ) : null}
       </ScrollView>
       {actions.mutation.feedback.status === "failure" ? <Pressable accessibilityRole="button" disabled={actions.sessionBusy} onPress={() => pendingOperation ? run(actions.mutation.retry) : setFeedbackVisible(true)} style={styles.feedbackButton}><Text accessibilityLiveRegion="polite" style={styles.muted}>{pendingOperation ? pendingLabel : copy.feedback}</Text></Pressable> : null}
       {content.relatedProductIds.length ? <View style={{ height: barHeight }} /> : null}
@@ -352,8 +356,8 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
       </View>
     </Modal>
     <ShareSheet
-      target={{ kind: "content", id: content.id, title: content.title }}
-      title={content.title}
+      target={{ kind: "content", id: content.id, title: shareTitle }}
+      title={shareTitle}
       coverUrl={content.coverUrl}
       authorName={content.author.name}
       recommendationSessionId={content.recommendation?.sessionId ?? null}
@@ -401,13 +405,13 @@ const styles = StyleSheet.create({
   followAction: { position: "absolute", top: touchTargets.minimum - 10, width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "flex-start" },
   followBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.railLike, borderWidth: 1.5, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },
   authorRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" },
-  authorLink: { minHeight: 36, justifyContent: "center", alignSelf: "flex-start" }, authorScreen: { flex: 1, backgroundColor: colors.canvas },
+  authorLink: { paddingVertical: 2, justifyContent: "center", alignSelf: "flex-start" }, authorScreen: { flex: 1, backgroundColor: colors.canvas },
   aiBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.pill, backgroundColor: "rgba(17, 24, 39, 0.56)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255, 255, 255, 0.28)" },
   aiBadgeText: { fontSize: 11, lineHeight: 15, fontWeight: "600", color: "rgba(255, 255, 255, 0.92)" },
   inverse: { ...typography.heading, color: colors.inverse }, muted: { ...typography.small, color: colors.inverseMuted },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "46%" },
-  captionScroll: { flexShrink: 1, marginRight: 78 }, caption: { paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.md }, author: { fontSize: 17, lineHeight: 23, fontWeight: "700", color: colors.inverse, textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
-  captionAction: { minHeight: touchTargets.minimum, marginTop: 4 }, inlineTitle: { fontSize: 14.5, lineHeight: 21, fontWeight: "700", color: colors.inverse }, inlineSeparator: { fontSize: 14.5, lineHeight: 21, color: "rgba(255,255,255,0.68)" }, body: { fontSize: 14.5, lineHeight: 21, color: "rgba(255,255,255,0.92)", textShadowColor: "rgba(0,0,0,0.42)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  captionScroll: { flexShrink: 1, marginRight: 78 }, caption: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: 10, gap: 4 }, author: { fontSize: 17, lineHeight: 22, fontWeight: "700", color: colors.inverse, textShadowColor: "rgba(0,0,0,0.45)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  captionAction: { paddingTop: 1 }, inlineTitle: { fontSize: 14.5, lineHeight: 20, fontWeight: "700", color: colors.inverse }, inlineSeparator: { fontSize: 14.5, lineHeight: 20, color: "rgba(255,255,255,0.68)" }, body: { fontSize: 14.5, lineHeight: 20, color: "rgba(255,255,255,0.92)", textShadowColor: "rgba(0,0,0,0.42)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
   feedbackButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   modalRoot: { flex: 1, justifyContent: "flex-end" }, scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   optionsScrim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0, 0, 0, 0.36)" },
