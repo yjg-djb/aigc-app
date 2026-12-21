@@ -192,7 +192,7 @@ export function ConnectedCartScreen({ onBack, onCheckout, onMarket, onOpenProduc
   const headerTitle = totalCartQuantity > 0 ? `购物车 (${totalCartQuantity})` : "购物车";
   const showFilterStrip = items.length > 0 && (customizableCount > 0 || invalidItems.length > 0);
 
-  const emptyCart = <CommerceReadStateView title="购物车为空" body="去市场挑选喜欢的商品吧。" actionLabel="浏览市场" onAction={onMarket} />;
+  const emptyCart = <CommerceReadStateView title="购物车为空" body="" actionLabel="浏览市场" onAction={onMarket} />;
   const designs = hasDesigns && onOpenDesign && session.sessionBinding
     ? <DesignerCartPanel key={`designer:${session.sessionBinding}`} binding={session.sessionBinding} onOpen={onOpenDesign} embedded emptyContent={cart.state.status === "empty" ? emptyCart : undefined} /> : null;
   const manageAction = items.length ? (

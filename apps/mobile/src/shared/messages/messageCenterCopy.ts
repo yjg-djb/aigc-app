@@ -4,7 +4,7 @@ export const messageCenterCopy = {
   accountChecking: "账号状态尚未确认，请返回账号页重新验证。", accountUnavailable: "当前账号暂不可使用消息，请返回账号页查看状态。",
   filters: { all: "全部", conversation: "会话", interaction: "互动", notification: "通知" },
   intros: { all: "与你有关的沟通与提醒", conversation: "客户、创作者与商家的沟通", interaction: "作品收获的喜欢与回应", notification: "订单进展、创作结果与系统消息" },
-  empty: "暂时没有消息", emptyBody: "新的沟通、互动和通知会出现在这里。", retry: "重试", more: "加载更多", earlier: "查看更早消息",
+  empty: "暂无消息", emptyBody: "", retry: "重试", more: "加载更多", earlier: "查看更早消息",
   readFailure: "消息读取失败，请检查网络后重试。", readStateFailure: "已读状态未同步，点击重试。", refreshFailure: "新消息暂时未同步，可下拉刷新。",
   send: "发送", sending: "发送中…", reply: "输入消息…", replyLabel: "消息内容", resend: "重试发送", sendFailure: "发送结果未确认，请重试核对。",
   unavailable: "对方账号暂时无法接收消息。", contextUnavailable: "关联内容已移除或暂时无法查看，仍可阅读会话。",

@@ -49,7 +49,7 @@ export function OwnedPublicationList({ header, ready, items, nextCursor,capped,m
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
       keyExtractor={(item) => item.id}
-      ListEmptyComponent={ready ? <View style={styles.empty}><Text accessibilityRole="header" style={styles.emptyTitle}>当前已加载记录中暂无{labels[filter]}作品</Text><Text style={styles.emptyBody}>{nextCursor ? "可以加载更多，或切换作品状态。" : "可以切换作品状态，或新建草稿。"}</Text></View> : null}
+      ListEmptyComponent={ready ? <View style={styles.empty}><Text accessibilityRole="header" style={styles.emptyTitle}>{filter === "all" ? "暂无作品" : `暂无${labels[filter]}作品`}</Text></View> : null}
       ListFooterComponent={ready ? <View style={styles.footer}>
         <Text accessibilityLiveRegion="polite" style={styles.loadedCopy}>{loadedCopy}</Text>
         {pageFailure ? <View accessibilityLiveRegion="assertive" accessibilityRole="alert" style={styles.pageFailure}><Text accessibilityRole="header" style={styles.reviewTitle}>更多记录读取失败</Text><Text style={styles.reviewBody}>{pageFailure.message}</Text><ProblemReference code={pageFailure.code} traceId={pageFailure.traceId} style={styles.pageMeta} /></View> : null}

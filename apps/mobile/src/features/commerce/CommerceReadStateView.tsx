@@ -27,7 +27,7 @@ export function CommerceReadStateView({ busy = false, title, body, failure, acti
         {busy ? <ActivityIndicator accessibilityLabel="正在读取" color={colors.inverse} /> : <OutlineIcon name="package" size={24} color={colors.inverse} />}
       </View>
       <Text accessibilityRole="header" style={styles.title}>{title}</Text>
-      <Text style={styles.body}>{body}</Text>
+      {body ? <Text style={styles.body}>{body}</Text> : null}
       {failure?.traceId ? <ProblemReference traceId={failure.traceId} style={styles.trace} /> : null}
       {actionLabel && onAction ? (
         <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.action, pressed && styles.pressed]}>

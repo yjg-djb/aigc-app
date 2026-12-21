@@ -66,7 +66,7 @@ export function TemplatePicker({ activeCategory, selectedId, onCategory, onSelec
               <View style={styles.templateFooter}>{!referenceOnly ? <Text style={styles.attributeCount}>可定制属性 5 组</Text> : null}<View style={styles.selectAction}><Text style={styles.selectLabel}>{selectedId === item.id ? "当前模板" : "选择"}</Text>{selectedId !== item.id ? <AppIcon color={colors.info} name="chevron-right" size={14} /> : null}</View></View>
             </View>
           </Pressable>
-        )) : <View style={styles.emptyTemplates}><Text style={styles.emptyIcon}>▧</Text><Text style={styles.emptyTitle}>这里还没有模板</Text><Text style={styles.emptyBody}>可以先从推荐模板开始</Text></View>}
+        )) : <View style={styles.emptyTemplates}><Text style={styles.emptyIcon}>▧</Text><Text style={styles.emptyTitle}>暂无模板</Text></View>}
       </ScrollView>
     </View>
   );

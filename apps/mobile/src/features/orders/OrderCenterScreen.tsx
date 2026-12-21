@@ -133,7 +133,7 @@ export function OrderCenterScreen({ onAfterSales, onBack, onOpenOrder }: OrderCe
           onEndReachedThreshold={0.4}
           refreshControl={<RefreshControl refreshing={false} onRefresh={orders.retry} accessibilityLabel="刷新订单" />}
           ListHeaderComponent={<View style={styles.listHeader}><Text accessibilityRole="header" style={styles.listTitle}>{sectionTitle}</Text><Text style={styles.listCount}>{countLabel}</Text></View>}
-          ListEmptyComponent={<View accessibilityRole="summary" style={styles.emptyState}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><AppIcon color={colors.muted} name="check" size={24} /></View><Text style={styles.emptyTitle}>没有匹配订单</Text><Text style={styles.emptyBody}>{query ? "没有找到匹配的订单，请换个订单号或商品关键词。" : "当前筛选下没有订单。"}</Text></View>}
+          ListEmptyComponent={<View accessibilityRole="summary" style={styles.emptyState}><View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><AppIcon color={colors.muted} name="check" size={24} /></View><Text style={styles.emptyTitle}>{query ? "未找到匹配订单" : "暂无订单"}</Text></View>}
           ListFooterComponent={visibleOrders.length ? <OrderListFooter failure={orders.loadMoreFailure} hasMore={Boolean(page?.nextCursor)} loading={orders.loadingMore} onLoadMore={orders.loadMore} /> : null}
           renderItem={({ item }) => <OrderCard order={item} onOpen={() => onOpenOrder(item.id)} />}
           showsVerticalScrollIndicator={false}

@@ -185,9 +185,6 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
             <View style={styles.empty}>
               <OutlineIcon name="package" size={28} color={colors.muted} />
               <Text style={messageStyles.label}>暂无交易与订单通知</Text>
-              <Text style={[messageStyles.muted, styles.emptyBody]}>
-                发货、退款到账或需要您处理的售后进展会在这里及时提醒。
-              </Text>
             </View>
           ) : null
         }

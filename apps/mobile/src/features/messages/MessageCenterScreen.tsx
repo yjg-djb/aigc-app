@@ -107,7 +107,7 @@ export function MessageCenterScreen({
     <FlatList ref={list} data={rows} keyExtractor={row => row.key} refreshing={false} onRefresh={() => { void query.refresh(); void center.refresh(); }}
       onScroll={event => { if (restored.current) center.rememberInboxOffset(event.nativeEvent.contentOffset.y); }} scrollEventThrottle={100}
       onContentSizeChange={() => { if (query.value && !restored.current) { list.current?.scrollToOffset({ offset: center.readInboxOffset(), animated: false }); restored.current = true; } }}
-      ListEmptyComponent={active && !query.loading && !query.error ? <View style={styles.empty}><Text style={messageStyles.label}>{copy.empty}</Text><Text style={messageStyles.muted}>{copy.emptyBody}</Text></View> : null}
+      ListEmptyComponent={active && !query.loading && !query.error ? <View style={styles.empty}><Text style={messageStyles.label}>{copy.empty}</Text>{copy.emptyBody ? <Text style={messageStyles.muted}>{copy.emptyBody}</Text> : null}</View> : null}
       ListFooterComponent={query.value?.nextCursor ? <MessageButton label={copy.more} disabled={busy} onPress={() => { void loadMore(); }} /> : null}
       renderItem={({ item: row }) => {
         if (row.rowKind === "trade-channel") {

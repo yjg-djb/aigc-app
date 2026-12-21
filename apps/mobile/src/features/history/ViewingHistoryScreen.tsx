@@ -224,7 +224,7 @@ function HistoryStateCard({ title, body, action, alert = false, onAction }: { ti
     <View accessibilityRole={alert ? "alert" : "summary"} style={styles.emptyState}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.emptyMark}><AppIcon color={colors.muted} name="check" size={24} /></View>
       <Text accessibilityLiveRegion="polite" style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyBody}>{body}</Text>
+      {body ? <Text style={styles.emptyBody}>{body}</Text> : null}
       {action && onAction ? <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.resetButton, pressed && styles.pressed]}><Text style={styles.resetButtonText}>{action}</Text></Pressable> : null}
     </View>
   );
