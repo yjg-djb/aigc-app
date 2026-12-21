@@ -205,11 +205,13 @@ function MarketHeader({ tabs, onOpenSearch, state, data, query, onQueryChange, o
     {tabs}
     <MarketRefreshNotice visible={Boolean(refreshError && data)} busy={refreshing} onRetry={onRetry} />
     <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onOpenSearch} style={styles.search}><SearchGlyph /><Text style={styles.searchPlaceholder}>{copy.search}</Text></Pressable>
-    {state.status === "loading" ? <CardsSkeleton label={messages.loading} count={4} imageHeight={170} style={{ marginTop: spacing.sm }} /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} body={messages.emptyBody} action={messages.retry} onAction={onRetry} /> : null}
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
-      {[null, ...presentation.categories].map(value => <Pressable key={value ?? "all"} accessibilityRole="button" accessibilityState={{ selected: category === value }} onPress={() => onCategory(value)} style={styles.categoryChip}><View style={[styles.categoryChipSurface, category === value && styles.categoryChipSelected]}><Text style={[styles.categoryChipText, category === value && styles.categoryChipTextSelected]}>{value ?? messages.all}</Text></View></Pressable>)}
-    </ScrollView>
-    {data && presentation.products.length === 0 ? <MarketStateCard title={query || category || filter !== "all" ? messages.searchEmpty : messages.empty} body={query || category || filter !== "all" ? messages.searchEmptyBody : messages.emptyBody} action={messages.reset} onAction={() => { onQueryChange(""); onCategory(null); onFilter("all"); }} /> : null}
+    {state.status === "loading" ? <CardsSkeleton label={messages.loading} count={4} imageHeight={170} style={{ marginTop: spacing.sm }} /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} action={messages.retry} onAction={onRetry} /> : null}
+    {state.status !== "empty" ? (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
+        {[null, ...presentation.categories].map(value => <Pressable key={value ?? "all"} accessibilityRole="button" accessibilityState={{ selected: category === value }} onPress={() => onCategory(value)} style={styles.categoryChip}><View style={[styles.categoryChipSurface, category === value && styles.categoryChipSelected]}><Text style={[styles.categoryChipText, category === value && styles.categoryChipTextSelected]}>{value ?? messages.all}</Text></View></Pressable>)}
+      </ScrollView>
+    ) : null}
+    {state.status === "content" && data && presentation.products.length === 0 ? <MarketStateCard title={query || category || filter !== "all" ? messages.searchEmpty : messages.empty} action={query || category || filter !== "all" ? messages.reset : messages.retry} onAction={query || category || filter !== "all" ? () => { onQueryChange(""); onCategory(null); onFilter("all"); } : onRetry} /> : null}
     {!data ? <View style={styles.gridPlaceholder}><View style={styles.emptyProduct} /><View style={styles.emptyProduct} /></View> : null}
     {state.status === "error" ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: details }} onPress={() => setDetails(value => !value)} style={styles.connectionDetails}><Text style={styles.loadedScope}>{details ? messages.hideDetails : messages.details}</Text></Pressable> : null}
     {details ? <View style={styles.connectionPanel}>

@@ -172,7 +172,9 @@ describe("market 关注 tab", () => {
     h.following = ready({ stores: [], suggestions: [store(S1, "微光首饰")], products: [] });
     const view = render(<MarketFollowingSection onOpenStore={vi.fn()} onOpenProduct={vi.fn()} onFindStores={vi.fn()} />);
     expect(view.getByText("还没有关注店铺")).toBeDefined();
+    expect(view.queryByText("关注喜欢的店铺，第一时间看到上新。")).toBeNull();
     expect(view.getByRole("button", { name: "关注店铺" })).toBeDefined();
-    expect(view.getByText("关注的店铺暂时没有在售商品")).toBeDefined();
+    expect(view.getByText("暂无上新商品")).toBeDefined();
+    expect(view.getByRole("button", { name: "去推荐逛逛" })).toBeDefined();
   });
 });

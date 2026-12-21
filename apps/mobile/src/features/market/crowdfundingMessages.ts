@@ -3,7 +3,7 @@ import { formatMoney } from "../../shared/commerce/money.ts";
 export const crowdfundingMessages = {
   filters: { live: "进行中", ending: "即将截止", succeeded: "已达成" },
   loading: "正在加载众筹…", error: "众筹暂时无法读取", errorBody: "请检查网络后重试。", retry: "重新加载",
-  empty: { live: "暂时没有进行中的众筹", ending: "暂时没有即将截止的众筹", succeeded: "还没有已达成的众筹" },
+  empty: { live: "暂无进行中的众筹", ending: "暂无即将截止的众筹", succeeded: "暂无已达成的众筹" },
   badge: { live: (days: string) => `众筹中 · ${days}`, succeeded: "已达成 · 待定价", priced: "已达成 · 已上架", failed: "未达成 · 已结束" },
   target: (store: string, target: number) => `${store} · 满 ${target} 件开产`,
   reserved: (count: number) => `${count} 人次已预约`, remaining: (count: number) => count > 0 ? `还差 ${count} 件` : "已满目标",

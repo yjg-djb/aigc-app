@@ -65,6 +65,16 @@ describe("market 众筹 list", () => {
     fireEvent.click(view.getByRole("button", { name: "已达成" }));
     expect(h.listFilters.at(-1)).toBe("succeeded");
   });
+
+  it("shows concise empty state without redundant explainer copy when no campaigns exist", () => {
+    h.list = { read: { status: "ready", data: { items: [], nextCursor: null } }, retry: vi.fn(), loadMore: vi.fn(), loadingMore: false, moreFailed: false, capped: false };
+    const browse = vi.fn();
+    const view = render(<MarketCrowdfundingSection onOpenCampaign={vi.fn()} onBrowseRecommended={browse} />);
+    expect(view.getByText("暂无进行中的众筹")).toBeDefined();
+    expect(view.queryByText(/热门定制项目/)).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "去推荐逛逛" }));
+    expect(browse).toHaveBeenCalledOnce();
+  });
 });
 
 describe("campaign page", () => {

@@ -72,7 +72,7 @@ function FollowingSourceList({ source, onSource, header, onOpenStore, onOpenProd
               </Pressable>
             </ScrollView>
           </View> : !following.storesLoading && !following.storesError ? <View style={styles.emptyStores}>
-            <Text style={styles.heading}>{copy.emptyTitle}</Text><Text style={styles.meta}>{copy.emptyBody}</Text>
+            <Text style={styles.heading}>{copy.emptyTitle}</Text>
             {suggestions.length ? <Text style={[styles.label, styles.suggestionsTitle]}>{copy.suggestions}</Text> : null}
             {suggestions.map(store => <FollowRow key={store.id} store={store} following={false} onOpen={() => onOpenStore(store)} onSettled={following.refresh} />)}
           </View> : null}
@@ -86,7 +86,7 @@ function FollowingSourceList({ source, onSource, header, onOpenStore, onOpenProd
         onAction={requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn)} />
         : view.status === "loading" ? <MarketStateCard title={copy.loading} body="" busy />
         : view.status === "error" ? <MarketStateCard alert title={copy.error} body={copy.errorBody} action={marketMessages.retry} onAction={following.retry} />
-        : <Text style={styles.empty}>{source === "stores" ? copy.storesEmpty : copy.favoritesEmpty}</Text>}
+        : <MarketStateCard title={source === "stores" ? copy.storesEmpty : copy.favoritesEmpty} action={copy.browseRecommended} onAction={onFindStores} />}
       renderItem={({ item: row }) => <MarketProductRow single={columns === 1}>{row.map(product => <MarketProductCard key={product.id}
         name={product.name} imageUrl={product.coverUrl} storeName={product.storeName} price={formatMarketPrice(product.basePrice, product.currency)}
         customizable={product.customizable} width={grid.cardWidth} badge={source === "stores" && product.isNew ? copy.newBadge : undefined} productId={product.id} onOpen={() => onOpenProduct(product.id)} />)}</MarketProductRow>}

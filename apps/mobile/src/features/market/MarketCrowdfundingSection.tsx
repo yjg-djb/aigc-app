@@ -46,7 +46,6 @@ function CampaignList({ filter, onFilter, header, onOpenCampaign, onBrowseRecomm
       : <View style={styles.emptyCard}>
           <View style={styles.emptyMark}><Text style={styles.emptyGlyph}>✦</Text></View>
           <Text style={styles.emptyTitle}>{copy.empty[filter]}</Text>
-          <Text style={styles.emptyHint}>{copy.emptyHint}</Text>
           {onBrowseRecommended ? <Pressable accessibilityRole="button" onPress={onBrowseRecommended} style={({ pressed }) => [styles.emptyCta, pressed && styles.pressed]}>
             <Text style={styles.emptyCtaText}>{copy.browseRecommended}</Text>
           </Pressable> : null}
@@ -139,7 +138,6 @@ const styles = StyleSheet.create({
   emptyMark: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.raisedSurface, alignItems: "center", justifyContent: "center", marginBottom: spacing.sm },
   emptyGlyph: { fontSize: 20, color: colors.ink },
   emptyTitle: { ...typography.heading, color: colors.ink, textAlign: "center" },
-  emptyHint: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: spacing.xxs },
   emptyCta: { minHeight: 38, marginTop: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   emptyCtaText: { ...typography.small, color: colors.inverse, fontWeight: "700" },
   empty: { ...typography.body, color: colors.muted, textAlign: "center", padding: spacing.lg },
