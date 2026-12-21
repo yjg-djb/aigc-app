@@ -173,4 +173,43 @@ describe("Build 43 home caption title cleanup and background/foreground media re
     act(() => captured.imageProps.at(-1)?.onLoad?.());
     expect(view.queryByTestId("logo-reveal-loading")).toBeNull();
   });
+
+  it("StoryMedia shows Douyin bottom buffering bar after 350ms and reveals video via progress even if iOS misses onFirstFrameRender", () => {
+    vi.useFakeTimers();
+    function FakeVideo(props: FeedVideoProps) {
+      captured.videoProps.push(props);
+      return <span>video:{props.uri}</span>;
+    }
+    const content = {
+      id: "work-buffer",
+      kind: "video",
+      title: "可颂耳机壳",
+      body: "创意耳机壳",
+      coverUrl: null,
+      videoUrl: "https://api.fcztcx.com/app-api/api/ai/materials/video-buf/public",
+      publicationVersion: 1,
+    } as PublicContent;
+
+    const view = render(
+      <ScreenFocusContext.Provider value={true}>
+        <ConsumerMediaProvider runtime={{ Video: FakeVideo, voice: null, sharing: null }}>
+          <StoryMedia content={content} inWindow active obscured={false} bufferBottomOffset={44} />
+        </ConsumerMediaProvider>
+      </ScreenFocusContext.Provider>,
+    );
+
+    // No flash before 350ms.
+    act(() => vi.advanceTimersByTime(300));
+    expect(view.queryByTestId("story-video-buffering-bar")).toBeNull();
+
+    // After 350ms buffering, bottom breathing bar appears.
+    act(() => vi.advanceTimersByTime(60));
+    expect(view.getByTestId("story-video-buffering-bar")).toBeDefined();
+
+    // Even if native onFirstFrameRender (onReady) never fires on iOS, real playback progress past 0.15s reveals video and hides bar.
+    act(() => captured.videoProps.at(-1)?.onProgress?.(0.25, true));
+    const latestStyle = Object.assign({}, ...[captured.videoProps.at(-1)!.style].flat(Infinity));
+    expect(latestStyle.opacity).toBe(1);
+    expect(view.queryByTestId("story-video-buffering-bar")).toBeNull();
+  });
 });

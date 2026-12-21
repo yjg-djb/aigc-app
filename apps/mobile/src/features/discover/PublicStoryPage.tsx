@@ -251,7 +251,7 @@ export const PublicStoryPage = memo(function PublicStoryPage({ playbackMemory, o
   const shareTitle = cleanTitle || displayBody || "作品分享";
   return <View ref={page} collapsable={false} style={[styles.page, { height }]} testID="public-story-page">
     <Animated.View testID="story-media-frame" collapsable={false} style={[StyleSheet.absoluteFill, mediaStyle]}>
-      <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} onProgress={recommendation.onProgress} onFeedback={openOptions} />
+      <StoryMedia key={`${content.id}:${content.publicationVersion}:${content.videoUrl}`} content={content} active={active} current={current} inWindow={inWindow} obscured={mediaObscured} memory={playbackMemory} bufferBottomOffset={content.relatedProductIds.length ? barHeight : 0} onProgress={recommendation.onProgress} onFeedback={openOptions} />
     </Animated.View>
     <Animated.View collapsable={false} pointerEvents="box-none" style={[StyleSheet.absoluteFill, { opacity: overlayOpacity }]}>
     <View pointerEvents="none" style={styles.shade} />

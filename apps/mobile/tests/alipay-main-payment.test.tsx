@@ -97,6 +97,15 @@ it("compact cashier omits routine status text but preserves explicit payment and
   await waitFor(() => expect(h.pay).toHaveBeenCalledOnce());
   await act(async () => finish({ status: "cancelled", providerCode: "6001" }));
   await waitFor(() => expect(state.refreshes()).toBe(1));
-  expect(screen.getByText("支付结果待确认")).toBeTruthy(); expect(screen.queryByText("已确认支付")).toBeNull();
-  expect(pay.disabled).toBe(true); expect(h.write).toHaveBeenCalledOnce();
+  expect(screen.getByText("支付结果待确认")).toBeTruthy();
+  expect(screen.queryByText("已有支付记录尚待订单确认，请先核对结果，避免重复付款。")).toBeNull();
+  expect(screen.queryByText("已确认支付")).toBeNull();
+  expect(pay.disabled).toBe(true);
+  expect(h.write).toHaveBeenCalledOnce();
+  // Once auto-polling stops, the disabled pay button is replaced by a single primary "继续支付" action and inline refresh pill.
+  fireEvent.click(screen.getByRole("button", { name: "停止自动查看" }));
+  await waitFor(() => expect(screen.getByRole("button", { name: "继续前往支付宝付款" })).toBeTruthy());
+  expect(screen.queryByRole("button", { name: "支付宝支付" })).toBeNull();
+  expect(screen.getByRole("button", { name: "持续查看结果" })).toBeTruthy();
+  expect(h.write).toHaveBeenCalledOnce();
 });

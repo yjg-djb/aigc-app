@@ -52,7 +52,9 @@ it("direct checkout ignores the cart, quotes just the selection, and opens the c
   const order = { createdAt: "2026-10-07T00:00:00Z", updatedAt: "2026-10-07T00:00:00Z", fulfillments: [], id: "order-direct", number: "OD-direct", status: "pending_payment", paymentStatus: "unpaid", currency: "CNY", subtotal: 1199, shippingFee: 0, discount: 0, total: 1199, note: "", address,
     items: [{ productId: "product-A", variantId: null, quantity: 1, priceVersion: "price-v1", customization: {}, unitPrice: 1199, lineTotal: 1199 }] };
   h.commit.mockResolvedValue({ order }); h.getOrder.mockResolvedValue(order); h.consume.mockResolvedValue({});
-  const view = render(<DirectCheckoutScreen purchase={{ productId: "product-A", variantId: null, quantity: 1, expectedPriceVersion: "price-v1", product: cart.items[0]!.product }} onBack={vi.fn()} onOpenAddresses={vi.fn()} onOpenOrder={vi.fn()} />);
+  const onBack = vi.fn();
+  const onOpenOrder = vi.fn();
+  const view = render(<DirectCheckoutScreen purchase={{ productId: "product-A", variantId: null, quantity: 1, expectedPriceVersion: "price-v1", product: cart.items[0]!.product }} onBack={onBack} onOpenAddresses={vi.fn()} onOpenOrder={onOpenOrder} />);
   await waitFor(() => expect(view.getByRole("button", { name: "去支付" }).hasAttribute("disabled")).toBe(false));
   expect(h.preflight.mock.calls[0][0]).toMatchObject({ source: "direct", expectedCartVersion: null, items: [{ productId: "product-A", quantity: 1 }] });
   expect(h.prepare).not.toHaveBeenCalled(); expect(h.cartRead).not.toHaveBeenCalled();
@@ -61,6 +63,10 @@ it("direct checkout ignores the cart, quotes just the selection, and opens the c
   expect(view.getByTestId("cashier-payment").getAttribute("data-order")).toBe("order-direct");
   expect(view.getByTestId("cashier-payment").getAttribute("data-compact")).toBe("true");
   expect(h.listCart).not.toHaveBeenCalled(); expect(h.commit).toHaveBeenCalledOnce(); expect(h.getOrder).toHaveBeenCalledWith("order-direct");
+  // Leaving the cashier goes to the unpaid order detail ("等待付款"), never popping back to Market/Cart.
+  fireEvent.click(view.getByRole("button", { name: "返回" }));
+  expect(onOpenOrder).toHaveBeenCalledWith("order-direct");
+  expect(onBack).not.toHaveBeenCalled();
 });
 it("direct and cart checkout cannot recover each other's submission", async () => {
   const view = page(); await waitFor(() => expect(h.recovery).toHaveBeenCalledOnce());

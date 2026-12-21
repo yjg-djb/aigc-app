@@ -10,7 +10,7 @@ export function ExpoFeedVideo({ uri, playing, style, onReady, onError, onProgres
   useLayoutEffect(() => { callbacks.current = { onReady, onError, onProgress }; desired.current = playing; }, [onReady, onError, onProgress, playing]);
   const player = useVideoPlayer(null, value => {
     value.loop = true;
-    value.timeUpdateEventInterval = 1;
+    value.timeUpdateEventInterval = 0.25;
     value.keepScreenOnWhilePlaying = true;
     value.staysActiveInBackground = false;
     value.showNowPlayingNotification = false;

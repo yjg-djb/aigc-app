@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import type { CommerceReadFailure, CommerceReadState } from "../../shared/commerce/commerceReadState.ts";
-import type { CommerceAddress, CommerceCartSnapshot } from "../../shared/commerce/commerceTypes.ts";
+import type { CommerceAddress, CommerceCartSnapshot, CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
@@ -39,6 +39,10 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
   const retryAddresses = addresses.retry;
   const retryCart = cart.retry;
   const [autoRefreshedVersion, setAutoRefreshedVersion] = useState<string | null>(null);
+  const [committedOrder, setCommittedOrder] = useState<{ readonly binding: string | null; readonly order: CommerceOrder } | null>(null);
+  const rememberCommittedOrder = useCallback((order: CommerceOrder) => {
+    setCommittedOrder({ binding: session.sessionBinding, order });
+  }, [session.sessionBinding]);
   const refreshAuthority = useCallback(() => { retryAddresses(); retryCart(); }, [retryAddresses, retryCart]);
   const requestLogin = useLoginRedirect();
   const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
@@ -58,6 +62,9 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
     setAutoRefreshedVersion(reasonCode ? authorityVersion : null);
     refreshAuthority();
   }, [authorityVersion, refreshAuthority]);
+  if (committedOrder && committedOrder.binding === session.sessionBinding) {
+    return <CheckoutCashier order={committedOrder.order} onBack={() => onOpenOrder(committedOrder.order.id)} onOpenOrder={onOpenOrder} />;
+  }
   if (boundary && boundary.kind !== "cart-empty") {
     const action = boundary.failure?.status === "authentication-required"
       ? { label: session.status === "unverified" ? "重新验号" : "安全登录", run: () => void authenticate() }
@@ -93,6 +100,7 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
       emptyCartState={emptyCartState}
       onBack={onBack}
       onOpenOrder={onOpenOrder}
+      onOrderCreated={rememberCommittedOrder}
       onOpenAddresses={onOpenAddresses}
       onRefreshAuthority={handleRefreshAuthority}
       sessionBinding={session.sessionBinding}
@@ -100,7 +108,7 @@ export function ConnectedCheckoutScreen({ selectedItemIds, onBack, onMarket, onO
   );
 }
 
-export function CheckoutSessionContent({ addresses, authenticate, autoRefreshOnPreflightConflict = true, cart, purchase, emptyCartState, onBack, onOpenOrder, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
+export function CheckoutSessionContent({ addresses, authenticate, autoRefreshOnPreflightConflict = true, cart, purchase, emptyCartState, onBack, onOpenOrder, onOrderCreated, onOpenAddresses, onRefreshAuthority, sessionBinding }: {
   readonly addresses: readonly CommerceAddress[];
   readonly authenticate: () => void | Promise<unknown>;
   readonly autoRefreshOnPreflightConflict?: boolean;
@@ -109,6 +117,7 @@ export function CheckoutSessionContent({ addresses, authenticate, autoRefreshOnP
   readonly emptyCartState?: { readonly title: string; readonly body: string; readonly actionLabel: string; readonly onAction: () => void };
   readonly onBack: () => void;
   readonly onOpenOrder: (orderId: string) => void;
+  readonly onOrderCreated?: (order: CommerceOrder) => void;
   readonly onOpenAddresses: () => void;
   readonly onRefreshAuthority: (reasonCode?: string) => void;
   readonly sessionBinding: string | null;
@@ -123,9 +132,11 @@ export function CheckoutSessionContent({ addresses, authenticate, autoRefreshOnP
   const { preflight, state } = checkout;
   // Read-only pricing starts after submission recovery; entering checkout never creates an order.
   useEffect(() => { if (state.status === "idle" && snapshot) void preflight(snapshot); }, [state.status, snapshot, preflight]);
+  useEffect(() => { if (state.status === "success") onOrderCreated?.(state.order); }, [state, onOrderCreated]);
 
   if (checkout.state.status === "success") {
-    return <CheckoutCashier order={checkout.state.order} onBack={onBack} onOpenOrder={onOpenOrder} />;
+    const createdOrder = checkout.state.order;
+    return <CheckoutCashier order={createdOrder} onBack={() => onOpenOrder(createdOrder.id)} onOpenOrder={onOpenOrder} />;
   }
 
   // Wait for submission recovery before claiming selected items are gone (handles lost-response partial/full checkout).

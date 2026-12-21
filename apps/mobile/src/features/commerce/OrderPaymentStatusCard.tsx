@@ -37,8 +37,15 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false,
   const formattedTotal = formatCommerceMoney(order.total, order.currency);
 
   const compactReadFailure = Boolean(view.failureBody && !payment.state.creationUnconfirmed && payment.state.failure?.recovery !== "sign-in" && payment.state.phase !== "unavailable");
+  const showContinueAlipay = Boolean(view.showPay && alipay.canContinuePending);
+  const compactPendingStatus = Boolean(
+    !compactReadFailure && !view.failureBody && !view.pauseBody
+    && view.tone === "neutral" && payment.state.authority
+    && (view.canObserve || (view.busy && view.title === copy.pendingTitle)),
+  );
   const showCompactStatus = !routine && (
     view.busy
+    || compactPendingStatus
     || Boolean(view.failureBody)
     || Boolean(view.pauseBody)
     || Boolean(payment.state.authority)
@@ -88,12 +95,31 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false,
                         </Pressable>
                       ) : null}
                     </View>
+                  ) : compactPendingStatus ? (
+                    <View style={styles.compactPendingRow}>
+                      <View style={styles.compactPendingLeft}>
+                        <View accessible={false} style={styles.compactPendingDot} />
+                        <Text style={styles.compactPendingText}>{view.title}</Text>
+                      </View>
+                      {view.busy ? (
+                        <Text style={styles.compactMeta}>{view.activity ?? "核对中…"}</Text>
+                      ) : view.canObserve ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={copy.observe}
+                          onPress={payment.observe}
+                          style={({ pressed }) => [styles.compactRetryPill, pressed && styles.pressed]}
+                        >
+                          <Text style={styles.compactRetryText}>刷新状态</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                   ) : (
                     <>
-                      {payment.state.authority || view.tone === "attention" ? (
+                      {view.tone === "attention" || (!view.showPay && payment.state.authority) ? (
                         <>
-                          <Text style={[styles.compactStatusTitle, view.tone === "success" && styles.success, view.tone === "attention" && styles.attention]}>{view.title}</Text>
-                          <Text style={styles.compactStatusBody}>{view.body}</Text>
+                          <Text style={[styles.compactStatusTitle, view.tone === "attention" && styles.attention]}>{view.title}</Text>
+                          {view.tone === "attention" ? <Text style={styles.compactStatusBody}>{view.body}</Text> : null}
                         </>
                       ) : null}
                       {view.activity ? <Text style={styles.compactMeta}>{view.activity}</Text> : null}
@@ -135,7 +161,16 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false,
                 {view.showPay && payment.wechatpayAvailable ? (
                   <Action primary fullWidth disabled={!wechat.canBegin} label={copy.payWechat} onPress={() => payment.begin("wechatpay")} />
                 ) : null}
-                {view.showPay && (payment.alipayAvailable || consent?.enabled) ? (
+                {showContinueAlipay ? (
+                  <Action
+                    primary
+                    fullWidth
+                    disabled={Boolean(consent?.enabled && !consent.accepted)}
+                    accessibilityLabel={copy.continueAlipay}
+                    label={`继续支付 ${formattedTotal}`}
+                    onPress={payment.continuePending}
+                  />
+                ) : view.showPay && (payment.alipayAvailable || consent?.enabled) ? (
                   <Action
                     primary
                     fullWidth
@@ -145,12 +180,9 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false,
                     onPress={() => payment.begin("alipay")}
                   />
                 ) : null}
-                {view.showPay && alipay.canContinuePending ? (
-                  <Action primary fullWidth disabled={Boolean(consent?.enabled && !consent.accepted)} label={copy.continueAlipay} onPress={payment.continuePending} />
-                ) : null}
                 {view.canRetry ? <Action fullWidth label={copy.retryOriginal} onPress={payment.retry} /> : null}
                 {view.canRead && !routine && !view.canObserve && !compactReadFailure ? <Action fullWidth label={copy.read} onPress={payment.read} /> : null}
-                {view.canObserve ? <Action fullWidth label={copy.observe} onPress={payment.observe} /> : null}
+                {view.canObserve && !compactPendingStatus ? <Action fullWidth label={copy.observe} onPress={payment.observe} /> : null}
                 {view.canPause ? <Action fullWidth label={copy.pause} onPress={payment.pause} /> : null}
                 {view.canRefreshOrder ? <Action fullWidth label={copy.refreshOrder} onPress={onRefreshOrder} /> : null}
               </View>
@@ -244,6 +276,10 @@ const styles = StyleSheet.create({
   compactStatusBody: { ...typography.small, color: colors.secondaryInk },
   compactMeta: { ...typography.small, color: colors.muted },
   compactFailureRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  compactPendingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  compactPendingLeft: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
+  compactPendingDot: { width: 7, height: 7, borderRadius: 3.5, backgroundColor: colors.warning },
+  compactPendingText: { ...typography.small, color: colors.warning, fontWeight: "600" },
   compactFailureText: { ...typography.small, color: colors.warning, flex: 1 },
   compactRetryPill: { minHeight: 32, paddingHorizontal: 14, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   compactRetryText: { ...typography.caption, color: colors.ink, fontWeight: "700" },
