@@ -121,7 +121,10 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         owner.fence(); owner.client = client;
         if (projectScoped) selected.current = projectId && taskId ? { version: 1, accountId: client.accountId, projectId, agent, id: taskId } : null;
         const [terms, history, drafts, models, observed] = await Promise.all([
-          client.policies(), projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(agent === "display" ? { creative: "confirmed" } : {}),
+          client.policies(),
+          projectScoped
+            ? (projectId ? client.history({ projectId }).catch(() => ({ items: [], nextAfter: null })) : Promise.resolve({ items: [], nextAfter: null }))
+            : client.history(agent === "display" ? { creative: "confirmed" } : {}),
           projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts(), agent === "display" ? client.models() : Promise.resolve({ models: [], nextAfter: null }),
           selected.current ? client.get(selected.current).then(task => ({ task, error: null }), error => ({ task: null, error: agentWorkspaceError(error, "read") }))
             : Promise.resolve({ task: null, error: null }),
@@ -143,9 +146,11 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           // A saved draft does not say whether a previous mount already submitted it.
           uncertainCanvasSubmissions.current.add(draft.command.body.idempotencyKey);
         }
+        const initialHistory = recovered?.state === "completed" && !history.items.some(item => item.id === recovered.id)
+          ? [recovered, ...history.items] : history.items;
         const eventVersion = ++owner.eventVersion;
         setState(current => ({ ...current, scopeKey, owner, eventVersion, loading: false, busy: false, error: observed.error, confirmed: null, client, terms,
-          history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter,
+          history: initialHistory, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter,
           models: models.models, modelsAfter: models.nextAfter, task: recovered,
           ...(canvas ? { draft, submissionUnconfirmed: !!canvasCommand.current } : {}),
           ...(recovered ? { draft: null, submissionUnconfirmed: false } : {}) }));
@@ -172,9 +177,21 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     catch (error) { if (owner.active) update(owner, { error: agentWorkspaceError(error) }); }
     finally { if (owner.active) { owner.busy = false; update(owner, { busy: false }); } }
   }, [currentOwner, update]);
+  const mergeCompletedTask = (items: readonly AgentTask[], task: AgentTask | null): readonly AgentTask[] => {
+    if (!task || task.state !== "completed") return items;
+    const index = items.findIndex(item => item.id === task.id);
+    if (index === -1) return [task, ...items];
+    const next = [...items];
+    next[index] = task;
+    return next;
+  };
   async function reloadLists(client: AgentWorkspaceClient, owner: Lease) {
-    const [history, drafts] = await Promise.all([projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.history(agent === "display" ? { creative: "confirmed" } : {}),
-      projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts()]); owner.fence();
+    const [history, drafts] = await Promise.all([
+      projectScoped
+        ? (projectId ? client.history({ projectId }).catch(() => ({ items: [], nextAfter: null })) : Promise.resolve({ items: [], nextAfter: null }))
+        : client.history(agent === "display" ? { creative: "confirmed" } : {}),
+      projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts(),
+    ]); owner.fence();
     update(owner, { history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter });
   }
   function openTask(task: AgentTask) {
@@ -182,7 +199,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
     void run(async (client, owner) => {
       const reference = taskReference(client.accountId, task), current = await client.get(reference); owner.fence();
       selected.current = reference; readAttempt.current = 0;
-      update(owner, { task: current, draft: null, confirmed: null, submissionUnconfirmed: false });
+      update(owner, { task: current, history: mergeCompletedTask(state.history, current), draft: null, confirmed: null, submissionUnconfirmed: false });
     });
   }
   const readTask = useCallback(() => run(async (client, owner) => {
@@ -199,8 +216,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
         console.warn("agent_progress_unavailable", { code: error && typeof error === "object" && "code" in error ? String(error.code) : "unknown" });
       }
     }
-    update(owner, { task, submissionUnconfirmed: false, progress });
-  }), [run, canvas, update]);
+    update(owner, { task, history: mergeCompletedTask(state.history, task), submissionUnconfirmed: false, progress });
+  }), [run, canvas, update, state.history]);
   const [pollTick, setPollTick] = useState(0);
   const shouldPoll = !!(canvas ? canvasPending(state.task) : pending(state.task));
   useEffect(() => {

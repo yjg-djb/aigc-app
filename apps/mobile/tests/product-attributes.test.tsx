@@ -89,11 +89,11 @@ it("drops a late old-template response and only submits specs from the current t
 it("offers a retry after a catalog failure without inventing defaults or writing attributes", async () => {
   transport.getProductDetail.mockRejectedValueOnce(Error("offline")).mockResolvedValueOnce(page("ring", []));
   const change = vi.fn(), view = render(<ProductAttributePanel productId="ring" title="戒指" value={{}} onChange={change} onClose={() => {}} />);
-  await flush(); expect(view.getByText("商品属性未能加载")).toBeDefined();
+  await flush(); expect(view.getByText("规格未能加载")).toBeDefined();
   expect(view.queryByText("防水尼龙")).toBeNull(); expect(change).not.toHaveBeenCalled();
   fireEvent.click(view.getByRole("button", { name: "重试" })); await flush();
-  expect(view.getByText("商家暂未提供基础属性")).toBeDefined();
-  expect(view.queryByRole("button", { name: "应用属性" })).toBeNull();
+  expect(view.getByText("暂未配置基础规格")).toBeDefined();
+  expect(view.queryByRole("button", { name: "定好了" })).toBeNull();
 });
 
 const engraving = { verifiedByStore: true, processes: ["激光刻字", "手工錾刻"], options: [{ label: "刻字字体", options: ["衬线", "手写"] }, { label: "无选项", options: [] }] };

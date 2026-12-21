@@ -92,7 +92,7 @@ it("changes designer avatar on long press via album and supports restoring defau
   expect(state.write).not.toHaveBeenCalled();
 });
 
-it("keeps the canvas browsable and redirects a signed-out save action to login", () => {
+it("keeps the canvas browsable, hides confirm until a stage completes, and redirects signed-out actions to login", () => {
   const account = vi.fn(), complete = vi.fn();
   const view = render(<CreateScreen onComplete={complete} onOpenAccount={account} />);
   expect(view.getByRole("button", { name: zhCN.createCanvas.signInToDescribe })).toBeDefined();
@@ -101,7 +101,8 @@ it("keeps the canvas browsable and redirects a signed-out save action to login",
   expect(view.queryByText(zhCN.aiWorkspace.creationTitle)).toBeNull();
   expect(view.queryByText(zhCN.aiWorkspace.title)).toBeNull();
   expect(view.queryByLabelText(zhCN.aiWorkspace.taskId)).toBeNull();
-  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.confirmDesign }));
+  expect(view.queryByRole("button", { name: aiCanvasCopy.confirmDesign })).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: zhCN.createCanvas.signInToDescribe }));
   expect(account).toHaveBeenCalledTimes(1);
   expect(complete).not.toHaveBeenCalled();
   expect(state.request).not.toHaveBeenCalled();
@@ -141,7 +142,7 @@ it("never opens task tools and clears canvas input on account change", () => {
   const props = { onComplete: () => undefined, onOpenAccount: () => undefined };
   const view = render(<CreateScreen {...props} />);
   fireEvent.change(view.getByLabelText("创作描述"), { target: { value: "仅属于 A 的描述" } });
-  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.confirmDesign }));
+  expect(view.queryByRole("button", { name: aiCanvasCopy.confirmDesign })).toBeNull();
   expect(view.queryByText(agentCopy.title.creative)).toBeNull();
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("仅属于 A 的描述");
   state.status = "authenticated"; state.binding = "synthetic-session-account-B";

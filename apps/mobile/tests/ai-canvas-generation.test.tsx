@@ -857,11 +857,11 @@ it.each(["/sessions", "/turns"])("shows submitted text and hides guidance before
     return handler(path, options);
   });
   const view = render(creation()); await flush();
-  expect(view.getByText("从一个灵感开始")).toBeDefined();
+  expect(view.getByText("告诉我你想定制的图案或文字")).toBeDefined();
   enterPrompt(view, "一条龙刺绣"); sendPrompt(view); await flush();
   expect(view.getAllByText("一条龙刺绣")).toHaveLength(1);
   expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("");
-  expect(view.queryByText("从一个灵感开始")).toBeNull(); expect(view.queryByText("更多灵感")).toBeNull();
+  expect(view.queryByText("告诉我你想定制的图案或文字")).toBeNull(); expect(view.queryByText("更多灵感")).toBeNull();
   expect(view.queryByText(canvasCopy.processing)).toBeNull();
   const loading = view.getByTestId("creation-thinking");
   expect(loading.textContent).toContain("正在思考");
@@ -881,7 +881,7 @@ it("a submitted description lets the ready AI response start one image; the corn
   expect(turn[1].body).toMatchObject({ attributes: {} });
   const generation = writes().find(call => call[0].endsWith("/generate"))!;
   expect(generation[1].idempotencyKey).toBe(turn[1].idempotencyKey);
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
+  expect(view.queryByRole("button", { name: canvasCopy.confirmDesign })).toBeNull();
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
   await finishCreative(h);
   fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
@@ -930,10 +930,9 @@ it("opens the exact confirmed product after saving completes without automatical
   expect(writes().filter(call => /publish|purchase|order/.test(call[0]))).toHaveLength(0);
 });
 
-it("explains why a template cannot be saved as a generated work", async () => {
+it("hides the confirm control before any generated design exists so a template cannot be saved", async () => {
   setup(); const view = render(creation()); await flush();
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
-  expect(view.getByText(canvasCopy.noGeneratedDesign)).toBeDefined();
+  expect(view.queryByRole("button", { name: canvasCopy.confirmDesign })).toBeNull();
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
 });
 
@@ -1047,7 +1046,7 @@ it("keeps the last authorized design visible while a revision runs without savin
   const second = [...h.tasks.keys()].find(id => id !== first);
   expect(second).toBeDefined();
   expect(view.getByAltText(canvasCopy.design)).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign })); await flush();
+  expect(view.queryByRole("button", { name: canvasCopy.confirmDesign })).toBeNull();
   expect(writes().filter(call => call[0].endsWith("/confirm"))).toHaveLength(0);
 });
 

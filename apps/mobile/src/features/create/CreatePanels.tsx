@@ -24,6 +24,8 @@ export type CreateTemplate = {
   source: string;
   sourceType: string;
   image: ImageSourcePropType | undefined;
+  priceText?: string;
+  customTag?: string;
 };
 
 export const createTemplates: readonly CreateTemplate[] = [
@@ -131,7 +133,7 @@ export function AttributePanel({ value, title, groups = [], customGroups = [], p
                   <Text style={[styles.stockPillText, preview.outOfStock ? styles.stockPillEmptyText : styles.stockPillOkText]}>{preview.stockText}</Text>
                 </View>
               ) : null}
-              {preview.verifiedByStore ? (
+              {preview.verifiedByStore && attributeCopy.verifiedStore ? (
                 <View style={styles.verifiedPill}><Text style={styles.verifiedPillText}>{attributeCopy.verifiedStore}</Text></View>
               ) : null}
             </View>

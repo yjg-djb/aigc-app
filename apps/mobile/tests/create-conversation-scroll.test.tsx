@@ -52,9 +52,9 @@ it("leaves a reader at their history position until they return to the bottom or
   expect(scroll.end).toHaveBeenCalled();
 });
 
-it("shows only the cost in clean full-width replies, with no repeated designer header, draft button, role caption, or quote button", () => {
+it("keeps replies clean without credit hints, repeated role captions, draft button, or quote button", () => {
   const view = render(<CreateConversation {...props} generationCredits={1} remainingCredits={0} items={[answer, user, { ...answer, id: "latest" }]} />);
-  expect(view.getByText("消耗 1 积分")).toBeDefined();
+  expect(view.queryByText(/消耗.*积分/)).toBeNull();
   expect(view.queryByText(/产品设计师|我对你的理解|剩余 0/)).toBeNull();
   expect(view.queryByRole("button", { name: "创作草稿" })).toBeNull();
   expect(view.queryByText("告诉 AI 哪里不对")).toBeNull();
@@ -77,4 +77,26 @@ it("opens the initial guidance at the top instead of scrolling a large-text user
   render(<CreateConversation {...props} quickStarts={["参考灵感"]} />);
   act(() => { scroll.props.onContentSizeChange?.(390, 1200); scroll.props.onLayout?.(); });
   expect(scroll.end).not.toHaveBeenCalled();
+});
+
+it("exposes a clean 2-line spec-vault popover on tap and opens the spec sheet on popover tap", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  const openSheet = vi.fn();
+  const view = render(
+    <CreateConversation
+      {...props}
+      specVault={{ title: "素银极简对戒", summary: "925银 · 14号", priceText: "¥168", hasSpecs: true, onOpenSheet: openSheet }}
+    />,
+  );
+  const vault = view.getByRole("button", { name: "已定规格" });
+  expect(view.queryByRole("button", { name: /素银极简对戒/ })).toBeNull();
+  fireEvent.click(vault);
+  const popover = view.getByRole("button", { name: /素银极简对戒/ });
+  expect(popover.textContent).toContain("素银极简对戒");
+  expect(popover.textContent).toContain("925银 · 14号");
+  expect(popover.textContent).toContain("¥168");
+  expect(popover.textContent).not.toContain("长按");
+  fireEvent.click(popover);
+  expect(openSheet).toHaveBeenCalledTimes(1);
+  expect(view.queryByRole("button", { name: /素银极简对戒/ })).toBeNull();
 });

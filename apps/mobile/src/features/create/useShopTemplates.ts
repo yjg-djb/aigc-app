@@ -11,6 +11,8 @@ import { shopTemplatesFromProducts, shuffleShopTemplates } from "./shopTemplates
 
 type TemplateState = { items: CreateTemplate[]; nextCursor: string | null; loading: boolean; error: string | null };
 type TemplateOwner = { readonly scope: object; state: TemplateState; busy: boolean; active: boolean };
+type PublicTemplateMeta = { readonly priceText?: string; readonly customTag?: string };
+const publicTemplateMetaByOrigin = new Map<string, Map<string, PublicTemplateMeta>>();
 
 export function useShopTemplates(enabled: boolean, binding?: string) {
   const gate = useScreenRequestGate(enabled);
@@ -25,13 +27,27 @@ export function useShopTemplates(enabled: boolean, binding?: string) {
   const [snapshot, setSnapshot] = useState<{ owner: TemplateOwner; state: TemplateState } | null>(null);
   const requiresLogin = mode !== "recommended" && !binding;
   const read = useMemo(() => async (after?: string) => {
+    const cacheKey = origin ?? "__default__";
     if (!binding && mode === "recommended" && !search) {
       const page = await repository.listProductPage({ limit: 50, cursor: after });
-      return { items: shuffleShopTemplates(shopTemplatesFromProducts(page.value.items)), nextCursor: page.value.nextCursor };
+      const items = shopTemplatesFromProducts(page.value.items);
+      const nextCache = new Map(publicTemplateMetaByOrigin.get(cacheKey) ?? []);
+      for (const item of items) if (item.productId) nextCache.set(item.productId, { priceText: item.priceText, customTag: item.customTag });
+      publicTemplateMetaByOrigin.set(cacheKey, nextCache);
+      return { items: shuffleShopTemplates(items), nextCursor: page.value.nextCursor };
     }
     const page = await workspace.templates(mode, search, after);
-    return { items: page.items.map((item): CreateTemplate => ({ id: item.id, productId: item.id, title: item.title, productType: item.productType,
-      category: "recommended", source: item.storeName, sourceType: copy.recommendation, image: { uri: normalizePublicAssetUrl(item.coverUrl, origin ?? null)! } })), nextCursor: page.nextCursor };
+    const lookup = publicTemplateMetaByOrigin.get(cacheKey);
+    return { items: page.items.map((item): CreateTemplate => {
+      const meta = lookup?.get(item.id);
+      return {
+        id: item.id, productId: item.id, title: item.title, productType: item.productType,
+        category: "recommended", source: item.storeName, sourceType: copy.recommendation,
+        image: { uri: normalizePublicAssetUrl(item.coverUrl, origin ?? null)! },
+        ...(meta?.priceText ? { priceText: meta.priceText } : {}),
+        ...(meta?.customTag ? { customTag: meta.customTag } : {}),
+      };
+    }), nextCursor: page.nextCursor };
   }, [binding, mode, search, repository, workspace, origin]);
   // Render only describes a query. Its owner is installed after commit, so an
   // abandoned Suspense render cannot replace the visible query's request owner.

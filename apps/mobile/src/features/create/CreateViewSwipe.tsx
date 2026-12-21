@@ -1,32 +1,90 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PanResponder, StyleSheet, View } from "react-native";
 import { canvasExperienceCopy as copy } from "../../shared/messages/canvasExperience";
+
+const HOLD_COMPARE_MS = 280;
 
 export function isCanvasViewSwipe(dx: number, dy: number, x0: number, width: number, touches: number) {
   return touches === 1 && x0 >= 24 && x0 <= width - 24 && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.4;
 }
-/** Only the image captures horizontal intent; controls and system edge gestures stay independent. */
-export function CreateViewSwipe({ width, disabled, count, index, onStep }: {
+
+function createHoldCompareController() {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let comparing = false;
+  return {
+    cancelPending() {
+      if (timer) { clearTimeout(timer); timer = null; }
+    },
+    stop(notify?: (value: boolean) => void) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (comparing) {
+        comparing = false;
+        notify?.(false);
+      }
+    },
+    start(notify?: (value: boolean) => void) {
+      this.stop(notify);
+      timer = setTimeout(() => {
+        timer = null;
+        comparing = true;
+        notify?.(true);
+      }, HOLD_COMPARE_MS);
+    },
+  };
+}
+
+/** Only the image captures horizontal multi-angle intent or hold-to-compare; controls and system edge gestures stay independent. */
+export function CreateViewSwipe({ width, disabled, count, index, onStep, onDragOffset, compareEnabled = false, onCompareChange }: {
   width: number; disabled: boolean; count: number; index: number; onStep: (direction: number) => void;
+  onDragOffset?: (dx: number) => void;
+  compareEnabled?: boolean;
+  onCompareChange?: (comparing: boolean) => void;
 }) {
+  const [hold] = useState(createHoldCompareController);
+
+  useEffect(() => () => hold.stop(onCompareChange), [hold, onCompareChange]);
+  useEffect(() => {
+    if (disabled || !compareEnabled) hold.stop(onCompareChange);
+  }, [compareEnabled, disabled, hold, onCompareChange]);
+
   const pan = useMemo(() => {
     const shouldClaim = (_: unknown, gesture: { dx: number; dy: number; x0: number; numberActiveTouches: number }) =>
-      !disabled && isCanvasViewSwipe(gesture.dx, gesture.dy, gesture.x0, width, gesture.numberActiveTouches);
+      !disabled && count > 1 && isCanvasViewSwipe(gesture.dx, gesture.dy, gesture.x0, width, gesture.numberActiveTouches);
     return PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: shouldClaim,
+      onPanResponderGrant: () => {
+        hold.stop(onCompareChange);
+      },
+      onPanResponderMove: (_, gesture) => {
+        if (disabled || count <= 1) return;
+        hold.stop(onCompareChange);
+        const clamped = Math.max(-width * 0.45, Math.min(width * 0.45, gesture.dx));
+        onDragOffset?.(clamped);
+      },
       onPanResponderRelease: (_, gesture) => {
-        if (disabled || gesture.dx === 0) return;
+        hold.stop(onCompareChange);
+        onDragOffset?.(0);
+        if (disabled || count <= 1 || gesture.dx === 0) return;
         const horizontalEnough = Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25;
         if (horizontalEnough && (Math.abs(gesture.dx) >= 24 || Math.abs(gesture.vx) >= 0.35)) {
           onStep(gesture.dx < 0 ? 1 : -1);
         }
       },
+      onPanResponderTerminate: () => {
+        hold.stop(onCompareChange);
+        onDragOffset?.(0);
+      },
       onPanResponderTerminationRequest: () => false,
     });
-  }, [disabled, onStep, width]);
+  }, [count, disabled, hold, onCompareChange, onDragOffset, onStep, width]);
 
-  return <View testID="create-view-swipe" collapsable={false} {...pan.panHandlers} style={[StyleSheet.absoluteFill, styles.surface]}
+  return <View testID="create-view-swipe" collapsable={false} {...pan.panHandlers}
+    onTouchStart={() => { if (!disabled && compareEnabled) hold.start(onCompareChange); }}
+    onTouchMove={() => hold.cancelPending()}
+    onTouchEnd={() => hold.stop(onCompareChange)}
+    onTouchCancel={() => hold.stop(onCompareChange)}
+    style={[StyleSheet.absoluteFill, styles.surface]}
     accessible={count > 1} accessibilityRole="adjustable" accessibilityLabel={copy.viewPosition(index, count)}
     accessibilityHint={copy.viewHint} accessibilityState={{ disabled }}
     accessibilityActions={disabled ? [] : [{ name: "increment", label: copy.nextView }, { name: "decrement", label: copy.previousView }]}

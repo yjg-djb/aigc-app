@@ -1,16 +1,19 @@
 import type { ReactNode } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 import { ThinkingText } from "./ThinkingText";
 import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { createStudioOverlays as overlayCopy } from "../../shared/messages/createStudioOverlays.zh-CN";
 import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN";
+import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
+import type { AgentTask } from "../../shared/ai/agentClient/index.ts";
+import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
-import { AppIcon } from "../../shared/ui/AppIcon";
-import { creationDraftCopy } from "../../shared/messages/creationDrafts.ts";
+import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { CreatePromptComposer } from "./CreatePromptComposer";
+import { ChatVersionChip, type ChatVersionEntry } from "./ChatVersionChip.tsx";
 import type { HoldToTalk } from "./useHoldToTalk.ts";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
 
 export type CreateConcept = {
@@ -21,12 +24,21 @@ export type CreateConcept = {
   palette: string;
 };
 
+export type CreateSpecVault = {
+  readonly title: string;
+  readonly summary: string;
+  readonly priceText?: string;
+  readonly swatchColor?: string;
+  readonly hasSpecs: boolean;
+  readonly onOpenSheet: () => void;
+};
+
 export type CreateConversationItem =
   | { id: string; role: "user"; content: string; quote?: string; delivery?: "sending" | "unknown" | "failed" }
-  | { id: string; role: "assistant"; content: string; kind: "text" }
-  | { id: string; role: "assistant"; content: string; kind: "understanding" }
-  | { id: string; role: "assistant"; content: string; kind: "concepts"; concepts: readonly CreateConcept[] }
-  | { id: string; role: "assistant"; content: string; kind: "candidate"; image: number };
+  | { id: string; role: "assistant"; content: string; kind: "text"; versions?: readonly ChatVersionEntry[] }
+  | { id: string; role: "assistant"; content: string; kind: "understanding"; versions?: readonly ChatVersionEntry[] }
+  | { id: string; role: "assistant"; content: string; kind: "concepts"; concepts: readonly CreateConcept[]; versions?: readonly ChatVersionEntry[] }
+  | { id: string; role: "assistant"; content: string; kind: "candidate"; image: number; versions?: readonly ChatVersionEntry[] };
 
 type Props = {
   toolsExpanded?: boolean; onToolsExpanded?: (value: boolean) => void;
@@ -50,6 +62,10 @@ type Props = {
   stageLabel: string;
   generationCredits?: number;
   remainingCredits?: number | null;
+  specVault?: CreateSpecVault;
+  versionClient?: AgentWorkspaceClient | null;
+  extraVersions?: readonly ChatVersionEntry[];
+  onSelectVersion?: (task: AgentTask) => void;
   onEditDesigner: () => void;
   onEditDesignerAvatar?: () => void;
   onDesignerAvatarError?: () => void;
@@ -89,6 +105,8 @@ export const createConcepts: readonly CreateConcept[] = [
   },
 ] as const;
 
+const SCROLL_REVEAL_DELAY_MS = 480;
+
 export function CreateConversation({
   toolsExpanded, onToolsExpanded,
   composing = false,
@@ -99,7 +117,6 @@ export function CreateConversation({
   serviceMessage,
   designerName,
   designerAvatar,
-  designerRole,
   prompt,
   items,
   quickStarts,
@@ -108,13 +125,13 @@ export function CreateConversation({
   referenceName,
   attachments,
   generating,
-
-  generationCredits,
-  remainingCredits,
+  specVault,
+  versionClient = null,
+  extraVersions,
+  onSelectVersion,
   onEditDesigner,
   onEditDesignerAvatar,
   onDesignerAvatarError,
-
   onPromptChange,
   onRequestLogin,
   onSubmit,
@@ -126,6 +143,14 @@ export function CreateConversation({
   onIP,
 }: Props) {
   const [suggestionOffset, setSuggestionOffset] = useState(0);
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [composerHeight, setComposerHeight] = useState(64);
+  const [composerHidden, setComposerHidden] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const [composerAnim] = useState(() => new Animated.Value(1));
+  const revealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastScrollY = useRef(0);
+
   const visibleQuickStarts = quickStarts.length <= 2
     ? quickStarts
     : [0, 1].map(step => quickStarts[(suggestionOffset + step) % quickStarts.length]!);
@@ -133,7 +158,7 @@ export function CreateConversation({
   const followTail = useRef(true);
   const hasMessages = items.length > 0;
   const lastItemId = items.at(-1)?.id;
-  const lastAssistantId = items.findLast(item => item.role === "assistant")?.id;
+  const lastAssistant = items.findLast(item => item.role === "assistant");
   const lastUserId = items.findLast(item => item.role === "user")?.id;
   const previousUserId = useRef(lastUserId);
   // User, 2026-11-10: a new reply opens at its first line, not at the end of the reply.
@@ -143,6 +168,27 @@ export function CreateConversation({
   const replyAnchor = useRef<string | null>(null);
   const listY = useRef(0);
   const rowY = useRef(new Map<string, number>());
+
+  const effectiveComposerHidden = !composing && !toolsExpanded && hasMessages && composerHidden;
+
+  useEffect(() => {
+    const visible = !effectiveComposerHidden;
+    if (visible && revealTimer.current) { clearTimeout(revealTimer.current); revealTimer.current = null; }
+    if (reducedMotion) {
+      composerAnim.setValue(visible ? 1 : 0);
+      return;
+    }
+    Animated.timing(composerAnim, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? 220 : 180,
+      useNativeDriver: true,
+    }).start();
+  }, [composerAnim, effectiveComposerHidden, reducedMotion]);
+
+  useEffect(() => () => {
+    if (revealTimer.current) clearTimeout(revealTimer.current);
+  }, []);
+
   const revealReply = (id: string) => {
     const y = rowY.current.get(id);
     if (y === undefined || replyAnchor.current !== id || composing) return;
@@ -164,94 +210,147 @@ export function CreateConversation({
     previousReplyId.current = replyId;
     if (hasMessages && followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
   }, [composing, hasMessages, lastUserId, lastItemId, replyId]);
-  const renderCompactDesignerHeader = (extra?: ReactNode) => (
-    <View style={styles.welcomeHeader}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={overlayCopy.designer.avatarLabel}
-        accessibilityHint={overlayCopy.designer.avatarHint}
-        accessibilityActions={onEditDesignerAvatar ? [{ name: "activate", label: overlayCopy.designer.avatarLabel }] : undefined}
-        onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") onEditDesignerAvatar?.(); }}
-        delayLongPress={350}
-        hitSlop={6}
-        onLongPress={onEditDesignerAvatar}
-        style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}
-      >
-        <Image source={designerAvatar} onError={onDesignerAvatarError} style={styles.messageAvatar} />
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="自定义 AI 设计师"
-        accessibilityHint={overlayCopy.designer.nameHint}
-        accessibilityActions={[{ name: "activate", label: "自定义 AI 设计师" }]}
-        onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") onEditDesigner(); }}
-        delayLongPress={350}
-        hitSlop={8}
-        onLongPress={onEditDesigner}
-        style={({ pressed }) => [styles.inlineIdentity, pressed && styles.pressed]}
-      >
-        <Text numberOfLines={1} style={styles.inlineIdentityName}>{designerName}</Text>
-      </Pressable>
-      {extra}
-    </View>
-  );
+
+  const handleComposerLayout = (height: number) => {
+    setComposerHeight(height);
+    onComposerLayout?.(height);
+  };
+
+  const renderVersions = (versions?: readonly ChatVersionEntry[]) => {
+    if (!versions?.length || !onSelectVersion) return null;
+    return (
+      <View style={styles.versionRow}>
+        {versions.map(version => (
+          <ChatVersionChip
+            key={version.id}
+            client={versionClient}
+            version={version}
+            disabled={generating}
+            onSelect={onSelectVersion}
+          />
+        ))}
+      </View>
+    );
+  };
+
+  const showSpecVault = Boolean(specVault && specVault.hasSpecs);
+  const canShowPopover = popoverOpen && showSpecVault && !composing;
+
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
+      {/* Always-clean designer row: left identity, right spec-vault icon (replacing credits) */}
+      {!composing ? (
+        <View style={styles.topHeaderRow}>
+          <View style={styles.welcomeHeader}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={overlayCopy.designer.avatarLabel}
+              accessibilityHint={overlayCopy.designer.avatarHint}
+              accessibilityActions={onEditDesignerAvatar ? [{ name: "activate", label: overlayCopy.designer.avatarLabel }] : undefined}
+              onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") onEditDesignerAvatar?.(); }}
+              delayLongPress={350}
+              hitSlop={6}
+              onLongPress={onEditDesignerAvatar}
+              style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}
+            >
+              <Image source={designerAvatar} onError={onDesignerAvatarError} style={styles.messageAvatar} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="自定义 AI 设计师"
+              accessibilityHint={overlayCopy.designer.nameHint}
+              accessibilityActions={[{ name: "activate", label: "自定义 AI 设计师" }]}
+              onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") onEditDesigner(); }}
+              delayLongPress={350}
+              hitSlop={8}
+              onLongPress={onEditDesigner}
+              style={({ pressed }) => [styles.inlineIdentity, pressed && styles.pressed]}
+            >
+              <Text numberOfLines={1} style={styles.inlineIdentityName}>{designerName}</Text>
+            </Pressable>
+          </View>
+
+          {showSpecVault && specVault ? (
+            <Pressable
+              testID="spec-vault-button"
+              accessibilityRole="button"
+              accessibilityLabel="已定规格"
+              accessibilityState={{ expanded: canShowPopover }}
+              delayLongPress={380}
+              hitSlop={6}
+              onPress={() => setPopoverOpen(open => !open)}
+              onLongPress={() => { setPopoverOpen(false); specVault.onOpenSheet(); }}
+              style={({ pressed }) => [styles.vaultButton, pressed && styles.pressed]}
+            >
+              <OutlineIcon name="sliders" size={16} color={colors.ink} />
+              <View style={[styles.vaultDot, { backgroundColor: specVault.swatchColor ?? colors.ink }]} />
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+
+      {canShowPopover && specVault ? (
+        <>
+          <Pressable accessibilityRole="button" accessibilityLabel="关闭规格概览" onPress={() => setPopoverOpen(false)} style={styles.popoverScrim} />
+          <Pressable
+            testID="spec-vault-popover"
+            accessibilityRole="button"
+            accessibilityLabel={`${specVault.title}${specVault.summary ? `，${specVault.summary}` : ""}`}
+            onPress={() => { setPopoverOpen(false); specVault.onOpenSheet(); }}
+            style={({ pressed }) => [styles.specPopover, pressed && styles.pressed]}
+          >
+            <View style={styles.popoverTop}>
+              <View style={styles.popoverTitleWrap}>
+                <View style={[styles.popoverDot, { backgroundColor: specVault.swatchColor ?? colors.ink }]} />
+                <Text numberOfLines={1} style={styles.popoverTitle}>{specVault.title}</Text>
+              </View>
+              <View style={styles.popoverRight}>
+                {specVault.priceText ? <Text style={styles.popoverPrice}>{specVault.priceText}</Text> : null}
+                <OutlineIcon name="chevronRight" size={14} color={colors.muted} />
+              </View>
+            </View>
+            {specVault.summary ? <Text numberOfLines={1} style={styles.popoverSummary}>{specVault.summary}</Text> : null}
+          </Pressable>
+        </>
+      ) : null}
+
       <ScrollView ref={conversation} onContentSizeChange={scrollToLatest} onLayout={scrollToLatest}
         onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
           followTail.current = contentSize.height - layoutMeasurement.height - contentOffset.y <= 48;
+          const scrollable = contentSize.height - layoutMeasurement.height > 20;
+          const delta = Math.abs(contentOffset.y - lastScrollY.current);
+          lastScrollY.current = contentOffset.y;
+          if (!composing && !toolsExpanded && scrollable && delta > 3) {
+            setComposerHidden(true);
+            if (revealTimer.current) clearTimeout(revealTimer.current);
+            revealTimer.current = setTimeout(() => {
+              revealTimer.current = null;
+              setComposerHidden(false);
+            }, SCROLL_REVEAL_DELAY_MS);
+          }
         }} scrollEventThrottle={32}
-        style={[styles.conversationScroll, composing && styles.conversationHidden]} contentContainerStyle={styles.conversationContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        {!localPreview && items.length === 0 ? (
+        style={[styles.conversationScroll, composing && styles.conversationHidden]}
+        contentContainerStyle={[styles.conversationContent, !composing && { paddingBottom: Math.max(76, composerHeight + 14) }]}
+        keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        {items.length === 0 ? (
           <View style={styles.welcomeBlock}>
-            {renderCompactDesignerHeader(
-              generationCredits !== undefined ? <Text style={styles.inlineCost}>{experience.consumption(generationCredits).replace(" · ", "")}</Text> : null,
-            )}
             <Text style={styles.welcomeTitle}>{experience.welcome}</Text>
             {serviceMessage && serviceMessage !== shopTemplateCopy.ready ? <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage}</Text> : null}
             {visibleQuickStarts.length > 0 ? (
               <View style={styles.quickStartSection}>
-                <View style={styles.quickStartHeader}>
-                  <Text style={styles.quickStartTitle}>{experience.suggestion}</Text>
-                  {quickStarts.length > 2 ? (
+                {quickStarts.length > 2 ? (
+                  <View style={styles.quickStartHeader}>
                     <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setSuggestionOffset(offset => (offset + 1) % quickStarts.length)}
                       style={({ pressed }) => [styles.shuffleButton, pressed && styles.pressed]}>
                       <Text style={styles.shuffleText}>{shopTemplateCopy.shuffle}</Text>
                     </Pressable>
-                  ) : null}
-                </View>
+                  </View>
+                ) : null}
                 <View style={styles.quickStartBlock}>
                   {visibleQuickStarts.map(line => (
-                    <Pressable key={line} accessibilityRole="button" onPress={() => onRequestLogin ? onRequestLogin() : onPromptChange(line)}
+                    <Pressable key={line} accessibilityRole="button" disabled={localPreview && generating}
+                      onPress={() => onRequestLogin ? onRequestLogin() : localPreview ? onSubmit(line) : onPromptChange(line)}
                       style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}>
-                      <Text style={styles.quickStartText}>{line}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-            ) : null}
-          </View>
-        ) : items.length === 0 ? (
-          <View style={styles.welcomeBlock}>
-            {renderCompactDesignerHeader(
-              <Text style={styles.inlineCost}>创作演示 · 不会生成作品</Text>,
-            )}
-            <Text style={styles.welcomeTitle}>告诉我作品背后的故事，或你希望表达的感觉。</Text>
-            <Text style={styles.guideStatus}>{designerRole}{!localPreview ? creationDraftCopy.points(generationCredits, remainingCredits) : ""}</Text>
-            {!prompt.trim() && visibleQuickStarts.length > 0 ? (
-              <View style={styles.quickStartSection}>
-                <View style={styles.quickStartHeader}>
-                  <Text style={styles.quickStartTitle}>{shopTemplateCopy.suggestions}</Text>
-                  {quickStarts.length > 2 ? (
-                    <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setSuggestionOffset(offset => (offset + 1) % quickStarts.length)}
-                      style={({ pressed }) => [styles.shuffleButton, pressed && styles.pressed]}>
-                      <Text style={styles.shuffleText}>{shopTemplateCopy.shuffle}</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-                <View style={styles.quickStartBlock}>
-                  {visibleQuickStarts.map((line) => (
-                    <Pressable key={line} accessibilityRole="button" accessibilityState={{ disabled: generating }} disabled={generating} onPress={() => onSubmit(line)} style={({ pressed }) => [styles.quickStart, pressed && styles.pressed]}>
                       <Text style={styles.quickStartText}>{line}</Text>
                     </Pressable>
                   ))}
@@ -270,134 +369,182 @@ export function CreateConversation({
             ) : (
               <View key={item.id} style={styles.assistantTurn} onLayout={event => { rowY.current.set(item.id, event.nativeEvent.layout.y); revealReply(item.id); }}>
                 <Text style={styles.assistantText}>{item.content}</Text>
-                {!localPreview && item.id === lastAssistantId && generationCredits !== undefined ? (
-                  <Text style={styles.inlineCostMeta}>{experience.consumption(generationCredits).replace(" · ", "")}</Text>
+
+                {renderVersions(item.versions)}
+
+                {item.kind === "concepts" ? (
+                  <View style={styles.conceptBlock}>
+                    {item.concepts.map((concept, index) => {
+                      const selected = selectedConceptId === concept.id;
+                      return (
+                        <Pressable key={concept.id} accessibilityRole="button" disabled={generating} accessibilityState={{ disabled: generating, selected }} onPress={() => onSelectConcept(concept)} style={[styles.conceptCard, selected && styles.conceptCardSelected]}>
+                          <View style={styles.conceptCardTop}><View style={styles.conceptNameRow}><View style={[styles.conceptIndex, selected && styles.conceptIndexSelected]}><Text style={[styles.conceptIndexText, selected && styles.conceptIndexTextSelected]}>{String.fromCharCode(65 + index)}</Text></View><Text numberOfLines={1} style={[styles.conceptName, selected && styles.conceptTextSelected]}>{concept.title}</Text></View><Text style={[styles.conceptAction, selected && styles.conceptActionSelected]}>{selected ? generating ? "生成中" : "已选" : "选择"}</Text></View>
+                          <Text style={[styles.conceptSummary, selected && styles.conceptSummarySelected]}>{concept.summary}</Text>
+                          <View style={styles.keywordRow}>{concept.keywords.map((keyword) => <Text key={keyword} style={[styles.keyword, selected && styles.keywordSelected]}>{keyword}</Text>)}</View>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 ) : null}
 
-                  {item.kind === "understanding" ? (
-                    <View style={styles.briefCard}>
-                      <View style={styles.briefTop}><View style={styles.briefHeading}><AppIcon color={colors.rose} filled name="favorite" size={13} /><Text style={styles.briefTitle}>当前设计理解</Text></View><Text style={styles.briefMeta}>随时可以改</Text></View>
-                      <Text style={styles.briefTheme}>“在真实运动场景里，也保留只属于自己的细节”</Text>
-                      <View style={styles.briefGrid}>
-                        <View style={styles.briefItem}><Text style={styles.briefLabel}>为谁 / 在哪里</Text><Text style={styles.briefValue}>为自己 · 雪场旅行</Text></View>
-                        <View style={styles.briefItem}><Text style={styles.briefLabel}>希望的感觉</Text><Text style={styles.briefValue}>克制但有辨识度</Text></View>
-                      </View>
-                      <View style={styles.designTranslation}><Text style={styles.translationTitle}>✦ 专业设计转译</Text><Text style={styles.translationText}>• 用结构分割建立远距离识别</Text><Text style={styles.translationText}>• 把个人标识放在袖口与胸前</Text></View>
-                    </View>
-                  ) : null}
-
-                  {item.kind === "concepts" ? (
-                    <View style={styles.conceptBlock}>
-                      <View style={styles.conceptHeading}><View><Text style={styles.conceptTitle}>选择一个设计方向</Text><Text style={styles.conceptHint}>先定设计语言，再生成图片</Text></View><Text style={styles.conceptCount}>{item.concepts.length} 个概念</Text></View>
-                      {item.concepts.map((concept, index) => {
-                        const selected = selectedConceptId === concept.id;
-                        return (
-                          <Pressable key={concept.id} accessibilityRole="button" disabled={generating} accessibilityState={{ disabled: generating, selected }} onPress={() => onSelectConcept(concept)} style={[styles.conceptCard, selected && styles.conceptCardSelected]}>
-                            <View style={styles.conceptCardTop}><View style={styles.conceptNameRow}><View style={[styles.conceptIndex, selected && styles.conceptIndexSelected]}><Text style={[styles.conceptIndexText, selected && styles.conceptIndexTextSelected]}>{String.fromCharCode(65 + index)}</Text></View><Text numberOfLines={1} style={[styles.conceptName, selected && styles.conceptTextSelected]}>{concept.title}</Text></View><Text style={[styles.conceptAction, selected && styles.conceptActionSelected]}>{selected ? generating ? "正在生成" : "已选择" : "选择并生成"}</Text></View>
-                            <Text style={[styles.conceptSummary, selected && styles.conceptSummarySelected]}>{concept.summary}</Text>
-                            <View style={styles.keywordRow}>{concept.keywords.map((keyword) => <Text key={keyword} style={[styles.keyword, selected && styles.keywordSelected]}>{keyword}</Text>)}</View>
-                            <Text style={[styles.palette, selected && styles.paletteSelected]}>◉ 配色：{concept.palette}</Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ) : null}
-
-                  {item.kind === "candidate" ? <Image source={item.image} style={styles.candidateImage} /> : null}
-
-                  {item.kind === "candidate" ? (
-                    <View style={styles.messageActions}>
-                      <Pressable accessibilityRole="button" accessibilityState={{ disabled: appliedItemId === item.id }} disabled={appliedItemId === item.id} onPress={() => onApply(item)} style={[styles.applyButton, appliedItemId === item.id && styles.applyButtonDone]}><Text style={[styles.applyButtonText, appliedItemId === item.id && styles.applyButtonTextDone]}>{appliedItemId === item.id ? "已应用" : "应用到产品"}</Text></Pressable>
-                    </View>
-                  ) : null}
+                {item.kind === "candidate" ? <Image source={item.image} style={styles.candidateImage} /> : null}
+                {item.kind === "candidate" ? (
+                  <View style={styles.messageActions}>
+                    <Pressable accessibilityRole="button" accessibilityState={{ disabled: appliedItemId === item.id }} disabled={appliedItemId === item.id} onPress={() => onApply(item)} style={[styles.applyButton, appliedItemId === item.id && styles.applyButtonDone]}><Text style={[styles.applyButtonText, appliedItemId === item.id && styles.applyButtonTextDone]}>{appliedItemId === item.id ? "已应用" : "应用"}</Text></Pressable>
+                  </View>
+                ) : null}
               </View>
             ))}
+            {renderVersions(extraVersions)}
           </View>
         )}
-      {generating && items.length > 0 ? <ThinkingText /> : null}
+        {generating && items.length > 0 ? <ThinkingText /> : null}
       </ScrollView>
 
-      <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} referenceName={referenceName} attachments={attachments} generating={generating}
-        onLayout={onComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
-        onSubmit={() => onSubmit()} onReference={onReference} voiceHold={voiceHold} onIP={onIP}
-        onClearReference={onClearReference} />
+      {composing && lastAssistant?.content ? (
+        <View style={styles.composingContextBar}>
+          <Text numberOfLines={2} style={styles.composingContextText}>{lastAssistant.content}</Text>
+        </View>
+      ) : null}
+
+      <Animated.View
+        testID="create-composer-container"
+        pointerEvents={effectiveComposerHidden ? "none" : "auto"}
+        style={[
+          !composing && styles.floatingComposer,
+          {
+            opacity: composerAnim,
+            transform: [{ translateY: composerAnim.interpolate({ inputRange: [0, 1], outputRange: [68, 0] }) }],
+          },
+        ]}
+      >
+        <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} referenceName={referenceName} attachments={attachments} generating={generating}
+          onLayout={handleComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
+          onSubmit={() => onSubmit()} onReference={onReference} voiceHold={voiceHold} onIP={onIP}
+          onClearReference={onClearReference} />
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  shell: { flex: 1, minHeight: 0, overflow: "hidden", borderBottomLeftRadius: 0, borderBottomRightRadius: 0, backgroundColor: colors.surface },
-  composingShell: { justifyContent: "flex-end", backgroundColor: "transparent", borderRadius: 0 },
+  shell: { flex: 1, minHeight: 0, overflow: "hidden", backgroundColor: colors.surface, position: "relative" },
+  composingShell: { justifyContent: "flex-end", backgroundColor: colors.surface },
   conversationHidden: { display: "none" },
-  conversationContent: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10 },
+  topHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 6,
+    zIndex: 20,
+  },
+  welcomeHeader: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, minWidth: 0 },
+  avatarButton: { borderRadius: 12, overflow: "hidden" },
+  messageAvatar: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.softFill },
+  inlineIdentity: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1, minWidth: 0 },
+  inlineIdentityName: { fontSize: 13.5, lineHeight: 19, color: colors.ink, fontWeight: "700", flexShrink: 1 },
+  vaultButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: colors.raisedSurface,
+    alignItems: "center",
+    justifyContent: "center",
+    position: "relative",
+  },
+  vaultDot: {
+    position: "absolute",
+    top: 5,
+    right: 5,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    borderWidth: 1,
+    borderColor: colors.surface,
+  },
+  popoverScrim: { ...StyleSheet.absoluteFill, zIndex: 25 },
+  specPopover: {
+    position: "absolute",
+    top: 46,
+    right: 16,
+    width: 244,
+    borderRadius: radii.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.strongLine,
+    zIndex: 30,
+    ...shadows.card,
+  },
+  popoverTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  popoverTitleWrap: { flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: 0 },
+  popoverDot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine },
+  popoverTitle: { ...typography.small, color: colors.ink, fontWeight: "700", flexShrink: 1 },
+  popoverRight: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
+  popoverPrice: { ...typography.small, color: colors.ink, fontWeight: "800" },
+  popoverSummary: { ...typography.caption, color: colors.muted, marginTop: 4 },
+  conversationContent: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 76 },
   conversationScroll: { flex: 1, minHeight: 0 },
   welcomeBlock: { width: "100%" },
-  welcomeHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
-  avatarButton: { borderRadius: 12, overflow: "hidden" },
-  messageAvatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.softFill },
-  inlineIdentity: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1, minWidth: 0 },
-  inlineIdentityName: { fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "700", flexShrink: 1 },
-  inlineCost: { ...typography.caption, color: colors.muted, flexShrink: 0, marginLeft: "auto" },
-  inlineCostMeta: { ...typography.caption, color: colors.muted, marginTop: 4 },
-  guideStatus: { ...typography.utility, color: colors.muted, marginTop: 4 },
-  welcomeTitle: { fontSize: 16.5, lineHeight: 23, color: colors.ink, fontWeight: "700", marginTop: 10 },
+  guideStatus: { ...typography.caption, color: colors.muted, marginTop: 4 },
+  welcomeTitle: { fontSize: 15, lineHeight: 22, color: colors.secondaryInk, fontWeight: "500", marginTop: 2 },
   quickStartSection: { marginTop: 12 },
-  quickStartHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
+  quickStartHeader: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", marginBottom: 6 },
   quickStartBlock: { gap: 8 },
-  quickStartTitle: { ...typography.caption, color: colors.muted },
   shuffleButton: { paddingVertical: 2, paddingLeft: spacing.sm },
-  shuffleText: { ...typography.caption, color: colors.muted, fontWeight: "700" },
-  quickStart: { minHeight: touchTargets.minimum, borderRadius: 12, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 14, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 7 },
-  quickStartText: { fontSize: 14, lineHeight: 20, color: colors.secondaryInk, fontWeight: "500", flex: 1 },
+  shuffleText: { ...typography.caption, color: colors.muted, fontWeight: "600" },
+  quickStart: { minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.raisedSurface, paddingHorizontal: 14, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 7 },
+  quickStartText: { fontSize: 13.5, lineHeight: 20, color: colors.secondaryInk, fontWeight: "500", flex: 1 },
   messageList: { gap: 12 },
   userBubble: { maxWidth: "84%", alignSelf: "flex-end", borderRadius: 18, borderBottomRightRadius: 6, backgroundColor: colors.ink, paddingHorizontal: 14, paddingVertical: 10 },
   quoteText: { ...typography.utility, color: colors.inverseQuiet, borderLeftWidth: 2, borderLeftColor: colors.inverseQuiet, paddingLeft: 7, marginBottom: 4 },
-  userText: { fontSize: 14.5, lineHeight: 21, color: colors.inverse },
+  userText: { fontSize: 14, lineHeight: 20, color: colors.inverse },
   deliveryText: { ...typography.caption, color: colors.inverseMuted, marginTop: 4 },
   assistantTurn: { width: "100%", paddingVertical: 2 },
-  assistantText: { fontSize: 14.5, lineHeight: 22, color: colors.ink },
-  briefCard: { marginTop: 10, borderRadius: 15, backgroundColor: colors.infoSoft, padding: 11, borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(37,99,235,0.16)" },
-  briefTop: { flexDirection: "row", justifyContent: "space-between" },
-  briefTitle: { ...typography.utility, color: colors.ink, fontWeight: "900" },
-  briefHeading: { flexDirection: "row", alignItems: "center", gap: 5 },
-  briefMeta: { ...typography.utility, color: colors.muted },
-  briefTheme: { ...typography.small, color: colors.secondaryInk, fontWeight: "800", marginTop: 7 },
-  briefGrid: { flexDirection: "row", gap: 6, marginTop: 7 },
-  briefItem: { flex: 1, borderRadius: 10, backgroundColor: colors.surface, padding: 7 },
-  briefLabel: { ...typography.utility, color: colors.muted },
-  briefValue: { ...typography.utility, color: colors.secondaryInk, fontWeight: "900", marginTop: 2 },
-  designTranslation: { borderRadius: 11, backgroundColor: colors.ink, padding: 9, marginTop: 7 },
-  translationTitle: { ...typography.utility, color: "#A5F3FC", fontWeight: "900" },
-  translationText: { ...typography.utility, color: colors.inverseMuted, marginTop: 4 },
-  conceptBlock: { marginTop: 11 },
-  conceptHeading: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between" },
-  conceptTitle: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  conceptHint: { ...typography.utility, color: colors.muted, marginTop: 2 },
-  conceptCount: { ...typography.utility, color: colors.muted, fontWeight: "800" },
-  conceptCard: { borderRadius: 16, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, padding: 11, marginTop: 8 },
-  conceptCardSelected: { backgroundColor: colors.ink, borderColor: "#67E8F9", borderWidth: 2 },
+  assistantText: { fontSize: 14, lineHeight: 21, color: colors.ink },
+  versionRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  conceptBlock: { marginTop: 8 },
+  conceptCard: { borderRadius: 16, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, padding: 11, marginTop: 8 },
+  conceptCardSelected: { backgroundColor: colors.ink, borderColor: colors.ink, borderWidth: 1.5 },
   conceptCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 7 },
   conceptNameRow: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 7 },
-  conceptIndex: { width: 24, height: 24, borderRadius: 9, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  conceptIndex: { width: 22, height: 22, borderRadius: 8, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   conceptIndexSelected: { backgroundColor: colors.surface },
-  conceptIndexText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
+  conceptIndexText: { ...typography.caption, color: colors.inverse, fontWeight: "800" },
   conceptIndexTextSelected: { color: colors.ink },
-  conceptName: { ...typography.small, color: colors.ink, fontWeight: "900", flex: 1 },
+  conceptName: { ...typography.small, color: colors.ink, fontWeight: "800", flex: 1 },
   conceptTextSelected: { color: colors.inverse },
-  conceptAction: { ...typography.utility, color: colors.muted, backgroundColor: colors.surface, borderRadius: radii.pill, paddingHorizontal: 7, paddingVertical: 4, fontWeight: "900" },
-  conceptActionSelected: { color: colors.ink, backgroundColor: "#67E8F9" },
-  conceptSummary: { ...typography.utility, color: colors.muted, marginTop: 7 },
+  conceptAction: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.surface, borderRadius: radii.pill, paddingHorizontal: 9, paddingVertical: 3, fontWeight: "700" },
+  conceptActionSelected: { color: colors.ink, backgroundColor: colors.surface },
+  conceptSummary: { ...typography.caption, color: colors.muted, marginTop: 6 },
   conceptSummarySelected: { color: colors.inverseMuted },
-  keywordRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 7 },
-  keyword: { ...typography.utility, color: colors.muted, backgroundColor: colors.surface, borderRadius: radii.pill, paddingHorizontal: 7, paddingVertical: 3 },
-  keywordSelected: { color: colors.inverseMuted, backgroundColor: "rgba(255,255,255,0.12)" },
-  palette: { ...typography.utility, color: colors.muted, marginTop: 7, fontWeight: "700" },
-  paletteSelected: { color: "#CFFAFE" },
+  keywordRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 },
+  keyword: { fontSize: 11, lineHeight: 16, color: colors.muted, backgroundColor: colors.surface, borderRadius: radii.pill, paddingHorizontal: 7, paddingVertical: 2 },
+  keywordSelected: { color: colors.inverseMuted, backgroundColor: "rgba(255,255,255,0.14)" },
   candidateImage: { width: "100%", height: 168, borderRadius: 16, marginTop: 10 },
   messageActions: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
-  applyButton: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 11, alignItems: "center", justifyContent: "center", marginLeft: "auto" },
-  applyButtonDone: { backgroundColor: "#ECFDF5" },
-  applyButtonText: { ...typography.utility, color: colors.inverse, fontWeight: "900" },
+  applyButton: { minHeight: 36, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", marginLeft: "auto" },
+  applyButtonDone: { backgroundColor: colors.successSoft },
+  applyButtonText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
   applyButtonTextDone: { color: colors.success },
+  composingContextBar: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: colors.raisedSurface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+  },
+  composingContextText: { ...typography.caption, color: colors.muted },
+  floatingComposer: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(255,255,255,0.96)",
+    zIndex: 15,
+  },
   pressed: { opacity: 0.68 },
 });
