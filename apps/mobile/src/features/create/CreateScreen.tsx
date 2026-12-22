@@ -114,6 +114,8 @@ export function CreateScreen(props: ScreenProps) {
 }
 function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: string }) {
   const focused = useContext(ScreenFocusContext);
+  // The request belongs to the workspace, not the canvas remounted by picking a draft.
+  const lastDraftsTokenRef = useRef(0);
   const [registry] = useState(() => createCreationWorkspaceRegistry(binding));
   const [selection, setSelection] = useState({ key: 0, template: props.initialTemplate, draftId: undefined as string | undefined, notice: "", promptSpecs: false });
   const templateKey = `${props.initialTemplate?.id ?? ""}:${props.initialTemplate?.productId ?? ""}`;
@@ -124,13 +126,13 @@ function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: strin
     setIncoming({ focused, templateKey });
     if (!focused || incoming.templateKey !== templateKey) setSelection(prior => ({ key: prior.key + 1, template: props.initialTemplate, draftId: undefined, notice: "", promptSpecs: false }));
   }
-  return <CreationCanvas key={selection.key} {...props} initialTemplate={selection.template} promptSpecsOnLoad={selection.promptSpecs} registry={registry} workspaceKey={String(selection.key)} resumeId={selection.draftId} initialNotice={selection.notice} designerName={designerName} onDesignerName={setDesignerName}
+  return <CreationCanvas key={selection.key} {...props} lastDraftsTokenRef={lastDraftsTokenRef} initialTemplate={selection.template} promptSpecsOnLoad={selection.promptSpecs} registry={registry} workspaceKey={String(selection.key)} resumeId={selection.draftId} initialNotice={selection.notice} designerName={designerName} onDesignerName={setDesignerName}
     designerAvatarUri={designerAvatarUri} onDesignerAvatarUri={setDesignerAvatarUri}
     onChoose={(template, draftId, notice = "", promptSpecs = false) => setSelection(prior => ({ key: prior.key + 1, template, draftId, notice, promptSpecs }))}
     localPreview={creationUsesLocalPreview(mobileApiConfiguration)} />;
 }
-function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmedProduct, onDisplay, onActivityChange, localPreview, initialTemplate, promptSpecsOnLoad, openDraftsToken, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
-  localPreview: boolean; promptSpecsOnLoad: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string, promptSpecs?: boolean) => void;
+function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmedProduct, onDisplay, onActivityChange, localPreview, initialTemplate, promptSpecsOnLoad, openDraftsToken, lastDraftsTokenRef, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
+  lastDraftsTokenRef: { current: number }; localPreview: boolean; promptSpecsOnLoad: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string, promptSpecs?: boolean) => void;
 }) {
   const screenActive = useScreenActivity();
   const session = useMobileSession();
@@ -147,12 +149,11 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
     projectScoped: true, projectId: designer.workspaceProjectId, taskId: designer.workspaceTaskId,
     taskRevision: designer.workspaceRevision });
   const [draftsOpen, setDraftsOpen] = useState(false);
-  const lastDraftsTokenRef = useRef(0);
   useEffect(() => {
     if (!screenActive || !openDraftsToken || openDraftsToken <= lastDraftsTokenRef.current) return;
     lastDraftsTokenRef.current = openDraftsToken;
     setDraftsOpen(true);
-  }, [openDraftsToken, screenActive]);
+  }, [lastDraftsTokenRef, openDraftsToken, screenActive]);
   const [panel, setPanel] = useState<UtilityPanel>(null);
   const [attributesRequested, setAttributesRequested] = useState(false);
   const [confirmSheetOpen, setConfirmSheetOpen] = useState(false);
@@ -294,7 +295,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
     if (localPreview) return [];
     const byId = new Map<string, AgentTask>();
     for (const item of live.history) {
-      if (item.agent === "creative" && item.state === "completed" && item.assets.some(asset => asset.kind === "design")) {
+      if (item.projectId === designer.workspaceProjectId && item.agent === "creative" && item.state === "completed" && item.assets.some(asset => asset.kind === "design")) {
         byId.set(item.id, item);
       }
     }
@@ -312,7 +313,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
       active: task.id === currentId,
       task,
     }));
-  }, [activeTask?.id, lastCompletedTask, live.history, live.task, localPreview]);
+  }, [activeTask?.id, designer.workspaceProjectId, lastCompletedTask, live.history, live.task, localPreview]);
 
   const activeVersionLabel = useMemo(() => {
     if (versionEntries.length <= 1) return undefined;
@@ -435,7 +436,10 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           await live.confirm(design => {
             if (saveOwner.current !== owner) return;
             confirmed = true;
-            const confirmedVariant = matchedProductVariant(productAttributesState.model, workspace.controller.snapshot().session?.attributes ?? {});
+            // Older generations do not carry the current draft's SKU. Never preselect a newer SKU for them.
+            const confirmedVariant = design.source.id === designer.workspaceTaskId
+              ? matchedProductVariant(productAttributesState.model, workspace.controller.snapshot().session?.attributes ?? {})
+              : undefined;
             rememberConfirmedDesignVariant(session.sessionBinding, design.source.id, confirmedVariant?.id);
             savedAction.current = () => {
               setConfirmSheetOpen(false);
@@ -481,7 +485,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
   };
 
   const handleSelectVersion = (task: AgentTask) => {
-    if (liveBusy || task.id === activeTask?.id) return;
+    if (liveBusy || saveOwner.current || task.id === live.task?.id || task.projectId !== designer.workspaceProjectId) return;
     setComparingOriginal(false);
     live.openTask(task);
   };
@@ -616,9 +620,9 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           {!keyboardVisible && !localPreview && boundary.status === "ready" ? <CanvasGenerationStatus loading={live.loading || designer.loading} busy={live.busy || designer.busy}
             awaitingNewTask={designer.busy || !designer.error && (designer.session?.status === "queued" || designer.session?.status === "running" || designer.session?.generationIntent?.state === "pending")}
             primaryErrorCanReload={!!designer.draftError || designer.error !== designerSessionCopy.inputReviewRequired}
-            primaryError={designer.draftError ?? designer.error ?? live.error} error={result.error ?? null} task={live.task} uncertain={designer.uncertain} onTaskReload={live.refresh}
+            primaryError={designer.draftError ?? designer.error ?? live.error} error={result.error ?? live.historyError ?? null} task={live.task} uncertain={designer.uncertain} onTaskReload={live.refresh}
             onOpenRealName={onOpenRealName ?? onOpenAccount}
-            onReload={designer.draftError || designer.error ? () => { void designer.refresh(); } : live.error ? live.refresh : result.error ? result.retry : () => { void designer.refresh(); live.refresh(); }} /> : null}
+            onReload={designer.draftError || designer.error ? () => { void designer.refresh(); } : live.error ? live.refresh : result.error ? result.retry : live.historyError ? live.refresh : () => { void designer.refresh(); live.refresh(); }} /> : null}
         </CreateCanvasPreview>
 
         <CreateConversation toolsExpanded={toolsExpanded} onToolsExpanded={setToolsExpanded}
@@ -700,8 +704,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           <Pressable accessibilityLabel="关闭确认方案" accessibilityRole="button" onPress={() => { if (saveState === "idle") setConfirmSheetOpen(false); }} style={styles.scrim} />
           <CreateConfirmSheet
             title={selectedTemplate.title}
-            specSummary={specSummary}
-            priceText={specPriceText}
+            specSummary={live.task?.id === designer.workspaceTaskId ? specSummary : undefined}
+            priceText={live.task?.id === designer.workspaceTaskId ? specPriceText : selectedTemplate.priceText}
             versionLabel={activeVersionLabel}
             previewUri={visiblePreview?.dataUri}
             saving={saveState === "saving"}

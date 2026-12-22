@@ -2013,3 +2013,68 @@ it("opens an empty studio without stale history warnings, retains a short return
   expect(view.queryByAltText(canvasCopy.result)).toBeNull(); expect(view.queryByText(copy.error.unavailable)).toBeNull();
   expect(writes()).toHaveLength(count); expect(h.tasks.has(generated.id)).toBe(true); expect(h.sources.work).toHaveLength(1);
 });
+
+it("consumes the profile drafts request once across canvas remounts", async () => {
+  setup();
+  const screen = (token: number) => <CreateScreen openDraftsToken={token} onComplete={vi.fn()} onOpenAccount={vi.fn()} />;
+  const view = render(screen(0)); await flush();
+  enterPrompt(view, "独立草稿记录");
+  view.rerender(screen(1)); await flush();
+  const row = within(view.getByRole("dialog")).getAllByRole("button").find(button => button.getAttribute("aria-label")?.includes("独立草稿记录"));
+  expect(row).toBeDefined();
+  fireEvent.click(row!); await flush();
+  expect(view.queryByRole("dialog")).toBeNull();
+  expect((view.getByLabelText("创作描述") as HTMLInputElement).value).toBe("独立草稿记录");
+  view.rerender(screen(2)); await flush();
+  expect(view.getByRole("dialog")).toBeDefined();
+});
+
+it("restores a cleared outfit once and expires a later undo after 3800 ms", async () => {
+  const h = setup();
+  h.sources.work.push(garment("work", 3301, "原上衣"), garment("work", 3302, "新上衣"));
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const pick = (name: string) => view.getByRole("checkbox", { name: "选择展示：" + name });
+  fireEvent.click(pick("原上衣")); await flush();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  fireEvent.click(view.getByRole("button", { name: "清空" })); await flush();
+  expect(pick("原上衣").getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.undo })); await flush();
+  expect(pick("原上衣").getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(pick("新上衣")); await flush();
+  await act(async () => { await vi.advanceTimersByTimeAsync(3799); });
+  expect(view.getByRole("button", { name: canvasCopy.undo })).toBeDefined();
+  await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+  expect(view.queryByRole("button", { name: canvasCopy.undo })).toBeNull();
+  expect(pick("新上衣").getAttribute("aria-checked")).toBe("true");
+});
+
+it.each(["确认并下单", "去展示效果"])("keeps the selected generation identity through %s after version rollback", async destination => {
+  const h = setup(), order = vi.fn(), display = vi.fn();
+  const view = render(<CreateScreen onComplete={vi.fn()} onOpenAccount={vi.fn()} onConfirmedProduct={order} onDisplay={display} />);
+  await flush();
+  enterPrompt(view, "第一版"); sendPrompt(view); await flush();
+  const first = await finishCreative(h);
+  enterPrompt(view, "第二版"); sendPrompt(view); await flush();
+  const second = [...h.tasks.keys()].at(-1)!;
+  expect(second).not.toBe(first);
+  h.complete(second);
+  await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
+  fireEvent.click(view.getByRole("button", { name: "v1" })); await flush();
+  expect(view.getByRole("button", { name: "v1，当前预览" })).toBeDefined();
+  if (destination === "去展示效果") {
+    const count = writes().length;
+    act(() => { AppState.currentState = "background"; nativeEvents.activity.forEach(callback => callback("background")); }); await flush();
+    act(() => { AppState.currentState = "active"; nativeEvents.activity.forEach(callback => callback("active")); }); await flush();
+    expect(writes()).toHaveLength(count);
+    expect(view.getByRole("button", { name: "v1，当前预览" })).toBeDefined();
+  }
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.confirmDesign }));
+  const button = view.getByText(destination);
+  fireEvent.click(button); fireEvent.click(button); await flush();
+  const go = destination === "确认并下单" ? order : display;
+  expect(go).toHaveBeenCalledOnce();
+  expect(go.mock.calls[0]![0].source.id).toBe(first);
+  expect(h.savedWorks.has(first)).toBe(true);
+  expect(h.savedWorks.has(second)).toBe(false);
+  expect(writes().filter(call => /publish|purchase|order/.test(call[0]))).toHaveLength(0);
+});

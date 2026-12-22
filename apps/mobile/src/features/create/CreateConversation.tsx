@@ -13,7 +13,7 @@ import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { CreatePromptComposer } from "./CreatePromptComposer";
 import { ChatVersionChip, type ChatVersionEntry } from "./ChatVersionChip.tsx";
 import type { HoldToTalk } from "./useHoldToTalk.ts";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
 
 export type CreateConcept = {
@@ -189,12 +189,12 @@ export function CreateConversation({
     if (revealTimer.current) clearTimeout(revealTimer.current);
   }, []);
 
-  const revealReply = (id: string) => {
+  const revealReply = useCallback((id: string) => {
     const y = rowY.current.get(id);
     if (y === undefined || replyAnchor.current !== id || composing) return;
     replyAnchor.current = null;
     conversation.current?.scrollTo({ y: Math.max(0, listY.current + y - 8), animated: true });
-  };
+  }, [composing]);
   const scrollToLatest = () => {
     if (hasMessages && followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
   };
@@ -209,7 +209,7 @@ export function CreateConversation({
     }
     previousReplyId.current = replyId;
     if (hasMessages && followTail.current && !composing) conversation.current?.scrollToEnd({ animated: false });
-  }, [composing, hasMessages, lastUserId, lastItemId, replyId]);
+  }, [composing, hasMessages, lastUserId, lastItemId, replyId, revealReply]);
 
   const handleComposerLayout = (height: number) => {
     setComposerHeight(height);

@@ -135,6 +135,26 @@ describe("Studio lightweight 300ms parabolic fly-in feedback", () => {
     expect(stopSpy).toHaveBeenCalled();
   });
 
+  it("ignores late layout callbacks on stage changes and cancels queued feedback on reduced motion", () => {
+    const stop = vi.fn();
+    vi.spyOn(Animated, "timing").mockImplementation(() => ({ start: vi.fn(), stop, reset: vi.fn() }));
+    const hook = renderHook(() => useStudioFlyIn());
+    hook.result.current.setScreenNode(measurableNode(20, 40, 390, 844) as never);
+    hook.result.current.setTargetNode(measurableNode(30, 340, 44, 44) as never);
+    let late!: () => void;
+    const origin = { measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => { late = () => cb(320, 560, 28, 28); } };
+    act(() => hook.result.current.triggerFly({ node: origin as never, imageSource: null }));
+    act(() => hook.result.current.triggerBounce());
+    act(() => late());
+    expect(hook.result.current.overlayState.flight).toBeNull();
+    act(() => hook.result.current.triggerFly({ node: measurableNode(320, 560, 28, 28) as never, imageSource: null }));
+    expect(hook.result.current.overlayState.flight).toMatchObject({ startX: 314, startY: 534, endX: 32, endY: 322 });
+    motionState.reduced = true;
+    hook.rerender();
+    expect(hook.result.current.overlayState.flight).toBeNull();
+    expect(stop).toHaveBeenCalled();
+  });
+
   it("degrades to a gentle badge bounce when measurements are unavailable and stays silent under reduced motion", () => {
     const startSpy = vi.fn();
     vi.spyOn(Animated, "timing").mockImplementation(() => ({

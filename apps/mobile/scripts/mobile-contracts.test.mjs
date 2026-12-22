@@ -3734,20 +3734,26 @@ test("keeps consumer Agent copy within the verified reference and production cap
   await assert.rejects(readFile(new URL("../src/features/creation/CreationFlowScreen.tsx", import.meta.url), "utf8"));
   const copy = `${createScreen}\n${createConversation}\n${createPanels}\n${studio}`;
 
-  assert.match(createScreen, /三个视觉概念方向/);
+  assert.match(createScreen, /三个设计方向，选一个开始生成。", concepts: createConcepts/);
+  assert.match(createScreen, /designer\.chooseConcept\(live\.terms\?\.creative\.priceVersion, concept\.id\)/);
   assert.doesNotMatch(createScreen, /可生产的设计方向/);
   assert.match(createPanels, /参考图演示/);
   assert.match(createPanels, /请用文字补充想保留的颜色、材质或氛围/);
   assert.doesNotMatch(copy, /帮助 AI 理解颜色、材质与氛围|已自动识别|已自动理解/);
   const creditRead = await readFile(new URL("../src/features/create/useCreationCredits.ts", import.meta.url), "utf8");
   const creditCopy = await readFile(new URL("../src/shared/messages/creationDrafts.ts", import.meta.url), "utf8");
-  assert.match(createScreen, /useCreationCredits/);
+  const wallet = await readFile(new URL("../src/features/profile/ProfileDestinations.tsx", import.meta.url), "utf8");
+  assert.match(wallet, /useCreationCredits\(client, Boolean\(binding\) && gate\.active/);
   assert.match(creditRead, /client\.credits\(\)/);
   assert.match(creditCopy, /remaining \?\? "—"/);
-  assert.match(createConversation, /creationDraftCopy\.points\(generationCredits, remainingCredits\)/);
+  assert.match(wallet, /credits === null \? copy\.quotaUnavailable : copy\.quota\.replace\("\{count\}", String\(credits\)\)/);
+  assert.doesNotMatch(createConversation, /creationDraftCopy\.points\(|experience\.consumption\(/);
   assert.match(createPanels, /参考图演示/);
   assert.doesNotMatch(copy, /AI 额度已刷新，当前可用 12 次|当前可用 12 次/);
-  assert.match(createConversation, /创作演示 · 不会生成作品/);
+  const presentation = await readFile(new URL("../src/features/create/aiTaskPresentation.ts", import.meta.url), "utf8");
+  assert.match(presentation, /return configuration\.status === "unavailable" && configuration\.reason === "configuration-missing";/);
+  assert.match(createScreen, /localPreview=\{creationUsesLocalPreview\(mobileApiConfiguration\)\}/);
+  assert.match(createScreen, /enabled: !localPreview && boundary\.status === "ready"/);
   assert.match(studio, /未生成真实试穿结果/);
   // The demo production check (fake scores) is gone with the demo flow; no consumer page claims a production check.
   assert.doesNotMatch(copy, /生产适配|生产检测|结构完整度/);
@@ -3991,7 +3997,7 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(checkout, /checkout.createOrder/);
   assert.match(checkout, /retryPolicy === "none" \? backLabel/);
   assert.match(checkout, /checkout\.state\.status === "failure"/);
-  assert.match(checkout, /<CheckoutCashier order=\{checkout\.state\.order\}/);
+  assert.match(checkout, /if \(checkout\.state\.status === "success"\) \{\s*const createdOrder = checkout\.state\.order;\s*return <CheckoutCashier order=\{createdOrder\} onBack=\{\(\) => onOpenOrder\(createdOrder\.id\)\}/);
   assert.match(checkout, /const authorityVersion = JSON\.stringify/);
   assert.match(checkout, /key=\{`\$\{session\.sessionBinding \?\? "missing-session"\}:\$\{authorityVersion\}`\}/);
   assert.match(checkoutSections, /preflight\.lines\.filter/);
@@ -4036,11 +4042,12 @@ test("connects cart and orders to authoritative reads without local transaction 
   assert.match(repository, /session_binding_id/);
   assert.doesNotMatch(`${checkoutController}\n${repository}`, /SecureStore|AsyncStorage/);
   assert.match(orderDetail, /useCommerceOrder\(orderId\)/);
-  assert.match(orderDetail, /<OrderPaymentStatusCard order=\{order\} onRefreshOrder=\{onRefresh\}/);
+  assert.match(orderDetail, /<OrderPaymentStatusCard\s+compact\s+order=\{order\}\s+onRefreshOrder=\{\(\) => \{\s*setPaySheetOpen\(false\);\s*onRefresh\(\);/);
   const paymentCard = await readFile(new URL("../src/features/commerce/OrderPaymentStatusCard.tsx", import.meta.url), "utf8");
   const paymentHook = await readFile(new URL("../src/features/commerce/useOrderPaymentStatus.ts", import.meta.url), "utf8");
   assert.match(paymentCard, /disabled=\{!wechat\.canBegin\}/);
-  assert.match(paymentCard, /disabled=\{!alipay\.canBegin \|\| Boolean\(consent\?\.enabled && !consent\.accepted\)\}/);
+  assert.match(paymentCard, /const alipayDisabled = !alipay\.canBegin \|\| Boolean\(consent\?\.enabled && !consent\.accepted\)/);
+  assert.equal(paymentCard.match(/disabled=\{alipayDisabled\}/g)?.length, 2);
   assert.match(paymentHook, /createPaymentConfirmationController/);
   assert.doesNotMatch(`${paymentCard}\n${paymentHook}`, /\.checkProvider\(|\bfetch\s*\(/);
   assert.doesNotMatch(orderDetail, /demoOrders|DemoCatalogProduct|本地演示订单|预计到达/);

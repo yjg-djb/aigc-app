@@ -9,12 +9,17 @@ const empty = (binding: string): State => ({ binding, item: null, vehicle: null 
 export function useVehicleProductSelection(client: AgentWorkspaceClient | null, binding: string, active: boolean) {
   const [stored, setStored] = useState<State>(() => empty(binding)), state = stored.binding === binding ? stored : empty(binding);
   const current = useRef<State>(state), revision = useRef(0);
-  if (current.current.binding !== binding) { current.current = empty(binding); revision.current++; }
+  useLayoutEffect(() => {
+    if (current.current.binding !== binding) {
+      current.current = empty(binding);
+      revision.current++;
+    }
+  }, [binding]);
   const lease = useRef<{ client: AgentWorkspaceClient; active: boolean; controller: AbortController } | null>(null);
   useLayoutEffect(() => {
     if (!client || !active) return;
     const owner = { client, active: true, controller: new AbortController() }; lease.current = owner;
-    return () => { owner.active = false; owner.controller.abort(); revision.current++; if (lease.current === owner) lease.current = null; };
+    return () => { owner.active = false; owner.controller.abort(); if (lease.current === owner) lease.current = null; };
   }, [client, binding, active]);
   const update = (next: State) => { current.current = next; setStored(next); };
   return { ...state,

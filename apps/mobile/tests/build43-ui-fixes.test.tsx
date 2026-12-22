@@ -164,6 +164,11 @@ describe("Build 43 real-device UI & interaction fixes", () => {
     expect(onStep).toHaveBeenCalledWith(1);
     h.panConfig?.onPanResponderRelease?.(null as never, { dx: 42, dy: 3, vx: 0.5 } as never);
     expect(onStep).toHaveBeenLastCalledWith(-1);
+    const responder = h.panConfig, nextStep = vi.fn();
+    view.rerender(<CreateViewSwipe width={390} disabled={false} count={5} index={0} onStep={nextStep} />);
+    expect(h.panConfig === responder).toBe(true);
+    responder?.onPanResponderRelease?.(null as never, { dx: -42, dy: 5, vx: -0.6 } as never);
+    expect(nextStep).toHaveBeenCalledWith(1);
   });
 
   it("StudioHeroImage renders mirrored edge-pixel extension strips instead of grey gradient haze when featherEdges is true", () => {

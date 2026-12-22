@@ -50,6 +50,11 @@ export function useStudioWearableActions(options: {
     if (result === "limit") { current.flash(studioWearableCopy.limit); return; }
 
     // Switching directly from a single object/scene work to wearable stage.
+    if ((switchSnapshot || current.tryOn.singleWork) && result !== "remove" && current.modelId === null && !current.models[0]) {
+      current.flash(copy.noModels);
+      current.openPicker();
+      return;
+    }
     if (current.tryOn.singleWork && result !== "remove") {
       const snapshot = switchSnapshot ?? current.captureSnapshot?.();
       if (current.catalog.toggle(item) !== "add") { current.flash(copy.replaceStale); return; }
@@ -58,7 +63,6 @@ export function useStudioWearableActions(options: {
       if (current.modelId === null && current.models[0]) current.tryOn.selectModel(current.models[0].id);
       current.scene.edited();
       current.onItemSelected?.();
-      if (current.modelId === null && !current.models[0]) { current.flash(copy.noModels); current.openPicker(); return; }
       notifyUndo(current, copy.switchedToWearable, snapshot);
       return;
     }

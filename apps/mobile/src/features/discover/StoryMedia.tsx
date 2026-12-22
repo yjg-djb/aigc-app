@@ -44,8 +44,11 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
  const mountToken=`${identity}:${attempt}`;
  const videoVisible=mountPlayer&&visibleMountToken===mountToken;
  const waitingForVideo=mountPlayer&&playing&&!videoVisible;
+ // Re-entering the three-player window mounts a fresh native player, even for the same URL.
+ if(!mountPlayer && visibleMountToken!==null)setVisibleMountToken(null);
+ if(!waitingForVideo && bufferingMountToken!==null)setBufferingMountToken(null);
  useEffect(()=>{
-  if(!waitingForVideo)return;
+   if(!waitingForVideo)return;
   const timer=setTimeout(()=>setBufferingMountToken(mountToken),BUFFERING_BAR_DELAY_MS);
   return()=>clearTimeout(timer);
  },[waitingForVideo,mountToken]);

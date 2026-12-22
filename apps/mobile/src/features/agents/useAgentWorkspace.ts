@@ -13,7 +13,7 @@ type State = {
   scopeKey: string;
   owner: Lease | null; eventVersion: number;
   loading: boolean; busy: boolean; error: string | null; client: AgentWorkspaceClient | null;
-  terms: Record<AgentKind, AgentTerms> | null; history: readonly AgentTask[]; historyAfter: string | null;
+  terms: Record<AgentKind, AgentTerms> | null; history: readonly AgentTask[]; historyAfter: string | null; historyError?: string | null;
   drafts: readonly AgentDraft[]; draftsAfter: string | null; models: readonly SystemModel[]; modelsAfter: string | null;
   task: AgentTask | null; draft: AgentDraft | null; confirmed: ConfirmedDesign | null;
   submissionUnconfirmed: boolean;
@@ -92,6 +92,8 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   // A display draft opens its exact saved task; a creative source still starts a new display canvas.
   const selected = useRef<TaskReference | null>(canvas ? agent === "display" && source?.agent === "display" ? source : null : source ?? null);
   const selectionScope = useRef(accountScope);
+  // A foreground refresh re-reads a user-selected version, until a new generation takes over.
+  const selectedVersion = useRef<{ latestId?: string; reference: TaskReference } | null>(null);
   // Retain the exact command across lost save/submit receipts and focus changes.
   const canvasCommand = useRef<CreateCommand | null>(null);
   const rejectedCanvasDrafts = useRef(new Set<string>());
@@ -107,7 +109,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   useLayoutEffect(() => {
     if (!active) return;
     if (selectionScope.current !== accountScope) {
-      selectionScope.current = accountScope; selected.current = null; canvasCommand.current = null;
+      selectionScope.current = accountScope; selectedVersion.current = null; selected.current = null; canvasCommand.current = null;
       rejectedCanvasDrafts.current.clear(); uncertainCanvasSubmissions.current.clear(); readAttempt.current = 0;
     }
     const owner: Lease = { client: null, active: true, busy: false, observation, eventVersion: 0,
@@ -119,11 +121,20 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           requestWithMetadata: (path, options) => transport.requestWithMetadata(path, { ...options, expectedSessionBinding: binding }),
         }, assertSessionBinding: owner.fence, sessionScope: binding });
         owner.fence(); owner.client = client;
-        if (projectScoped) selected.current = projectId && taskId ? { version: 1, accountId: client.accountId, projectId, agent, id: taskId } : null;
+        if (projectScoped) {
+        const pinned = selectedVersion.current;
+        if (pinned && pinned.latestId === taskId && pinned.reference.accountId === client.accountId
+          && pinned.reference.projectId === projectId && pinned.reference.agent === agent) {
+          selected.current = pinned.reference;
+        } else {
+          selectedVersion.current = null;
+          selected.current = projectId && taskId ? { version: 1, accountId: client.accountId, projectId, agent, id: taskId } : null;
+        }
+      }
         const [terms, history, drafts, models, observed] = await Promise.all([
           client.policies(),
           projectScoped
-            ? (projectId ? client.history({ projectId }).catch(() => ({ items: [], nextAfter: null })) : Promise.resolve({ items: [], nextAfter: null }))
+            ? (projectId ? client.history({ projectId }).catch(error => ({ items: [], nextAfter: null, historyError: agentWorkspaceError(error, "read") })) : Promise.resolve({ items: [], nextAfter: null }))
             : client.history(agent === "display" ? { creative: "confirmed" } : {}),
           projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts(), agent === "display" ? client.models() : Promise.resolve({ models: [], nextAfter: null }),
           selected.current ? client.get(selected.current).then(task => ({ task, error: null }), error => ({ task: null, error: agentWorkspaceError(error, "read") }))
@@ -150,7 +161,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
           ? [recovered, ...history.items] : history.items;
         const eventVersion = ++owner.eventVersion;
         setState(current => ({ ...current, scopeKey, owner, eventVersion, loading: false, busy: false, error: observed.error, confirmed: null, client, terms,
-          history: initialHistory, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter,
+          history: initialHistory, historyAfter: history.nextAfter, historyError: "historyError" in history && typeof history.historyError === "string" ? history.historyError : null, drafts: drafts.items, draftsAfter: drafts.nextAfter,
           models: models.models, modelsAfter: models.nextAfter, task: recovered,
           ...(canvas ? { draft, submissionUnconfirmed: !!canvasCommand.current } : {}),
           ...(recovered ? { draft: null, submissionUnconfirmed: false } : {}) }));
@@ -188,16 +199,18 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   async function reloadLists(client: AgentWorkspaceClient, owner: Lease) {
     const [history, drafts] = await Promise.all([
       projectScoped
-        ? (projectId ? client.history({ projectId }).catch(() => ({ items: [], nextAfter: null })) : Promise.resolve({ items: [], nextAfter: null }))
+        ? (projectId ? client.history({ projectId }).catch(error => ({ items: [], nextAfter: null, historyError: agentWorkspaceError(error, "read") })) : Promise.resolve({ items: [], nextAfter: null }))
         : client.history(agent === "display" ? { creative: "confirmed" } : {}),
       projectScoped ? Promise.resolve({ items: [], nextAfter: null }) : client.drafts(),
     ]); owner.fence();
-    update(owner, { history: history.items, historyAfter: history.nextAfter, drafts: drafts.items, draftsAfter: drafts.nextAfter });
+    update(owner, { history: history.items, historyAfter: history.nextAfter, historyError: "historyError" in history && typeof history.historyError === "string" ? history.historyError : null, drafts: drafts.items, draftsAfter: drafts.nextAfter });
   }
   function openTask(task: AgentTask) {
+    if (projectScoped && (!projectId || task.projectId !== projectId || task.agent !== agent)) return;
     if (state.submissionUnconfirmed && task.id !== selected.current?.id) return;
     void run(async (client, owner) => {
       const reference = taskReference(client.accountId, task), current = await client.get(reference); owner.fence();
+      if (projectScoped) selectedVersion.current = { latestId: taskId, reference };
       selected.current = reference; readAttempt.current = 0;
       update(owner, { task: current, history: mergeCompletedTask(state.history, current), draft: null, confirmed: null, submissionUnconfirmed: false });
     });
@@ -339,7 +352,7 @@ export function useAgentWorkspace(binding: string, agent: AgentKind, source?: Ta
   });
   const more = (kind: "history" | "drafts" | "models") => run(async (client, owner) => {
     const after = state[`${kind}After`]; if (!after) return;
-    if (kind === "history") { const page = await client.history({ after, ...(agent === "display" ? { creative: "confirmed" as const } : {}) }); owner.fence(); update(owner, { history: canvas ? [...state.history, ...page.items.filter(item => !state.history.some(prior => prior.id === item.id))] : page.items, historyAfter: page.nextAfter }); }
+    if (kind === "history") { const page = await client.history({ after, ...(projectScoped && projectId ? { projectId } : {}), ...(agent === "display" ? { creative: "confirmed" as const } : {}) }); owner.fence(); update(owner, { history: canvas ? [...state.history, ...page.items.filter(item => !state.history.some(prior => prior.id === item.id))] : page.items, historyAfter: page.nextAfter }); }
     if (kind === "drafts") { const page = await client.drafts(after); owner.fence(); update(owner, { drafts: page.items, draftsAfter: page.nextAfter }); }
     if (kind === "models") { const page = await client.models(after); owner.fence(); update(owner, { models: canvas ? [...state.models, ...page.models.filter(item => !state.models.some(prior => prior.id === item.id))] : page.models, modelsAfter: page.nextAfter }); }
   });

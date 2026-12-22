@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAlipayConsent } from "../../platform/payments/useAlipayConsent.ts";
 import { openAlipayPrivacy } from "../../platform/payments/alipayPrivacy.ts";
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
@@ -22,6 +22,18 @@ export function OrderPaymentStatusCard({ order, onRefreshOrder, compact = false,
   const consent = useAlipayConsent();
   const [privacyFailed, setPrivacyFailed] = useState(false);
   const payment = useOrderPaymentStatus(order.id, binding, paymentSession?.runtime, undefined, paymentSession?.owner);
+  const returnedToOrder = useRef<string | null>(null);
+  const { authority, lastReturn, reference, phase } = payment.state;
+  useEffect(() => {
+    if (!compact || !binding || phase !== "confirming" || lastReturn !== "cancelled" || reference?.provider !== "alipay") return;
+    const latest = authority?.order;
+    if (!latest || latest.id !== order.id || latest.paymentAnomaly !== null
+      || latest.status !== "pending_payment" || latest.paymentStatus !== "unpaid") return;
+    const key = binding + ":" + order.id + ":" + reference.idempotencyKey;
+    if (returnedToOrder.current === key) return;
+    returnedToOrder.current = key;
+    onRefreshOrder();
+  }, [authority, binding, compact, lastReturn, onRefreshOrder, order.id, phase, reference]);
   const syncAvailability = payment.syncAvailability;
   const consentAccepted = consent?.accepted ?? false;
   useEffect(() => { syncAvailability(); }, [consentAccepted, syncAvailability]);

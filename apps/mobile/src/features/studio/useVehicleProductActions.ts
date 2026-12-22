@@ -86,7 +86,7 @@ export function useVehicleProductActions(options: {
     }
     // Switching from a vehicle product to a wearable item in 1 step + undo.
     const snapshot = current.captureSnapshot?.();
-    current.selection.clear();
+    // Only the successful item callback may release the vehicle. A rejected selection leaves it intact.
     current.selectItem(item, snapshot);
   }
 

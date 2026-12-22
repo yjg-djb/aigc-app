@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, type ImageSourcePropType, type View } from "react-native";
 
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
@@ -28,7 +28,8 @@ export type StudioFlyOverlayState = {
 };
 
 /** Lightweight 300ms parabolic fly-in + target jelly bounce for Studio item selection. */
-export function useStudioFlyIn(): {
+export function useStudioFlyIn(active = true): {
+  readonly cancelFeedback: () => void;
   readonly setScreenNode: (node: View | null) => void;
   readonly setTargetNode: (node: View | null) => void;
   readonly triggerFly: (source?: StudioFlySource | null) => void;
@@ -68,22 +69,35 @@ export function useStudioFlyIn(): {
   }, []);
 
   const stopBounce = useCallback(() => {
-    bounceAnimRef.current?.stop();
+    const prior = bounceAnimRef.current;
     bounceAnimRef.current = null;
+    prior?.stop();
   }, []);
 
-  useEffect(() => {
-    mountedRef.current = true;
+  const invalidateFlight = useCallback(() => { ++nextFlightId.current; }, []);
+  const cancelFeedback = useCallback(() => {
+    invalidateFlight();
+    stopFlight();
+    stopBounce();
+    setFlight(null);
+    setBouncing(false);
+  }, [invalidateFlight, stopBounce, stopFlight]);
+
+  useLayoutEffect(() => {
+    mountedRef.current = active && !reducedMotion;
+    if (!mountedRef.current) cancelFeedback();
     return () => {
       mountedRef.current = false;
+      invalidateFlight();
       stopFlight();
       stopBounce();
     };
-  }, [stopBounce, stopFlight]);
+  }, [active, cancelFeedback, invalidateFlight, reducedMotion, stopBounce, stopFlight]);
 
   const triggerBounce = useCallback(() => {
     if (!mountedRef.current || reducedMotion) return;
-    stopBounce();
+    // A stage switch supersedes even a flight still waiting for native layout.
+    cancelFeedback();
     bounceProgress.setValue(0);
     setBouncing(true);
     const animation = Animated.timing(bounceProgress, {
@@ -93,12 +107,12 @@ export function useStudioFlyIn(): {
       useNativeDriver: true,
     });
     bounceAnimRef.current = animation;
-    animation.start(({ finished }) => {
-      if (!mountedRef.current) return;
+    animation.start(() => {
+      if (!mountedRef.current || bounceAnimRef.current !== animation) return;
       bounceAnimRef.current = null;
-      if (finished) setBouncing(false);
+      setBouncing(false);
     });
-  }, [bounceProgress, reducedMotion, stopBounce]);
+  }, [bounceProgress, cancelFeedback, reducedMotion]);
 
   const launchFlight = useCallback((
     imageSource: ImageSourcePropType | null,
@@ -108,9 +122,6 @@ export function useStudioFlyIn(): {
     endY: number,
   ) => {
     if (!mountedRef.current) return;
-    const hadInFlight = flightAnimRef.current !== null;
-    stopFlight();
-    if (hadInFlight) triggerBounce();
 
     const id = ++nextFlightId.current;
     const ctrlX = Math.round(Math.max(28, endX + (startX - endX) * 0.35));
@@ -132,16 +143,12 @@ export function useStudioFlyIn(): {
       setFlight(null);
       if (finished) triggerBounce();
     });
-  }, [flightProgress, stopFlight, triggerBounce]);
+  }, [flightProgress, triggerBounce]);
 
   const triggerFly = useCallback((source?: StudioFlySource | null) => {
     if (!mountedRef.current) return;
-    if (reducedMotion) {
-      ++nextFlightId.current;
-      stopFlight();
-      setFlight(null);
-      return;
-    }
+    cancelFeedback();
+    if (reducedMotion) return;
     const screenNode = screenNodeRef.current;
     const targetNode = targetNodeRef.current;
     const originNode = source?.node ?? null;
@@ -155,7 +162,9 @@ export function useStudioFlyIn(): {
           if (!mountedRef.current || nextFlightId.current !== requestId) return;
           originNode.measureInWindow((ox, oy, ow, oh) => {
             if (!mountedRef.current || nextFlightId.current !== requestId) return;
-            const valid = Number.isFinite(sx) && Number.isFinite(sy) && sw > 0 && sh > 0
+            const valid = screenNode === screenNodeRef.current && targetNode === targetNodeRef.current
+              && [sw, sh, tw, th, ow, oh].every(Number.isFinite)
+              && Number.isFinite(sx) && Number.isFinite(sy) && sw > 0 && sh > 0
               && Number.isFinite(tx) && Number.isFinite(ty) && tw > 0 && th > 0
               && Number.isFinite(ox) && Number.isFinite(oy) && ow > 0 && oh > 0;
             if (valid) {
@@ -175,11 +184,8 @@ export function useStudioFlyIn(): {
       });
       return;
     }
-    ++nextFlightId.current;
-    stopFlight();
-    setFlight(null);
     triggerBounce();
-  }, [launchFlight, reducedMotion, stopFlight, triggerBounce]);
+  }, [cancelFeedback, launchFlight, reducedMotion, triggerBounce]);
 
   const overlayState = useMemo<StudioFlyOverlayState>(
     () => ({ flight, flightProgress }),
@@ -196,5 +202,5 @@ export function useStudioFlyIn(): {
     };
   }, [bounceProgress, bouncing, reducedMotion]);
 
-  return { setScreenNode, setTargetNode, triggerFly, triggerBounce, overlayState, targetBounceStyle };
+  return { cancelFeedback, setScreenNode, setTargetNode, triggerFly, triggerBounce, overlayState, targetBounceStyle };
 }

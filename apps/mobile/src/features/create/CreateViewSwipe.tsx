@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { PanResponder, StyleSheet, View } from "react-native";
 import { canvasExperienceCopy as copy } from "../../shared/messages/canvasExperience";
 
@@ -11,7 +11,10 @@ export function isCanvasViewSwipe(dx: number, dy: number, x0: number, width: num
 function createHoldCompareController() {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let comparing = false;
+  let onStep: ((direction: number) => void) | undefined;
   return {
+    bindStep(handler?: (direction: number) => void) { onStep = handler; },
+    step(direction: number) { onStep?.(direction); },
     cancelPending() {
       if (timer) { clearTimeout(timer); timer = null; }
     },
@@ -47,6 +50,12 @@ export function CreateViewSwipe({ width, disabled, count, index, onStep, onDragO
     if (disabled || !compareEnabled) hold.stop(onCompareChange);
   }, [compareEnabled, disabled, hold, onCompareChange]);
 
+  // Drag offsets render the parent on every move. Preserve the native gesture
+  // accumulator until release while calling the latest committed view selector.
+  useLayoutEffect(() => {
+    hold.bindStep(onStep);
+    return () => hold.bindStep();
+  }, [hold, onStep]);
   const pan = useMemo(() => {
     const shouldClaim = (_: unknown, gesture: { dx: number; dy: number; x0: number; numberActiveTouches: number }) =>
       !disabled && count > 1 && isCanvasViewSwipe(gesture.dx, gesture.dy, gesture.x0, width, gesture.numberActiveTouches);
@@ -68,7 +77,7 @@ export function CreateViewSwipe({ width, disabled, count, index, onStep, onDragO
         if (disabled || count <= 1 || gesture.dx === 0) return;
         const horizontalEnough = Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.25;
         if (horizontalEnough && (Math.abs(gesture.dx) >= 24 || Math.abs(gesture.vx) >= 0.35)) {
-          onStep(gesture.dx < 0 ? 1 : -1);
+          hold.step(gesture.dx < 0 ? 1 : -1);
         }
       },
       onPanResponderTerminate: () => {
@@ -77,7 +86,7 @@ export function CreateViewSwipe({ width, disabled, count, index, onStep, onDragO
       },
       onPanResponderTerminationRequest: () => false,
     });
-  }, [count, disabled, hold, onCompareChange, onDragOffset, onStep, width]);
+  }, [count, disabled, hold, onCompareChange, onDragOffset, width]);
 
   return <View testID="create-view-swipe" collapsable={false} {...pan.panHandlers}
     onTouchStart={() => { if (!disabled && compareEnabled) hold.start(onCompareChange); }}

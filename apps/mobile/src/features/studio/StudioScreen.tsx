@@ -153,7 +153,20 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const vehicle=useStudioVehicle({client:live.client,active:screenActive&&!localPreview,workId:sceneOnly?tryOn.workId:null,
     productKey:vehicleSelection.item?.productKey, selected:vehicleSelection.item?vehicleSelection.vehicle:tryOn.vehicle,
     onSelect:vehicleSelection.item?vehicleSelection.selectVehicle:tryOn.selectVehicle});
+  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
+  const [notice, setNotice] = useState("");
+  const [undoSnapshot, setUndoSnapshot] = useState<StudioSelectionSnapshot | null>(null);
+  if (!screenActive && undoSnapshot) {
+    setUndoSnapshot(null);
+    setNotice("");
+  }
+  const dismissNotice = () => {
+    cancelTimeout("notice");
+    setNotice("");
+    setUndoSnapshot(null);
+  };
   const removal = useSavedWorkRemoval(live.client, tryOn.disabled || wearableBusy || vehicleBusy, (id, removed) => {
+    dismissNotice();
     tryOn.reconcileWork(id, removed); if (wearableEnabled) wearableCatalog.reconcileWork(id);
     sceneState.reconcileWork(id, removed); live.refresh();
   });
@@ -231,7 +244,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const openItem = (item: TryOnSourceItem | WearableSourceItem) => {
     if (tryOn.disabled || wearableBusy || vehicleBusy || removal.locked) return;
-    clearNoticeTimer();
+    dismissNotice();
     if (item.source === "work") { openWorkProduct(item.id); return; }
     if (item.productId && onOpenProduct) onOpenProduct(item.productId);
     else setNotice(aiCopy.productEntryUnavailable);
@@ -239,6 +252,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const removeDisplayItem = (id: string) => {
     if (localPreview) { setSelectedIds(current => current.filter(value => value !== id)); resetGeneration(); return; }
     if (tryOn.disabled || wearableBusy || vehicleBusy || removal.locked) return;
+    if (recommendation.busy()) return;
+    dismissNotice(); cancelFeedback();
     if (vehicleItem && id === `${vehicleItem.source}:${vehicleItem.id}`) { vehicleSelection.clear(); sceneState.edited(); return; }
     if (singleWork && sceneState.selected && id === "scene:" + sceneState.selected.id) {
       sceneState.clear(); tryOn.clearWork(); return;
@@ -253,8 +268,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   };
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
-  const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
-  const { setScreenNode, setTargetNode, triggerFly, triggerBounce, overlayState: flyOverlayState, targetBounceStyle } = useStudioFlyIn();
+  const { cancelFeedback, setScreenNode, setTargetNode, triggerFly, triggerBounce, overlayState: flyOverlayState, targetBounceStyle } = useStudioFlyIn(screenActive);
   const pendingFlySourceRef = useRef<StudioFlySource | null>(null);
   const localCardNodesRef = useRef<Record<string, View | null>>({});
   const [activeTab, setActiveTab] = useState(0);
@@ -272,8 +286,6 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const [hasSelfPhoto, setHasSelfPhoto] = useState(false);
   const [displayAngle, setDisplayAngle] = useState<DisplayAngle>("front");
   const [generationState, setGenerationState] = useState<"idle" | "generating" | "generated" | "error">("idle");
-  const [notice, setNotice] = useState("");
-  const [undoSnapshot, setUndoSnapshot] = useState<StudioSelectionSnapshot | null>(null);
   const [readyImage, setReadyImage] = useState<string>();
   const generatingCanvas = localPreview ? generationState === "generating" : boundary.status === "ready" && !live.error
     && (live.busy || canvasPending(live.task) || vehicleGeneration.busy || canvasPending(vehicleGeneration.result?.task ?? null)
@@ -321,11 +333,6 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     setUndoSnapshot(null);
     setGenerationState("idle");
   };
-  const dismissNotice = () => {
-    clearNoticeTimer();
-    setNotice("");
-    setUndoSnapshot(null);
-  };
   const captureSnapshot = (): StudioSelectionSnapshot => {
     const vehicleCurrent = vehicleSelection.current();
     return {
@@ -344,24 +351,29 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     if (!snapshot) return;
     if (tryOn.disabled || wearableBusy || vehicleBusy || removal.locked || recommendation.loading) return;
     dismissNotice();
+    cancelFeedback();
     if (snapshot.vehicleItem) {
+      if (!vehicleSelection.restoreSnapshot(snapshot.vehicleItem, snapshot.vehicleChoice)) { flash(aiCopy.replaceStale); return; }
       wearableCatalog.clear();
       tryOn.catalog.clear();
-      if (tryOn.workId) tryOn.clearWork();
+      tryOn.restoreWorkState(null, snapshot.modelId, null, null);
       sceneState.clear();
-      vehicleSelection.restoreSnapshot(snapshot.vehicleItem, snapshot.vehicleChoice);
-    } else if (snapshot.workId && snapshot.sceneTask) {
+    } else if (snapshot.workId) {
       vehicleSelection.clear();
       wearableCatalog.clear();
       tryOn.catalog.clear();
+      // A selection can precede the confirmed-work read. The ID causes a fresh authorized read.
       tryOn.restoreWorkState(snapshot.workId, snapshot.modelId, snapshot.vehicleChoice, snapshot.workSubject);
-      sceneState.select(snapshot.sceneTask);
+      if (snapshot.sceneTask?.id === snapshot.workId) sceneState.select(snapshot.sceneTask);
+      else sceneState.clear();
     } else {
+      const restored = wearableEnabled
+        ? wearableCatalog.restoreItems(snapshot.wearableItems)
+        : tryOn.catalog.restoreItems(snapshot.tryOnItems);
+      if (!restored) { flash(aiCopy.replaceStale); return; }
       vehicleSelection.clear();
       sceneState.clear();
       tryOn.restoreWorkState(null, snapshot.modelId, null, null);
-      if (wearableEnabled) wearableCatalog.restoreItems(snapshot.wearableItems);
-      else tryOn.catalog.restoreItems(snapshot.tryOnItems);
     }
     sceneState.edited();
     flash(aiCopy.undone);
@@ -377,6 +389,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     const snapshot = captureSnapshot();
     const hadAny = Boolean(snapshot.vehicleItem || snapshot.workId || snapshot.wearableItems.length || snapshot.tryOnItems.length);
     if (!hadAny) return;
+    cancelFeedback();
     vehicleSelection.clear();
     if (wearableEnabled) wearableCatalog.clear();
     tryOn.catalog.clear();
@@ -387,6 +400,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     flashUndo(aiCopy.clearedSelection, snapshot);
   };
   const triggerWearableFlyIn = () => {
+    if (vehicleSelection.current().item) vehicleSelection.clear();
     const sourceHint = pendingFlySourceRef.current;
     pendingFlySourceRef.current = null;
     triggerFly(sourceHint);
@@ -409,7 +423,10 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     captureSnapshot,
     onItemSelected: triggerWearableFlyIn,
     onStageSwitched: triggerStageBounce,
-    onWorkApplied: () => { if (vehicleSelection.current().item) vehicleSelection.clear(); },
+    onWorkApplied: () => {
+      if (vehicleSelection.current().item) vehicleSelection.clear();
+      if (wearableEnabled && wearableCatalog.getSelectedItems().length) wearableCatalog.clear();
+    },
     dismiss: dismissNotice,
     openSelected: () => setMiniCardOpen(true),
     openPicker: () => setPickerOpen(true),
@@ -458,6 +475,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     pendingFlySourceRef.current = flySource;
   };
   const handleSelectDisplayItem = (item: TryOnSourceItem | WearableSourceItem) => {
+    cancelFeedback();
     try {
       vehicleActions.select(item);
     } finally {
@@ -681,7 +699,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         removalDisabled={!localPreview && (tryOn.disabled || wearableBusy || vehicleBusy || removal.locked)}
         onOpenProduct={id => { setMiniCardOpen(false); if (localPreview) setProductsOpen(true);
           else {
-            clearNoticeTimer();
+            dismissNotice();
             if (vehicleItem && id === `${vehicleItem.source}:${vehicleItem.id}`) { if (vehicleItem.productId && onOpenProduct) onOpenProduct(vehicleItem.productId); else setNotice(aiCopy.productEntryUnavailable); return; }
             if (singleWork && sceneState.selected && id === `scene:${sceneState.selected.id}`) { openWorkProduct(sceneState.selected.id); return; }
             const item = selectedItems.find(item => `${item.source}:${item.id}` === id);

@@ -211,5 +211,21 @@ describe("Build 43 home caption title cleanup and background/foreground media re
     const latestStyle = Object.assign({}, ...[captured.videoProps.at(-1)!.style].flat(Infinity));
     expect(latestStyle.opacity).toBe(1);
     expect(view.queryByTestId("story-video-buffering-bar")).toBeNull();
+
+    const windowed = (inWindow: boolean) => (
+      <ScreenFocusContext.Provider value={true}>
+        <ConsumerMediaProvider runtime={{ Video: FakeVideo, voice: null, sharing: null }}>
+          <StoryMedia content={content} inWindow={inWindow} active obscured={false} bufferBottomOffset={44} />
+        </ConsumerMediaProvider>
+      </ScreenFocusContext.Provider>
+    );
+    view.rerender(windowed(false));
+    view.rerender(windowed(true));
+    act(() => vi.advanceTimersByTime(349));
+    expect(view.queryByTestId("story-video-buffering-bar")).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(view.getByTestId("story-video-buffering-bar")).toBeDefined();
+    act(() => captured.videoProps.at(-1)?.onProgress?.(0.25, true));
+    expect(view.queryByTestId("story-video-buffering-bar")).toBeNull();
   });
 });

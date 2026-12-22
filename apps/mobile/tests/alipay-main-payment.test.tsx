@@ -23,7 +23,7 @@ const order: CommerceOrder = { id: input.orderId, number: input.orderNo, status:
   total: 12.34, subtotal: 12.34, shippingFee: 0, discount: 0, currency: "CNY", note: "", address: null, items: [], fulfillments: [],
   trackingCarrier: null, trackingNumber: null, createdAt: iso, updatedAt: iso, paidAt: null, processingAt: null, shippedAt: null,
   completedAt: null, cancelledAt: null, refundedAt: null, expiredAt: null, paymentDueAt: input.expiresAt };
-function page(compact = false) { return <AlipayCandidateSessionProvider key={h.binding} binding={h.binding}><OrderPaymentStatusCard compact={compact} order={order} onRefreshOrder={() => undefined} /></AlipayCandidateSessionProvider>; }
+function page(compact = false, onRefreshOrder = () => undefined) { return <AlipayCandidateSessionProvider key={h.binding} binding={h.binding}><OrderPaymentStatusCard compact={compact} order={order} onRefreshOrder={onRefreshOrder} /></AlipayCandidateSessionProvider>; }
 function setup() {
   const prepared = { current: createAlipayAppOrderSigner({ ...alipayOptions(), ...candidate.alipay, now: () => now }).prepareIntent(input, "Synthetic physical item") };
   let hasAttempt = false, refreshes = 0;
@@ -108,4 +108,28 @@ it("compact cashier omits routine status text but preserves explicit payment and
   expect(screen.queryByRole("button", { name: "支付宝支付" })).toBeNull();
   expect(screen.getByRole("button", { name: "持续查看结果" })).toBeTruthy();
   expect(h.write).toHaveBeenCalledOnce();
+});
+
+it("exits the compact cashier once only after the cancelled Alipay attempt is checked by the server", async () => {
+  const state = setup(), exit = vi.fn();
+  const respond = h.request.getMockImplementation()!;
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  h.request.mockImplementation(async (...args: Parameters<typeof respond>) => {
+    if (String(args[0]).endsWith("/payment/refresh")) await gate;
+    return respond(...args);
+  });
+  h.pay.mockResolvedValue({ status: "cancelled", providerCode: "6001" });
+  render(page(true, exit));
+  fireEvent.click(await screen.findByRole("button", { name: "我已阅读并同意支付宝支付服务隐私说明。" }));
+  const pay = screen.getByRole("button", { name: "支付宝支付" }) as HTMLButtonElement;
+  await waitFor(() => expect(pay.disabled).toBe(false));
+  fireEvent.click(pay);
+  await waitFor(() => expect(h.request.mock.calls.some(([path]) => String(path).endsWith("/payment/refresh"))).toBe(true));
+  expect(exit).not.toHaveBeenCalled();
+  await act(async () => release());
+  expect(state.refreshes()).toBe(1);
+  expect(exit).toHaveBeenCalledOnce();
+  expect(h.write).toHaveBeenCalledOnce();
+  expect(screen.queryByText("已确认支付")).toBeNull();
 });

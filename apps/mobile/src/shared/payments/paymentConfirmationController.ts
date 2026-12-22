@@ -84,7 +84,7 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     return false;
   }
   function current(ticket: number): boolean { return validSession() && epoch === ticket; }
-  function accept(authority: PaymentAuthorityRead, recovered?: RecoveredPaymentIntent) {
+  function accept(authority: PaymentAuthorityRead, recovered?: RecoveredPaymentIntent, returned?: PaymentReturnObservation) {
     if (authority.order.id !== options.orderId) throw new MobileApiError({ kind: "protocol", code: "PAYMENT_ORDER_TARGET_MISMATCH", message: "支付状态不属于当前订单。" });
     assertPaymentAuthorityProgress(state.authority, authority);
     const attempt = recovered?.attempt ?? (state.attempt ? authority.attempts.find(item => item.id === state.attempt?.id) ?? state.attempt : null);
@@ -92,14 +92,14 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     if (attempt && !authority.hasMoreAttempts && !authority.attempts.some(item => item.id === attempt.id)) {
       throw new MobileApiError({ kind: "protocol", code: "PAYMENT_INTENT_MISSING_FROM_AUTHORITY", message: "订单支付意图尚无法核对，请重新读取订单。" });
     }
-    publish({ ...state, authority, attempt, phase: paymentIsSettled(authority) ? "settled" : "confirming",
+    publish({ ...state, authority, attempt, lastReturn: returned ?? state.lastReturn, phase: paymentIsSettled(authority) ? "settled" : "confirming",
       ...(recovered ? { creationUnconfirmed: false, canRetryUnconfirmed: false } : {}), failure: null, pauseReason: null });
   }
   function pause(reason: PaymentConfirmationState["pauseReason"]): PaymentConfirmationOutcome {
     publish({ ...state, phase: "paused", pauseReason: reason }); return "paused";
   }
-  async function observe(authority: PaymentAuthorityRead, ticket: number, signal: AbortSignal): Promise<PaymentConfirmationOutcome> {
-    accept(authority);
+  async function observe(authority: PaymentAuthorityRead, ticket: number, signal: AbortSignal, returned?: PaymentReturnObservation): Promise<PaymentConfirmationOutcome> {
+    accept(authority, undefined, returned);
     for (let count = 0; count <= maximumPolls; count++) {
       if (!current(ticket)) return "discarded";
       if (state.authority?.order.paymentAnomaly) return pause("attention-required");
@@ -169,7 +169,7 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
         return observe(latest, ticket, signal);
       }
     }
-    publish({ ...state, phase: "launching" });
+    publish({ ...state, phase: "launching", lastReturn: null });
     if (!current(ticket)) return "discarded";
     // Subscribers and elapsed reads may change admission/session/time. Check at the actual handoff boundary.
     const availableAtHandoff = nativeAvailable(reference.provider);
@@ -202,11 +202,12 @@ export function createPaymentConfirmationController(options: PaymentConfirmation
     );
     if (!current(ticket)) return "discarded";
     nativeReturnPending = false;
-    publish({ ...state, phase: "confirming", lastReturn: returned });
+    // Publish the wallet observation together with the validated post-return order, never the pre-launch snapshot.
+    publish({ ...state, phase: "confirming" });
     if (!current(ticket)) return "discarded";
     const refreshed = await repository.refresh(options.orderId);
     if (!current(ticket)) return "discarded";
-    return observe(refreshed, ticket, signal);
+    return observe(refreshed, ticket, signal, returned);
   }
   async function createAndLaunch(reference: PaymentIntentReference, ticket: number, signal: AbortSignal): Promise<PaymentConfirmationOutcome> {
     publish({ ...state, phase: "creating", creationUnconfirmed: true, canRetryUnconfirmed: false, failure: null });
