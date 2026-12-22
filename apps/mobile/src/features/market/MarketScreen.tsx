@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { demoStores } from "../../shared/catalog/demoStores";
@@ -7,6 +7,7 @@ import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { AppSearchBar } from "../../shared/ui/AppSearchBar";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
 import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
 import { ConnectedMarketScreen } from "./ConnectedMarketScreen";
@@ -96,20 +97,17 @@ export function MarketScreen({ cartCount, cartIds, savedIds, onAddToCart, onNavi
 
       <LocalPreviewNotice message={zhCN.boundaries.localMarket} style={styles.previewBoundary} />
 
-      <View accessibilityLabel={copy.search} style={styles.search}>
-        <SearchGlyph />
-        <TextInput
-          accessibilityLabel={copy.search}
-          autoCapitalize="none"
-          onChangeText={setQuery}
-          placeholder={copy.search}
-          placeholderTextColor={colors.quiet}
-          returnKeyType="search"
-          style={styles.searchInput}
-          value={query}
-        />
-        {query ? <Pressable accessibilityRole="button" accessibilityLabel="清除搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={({ pressed }) => [styles.clearSearch, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
-      </View>
+      <AppSearchBar
+        accessibilityLabel={copy.search}
+        autoCapitalize="none"
+        clearAccessibilityLabel="清除搜索"
+        onChangeText={setQuery}
+        onClear={() => setQuery("")}
+        placeholder={copy.search}
+        style={styles.searchBar}
+        surface="white"
+        value={query}
+      />
 
       <View style={styles.sectionBlock}>
         <SectionHeading title={copy.featured} action={copy.daily} />
@@ -212,10 +210,7 @@ const styles = StyleSheet.create({
   bagBody: { position: "absolute", top: 17, width: 15, height: 14, borderWidth: 1.5, borderColor: colors.ink, borderRadius: 3 },
   cartBadge: { position: "absolute", top: -2, right: -2, minWidth: 15, height: 15, borderRadius: 8, paddingHorizontal: 3, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   cartBadgeText: { color: colors.inverse, fontSize: 8, lineHeight: 10, fontWeight: "800" },
-  search: { minHeight: touchTargets.minimum, marginTop: 7, borderRadius: 14, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
-  searchInput: { flex: 1, minWidth: 0, paddingVertical: 0, ...typography.small, color: colors.ink },
-  clearSearch: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  clearSearchText: { color: colors.secondaryInk, fontSize: 18, lineHeight: 20 },
+  searchBar: { marginTop: spacing.xs },
   sectionBlock: { marginTop: 15 },
   featuredRail: { paddingTop: 8, gap: 9, paddingRight: 4 },
   featuredCard: { width: 270, height: 190, borderRadius: 20, overflow: "hidden", backgroundColor: colors.softFill, ...shadows.card },

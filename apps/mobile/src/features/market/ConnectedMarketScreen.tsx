@@ -8,7 +8,7 @@ import type { MobileApiError } from "../../platform/network/apiError";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, productCards, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
-import { SearchGlyph } from "../../shared/ui/Primitives";
+import { AppSearchBar } from "../../shared/ui/AppSearchBar";
 import { buildConnectedMarketRows, type ConnectedMarketRow } from "./connectedMarketRows";
 import type { ConnectedMarketData, MarketCatalogState } from "./useMarketCatalog";
 import { selectMarketPresentation, type MarketProductFilter } from "./marketPresentation.ts";
@@ -204,7 +204,14 @@ function MarketHeader({ tabs, onOpenSearch, state, data, query, onQueryChange, o
   return <>
     {tabs}
     <MarketRefreshNotice visible={Boolean(refreshError && data)} busy={refreshing} onRetry={onRetry} />
-    <Pressable accessibilityRole="button" accessibilityLabel={copy.search} onPress={onOpenSearch} style={styles.search}><SearchGlyph /><Text style={styles.searchPlaceholder}>{copy.search}</Text></Pressable>
+    <AppSearchBar
+      accessibilityLabel={copy.search}
+      onPress={onOpenSearch}
+      placeholder={copy.search}
+      readOnlyTrigger
+      style={styles.searchBar}
+      surface="white"
+    />
     {state.status === "loading" ? <CardsSkeleton label={messages.loading} count={4} imageHeight={170} style={{ marginTop: spacing.sm }} /> : state.status === "error" ? <MarketStateCard alert title={messages.error} body={messages.errorBody} action={messages.retry} onAction={onRetry} /> : state.status === "empty" ? <MarketStateCard title={messages.empty} action={messages.retry} onAction={onRetry} /> : null}
     {state.status !== "empty" ? (
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryChips}>
@@ -273,7 +280,6 @@ function failureMeta(error: MobileApiError): string {
 
 const styles = StyleSheet.create({
   panes: { flex: 1 },
-  searchPlaceholder: { ...typography.body, color: colors.quiet, flex: 1 },
   topTabs: { flexDirection: "row", gap: spacing.md },
   topTab: { minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   topTabInner: { position: "relative", minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: 2 },
@@ -304,9 +310,7 @@ const styles = StyleSheet.create({
   readOnlyPill: { minHeight:34,borderRadius:radii.pill,backgroundColor:colors.surface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,paddingHorizontal:11,flexDirection:"row",alignItems:"center",gap:6 },
   readOnlyPillText: { ...typography.utility,color:colors.secondaryInk,fontWeight:"800" },
   liveDot: { width:7,height:7,borderRadius:4,backgroundColor:colors.teal },
-  search: { minHeight:touchTargets.minimum,marginTop:7,borderRadius:14,backgroundColor:colors.surface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,paddingHorizontal:12,flexDirection:"row",alignItems:"center",gap:8 },
-  searchInput: { flex:1,minWidth:0,paddingVertical:0,...typography.small,color:colors.ink },
-  clearSearch: { width:28,height:28,borderRadius:14,backgroundColor:colors.softFill,alignItems:"center",justifyContent:"center" },
+  searchBar: { marginTop: spacing.xs },
   liveStatusRow: { minHeight:touchTargets.minimum,marginTop:12,borderRadius:14,backgroundColor:colors.surface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,paddingLeft:12,flexDirection:"row",alignItems:"center",gap:7 },
   liveStatusText: { ...typography.small,color:colors.ink,fontWeight:"900" },
   liveStatusMeta: { ...typography.utility,color:colors.muted,flex:1 },

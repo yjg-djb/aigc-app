@@ -15,8 +15,10 @@ import type { LinkableProduct } from "../../shared/content/linkableProducts.ts";
 import { MAX_LINKED_PRODUCTS } from "../../shared/content/ownedContentRepository.ts";
 import { linkedProductsCopy as copy } from "../../shared/messages/linkedProducts.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { AppSearchBar } from "../../shared/ui/AppSearchBar.tsx";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
 import { useLinkableProducts, type LinkableTab } from "./useLinkableProducts.ts";
 
 export type LinkedProduct = LinkableProduct & { readonly source: LinkableTab | "existing" };
@@ -143,6 +145,7 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
   const [requestTarget, setRequestTarget] = useState<{ readonly product: LinkableProduct; readonly info: ProductLinkabilityItem } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { view, retry } = useLinkableProducts(visible, tab, query);
+  const showLoading = useDelayedFlag(visible && view.status === "loading", 220);
   const full = chosen.length >= MAX_LINKED_PRODUCTS;
 
   const readyIdsKey = view.status === "ready" ? view.items.map((item) => item.id).join(",") : "";
@@ -190,11 +193,20 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
           {(["bought", "favorites", "search"] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: tab === value }} onPress={() => setTab(value)}
             style={[styles.tab, tab === value && styles.tabSelected]}><Text style={[styles.tabText, tab === value && styles.tabTextSelected]}>{copy.tabs[value]}</Text></Pressable>)}
         </View>
-        {tab === "search" ? <View style={styles.searchWrap}>
-          <OutlineIcon name="search" size={18} color={colors.muted} />
-          <TextInput accessibilityLabel={copy.searchPlaceholder} autoCapitalize="none" maxLength={200} onChangeText={setQuery} placeholder={copy.searchPlaceholder}
-            placeholderTextColor={colors.quiet} returnKeyType="search" style={styles.searchInput} value={query} />
-        </View> : null}
+        {tab === "search" ? (
+          <AppSearchBar
+            accessibilityLabel={copy.searchPlaceholder}
+            autoCapitalize="none"
+            clearAccessibilityLabel="清空搜索"
+            maxLength={200}
+            onChangeText={setQuery}
+            onClear={() => setQuery("")}
+            placeholder={copy.searchPlaceholder}
+            style={styles.searchBar}
+            surface="muted"
+            value={query}
+          />
+        ) : null}
         <View style={styles.metaBar}>
           <Text style={styles.meta}>{copy.chosen(chosen.length, MAX_LINKED_PRODUCTS)} · 已购商品或已获店铺授权商品可直接挂链</Text>
         </View>
@@ -206,7 +218,7 @@ function LinkablePicker({ visible, chosen, onClose, onChange, onOpenAccount, bin
         </Pressable> : null}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" style={styles.list} contentContainerStyle={styles.listContent}>
-        {view.status === "loading" ? <View style={styles.emptyBox}><ActivityIndicator accessibilityLabel={copy.loading} color={colors.ink} /></View> : null}
+        {showLoading ? <View style={styles.emptyBox}><ActivityIndicator accessibilityLabel={copy.loading} color={colors.ink} /></View> : null}
         {view.status === "error" ? <View style={styles.emptyBox}><Pressable accessibilityRole="button" onPress={retry} style={styles.emptyAction}><Text style={styles.emptyActionText}>{copy.failed}</Text></Pressable></View> : null}
         {view.status === "idle" && tab === "search" ? <View style={styles.emptyBox}><Text style={styles.emptyTitle}>{copy.searchHint}</Text></View> : null}
         {view.status === "ready" && !view.items.length ? <View style={styles.emptyBox}>
@@ -433,8 +445,7 @@ const styles = StyleSheet.create({
   tabs: { flexDirection: "row", backgroundColor: colors.canvas, borderRadius: radii.sm, padding: 3 },
   tab: { flex: 1, minHeight: 38, borderRadius: radii.sm - 3, alignItems: "center", justifyContent: "center" },
   tabSelected: { backgroundColor: colors.surface }, tabText: { ...typography.small, fontWeight: "600", color: colors.muted }, tabTextSelected: { color: colors.ink, fontWeight: "700" },
-  searchWrap: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: touchTargets.minimum, marginTop: spacing.sm, borderRadius: radii.sm, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: spacing.sm },
-  searchInput: { flex: 1, minWidth: 0, ...typography.body, color: colors.ink, paddingVertical: spacing.xs },
+  searchBar: { marginTop: spacing.sm },
   metaBar: { paddingTop: spacing.sm, paddingBottom: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   noticeBanner: { marginTop: spacing.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radii.sm, backgroundColor: colors.successSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.success },
   noticeBannerText: { ...typography.caption, color: colors.success, fontWeight: "600" },

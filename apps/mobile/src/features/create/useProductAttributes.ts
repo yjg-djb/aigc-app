@@ -40,21 +40,65 @@ export async function readProductAttributes(repository: Pick<PublicCatalogReposi
   }
   throw Error("VARIANT_PAGE_LIMIT");
 }
+const MAX_PRODUCT_ATTRIBUTES_CACHE_ENTRIES = 40;
+const productAttributesCache = new Map<string, ProductAttributes>();
+
+function productAttributesCacheKey(origin: string | undefined, productId: string): string {
+  return `${origin ?? "__default__"}|${productId}`;
+}
+
+function writeProductAttributesCache(cacheKey: string, model: ProductAttributes): void {
+  if (productAttributesCache.has(cacheKey)) productAttributesCache.delete(cacheKey);
+  productAttributesCache.set(cacheKey, model);
+  while (productAttributesCache.size > MAX_PRODUCT_ATTRIBUTES_CACHE_ENTRIES) {
+    const oldest = productAttributesCache.keys().next().value;
+    if (oldest === undefined) break;
+    productAttributesCache.delete(oldest);
+  }
+}
+
+export function resetProductAttributesCacheForTest(): void {
+  productAttributesCache.clear();
+}
+
 export function useProductAttributes(productId: string | undefined, enabled: boolean) {
   const gate = useScreenRequestGate(enabled && !!productId);
   const origin = mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined;
   const repository = useMemo(() => createPublicCatalogRepository(gate.client, { publicAssetOrigin: origin }), [gate.client, origin]);
   const [attempt, setAttempt] = useState(0);
+  const cacheKey = productId ? productAttributesCacheKey(origin, productId) : "";
   const key = `${productId}:${gate.revision}:${attempt}`;
-  const [state, setState] = useState<{ key: string; model: ProductAttributes | null; error: string | null }>({ key: "", model: null, error: null });
+  const warmModel = useMemo(
+    () => (gate.active && productId && attempt === 0 ? productAttributesCache.get(cacheKey) ?? null : null),
+    [attempt, cacheKey, gate.active, gate.revision, productId],
+  );
+  const [state, setState] = useState<{ key: string; model: ProductAttributes | null; error: string | null }>(() => ({
+    key: warmModel ? key : "",
+    model: warmModel,
+    error: null,
+  }));
   useEffect(() => {
     if (!gate.active || !productId) return;
     let active = true;
     void readProductAttributes(repository, productId).then(model => {
-      if (active) setState({ key, model, error: null });
-    }).catch(() => { if (active) setState({ key, model: null, error: copy.error }); });
+      if (!active) return;
+      writeProductAttributesCache(cacheKey, model);
+      setState({ key, model, error: null });
+    }).catch(() => {
+      if (!active) return;
+      if (warmModel) return;
+      setState({ key, model: null, error: copy.error });
+    });
     return () => { active = false; };
-  }, [gate.active, key, productId, repository]);
-  return { model: state.key === key ? state.model : null, error: state.key === key ? state.error : null,
-    retry: () => setAttempt(value => value + 1) };
+  }, [cacheKey, gate.active, key, productId, repository, warmModel]);
+  const matched = state.key === key;
+  const model = matched ? state.model : warmModel;
+  const error = matched ? state.error : null;
+  const loading = Boolean(gate.active && productId && !model && !error);
+  return {
+    model,
+    error,
+    loading,
+    retry: () => setAttempt(value => value + 1),
+  };
 }

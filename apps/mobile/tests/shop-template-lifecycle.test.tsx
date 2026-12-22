@@ -2,7 +2,7 @@ import { StrictMode, Suspense, startTransition, useLayoutEffect, type ReactNode 
 import { act, cleanup, render, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus";
-import { useShopTemplates } from "../src/features/create/useShopTemplates";
+import { resetShopTemplatesCacheForTest, useShopTemplates } from "../src/features/create/useShopTemplates";
 import { AppState } from "./native-test-boundary";
 
 const requests = vi.hoisted(() => ({ templates: vi.fn(), products: vi.fn() }));
@@ -23,7 +23,7 @@ function deferred() {
 const flush = async () => { await act(async () => { for (let turn = 0; turn < 20; turn++) await Promise.resolve(); }); };
 let focused = true;
 function Focus({ children }: { children: ReactNode }) { return <ScreenFocusContext.Provider value={focused}>{children}</ScreenFocusContext.Provider>; }
-beforeEach(() => { focused = true; AppState.currentState = "active"; requests.templates.mockReset(); requests.products.mockReset(); });
+beforeEach(() => { resetShopTemplatesCacheForTest(); focused = true; AppState.currentState = "active"; requests.templates.mockReset(); requests.products.mockReset(); });
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 it.each(["filter", "search"] as const)("fences retained pagination after a committed %s change", async change => {
@@ -215,4 +215,43 @@ it("keeps the same account's templates while Suspense reconnects the same query,
   await act(async () => freshRead.resolve(page([2])));
   expect(view.getByTestId("items").textContent).toBe(item(2).id);
   expect(view.getByTestId("loading").textContent).toBe("false");
+});
+
+it("hydrates synchronously from warm cache on tab revisit remount while silently refreshing in the background", async () => {
+  const freshRead = deferred();
+  requests.templates.mockResolvedValueOnce(page([1], "warm-cursor")).mockImplementationOnce(() => freshRead.promise);
+  const firstVisit = renderHook(() => useShopTemplates(true, accountA));
+  await waitFor(() => expect(firstVisit.result.current.items.map(row => row.id)).toEqual([item(1).id]));
+  firstVisit.unmount();
+
+  // Remount for the same account: Frame 0 has cached items with loading=false, while still triggering a silent refresh.
+  const revisit = renderHook(() => useShopTemplates(true, accountA));
+  expect(revisit.result.current.items.map(row => row.id)).toEqual([item(1).id]);
+  expect(revisit.result.current.nextCursor).toBe("warm-cursor");
+  expect(revisit.result.current.loading).toBe(false);
+  expect(revisit.result.current.error).toBeNull();
+  expect(requests.templates).toHaveBeenCalledTimes(2);
+
+  // Fresh data replaces smoothly without ever emptying or showing a spinner.
+  await act(async () => freshRead.resolve(page([2], "next-cursor")));
+  expect(revisit.result.current.items.map(row => row.id)).toEqual([item(2).id]);
+  expect(revisit.result.current.nextCursor).toBe("next-cursor");
+  expect(revisit.result.current.loading).toBe(false);
+  revisit.unmount();
+
+  // A silent background refresh failure keeps warm items intact instead of blanking.
+  requests.templates.mockRejectedValueOnce(Error("transient offline"));
+  const offlineRevisit = renderHook(() => useShopTemplates(true, accountA));
+  expect(offlineRevisit.result.current.items.map(row => row.id)).toEqual([item(2).id]);
+  await flush();
+  expect(offlineRevisit.result.current.items.map(row => row.id)).toEqual([item(2).id]);
+  expect(offlineRevisit.result.current.error).toBeNull();
+  offlineRevisit.unmount();
+
+  // Another account never hits accountA's warm cache.
+  const otherPending = deferred();
+  requests.templates.mockImplementationOnce(() => otherPending.promise);
+  const otherAccount = renderHook(() => useShopTemplates(true, accountB));
+  expect(otherAccount.result.current.items).toEqual([]);
+  expect(otherAccount.result.current.loading).toBe(true);
 });

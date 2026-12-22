@@ -179,9 +179,9 @@ describe("buyer unpaid order cancellation", () => {
 
 describe("order detail payment labels and store grouping", () => {
   it.each([
-    ["pending_payment", "unpaid", "需付款", "待支付"],
-    ["cancelled", "unpaid", "应付金额", "未支付"],
-    ["cancelled", "failed", "应付金额", "未支付"],
+    ["pending_payment", "unpaid", "需付款", null],
+    ["cancelled", "unpaid", "应付金额", null],
+    ["cancelled", "failed", "应付金额", null],
     ["paid", "paid", "实付款", "支付宝"],
     ["refunded", "refunded", "实付款", "支付宝"],
   ])("shows %s / %s using the recorded payment status", (status, paymentStatus, amount, method) => {
@@ -189,8 +189,12 @@ describe("order detail payment labels and store grouping", () => {
       subtotal: 20, shippingFee: 0, discount: 0, total: 20, createdAt: stamp, updatedAt: stamp };
     render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
     expect(screen.getAllByText(amount)).toHaveLength(2);
-    expect(screen.getByText("支付方式").parentElement?.textContent).toContain(method);
-    if (method !== "支付宝") expect(screen.getByText("支付方式").parentElement?.textContent).not.toContain("支付宝");
+    if (method) {
+      expect(screen.getByText("支付方式").parentElement?.textContent).toContain(method);
+    } else {
+      expect(screen.queryByText("支付方式")).toBeNull();
+    }
+    expect(screen.queryByText(/展开更多信息|收起更多信息/u)).toBeNull();
   });
 
   it("groups by fulfillment, falls back to store, and keeps unassigned items separate", () => {
@@ -229,10 +233,10 @@ describe("order detail payment labels and store grouping", () => {
     const closedScreen = closedView.container.firstElementChild!;
     const closedHeader = closedScreen.children[0]!;
     const closedBody = closedScreen.children[1]!;
-    // Header contains both 联系商家 and 刷新订单; closed unpaid order renders zero footer bar.
+    // Header contains icon-only 联系商家 and 刷新订单 buttons (no visible text labels); closed unpaid order renders zero footer bar.
     expect(closedHeader.textContent).toContain("订单详情");
-    expect(closedHeader.textContent).toContain("客服");
-    expect(closedHeader.textContent).toContain("刷新");
+    expect(closedHeader.textContent).not.toContain("客服");
+    expect(closedHeader.textContent).not.toContain("刷新");
     expect(closedBody.children).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "取消订单" })).toBeNull();
     expect(screen.queryByRole("button", { name: "去支付" })).toBeNull();
@@ -249,7 +253,8 @@ describe("order detail payment labels and store grouping", () => {
     const paidHeader = paidScreen.children[0]!;
     const paidBody = paidScreen.children[1]!;
     expect(screen.queryByRole("button", { name: "联系商家" })).toBeNull();
-    expect(paidHeader.textContent).toContain("刷新");
+    expect(screen.getByRole("button", { name: "刷新订单" })).toBeDefined();
+    expect(paidHeader.textContent).not.toContain("刷新");
     expect(paidBody.children).toHaveLength(2);
     const footer = paidBody.children[1]!;
     expect(footer.textContent).toContain("申请售后");

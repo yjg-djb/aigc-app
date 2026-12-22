@@ -1,10 +1,16 @@
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const picker = vi.hoisted(() => ({ items: [] as { id: string; name: string; coverUrl: string | null; price: number; currency: string }[] }));
+const picker = vi.hoisted(() => ({
+  status: "ready" as "loading" | "ready",
+  items: [] as { id: string; name: string; coverUrl: string | null; price: number; currency: string }[],
+}));
 vi.mock("../src/features/publication/useLinkableProducts.ts", () => ({
-  useLinkableProducts: () => ({ view: { status: "ready", items: picker.items }, retry: vi.fn() }),
+  useLinkableProducts: () => ({
+    view: picker.status === "loading" ? { status: "loading" } : { status: "ready", items: picker.items },
+    retry: vi.fn(),
+  }),
   useLinkedProductDetails: () => [],
 }));
 vi.mock("../src/shared/ui/ConsumerSheet.tsx", () => ({ ConsumerSheet: ({ visible, children }: { visible: boolean; children: unknown }) => visible ? <div role="dialog">{children as never}</div> : null }));
@@ -13,7 +19,11 @@ import { LinkedProductsField, type LinkedProduct } from "../src/features/publica
 import { createLinkableProducts, productIdFromText } from "../src/shared/content/linkableProducts.ts";
 import { createOwnedContentRepository } from "../src/shared/content/ownedContentRepository.ts";
 
-afterEach(cleanup);
+afterEach(() => {
+  picker.status = "ready";
+  vi.useRealTimers();
+  cleanup();
+});
 const id = (n: number) => `94000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const product = (n: number) => ({ id: id(n), name: `商品${n}`, coverUrl: null, price: 99 + n, currency: "CNY" });
 
@@ -70,5 +80,18 @@ describe("linking products to a post", () => {
     expect(latest.map(item => item.id)).toEqual([id(2), id(3), id(4), id(5), id(6), id(7)]);
     fireEvent.click(view.getByRole("button", { name: "商品1，¥100" }));  // Seventh: refused.
     expect(latest).toHaveLength(6);
+  });
+
+  it("delays the picker loading spinner by 220ms so fast opens do not flash", () => {
+    vi.useFakeTimers();
+    picker.status = "loading";
+    const view = render(<LinkedProductsField value={[]} disabled={false} onChange={vi.fn()} />);
+    act(() => { vi.advanceTimersByTime(500); });
+    fireEvent.click(view.getByRole("button", { name: /关联商品 0\/6/ }));
+    expect(view.queryByRole("progressbar")).toBeNull();
+    act(() => { vi.advanceTimersByTime(219); });
+    expect(view.queryByRole("progressbar")).toBeNull();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(view.getByRole("progressbar")).toBeDefined();
   });
 });

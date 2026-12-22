@@ -12,8 +12,29 @@ import { inferTemplateCustomizationCue, shopTemplatesFromProducts, shuffleShopTe
 type TemplateState = { items: CreateTemplate[]; nextCursor: string | null; loading: boolean; error: string | null };
 type TemplateOwner = { readonly scope: object; state: TemplateState; busy: boolean; active: boolean };
 type PublicTemplateMeta = { readonly priceText?: string; readonly customTag?: string };
+type WarmTemplatePage = { readonly items: readonly CreateTemplate[]; readonly nextCursor: string | null };
+const MAX_WARM_TEMPLATE_CACHE_ENTRIES = 24;
+const warmTemplatesCache = new Map<string, WarmTemplatePage>();
 const publicTemplateMetaByOrigin = new Map<string, Map<string, PublicTemplateMeta>>();
 const pendingMetaReadByOrigin = new Map<string, Promise<Map<string, PublicTemplateMeta>>>();
+
+function warmTemplateCacheKey(origin: string | undefined, binding: string | undefined, mode: TemplateMode, search: string): string {
+  return `${origin ?? "__default__"}|${binding ?? "anon"}|${mode}|${search.trim()}`;
+}
+
+function writeWarmTemplates(cacheKey: string, page: WarmTemplatePage): void {
+  if (warmTemplatesCache.has(cacheKey)) warmTemplatesCache.delete(cacheKey);
+  warmTemplatesCache.set(cacheKey, { items: [...page.items], nextCursor: page.nextCursor });
+  while (warmTemplatesCache.size > MAX_WARM_TEMPLATE_CACHE_ENTRIES) {
+    const oldest = warmTemplatesCache.keys().next().value;
+    if (oldest === undefined) break;
+    warmTemplatesCache.delete(oldest);
+  }
+}
+
+export function resetShopTemplatesCacheForTest(): void {
+  warmTemplatesCache.clear();
+}
 
 export function useShopTemplates(enabled: boolean, binding?: string) {
   const gate = useScreenRequestGate(enabled);
@@ -73,9 +94,17 @@ export function useShopTemplates(enabled: boolean, binding?: string) {
   }, [binding, mode, search, repository, workspace, origin]);
   // Render only describes a query. Its owner is installed after commit, so an
   // abandoned Suspense render cannot replace the visible query's request owner.
-  const scope = useMemo(() => ({ read, active: gate.active, focusRevision: gate.revision, revision, requiresLogin,
-    initial: { items: [], nextCursor: null, loading: gate.active && !requiresLogin, error: null } as TemplateState,
-  }), [read, gate.active, gate.revision, revision, requiresLogin]);
+  const cacheKey = warmTemplateCacheKey(origin, binding, mode, search);
+  const scope = useMemo(() => {
+    const warm = gate.active && !requiresLogin && revision === 0 ? warmTemplatesCache.get(cacheKey) : undefined;
+    const warmHit = Boolean(warm && warm.items.length > 0);
+    return {
+      read, active: gate.active, focusRevision: gate.revision, revision, requiresLogin, cacheKey, warmHit,
+      initial: (warmHit
+        ? { items: [...warm!.items], nextCursor: warm!.nextCursor, loading: false, error: null }
+        : { items: [], nextCursor: null, loading: gate.active && !requiresLogin, error: null }) as TemplateState,
+    };
+  }, [read, gate.active, gate.revision, revision, requiresLogin, cacheKey]);
   const visible = snapshot?.owner.active && snapshot.owner.scope === scope ? snapshot : null;
   const fresh = visible?.state ?? scope.initial;
   // Back on the create tab the list is read again; the templates it showed stay until the fresh page lands, so the
@@ -93,8 +122,16 @@ export function useShopTemplates(enabled: boolean, binding?: string) {
     const current: TemplateOwner = { scope, state: scope.initial, busy: true, active: true };
     owner.current = current;
     void scope.read().then(page => {
+      if (owner.current !== current || !current.active) return;
+      if (page.items.length > 0) writeWarmTemplates(scope.cacheKey, page);
+      else warmTemplatesCache.delete(scope.cacheKey);
       publish(current, { ...page, loading: false, error: null });
     }).catch(() => {
+      if (owner.current !== current || !current.active) return;
+      if (scope.warmHit) {
+        publish(current, { ...scope.initial, loading: false, error: null });
+        return;
+      }
       publish(current, { items: [], nextCursor: null, loading: false, error: copy.error });
     }).finally(() => { if (owner.current === current) current.busy = false; });
     return () => { current.active = false; if (owner.current === current) owner.current = null; };

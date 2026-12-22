@@ -20,6 +20,13 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
     pages.current = mergeConversationPage(pages.current, page); return { detail, page: pages.current };
   }, [repository, id]);
   const query = useMessageQuery(read, active, revision, 8000);
+  const [retained, setRetained] = useState<{ readonly key: string; readonly value: NonNullable<typeof query.value> } | null>(null);
+  const retainKey = center.binding ? `${center.binding}:${id}` : null;
+  if (retainKey && query.value && (retained?.key !== retainKey || retained.value !== query.value)) {
+    setRetained({ key: retainKey, value: query.value });
+  }
+  const activeValue = active ? (query.value ?? (retainKey && retained?.key === retainKey ? retained.value : null)) : null;
+  const hasContent = activeValue !== null;
   const pending = center.pending[id];
   const [draft, setDraft] = useState(pending?.body ?? ""), [failure, setFailure] = useState<string | null>(null), [readError, setReadError] = useState<string | null>(null), [loadingMore, setLoadingMore] = useState(false);
   const list = useRef<FlatList<ConversationMessage>>(null), atBottom = useRef(true), flight = useRef(false), readFlight = useRef(false), readThrough = useRef(0), mounted = useRef(true);
@@ -71,17 +78,17 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
     } catch (error) { if (mounted.current && query.isCurrent()) setFailure(messageFailure(error)); }
     finally { if (mounted.current) setLoadingMore(false); }
   };
-  const detail = query.value?.detail, messages = query.value?.page.items ?? [];
+  const detail = activeValue?.detail, messages = activeValue?.page.items ?? [];
   if (!active) return <View style={messageStyles.screen}><DetailHeader title={copy.filters.conversation} backLabel={copy.back} onBack={onBack} /><MessageFeedback error={center.disabledReason} /></View>;
   return <View ref={keyboardGapRef} collapsable={false} onLayout={onKeyboardGapLayout} style={[messageStyles.screen, keyboardGap > 0 && { paddingBottom: keyboardGap }]}>
     <DetailHeader title={detail?.peer.name ?? copy.filters.conversation} subtitle={detail ? copy.roles[detail.peer.role] : undefined} backLabel={copy.back} onBack={onBack} />
-    <MessageFeedback loading={query.loading} error={query.error} onRetry={() => { void query.refresh(); }} />
+    <MessageFeedback loading={query.loading && !hasContent} error={query.error} onRetry={() => { void query.refresh(); }} />
     <MessageFeedback error={readError} onRetry={() => { void markRead(); }} />
     <FlatList ref={list} style={styles.thread} contentContainerStyle={styles.messages} data={messages} keyExtractor={item => item.id}
       maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
       onContentSizeChange={() => { if (atBottom.current) list.current?.scrollToEnd({ animated: false }); }}
       onScroll={event => { const { contentSize, contentOffset, layoutMeasurement } = event.nativeEvent; const next = contentSize.height - contentOffset.y - layoutMeasurement.height < 60; if (next !== atBottom.current) { atBottom.current = next; if (next) setScrollRevision(value => value + 1); } }} scrollEventThrottle={100}
-      ListHeaderComponent={<View>{query.value?.page.nextBefore != null ? <MessageButton label={copy.earlier} disabled={loadingMore} onPress={() => { void older(); }} /> : null}
+      ListHeaderComponent={<View>{activeValue?.page.nextBefore != null ? <MessageButton label={copy.earlier} disabled={loadingMore} onPress={() => { void older(); }} /> : null}
         {detail?.context ? <MessageContextCard context={detail.context} onOpen={onOpenTarget} /> : detail?.contextUnavailable ? <Text style={styles.contextHint}>{copy.contextUnavailable}</Text> : null}</View>}
       renderItem={({ item, index }) => <View>{index === 0 || new Date(item.createdAt).getTime() - new Date(messages[index - 1]!.createdAt).getTime() > 5 * 60_000 ? <Text style={styles.date}>{messageTime(item.createdAt)}</Text> : null}
         <View style={[styles.line, item.mine && styles.mine]}><MessageAvatar name={item.mine ? "我" : detail?.peer.name} /><View style={[styles.bubble, item.mine && styles.myBubble]}><Text selectable style={[styles.body, item.mine && styles.myBody]}>{item.body}</Text></View></View>

@@ -843,3 +843,65 @@ it("still returns to a public detail screen when backing out of login from a pub
   expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
   expect(harness.props.product?.productId).toBe("public-apparel-B");
 });
+
+it("passes autoStartChat from CS entry points and replaces message-context so back lands straight on origin screen", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+
+  // 1. PublicProductDetailScreen -> onContact -> message-context(autoStartChat) -> conversation -> back returns directly to product
+  invoke("discover", "onOpenProduct", "60000000-0000-4000-8000-000000000077");
+  invoke("product", "onContact", "60000000-0000-4000-8000-000000000077");
+  expect(harness.props.messageContext).toMatchObject({
+    target: { kind: "product", id: "60000000-0000-4000-8000-000000000077" },
+    autoStartChat: true,
+  });
+  invoke("messageContext", "onConversation", "chat-product-cs");
+  expect(view.container.querySelector('[data-screen="conversation"]')).not.toBeNull();
+  expect(harness.props.conversation?.id).toBe("chat-product-cs");
+  invoke("conversation", "onBack");
+  expect(view.container.querySelector('[data-screen="messageContext"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(harness.props.product?.productId).toBe("60000000-0000-4000-8000-000000000077");
+  invoke("product", "onBack");
+
+  // 2. ConfirmedProductScreen -> onContact -> replaces message-context -> system back returns directly to confirmed product
+  invoke("bar", "onSelect", "profile");
+  invoke("profile", "onOpenConfirmedProduct", "gen-cs-1");
+  invoke("confirmedProduct", "onContact", "prod-confirmed-1");
+  expect(harness.props.messageContext).toMatchObject({
+    target: { kind: "product", id: "prod-confirmed-1" },
+    autoStartChat: true,
+  });
+  invoke("messageContext", "onConversation", "chat-confirmed-cs");
+  expect(harness.props.conversation?.id).toBe("chat-confirmed-cs");
+  act(() => { expect(nativeEvents.back?.()).toBe(true); });
+  expect(view.container.querySelector('[data-screen="messageContext"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="confirmedProduct"]')).not.toBeNull();
+  invoke("confirmedProduct", "onBack");
+
+  // 3. OrderDetailScreen (via CommerceFlowScreen.onContactOrder) -> replaces message-context -> back returns directly to order detail
+  invoke("profile", "onOpenOrders");
+  invoke("orders", "onOpenOrder", order);
+  invoke("commerce", "onContactOrder", order);
+  expect(harness.props.messageContext).toMatchObject({
+    target: { kind: "order", id: order },
+    autoStartChat: true,
+  });
+  invoke("messageContext", "onConversation", "chat-order-cs");
+  expect(harness.props.conversation?.id).toBe("chat-order-cs");
+  invoke("conversation", "onBack");
+  expect(view.container.querySelector('[data-screen="messageContext"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="commerce"]')).not.toBeNull();
+  expect(harness.props.commerce?.selectedOrderId).toBe(order);
+
+  // 4. Non-CS notification entry preserves autoStartChat=undefined and pushes conversation normally
+  invoke("commerce", "onBack");
+  invoke("orders", "onBack");
+  invoke("discover", "onOpen", "profile-messages");
+  invoke("messages", "onOpen", { kind: "notification", id: "notice-b" });
+  invoke("messageNotice", "onOpenTarget", { kind: "content", id: "content-b" }, "notice-b");
+  expect(harness.props.messageContext?.autoStartChat).toBeUndefined();
+  invoke("messageContext", "onConversation", "chat-notice-1");
+  invoke("conversation", "onBack");
+  expect(view.container.querySelector('[data-screen="messageContext"]')).not.toBeNull();
+});

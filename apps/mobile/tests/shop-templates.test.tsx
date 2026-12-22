@@ -4,13 +4,13 @@ import type { PublicProductListItem } from "../src/shared/catalog/publicCatalogT
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus";
 import { extractProductShortKind, shopTemplatesFromProducts, shuffleShopTemplates } from "../src/features/create/shopTemplates";
 import { ShopTemplatePicker } from "../src/features/create/ShopTemplatePicker";
-import { useShopTemplates } from "../src/features/create/useShopTemplates";
+import { resetShopTemplatesCacheForTest, useShopTemplates } from "../src/features/create/useShopTemplates";
 import { testShopCatalog } from "./shop-template-fixtures";
 const requests = vi.hoisted(() => ({ list: vi.fn(), workspace: vi.fn() }));
 vi.mock("../src/shared/catalog/publicCatalogRepository", () => ({ createPublicCatalogRepository: () => ({ listProductPage: requests.list }) }));
 vi.mock("../src/shared/ai/designerWorkspaceClient", () => ({ createDesignerWorkspaceClient: () => ({ templates: requests.workspace }) }));
 vi.mock("../src/shared/config/mobileRuntime", () => ({ mobileApiConfiguration: { status: "configured", baseUrl: "https://synthetic.invalid" } }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); resetShopTemplatesCacheForTest(); vi.clearAllMocks(); });
 const product: PublicProductListItem = {
   id: "80000000-0000-4000-8000-000000000801", storeId: "80000000-0000-4000-8000-000000000900", name: "店铺 T 恤", category: "T恤", resourceType: "product", description: null,
   coverUrl: "https://synthetic.invalid/tshirt.png", gallery: [], basePrice: 100, currency: "CNY", deliveryDays: { minimum: 1, maximum: 3 }, afterSalesSummary: "测试", shipping: { method: "快递", fee: 0 },

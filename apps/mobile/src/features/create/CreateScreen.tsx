@@ -104,28 +104,30 @@ function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: strin
   // The request belongs to the workspace, not the canvas remounted by picking a draft.
   const lastDraftsTokenRef = useRef(0);
   const [registry] = useState(() => createCreationWorkspaceRegistry(binding));
-  const [selection, setSelection] = useState({ key: 0, template: props.initialTemplate, draftId: undefined as string | undefined, notice: "", promptSpecs: false });
+  const [selection, setSelection] = useState({ key: 0, template: props.initialTemplate, draftId: undefined as string | undefined, notice: "", promptSpecs: false, fromHeight: undefined as number | undefined });
   const templateKey = `${props.initialTemplate?.id ?? ""}:${props.initialTemplate?.productId ?? ""}`;
   const [incoming, setIncoming] = useState({ focused, templateKey });
   const [designerName, setDesignerName] = useState("AI 设计师");
   const [designerAvatarUri, setDesignerAvatarUri] = useState<string | null>(null);
   if (incoming.focused !== focused || incoming.templateKey !== templateKey) {
     setIncoming({ focused, templateKey });
-    if (!focused || incoming.templateKey !== templateKey) setSelection(prior => ({ key: prior.key + 1, template: props.initialTemplate, draftId: undefined, notice: "", promptSpecs: false }));
+    if (!focused || incoming.templateKey !== templateKey) setSelection(prior => ({ key: prior.key + 1, template: props.initialTemplate, draftId: undefined, notice: "", promptSpecs: false, fromHeight: undefined }));
   }
-  return <CreationCanvas key={selection.key} {...props} lastDraftsTokenRef={lastDraftsTokenRef} initialTemplate={selection.template} promptSpecsOnLoad={selection.promptSpecs} registry={registry} workspaceKey={String(selection.key)} resumeId={selection.draftId} initialNotice={selection.notice} designerName={designerName} onDesignerName={setDesignerName}
+  return <CreationCanvas key={selection.key} {...props} lastDraftsTokenRef={lastDraftsTokenRef} initialTemplate={selection.template} initialHeroHeight={selection.fromHeight} promptSpecsOnLoad={selection.promptSpecs} registry={registry} workspaceKey={String(selection.key)} resumeId={selection.draftId} initialNotice={selection.notice} designerName={designerName} onDesignerName={setDesignerName}
     designerAvatarUri={designerAvatarUri} onDesignerAvatarUri={setDesignerAvatarUri}
-    onChoose={(template, draftId, notice = "", promptSpecs = false) => setSelection(prior => ({ key: prior.key + 1, template, draftId, notice, promptSpecs }))}
+    onChoose={(template, draftId, notice = "", promptSpecs = false, fromHeight?: number) => setSelection(prior => ({ key: prior.key + 1, template, draftId, notice, promptSpecs, fromHeight }))}
     localPreview={creationUsesLocalPreview(mobileApiConfiguration)} />;
 }
-function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmedProduct, onDisplay, onActivityChange, localPreview, initialTemplate, promptSpecsOnLoad, openDraftsToken, lastDraftsTokenRef, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
-  lastDraftsTokenRef: { current: number }; localPreview: boolean; promptSpecsOnLoad: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string, promptSpecs?: boolean) => void;
+function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmedProduct, onDisplay, onActivityChange, localPreview, initialTemplate, initialHeroHeight, promptSpecsOnLoad, openDraftsToken, lastDraftsTokenRef, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
+  lastDraftsTokenRef: { current: number }; localPreview: boolean; initialHeroHeight?: number; promptSpecsOnLoad: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string, promptSpecs?: boolean, fromHeight?: number) => void;
 }) {
   const screenActive = useScreenActivity();
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
   const shopTemplates = useShopTemplates(!localPreview, session.status === "authenticated" ? session.sessionBinding ?? undefined : undefined);
-  const [chosenTemplate, setSelectedTemplate] = useState<CreateTemplate | undefined>(initialTemplate);
+  const [chosenTemplate, setSelectedTemplate] = useState<CreateTemplate | undefined>(
+    () => initialTemplate ?? (!localPreview && shopTemplates.items[0]?.productId ? shopTemplates.items[0] : undefined),
+  );
   const selectedTemplate = chosenTemplate ?? (localPreview ? createTemplates.find(template => template.id === "lava") ?? createTemplates[0]! : shopTemplates.items[0] ?? emptyShopTemplate);
   if (!localPreview && !chosenTemplate && selectedTemplate.productId) setSelectedTemplate(selectedTemplate);
   const templateReady = localPreview || !!selectedTemplate.productId;
@@ -336,7 +338,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
     cancelTimeout("generation");
     void workspace.flush();
     setTemplatePickerOpen(false);
-    onChoose(template, undefined, "", true);
+    onChoose(template, undefined, "", true, heroHeight);
   };
 
   const submitPrompt = (override?: string) => {
@@ -482,7 +484,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
   const openDraft = (item: DesignerDraftItem) => {
     void workspace.flush();
     const template = registry.template(item.sessionId) ?? { ...item.template, category: "recommended" as const, source: item.storeName ?? "", sourceType: "", image: item.coverUrl ? { uri: item.coverUrl } : undefined };
-    onChoose(template, item.sessionId);
+    onChoose(template, item.sessionId, "", false, heroHeight);
   };
 
   const handleSelectVersion = (task: AgentTask) => {
@@ -558,7 +560,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
       style={[styles.screen, keyboardGap > 0 && { paddingBottom: keyboardGap }]}>
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}>{draftNotice === aiCopy.designSaved ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}<Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
-        <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
+        <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} initialHeight={initialHeroHeight} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} onTouchStart={() => setSpecDismissSignal(n => n + 1)} style={styles.hero}>
           {useNativeTemplatePager ? (
             <FlatList<string>

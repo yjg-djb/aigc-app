@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { PublicProductDetail, PublicProductVariant, PublicCatalogPresentationRead } from "../src/shared/catalog/publicCatalogTypes";
 import {
@@ -9,7 +9,7 @@ import {
   selectProductAttribute,
   visibleBasicAttributes,
 } from "../src/features/create/productAttributes";
-import { readProductAttributes } from "../src/features/create/useProductAttributes";
+import { readProductAttributes, resetProductAttributesCacheForTest, useProductAttributes } from "../src/features/create/useProductAttributes";
 import { ProductAttributePanel } from "../src/features/create/ProductAttributePanel";
 
 const transport = vi.hoisted(() => ({ getProductDetail: vi.fn(), createOptions: [] as unknown[] }));
@@ -44,7 +44,7 @@ function page(id: string, rows: PublicProductVariant[], cursor: string | null = 
   } };
 }
 const flush = async () => { await act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); }); };
-afterEach(() => { cleanup(); transport.getProductDetail.mockReset(); transport.createOptions.length = 0; });
+afterEach(() => { cleanup(); resetProductAttributesCacheForTest(); transport.getProductDetail.mockReset(); transport.createOptions.length = 0; });
 
 it("uses only the selected merchant product's physical specs, without artwork controls or clothing defaults", () => {
   const model = productAttributes([...ring, variant("shirt", "shirt", { material: "防水尼龙", size: "M" })], "ring");
@@ -160,4 +160,39 @@ it("preserves custom merchant physical specs, resolves matched variant image/pri
   expect(matchedProductVariant(model, pickedBlue)).toMatchObject({ id: "v-blue-m", imageUrl: "https://cdn.example/blue.png", price: 1299 });
   expect(optionHasInStockVariant(model, "size", "S")).toBe(false);
   expect(optionHasInStockVariant(model, "size", "M")).toBe(true);
+});
+
+it("hydrates product attributes synchronously on Frame 0 from warm cache on remount while silently refreshing", async () => {
+  let resolveRefresh!: (value: PublicCatalogPresentationRead<PublicProductDetail, "none">) => void;
+  transport.getProductDetail
+    .mockResolvedValueOnce(page("ring", ring))
+    .mockImplementationOnce(() => new Promise(resolve => { resolveRefresh = resolve; }));
+
+  const first = renderHook(() => useProductAttributes("ring", true));
+  expect(first.result.current.model).toBeNull();
+  expect(first.result.current.loading).toBe(true);
+  await flush();
+  expect(first.result.current.model?.groups.map(g => g.key)).toEqual(["material", "tone", "size"]);
+  expect(first.result.current.loading).toBe(false);
+  first.unmount();
+
+  // Remount hits warm cache on Frame 0 while silently refreshing in the background.
+  const revisit = renderHook(() => useProductAttributes("ring", true));
+  expect(revisit.result.current.model?.groups.map(g => g.key)).toEqual(["material", "tone", "size"]);
+  expect(revisit.result.current.loading).toBe(false);
+  expect(revisit.result.current.error).toBeNull();
+  expect(transport.getProductDetail).toHaveBeenCalledTimes(2);
+
+  await act(async () => { resolveRefresh(page("ring", [variant("r3", "ring", { 材质: "铂金", 颜色: "银色", 戒围: "16号" })])); });
+  await flush();
+  expect(revisit.result.current.model?.groups.find(g => g.key === "material")?.options).toEqual(["铂金"]);
+  revisit.unmount();
+
+  // Background refresh error keeps cached attributes instead of flashing an error.
+  transport.getProductDetail.mockRejectedValueOnce(Error("offline"));
+  const offline = renderHook(() => useProductAttributes("ring", true));
+  expect(offline.result.current.model?.groups.find(g => g.key === "material")?.options).toEqual(["铂金"]);
+  await flush();
+  expect(offline.result.current.model?.groups.find(g => g.key === "material")?.options).toEqual(["铂金"]);
+  expect(offline.result.current.error).toBeNull();
 });

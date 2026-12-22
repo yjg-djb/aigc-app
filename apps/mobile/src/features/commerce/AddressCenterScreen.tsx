@@ -74,6 +74,8 @@ function normalizedDraft(draft: CommerceAddressInput): CommerceAddressInput {
   };
 }
 
+const addressActionHitSlop = { top: 8, bottom: 8, left: 8, right: 8 } as const;
+
 export function AddressCenterScreen({
   onBack,
   onDraftStateChange,
@@ -217,11 +219,11 @@ export function AddressCenterScreen({
             accessibilityRole="button"
             accessibilityState={{ disabled: controlsLocked }}
             disabled={controlsLocked}
-            hitSlop={touchTargets.compactIconHitSlop}
+            hitSlop={touchTargets.compactHeaderHitSlop}
             onPress={openCreate}
             style={({ pressed }) => [styles.headerAddButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
           >
-            <Text style={styles.headerAddText}>+ 新增</Text>
+            <Text style={styles.headerAddText}>新增地址</Text>
           </Pressable>
         ) : undefined}
       />
@@ -271,17 +273,69 @@ export function AddressCenterScreen({
                         </View>
                       ) : addresses.state.data.map((address) => (
                         <View key={address.id} style={styles.addressCard}>
-                          <View style={styles.addressHeader}><Text style={styles.addressName}>{address.recipient}</Text>{address.isDefault ? <Text style={styles.defaultBadge}>默认</Text> : null}</View>
-                          <Text style={styles.addressPhone}>{address.phone}</Text>
+                          <View style={styles.addressHeader}>
+                            <View style={styles.addressIdentity}>
+                              <Text style={styles.addressName}>{address.recipient}</Text>
+                              <Text style={styles.addressPhone}>{address.phone}</Text>
+                            </View>
+                            {address.isDefault ? (
+                              <View style={styles.defaultBadgeWrap}>
+                                <Text style={styles.defaultBadge}>默认</Text>
+                              </View>
+                            ) : null}
+                          </View>
                           <Text style={styles.addressLine}>{addressLine(address)}</Text>
                           <View style={styles.rowActions}>
-                            <Pressable accessibilityLabel={`编辑${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => openEdit(address)} style={({ pressed }) => [styles.secondaryButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.secondaryText}>编辑</Text></Pressable>
+                            <Pressable
+                              accessibilityLabel={`编辑${address.recipient}的收货地址`}
+                              accessibilityRole="button"
+                              accessibilityState={{ disabled: controlsLocked }}
+                              disabled={controlsLocked}
+                              hitSlop={addressActionHitSlop}
+                              onPress={() => openEdit(address)}
+                              style={({ pressed }) => [styles.editLink, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
+                            >
+                              <Text style={styles.editLinkText}>编辑</Text>
+                            </Pressable>
                             {confirmDeleteId === address.id ? (
-                              <>
-                                <Pressable accessibilityLabel={`确认删除${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ busy: mutation.busy, disabled: controlsLocked }} disabled={controlsLocked} onPress={() => void remove(address)} style={({ pressed }) => [styles.dangerButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}>{mutation.busy && mutation.feedback.status === "submitting" && mutation.feedback.targetId === address.id ? <ActivityIndicator accessibilityLabel="正在删除地址" color={colors.inverse} /> : <Text style={styles.dangerText}>确认删除</Text>}</Pressable>
-                                <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => setConfirmDeleteId(null)} style={[styles.cancelButton, controlsLocked && styles.disabled]}><Text style={styles.secondaryText}>取消</Text></Pressable>
-                              </>
-                            ) : <Pressable accessibilityLabel={`删除${address.recipient}的收货地址`} accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={() => setConfirmDeleteId(address.id)} style={({ pressed }) => [styles.deleteLink, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}><Text style={styles.deleteLinkText}>删除</Text></Pressable>}
+                              <View style={styles.confirmActions}>
+                                <Pressable
+                                  accessibilityRole="button"
+                                  accessibilityState={{ disabled: controlsLocked }}
+                                  disabled={controlsLocked}
+                                  hitSlop={addressActionHitSlop}
+                                  onPress={() => setConfirmDeleteId(null)}
+                                  style={({ pressed }) => [styles.confirmCancelLink, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
+                                >
+                                  <Text style={styles.confirmCancelText}>取消</Text>
+                                </Pressable>
+                                <Pressable
+                                  accessibilityLabel={`确认删除${address.recipient}的收货地址`}
+                                  accessibilityRole="button"
+                                  accessibilityState={{ busy: mutation.busy, disabled: controlsLocked }}
+                                  disabled={controlsLocked}
+                                  hitSlop={addressActionHitSlop}
+                                  onPress={() => void remove(address)}
+                                  style={({ pressed }) => [styles.confirmDangerPill, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
+                                >
+                                  {mutation.busy && mutation.feedback.status === "submitting" && mutation.feedback.targetId === address.id
+                                    ? <ActivityIndicator accessibilityLabel="正在删除地址" color={colors.inverse} />
+                                    : <Text style={styles.confirmDangerText}>确认删除</Text>}
+                                </Pressable>
+                              </View>
+                            ) : (
+                              <Pressable
+                                accessibilityLabel={`删除${address.recipient}的收货地址`}
+                                accessibilityRole="button"
+                                accessibilityState={{ disabled: controlsLocked }}
+                                disabled={controlsLocked}
+                                hitSlop={addressActionHitSlop}
+                                onPress={() => setConfirmDeleteId(address.id)}
+                                style={({ pressed }) => [styles.deleteLink, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
+                              >
+                                <Text style={styles.deleteLinkText}>删除</Text>
+                              </Pressable>
+                            )}
                           </View>
                         </View>
                       ))}
@@ -365,13 +419,31 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
   authorityCard: { padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.info },
   authorityTitle: { ...typography.heading, color: colors.info }, authorityBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
-  headerAddButton: { minHeight: 36, minWidth: 64, paddingHorizontal: 14, marginRight: 6, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
-  headerAddText: { ...typography.small, color: colors.inverse, fontWeight: "700" },
+  headerAddButton: { minHeight: 36, paddingHorizontal: 4, marginRight: 8, backgroundColor: "transparent", alignItems: "center", justifyContent: "center" },
+  headerAddText: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: colors.ink },
   emptyCard: { minHeight: 160, borderRadius: radii.lg, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", padding: spacing.lg, gap: spacing.md, ...shadows.card }, emptyTitle: { ...typography.heading, color: colors.ink }, emptyBody: { ...typography.small, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
   emptyActionButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   emptyActionText: { ...typography.label, color: colors.inverse },
-  addressCard: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, ...shadows.card }, addressHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm }, addressName: { ...typography.heading, color: colors.ink }, defaultBadge: { ...typography.utility, color: colors.teal, backgroundColor: colors.infoSoft, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.pill }, addressPhone: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xs }, addressLine: { ...typography.body, color: colors.muted, marginTop: spacing.xs },
-  rowActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.md }, secondaryButton: { minHeight: touchTargets.minimum, minWidth: 76, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }, secondaryText: { ...typography.label, color: colors.secondaryInk }, deleteLink: { minHeight: touchTargets.minimum, minWidth: 64, alignItems: "center", justifyContent: "center" }, deleteLinkText: { ...typography.label, color: colors.rose }, dangerButton: { minHeight: touchTargets.minimum, minWidth: 94, borderRadius: radii.md, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }, dangerText: { ...typography.label, color: colors.inverse }, cancelButton: { minHeight: touchTargets.minimum, minWidth: 68, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
+  addressCard: { borderRadius: radii.lg, backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.sm, ...shadows.card },
+  addressHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  addressIdentity: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "baseline", flexWrap: "wrap", gap: spacing.xs },
+  addressName: { fontSize: 15, lineHeight: 22, fontWeight: "700", color: colors.ink },
+  addressPhone: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  defaultBadgeWrap: { backgroundColor: colors.softFill, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, flexShrink: 0 },
+  defaultBadge: { fontSize: 11, lineHeight: 16, fontWeight: "700", color: colors.ink },
+  addressLine: { fontSize: 13.5, lineHeight: 20, color: colors.secondaryInk, marginTop: spacing.xs },
+  rowActions: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginTop: spacing.sm, paddingTop: spacing.xs },
+  editLink: { minHeight: 34, justifyContent: "center", paddingRight: spacing.sm, backgroundColor: "transparent" },
+  editLinkText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.secondaryInk },
+  deleteLink: { minHeight: 34, justifyContent: "center", paddingLeft: spacing.sm, backgroundColor: "transparent" },
+  deleteLinkText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.rose },
+  confirmActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  confirmCancelLink: { minHeight: 34, justifyContent: "center", paddingHorizontal: spacing.xs },
+  confirmCancelText: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.muted },
+  confirmDangerPill: { minHeight: 30, paddingHorizontal: 12, borderRadius: radii.pill, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center" },
+  confirmDangerText: { fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.inverse },
+  secondaryText: { ...typography.label, color: colors.secondaryInk },
+  cancelButton: { minHeight: touchTargets.minimum, minWidth: 68, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   refreshButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }, refreshText: { ...typography.label, color: colors.ink },
   editor: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm, ...shadows.card }, editorTitle: { ...typography.heading, color: colors.ink }, field: { gap: spacing.xs }, compactField: { flex: 1 }, fieldLabel: { ...typography.label, color: colors.secondaryInk }, fieldError: { ...typography.utility, color: colors.rose, fontWeight: "700" }, input: { minHeight: 48, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.softFill, paddingHorizontal: 13, ...typography.body, color: colors.ink }, textarea: { minHeight: 86, paddingTop: 12, textAlignVertical: "top" }, inputError: { borderWidth: 1, borderColor: colors.rose, backgroundColor: colors.roseSoft }, regionRow: { flexDirection: "row", gap: spacing.sm },
   regionPicker: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" }, regionValue: { ...typography.body, color: colors.ink, flex: 1 }, regionPlaceholder: { ...typography.body, color: colors.muted, flex: 1 }, regionChevron: { ...typography.heading, color: colors.muted },

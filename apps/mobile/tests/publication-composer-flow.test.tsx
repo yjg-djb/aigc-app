@@ -1,27 +1,35 @@
-import { cloneElement } from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cloneElement, type ReactNode } from "react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { OwnedContentPublication } from "../src/shared/content/ownedContentTypes";
-const t=vi.hoisted(()=>({feedback:{status:"idle"} as Record<string,unknown>,items:[] as OwnedContentPublication[],create:vi.fn(),updateDraft:vi.fn(),publish:vi.fn(),reset:vi.fn(),restore:vi.fn(),saved:vi.fn()}));
+const t=vi.hoisted(()=>({
+  feedback:{status:"idle"} as Record<string,unknown>,
+  items:[] as OwnedContentPublication[],
+  readStatus:"auto" as "auto" | "loading" | "authentication-required",
+  sessionStatus:"authenticated" as "authenticated" | "signed-out" | "booting",
+  renderHistoryHeader:false,
+  create:vi.fn(),updateDraft:vi.fn(),publish:vi.fn(),reset:vi.fn(),restore:vi.fn(),saved:vi.fn(),
+}));
 const mediaId="92000000-0000-4000-8000-000000000001";
 vi.mock("../src/features/materials/useCreativeMaterials",()=>({useCreativeMaterials:()=>({
  items:[{id:mediaId,name:"封面",contentType:"image/png",previewUrl:"https://synthetic.invalid/preview"}],busy:false,progress:0,error:"",picker:null,choices:[],canRetry:false,restore:t.restore,
  album:vi.fn(),open:vi.fn(),remove:vi.fn(),retry:vi.fn(),closePicker:vi.fn(),
 })}));
 vi.mock("../src/features/publication/useOwnedContentPublications",()=>({useOwnedContentPublications:()=>({
- state:{status:t.items.length?"content":"empty",items:t.items,nextCursor:null},session:{sessionBinding:"synthetic-publishing-account",busy:false,signIn:vi.fn()},
+ state:t.readStatus==="loading"?{status:"loading"}:t.readStatus==="authentication-required"?{status:"authentication-required",code:"AUTHENTICATION_REQUIRED",message:"请先登录",traceId:null}:{status:t.items.length?"content":"empty",items:t.items,nextCursor:null},
+ session:{status:t.sessionStatus,sessionBinding:t.sessionStatus==="authenticated"?"synthetic-publishing-account":null,busy:false,signIn:vi.fn(),traceId:null},
  acceptAuthoritative:vi.fn(),retry:vi.fn(),loadingMore:false,maxLoaded:100,loadMore:vi.fn(),
 })}));
 vi.mock("../src/features/publication/useOwnedContentMutationController",()=>({useOwnedContentMutationController:()=>({
  feedback:t.feedback,busy:false,payloadLocked:false,createDraft:t.create,updateDraft:t.updateDraft,publish:t.publish,reset:t.reset,retry:vi.fn(),withdraw:vi.fn(),
 })}));
-vi.mock("../src/features/publication/OwnedPublicationList",()=>({OwnedPublicationList:()=>null}));
+vi.mock("../src/features/publication/OwnedPublicationList",()=>({OwnedPublicationList:({header}:{header?:ReactNode})=>t.renderHistoryHeader?(header??null):null}));
 vi.mock("../src/shared/ui/AppModal",()=>({AppModal:({visible,children}:{visible?:boolean;children?:unknown})=>visible?children:null,SheetSurface:({children}:{children?:unknown})=>children,SheetKeyboardSurface:({children}:{children?:unknown})=>children}));
 import { ContentPublishingScreen } from "../src/features/publication/ContentPublishingScreen";
 const id="92000000-0000-4000-8000-000000000002";
 const draft:OwnedContentPublication={id,title:"春日作品",body:"我的灵感",kind:"design",creationStatus:"draft",publicationStatus:"draft",moderationStatus:"active",visibility:"private",publicationVersion:0,policyDecision:"allow",reviewNote:null,coverAssetRef:"https://synthetic.invalid/api/ai/materials/"+mediaId+"/public",videoAssetRef:null,relatedProductIds:[],publishedAt:null,createdAt:"2026-10-07",updatedAt:"2026-10-07"};
-beforeEach(()=>{t.feedback={status:"idle"};t.items=[];t.create.mockReset();t.updateDraft.mockReset();t.publish.mockReset();t.reset.mockReset();t.restore.mockReset();t.saved.mockReset();});
-afterEach(cleanup);
+beforeEach(()=>{t.feedback={status:"idle"};t.items=[];t.readStatus="auto";t.sessionStatus="authenticated";t.renderHistoryHeader=false;t.create.mockReset();t.updateDraft.mockReset();t.publish.mockReset();t.reset.mockReset();t.restore.mockReset();t.saved.mockReset();});
+afterEach(()=>{cleanup();vi.useRealTimers();});
 function form(){const element=<ContentPublishingScreen onBack={()=>{}} onPublished={t.saved}/>;return{...render(element),element};}
 function fill(v:ReturnType<typeof form>){fireEvent.change(v.getByLabelText("作品标题"),{target:{value:"春日作品"}});fireEvent.change(v.getByLabelText("作品说明"),{target:{value:"我的灵感"}});}
 it("does not show empty validation on entry, allows body-only publish, and validates only when both title and body are empty",()=>{
@@ -69,4 +77,32 @@ it("keeps an existing private draft private on save via updateDraft and requires
  expect(v.getByText("确认转为公开作品")).toBeDefined();
  fireEvent.click(v.getByRole("button",{name:"确认公开并发布"}));
  expect(t.publish).toHaveBeenCalledTimes(1);
+});
+
+it("renders the composer immediately at 0ms when authenticated even while owned publications are loading, and delays history loading by 250ms",()=>{
+ vi.useFakeTimers();
+ t.readStatus="loading";
+ t.renderHistoryHeader=true;
+ const v=form();
+ // Compose view opens immediately without a loading banner blocking it.
+ expect(v.getByLabelText("作品标题")).toBeTruthy();
+ expect(v.queryByText("正在读取个人作品")).toBeNull();
+ // Even after 300ms on compose view, no loading banner flashes.
+ act(()=>{vi.advanceTimersByTime(300);});
+ expect(v.queryByText("正在读取个人作品")).toBeNull();
+ // Switching to 发布记录 suppresses loading flash before 250ms, then shows loading at 250ms.
+ fireEvent.click(v.getByText("发布记录"));
+ expect(v.queryByText("正在读取个人作品")).toBeNull();
+ act(()=>{vi.advanceTimersByTime(249);});
+ expect(v.queryByText("正在读取个人作品")).toBeNull();
+ act(()=>{vi.advanceTimersByTime(1);});
+ expect(v.getByText("正在读取个人作品")).toBeTruthy();
+});
+
+it("keeps authentication-required sign-in prompt instead of composer when signed out",()=>{
+ t.readStatus="authentication-required";
+ t.sessionStatus="signed-out";
+ const v=form();
+ expect(v.queryByLabelText("作品标题")).toBeNull();
+ expect(v.getByText("需要安全登录")).toBeTruthy();
 });

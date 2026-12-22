@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -19,6 +18,7 @@ import type { ViewingHistoryEntry } from "../../shared/history/viewingHistoryRep
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
+import { AppSearchBar } from "../../shared/ui/AppSearchBar";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useViewingHistory } from "./useViewingHistory.ts";
@@ -138,7 +138,7 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenConte
         {/* Approved 2026-11-04: search and 管理 only; clearing all moved into the manage bar. */}
         <View style={styles.headerActions}>
           <Pressable accessibilityLabel={state.searchVisible ? "关闭浏览记录搜索" : "搜索浏览记录"} accessibilityRole="button" accessibilityState={{ expanded: state.searchVisible }} onPress={() => state.searchVisible ? closeSearch() : updateState({ searchVisible: true })} style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
-            <OutlineIcon name="search" />
+            <OutlineIcon name="search" size={22} />
           </Pressable>
           {canClear || managing ? <Pressable accessibilityRole="button" accessibilityState={{ selected: managing }} disabled={history.busy !== null} onPress={() => managing ? finishManaging() : setManaging(true)} style={({ pressed }) => [styles.manageAction, pressed && styles.pressed]}>
             <Text style={styles.manageText}>{managing ? copy.done : copy.manage}</Text>
@@ -148,28 +148,20 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenConte
 
       {state.searchVisible ? (
         <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <OutlineIcon name="search" size={18} color={colors.muted} />
-            <TextInput
-              accessibilityLabel={copy.searchPlaceholder}
-              autoFocus
-              maxLength={80}
-              onChangeText={(query) => updateState({ query })}
-              onSubmitEditing={() => Keyboard.dismiss()}
-              placeholder={copy.searchPlaceholder}
-              placeholderTextColor={colors.muted}
-              returnKeyType="search"
-              style={styles.searchInput}
-              value={state.query}
-            />
-            {state.query ? (
-              <Pressable accessibilityLabel="清空搜索关键词" accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop}
-                onPress={() => updateState({ query: "" })} style={({ pressed }) => [styles.clearSearchButton, pressed && styles.pressed]}>
-                <OutlineIcon name="close" size={16} color={colors.muted} />
-              </Pressable>
-            ) : null}
-          </View>
-          <Pressable accessibilityRole="button" onPress={closeSearch} style={({ pressed }) => [styles.cancelSearch, pressed && styles.pressed]}>
+          <AppSearchBar
+            accessibilityLabel={copy.searchPlaceholder}
+            autoFocus
+            clearAccessibilityLabel="清空搜索关键词"
+            maxLength={80}
+            onChangeText={(query) => updateState({ query })}
+            onClear={() => updateState({ query: "" })}
+            onSubmit={() => Keyboard.dismiss()}
+            placeholder={copy.searchPlaceholder}
+            style={styles.searchBar}
+            surface="muted"
+            value={state.query}
+          />
+          <Pressable accessibilityRole="button" hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }} onPress={closeSearch} style={({ pressed }) => [styles.cancelSearch, pressed && styles.pressed]}>
             <Text style={styles.cancelSearchText}>{copy.cancelSearch}</Text>
           </Pressable>
         </View>
@@ -292,12 +284,10 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: "row", alignItems: "center" },
   headerAction: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   backAction: { marginRight: spacing.xs },
-  searchRow: { minHeight: 56, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  searchBox: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  searchInput: { flex: 1, minWidth: 0, minHeight: touchTargets.minimum, paddingVertical: 0, ...typography.body, color: colors.ink },
-  clearSearchButton: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  cancelSearch: { minWidth: 52, minHeight: touchTargets.minimum, marginLeft: spacing.xs, alignItems: "center", justifyContent: "center" },
-  cancelSearchText: { ...typography.body, color: colors.ink, fontWeight: "700" },
+  searchRow: { minHeight: 50, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  searchBar: { flex: 1, minWidth: 0 },
+  cancelSearch: { height: 36, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center" },
+  cancelSearchText: { fontFamily: typography.body.fontFamily, fontSize: 13.5, lineHeight: 18, color: colors.ink, fontWeight: "600" },
   primaryTabs: { minHeight: 56, backgroundColor: colors.surface, flexDirection: "row", borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   primaryTab: { flex: 1, minWidth: 0, minHeight: 56, paddingVertical: spacing.xs, alignItems: "center", justifyContent: "center" },
   primaryTabText: { ...typography.body, color: colors.muted },

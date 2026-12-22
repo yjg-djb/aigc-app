@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
-import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { PUBLIC_ENTITY_SEARCH_MAX, type PublicEntitySort } from "../../shared/content/publicEntityTypes.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid.ts";
 import { publicEntityCopy as copy } from "../../shared/messages/publicEntity.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { AppSearchBar } from "../../shared/ui/AppSearchBar.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { ShareSheet } from "../../shared/ui/ShareSheet.tsx";
@@ -84,13 +85,22 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
   return <View style={styles.screen}>
     <View style={styles.header}>
       <Pressable accessibilityLabel={backLabel} accessibilityRole="button" onPress={searching ? closeSearch : onBack} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="back" size={24} /></Pressable>
-      {searching ? <View style={styles.searchBox}>
-        <OutlineIcon name="search" size={18} color={colors.muted} />
-        <TextInput autoFocus accessibilityLabel={copy.search} placeholder={copy.searchPlaceholder} placeholderTextColor={colors.quiet} maxLength={PUBLIC_ENTITY_SEARCH_MAX}
-          returnKeyType="search" value={draft} onChangeText={setDraft} onSubmitEditing={submitSearch} style={styles.searchInput} />
-        {draft ? <Pressable accessibilityLabel={copy.clearSearch} accessibilityRole="button" hitSlop={touchTargets.compactIconHitSlop} onPress={() => { setDraft(""); setQuery(""); }}><OutlineIcon name="close" size={16} color={colors.muted} /></Pressable> : null}
-      </View> : <View style={styles.headerActions}>
-        <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={() => setSearching(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="search" size={24} /></Pressable>
+      {searching ? (
+        <AppSearchBar
+          accessibilityLabel={copy.search}
+          autoFocus
+          clearAccessibilityLabel={copy.clearSearch}
+          maxLength={PUBLIC_ENTITY_SEARCH_MAX}
+          onChangeText={setDraft}
+          onClear={() => { setDraft(""); setQuery(""); }}
+          onSubmit={submitSearch}
+          placeholder={copy.searchPlaceholder}
+          style={styles.searchBar}
+          surface="muted"
+          value={draft}
+        />
+      ) : <View style={styles.headerActions}>
+        <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={() => setSearching(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="search" size={22} /></Pressable>
         <Pressable accessibilityLabel="分享" accessibilityRole="button" onPress={() => setShareVisible(true)} style={({ pressed }) => [styles.headerButton, pressed && styles.pressed]}><OutlineIcon name="productShare" size={24} /></Pressable>
       </View>}
     </View>
@@ -194,8 +204,7 @@ const styles = StyleSheet.create({
   header: { minHeight: touchTargets.minimum + spacing.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs, paddingHorizontal: spacing.xs, backgroundColor: colors.surface },
   headerActions: { flexDirection: "row", gap: spacing.xs },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  searchBox: { flex: 1, minHeight: 38, flexDirection: "row", alignItems: "center", gap: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.raisedSurface, paddingHorizontal: spacing.sm, marginRight: spacing.xs },
-  searchInput: { flex: 1, minWidth: 0, ...typography.small, color: colors.ink, paddingVertical: 0 },
+  searchBar: { flex: 1, minWidth: 0, marginRight: spacing.xs },
   content: { paddingBottom: spacing.lg },
   summary: { backgroundColor: colors.surface, paddingHorizontal: spacing.md, paddingTop: spacing.xs },
   identity: { flexDirection: "row", alignItems: "center", gap: spacing.sm },

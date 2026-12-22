@@ -31,6 +31,8 @@ import { useOrderCancel } from "./useOrderCancel.ts";
 import { ReceiptConfirmationSheet } from "./ReceiptConfirmationSheet.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
+import { useToast } from "../../shared/ui/toastContext.ts";
+import { copyPlainText } from "../../shared/platform/copyPlainText.ts";
 
 const receiptCopy = consumerPages.orders.receipt;
 const cancelCopy = consumerPages.orders.cancel;
@@ -58,6 +60,28 @@ function formatCountdownShort(paymentDueAt: string | null, nowMs: number): strin
   return hours > 0 ? `${pad(hours)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 }
 
+function resolveOrderMilestoneMeta(order: CommerceOrder): { readonly label: string; readonly value: string } | null {
+  if (order.status === "refunded" && order.refundedAt) {
+    return { label: "退款时间", value: formatCommerceDate(order.refundedAt) };
+  }
+  if (order.status === "completed" && order.completedAt) {
+    return { label: "完成时间", value: formatCommerceDate(order.completedAt) };
+  }
+  if (order.status === "shipped" && order.shippedAt) {
+    return { label: "发货时间", value: formatCommerceDate(order.shippedAt) };
+  }
+  if ((order.status === "paid" || order.status === "processing") && order.paidAt) {
+    return { label: "付款时间", value: formatCommerceDate(order.paidAt) };
+  }
+  if (order.status === "cancelled") {
+    const closedAt = order.cancelledAt || order.expiredAt || order.updatedAt;
+    if (closedAt) return { label: "关闭时间", value: formatCommerceDate(closedAt) };
+  }
+  return null;
+}
+
+const copyHitSlop = { top: 8, bottom: 8, left: 6, right: 8 } as const;
+
 type Props = {
   readonly orderId: string;
   readonly onAfterSales: () => void;
@@ -77,21 +101,21 @@ export function OrderDetailScreen({ orderId, onAfterSales, onContact, onBack }: 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="联系商家"
+          hitSlop={touchTargets.compactIconHitSlop}
           onPress={onContact}
           style={({ pressed }) => [styles.headerActionBtn, pressed && styles.pressed]}
         >
-          <OutlineIcon name="messageSquare" size={16} color={colors.secondaryInk} />
-          <Text numberOfLines={1} style={styles.headerActionLabel}>客服</Text>
+          <OutlineIcon name="messageSquare" size={20} color={colors.secondaryInk} />
         </Pressable>
       ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="刷新订单"
+        hitSlop={touchTargets.compactIconHitSlop}
         onPress={order.retry}
         style={({ pressed }) => [styles.headerActionBtn, pressed && styles.pressed]}
       >
-        <OutlineIcon name="repeat" size={16} color={colors.secondaryInk} />
-        <Text numberOfLines={1} style={styles.headerActionLabel}>刷新</Text>
+        <OutlineIcon name="repeat" size={20} color={colors.secondaryInk} />
       </Pressable>
     </View>
   ) : undefined;
@@ -136,7 +160,7 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
   const canPay = order.status === "pending_payment" || order.paymentStatus === "failed";
   const [paySheetOpen, setPaySheetOpen] = useState(false);
   const [cancelSheetOpen, setCancelSheetOpen] = useState(false);
-  const [moreInfoOpen, setMoreInfoOpen] = useState(false);
+  const toast = useToast();
   const cancelled = useCallback(() => { setCancelSheetOpen(false); onRefresh(); }, [onRefresh]);
   const orderCancel = useOrderCancel(cancelled);
   const session = useMobileSession();
@@ -199,21 +223,16 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
     : orderStatusHint(order);
   const unpaid = order.paymentStatus === "unpaid" || order.paymentStatus === "failed";
   const amountLabel = order.status === "pending_payment" ? "需付款" : unpaid ? "应付金额" : "实付款";
-  const paymentMethod = order.status === "pending_payment" ? "待支付" : unpaid ? "未支付" : "支付宝";
+  const hasPaidPaymentMethod = order.status !== "pending_payment" && !unpaid;
+  const milestoneMeta = resolveOrderMilestoneMeta(order);
   const groups = groupOrderItems(order);
   const showFulfillmentSection = shippedFulfillments.length > 0 || Boolean(trackingNumber);
 
-  const extraMetaRows: readonly { readonly label: string; readonly value: string }[] = [
-    ...(order.paymentDueAt ? [{ label: "待支付截止", value: formatCommerceDate(order.paymentDueAt) }] : []),
-    { label: "最近更新", value: formatCommerceDate(order.updatedAt) },
-    ...(order.paidAt ? [{ label: "支付确认", value: formatCommerceDate(order.paidAt) }] : []),
-    ...(order.processingAt ? [{ label: "开始处理", value: formatCommerceDate(order.processingAt) }] : []),
-    ...(order.shippedAt ? [{ label: "发货时间", value: formatCommerceDate(order.shippedAt) }] : []),
-    ...(order.completedAt ? [{ label: "完成时间", value: formatCommerceDate(order.completedAt) }] : []),
-    ...(order.cancelledAt ? [{ label: "取消时间", value: formatCommerceDate(order.cancelledAt) }] : []),
-    ...(order.expiredAt ? [{ label: "超时关闭", value: formatCommerceDate(order.expiredAt) }] : []),
-    ...(order.refundedAt ? [{ label: "退款时间", value: formatCommerceDate(order.refundedAt) }] : []),
-  ];
+  const handleCopyOrderNumber = useCallback(async () => {
+    const copied = await copyPlainText(order.number);
+    if (copied) toast.show("已复制订单编号", "success");
+    else toast.show("请长按订单编号复制", "warn");
+  }, [order.number, toast]);
 
   return (
     <View style={styles.screenBody}>
@@ -323,21 +342,24 @@ function OrderDetailContent({ order, onAfterSales, onRefresh }: {
           </View>
 
           <View style={styles.card}>
-            <MetaRow label="订单编号" value={order.number} selectable />
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>订单编号</Text>
+              <View style={styles.metaOrderNumberRow}>
+                <Text selectable numberOfLines={1} style={styles.metaOrderNumber}>{order.number}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="复制订单编号"
+                  hitSlop={copyHitSlop}
+                  onPress={() => void handleCopyOrderNumber()}
+                  style={({ pressed }) => [styles.copyPill, pressed && styles.pressed]}
+                >
+                  <Text style={styles.copyPillText}>复制</Text>
+                </Pressable>
+              </View>
+            </View>
             <MetaRow label="下单时间" value={formatCommerceDate(order.createdAt)} />
-            <MetaRow label="支付方式" value={paymentMethod} />
-            {moreInfoOpen ? extraMetaRows.map(row => (
-              <MetaRow key={row.label} label={row.label} value={row.value} />
-            )) : null}
-            {extraMetaRows.length > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setMoreInfoOpen(open => !open)}
-                style={({ pressed }) => [styles.expandToggle, pressed && styles.pressed]}
-              >
-                <Text style={styles.expandToggleText}>{moreInfoOpen ? "收起更多信息 ▴" : "展开更多信息 ▾"}</Text>
-              </Pressable>
-            ) : null}
+            {hasPaidPaymentMethod ? <MetaRow label="支付方式" value="支付宝" /> : null}
+            {milestoneMeta ? <MetaRow label={milestoneMeta.label} value={milestoneMeta.value} /> : null}
           </View>
         </View>
       </ScrollView>
@@ -656,8 +678,10 @@ const styles = StyleSheet.create({
   metaRow: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   metaLabel: { ...typography.small, color: colors.muted },
   metaValue: { ...typography.small, color: colors.ink, fontWeight: "600", flex: 1, textAlign: "right" },
-  expandToggle: { minHeight: 38, marginTop: spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, alignItems: "center", justifyContent: "center" },
-  expandToggleText: { ...typography.caption, color: colors.muted, fontWeight: "600" },
+  metaOrderNumberRow: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.xs },
+  metaOrderNumber: { ...typography.small, color: colors.ink, fontWeight: "600", flexShrink: 1, textAlign: "right" },
+  copyPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  copyPillText: { fontSize: 11, lineHeight: 16, fontWeight: "600", color: colors.secondaryInk },
   fulfillment: { paddingVertical: spacing.xs },
   fulfillmentCopy: { flex: 1 },
   fulfillmentStore: { ...typography.label, color: colors.ink },
@@ -672,8 +696,7 @@ const styles = StyleSheet.create({
   receiptFailureTitle: { ...typography.label, color: colors.rose, fontWeight: "800" },
   receiptFailureBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 4, paddingRight: 4, flexShrink: 0 },
-  headerActionBtn: { minWidth: 44, minHeight: 40, paddingHorizontal: 8, borderRadius: radii.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
-  headerActionLabel: { fontSize: 12, lineHeight: 16, color: colors.secondaryInk, fontWeight: "600" },
+  headerActionBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   footer: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.xs + 2, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   footerOutlineBtn: { minHeight: 38, paddingHorizontal: 14, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   footerOutlineText: { ...typography.small, color: colors.ink, fontWeight: "700" },

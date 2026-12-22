@@ -12,6 +12,7 @@ import {
 } from "../../shared/account/trustRepository.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
 
 const ID_18_RE = /^\d{17}[\dX]$/u;
 
@@ -24,15 +25,21 @@ const statusPillStyles = {
 
 export function RealNameVerificationPanel({
   sessionBinding,
+  initialSnapshot = null,
   onUpdated,
   onOpenCreator,
 }: {
   readonly sessionBinding: string;
+  readonly initialSnapshot?: ConsumerTrustSnapshot | null;
   readonly onUpdated?: (snapshot: ConsumerTrustSnapshot) => void;
   readonly onOpenCreator?: () => void;
 }) {
-  const [snapshot, setSnapshot] = useState<ConsumerTrustSnapshot | null>(null);
+  const [snapshotState, setSnapshotState] = useState<{ readonly binding: string; readonly data: ConsumerTrustSnapshot } | null>(() =>
+    initialSnapshot ? { binding: sessionBinding, data: initialSnapshot } : null,
+  );
+  const snapshot = snapshotState?.binding === sessionBinding ? snapshotState.data : null;
   const [loading, setLoading] = useState(true);
+  const showInitialLoading = useDelayedFlag(loading && !snapshot, 250);
   const [realName, setRealName] = useState("");
   const [idNumber, setIdNumber] = useState("");
   const [frontFileId, setFrontFileId] = useState<string | null>(null);
@@ -60,7 +67,7 @@ export function RealNameVerificationPanel({
     try {
       const data = await getConsumerTrust(mobileApi, sessionBinding);
       if (!mountedRef.current) return;
-      setSnapshot(data);
+      setSnapshotState({ binding: sessionBinding, data });
       onUpdatedRef.current?.(data);
     } catch (e) {
       if (!mountedRef.current) return;
@@ -134,7 +141,7 @@ export function RealNameVerificationPanel({
         consent_accepted: true,
       });
       if (!mountedRef.current) return;
-      setSnapshot(next);
+      setSnapshotState({ binding: sessionBinding, data: next });
       onUpdatedRef.current?.(next);
       setRealName("");
       setIdNumber("");
@@ -172,7 +179,7 @@ export function RealNameVerificationPanel({
         consent_accepted: true,
       });
       if (!mountedRef.current) return;
-      setSnapshot(next);
+      setSnapshotState({ binding: sessionBinding, data: next });
       onUpdatedRef.current?.(next);
       setFrontFileId(null);
       setFrontFileName(null);
@@ -187,7 +194,8 @@ export function RealNameVerificationPanel({
     }
   };
 
-  if (loading) {
+  if (!snapshot && loading) {
+    if (!showInitialLoading) return null;
     return (
       <View style={styles.loadingCard}>
         <ActivityIndicator color={colors.ink} />
@@ -250,8 +258,8 @@ export function RealNameVerificationPanel({
             </Pressable>
           ) : null}
           {status === "pending" && !needsEvidenceSupplement ? (
-            <Pressable accessibilityRole="button" onPress={() => void load()} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
-              <Text style={styles.secondaryBtnText}>刷新审核状态</Text>
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading }} disabled={loading} onPress={() => void load()} style={({ pressed }) => [styles.secondaryBtn, loading && styles.disabled, pressed && !loading && styles.pressed]}>
+              <Text style={styles.secondaryBtnText}>{loading ? "正在刷新…" : "刷新审核状态"}</Text>
             </Pressable>
           ) : null}
         </View>

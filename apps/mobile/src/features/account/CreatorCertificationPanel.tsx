@@ -8,29 +8,36 @@ import {
   type ConsumerTrustSnapshot,
 } from "../../shared/account/trustRepository.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
 
 const SPECIALTY_PRESETS = ["服装设计", "首饰配饰", "3D打印造型", "电子外壳", "汽车装饰", "家居器物", "礼物定制"] as const;
 
 export function CreatorCertificationPanel({
   sessionBinding,
+  initialSnapshot = null,
   onOpenRealName,
   onUpdated,
 }: {
   readonly sessionBinding: string;
+  readonly initialSnapshot?: ConsumerTrustSnapshot | null;
   readonly onOpenRealName: () => void;
   readonly onUpdated?: (snapshot: ConsumerTrustSnapshot) => void;
 }) {
-  const [snapshot, setSnapshot] = useState<ConsumerTrustSnapshot | null>(null);
+  const [snapshotState, setSnapshotState] = useState<{ readonly binding: string; readonly data: ConsumerTrustSnapshot } | null>(() =>
+    initialSnapshot ? { binding: sessionBinding, data: initialSnapshot } : null,
+  );
+  const snapshot = snapshotState?.binding === sessionBinding ? snapshotState.data : null;
   const [loading, setLoading] = useState(true);
-  const [displayTitle, setDisplayTitle] = useState("");
-  const [bio, setBio] = useState("");
-  const [specialties, setSpecialties] = useState<string[]>([]);
-  const [portfolioNote, setPortfolioNote] = useState("");
+  const showInitialLoading = useDelayedFlag(loading && !snapshot, 250);
+  const [displayTitle, setDisplayTitle] = useState(initialSnapshot?.creator.display_title ?? "");
+  const [bio, setBio] = useState(initialSnapshot?.creator.bio ?? "");
+  const [specialties, setSpecialties] = useState<string[]>(initialSnapshot?.creator.specialties.length ? [...initialSnapshot.creator.specialties] : []);
+  const [portfolioNote, setPortfolioNote] = useState(initialSnapshot?.creator.portfolio_note ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const mountedRef = useRef(true);
-  const hydratedBindingRef = useRef<string | null>(null);
+  const hydratedBindingRef = useRef<string | null>(initialSnapshot ? sessionBinding : null);
   const onUpdatedRef = useRef(onUpdated);
   useLayoutEffect(() => {
     onUpdatedRef.current = onUpdated;
@@ -46,7 +53,7 @@ export function CreatorCertificationPanel({
     try {
       const data = await getConsumerTrust(mobileApi, sessionBinding);
       if (!mountedRef.current) return;
-      setSnapshot(data);
+      setSnapshotState({ binding: sessionBinding, data });
       onUpdatedRef.current?.(data);
       if (hydratedBindingRef.current !== sessionBinding) {
         hydratedBindingRef.current = sessionBinding;
@@ -95,7 +102,7 @@ export function CreatorCertificationPanel({
         portfolio_note: portfolioNote.trim(),
       });
       if (!mountedRef.current) return;
-      setSnapshot(next);
+      setSnapshotState({ binding: sessionBinding, data: next });
       onUpdatedRef.current?.(next);
       setNotice("个人创作者认证申请已提交，平台审核通过后将展示认证徽章。");
     } catch (e) {
@@ -106,7 +113,8 @@ export function CreatorCertificationPanel({
     }
   };
 
-  if (loading) {
+  if (!snapshot && loading) {
+    if (!showInitialLoading) return null;
     return (
       <View style={styles.card}>
         <ActivityIndicator color={colors.info} />
@@ -172,8 +180,8 @@ export function CreatorCertificationPanel({
             <View style={styles.errorBox}><Text style={styles.errorText}>驳回说明：{creator.reject_reason}</Text></View>
           ) : null}
           {status === "pending" ? (
-            <Pressable accessibilityRole="button" onPress={() => void load()} style={({ pressed }) => [styles.secondaryBtn, pressed && styles.pressed]}>
-              <Text style={styles.secondaryBtnText}>刷新审核状态</Text>
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading }} disabled={loading} onPress={() => void load()} style={({ pressed }) => [styles.secondaryBtn, loading && styles.disabled, pressed && !loading && styles.pressed]}>
+              <Text style={styles.secondaryBtnText}>{loading ? "正在刷新…" : "刷新审核状态"}</Text>
             </Pressable>
           ) : null}
         </View>

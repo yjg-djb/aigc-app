@@ -107,3 +107,55 @@ it.each(['active','reviewing'])('replies to the precise comment and confirms its
   expect(screen.getByText(status==='active'?'回复已发布':'回复已提交，审核通过后展示')).toBeTruthy();
   expect(fetcher.mock.calls.some(([url])=>String(url).includes(`comment_id=${messageId}`))).toBe(true);
 });
+
+it('gates empty initial load banner by 250ms and never flashes loading during 8s polling or background refresh once messages are displayed',async()=>{
+  let releaseInitial!:()=>void;
+  const initialGate=new Promise<void>(resolve=>{releaseInitial=resolve;});
+  let firstPending=true;
+  stored=true;
+  fetcher.mockImplementation(async(url,init)=>{
+    const path=new URL(String(url)).pathname;
+    if(firstPending&&(path.endsWith(`/conversations/${id}`)||path.endsWith('/messages'))){
+      await initialGate;
+    }
+    return respond(url,init);
+  });
+  render(tree('chat'));
+  await flush();
+  // Fast initial load (<250ms) shows no flashing loading banner.
+  expect(screen.queryByText('正在加载消息…')).toBeNull();
+  await act(async()=>{await vi.advanceTimersByTimeAsync(249);});
+  expect(screen.queryByText('正在加载消息…')).toBeNull();
+  await act(async()=>{await vi.advanceTimersByTimeAsync(1);});
+  expect(screen.getByText('正在加载消息…')).toBeTruthy();
+
+  firstPending=false;
+  releaseInitial();
+  await flush();
+  expect(screen.queryByText('正在加载消息…')).toBeNull();
+  expect(screen.getByText(message.body)).toBeTruthy();
+
+  // Slow 8-second polling refresh must never show a loading banner or wipe displayed messages.
+  let releasePoll!:()=>void;
+  const pollGate=new Promise<void>(resolve=>{releasePoll=resolve;});
+  fetcher.mockImplementation(async(url,init)=>{
+    const path=new URL(String(url)).pathname;
+    if(path.endsWith(`/conversations/${id}`)||path.endsWith('/messages')){
+      await pollGate;
+    }
+    return respond(url,init);
+  });
+  await act(async()=>{await vi.advanceTimersByTimeAsync(8500);});
+  expect(screen.queryByText('正在加载消息…')).toBeNull();
+  expect(screen.getByText(message.body)).toBeTruthy();
+
+  // Returning from background triggers a re-read via revision bump, yet retains thread and never flashes loading.
+  act(()=>{AppState.currentState='background';nativeEvents.activity.forEach(fn=>fn('background'));});
+  await flush();
+  act(()=>{AppState.currentState='active';nativeEvents.activity.forEach(fn=>fn('active'));});
+  await act(async()=>{await vi.advanceTimersByTimeAsync(400);});
+  expect(screen.queryByText('正在加载消息…')).toBeNull();
+  expect(screen.getByText(message.body)).toBeTruthy();
+  releasePoll();
+  await flush();
+});

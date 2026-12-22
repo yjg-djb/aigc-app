@@ -10,8 +10,8 @@ export function MessageButton({ label, onPress, disabled = false, primary = fals
   return <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={onPress} style={({ pressed }) => [messageStyles.action, primary && messageStyles.primary, disabled && messageStyles.disabled, pressed && messageStyles.pressed]}><Text style={[messageStyles.label, primary && messageStyles.inverse]}>{label}</Text></Pressable>;
 }
 export function MessageFeedback({ loading: busy = false, error, onRetry }: { readonly loading?: boolean; readonly error?: string | null; readonly onRetry?: () => void }) {
-  // A read that finishes within 0.3 s shows no loading notice (loading plan, 2026-11-09).
-  const loading = useDelayedFlag(busy);
+  // A read that finishes within 250 ms shows no loading notice so fast loads never flash a banner.
+  const loading = useDelayedFlag(busy, 250);
   if (!loading && !error) return null;
   return <View style={messageStyles.feedback} accessibilityLiveRegion="polite"><View style={messageStyles.feedbackText}>{loading ? <ActivityIndicator color={colors.ink} /> : null}<Text style={messageStyles.muted}>{loading ? copy.loading : error}</Text></View>{!loading && onRetry ? <MessageButton label={copy.retry} onPress={onRetry} /> : null}</View>;
 }

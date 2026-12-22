@@ -313,6 +313,12 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       ? [...current.slice(0, -1), { route: "order-detail", orderId }]
       : pushConsumerRoute(current, { route: "order-detail", orderId })));
   };
+  const openConversationReplacingContext = (id: string) => {
+    if (!mounted.current || signingOut) return;
+    setRouteStack(current => (current.length > 0 && current[current.length - 1]?.route === "message-context"
+      ? [...current.slice(0, -1), { route: "message-conversation", id }]
+      : pushConsumerRoute(current, { route: "message-conversation", id })));
+  };
   const openAfterSales = (orderId = "", requestId?: string, initialChat = false) => {
     pushRouteEntry({
       route: "after-sales",
@@ -573,7 +579,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRouteEntry?.route === "message-notice" && activeRouteEntry.id
         ? <MessageNoticeScreen key={activeRouteEntry.id} id={activeRouteEntry.id} onBack={popRoute} onOpenTarget={openNoticeTarget} />
       : activeRouteEntry?.route === "message-context" && activeRouteEntry.target
-        ? <MessageContextScreen key={JSON.stringify(activeRouteEntry)} target={activeRouteEntry.target} noticeId={activeRouteEntry.noticeId} onBack={popRoute} onOpen={openMessageContext} onConversation={id => pushRouteEntry({ route: "message-conversation", id })} />
+        ? <MessageContextScreen key={JSON.stringify(activeRouteEntry)} target={activeRouteEntry.target} noticeId={activeRouteEntry.noticeId} autoStartChat={activeRouteEntry.autoStartChat} onBack={popRoute} onOpen={openMessageContext} onConversation={id => (activeRouteEntry.autoStartChat ? openConversationReplacingContext(id) : pushRouteEntry({ route: "message-conversation", id }))} />
       : activeRouteEntry?.route === "message-generation" && activeRouteEntry.id && session.sessionBinding
         ? <MessageGenerationScreen key={activeRouteEntry.id} id={activeRouteEntry.id} binding={session.sessionBinding} onBack={popRoute} onOpenCreationDrafts={openCreationDrafts} />
       : activeRoute === "profile-wallet" || activeRoute === "profile-features"
@@ -591,7 +597,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       : activeRoute === "store-detail"
         ? <StoreDetailScreen storeId={selectedStoreId} onBack={popRoute} onOpenProduct={openProduct} />
       : activeRoute === "public-product-detail" && selectedPublicProductId
-        ? <PublicProductDetailScreen onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} onOpenProduct={openProduct} onOpenContent={openContent} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onBuyNow={purchase => pushRouteEntry({ route: "checkout", purchase })}
+        ? <PublicProductDetailScreen onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id }, autoStartChat: true })} onOpenProduct={openProduct} onOpenContent={openContent} productId={selectedPublicProductId} onBack={popRoute} onOpenAccount={openAccount} onBuyNow={purchase => pushRouteEntry({ route: "checkout", purchase })}
             onCustomize={customizeProduct} />
       : activeRoute === "public-content-detail" && selectedPublicContentId
         ? <PublicContentDetailScreen onOpenContent={openContent} contentId={selectedPublicContentId} onBack={popRoute} onContentChange={() => setContentFeedRevision((current) => current + 1)} onOpenProduct={openProduct} />
@@ -602,14 +608,14 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           return <AddressCenterScreen backLabel={fromCommerce ? "返回" : "我的"} returnOnCreate={fromCommerce} onBack={popRoute} onDraftStateChange={handleAddressDraftChange} />;
         })()
       : activeRouteEntry?.route === "confirmed-product" && activeRouteEntry.generationId && session.sessionBinding
-        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id } })} onOpenProduct={openProduct} onOpenContent={openContent} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
+        ? <ConfirmedProductScreen key={`${session.sessionBinding}:${activeRouteEntry.generationId}`} binding={session.sessionBinding} generationId={activeRouteEntry.generationId} onCustomize={customizeProduct} onOpenAccount={openAccount} onContact={id => pushRouteEntry({ route: "message-context", target: { kind: "product", id }, autoStartChat: true })} onOpenProduct={openProduct} onOpenContent={openContent} cartItem={activeRouteEntry.cartItem} onBack={popRoute} onOrder={openOrder} onAddresses={() => pushRoute("address-center")}
             onCart={() => setRouteStack(current => pushConsumerRoute(current, { route: "cart", section: "designs" }))} />
       : activeRouteEntry?.route === "cart"
         ? <ConnectedCartScreen onBack={popRoute} onCheckout={selectedItemIds => pushRouteEntry({ route: "checkout", selectedItemIds })} onMarket={() => navigateEntry("market")} onOpenProduct={openProduct} onOpenAddresses={() => pushRoute("address-center")} initialDesigner={activeRouteEntry.section === "designs"} onOpenDesign={item => openConfirmedProduct(item.generationId, item)} />
       : activeRouteEntry?.route === "checkout" && activeRouteEntry.purchase
         ? <DirectCheckoutScreen purchase={activeRouteEntry.purchase} onBack={popRoute} onOpenAddresses={() => pushRoute("address-center")} onOpenOrder={openOrderReplacingCheckout} />
       : commerceRoutes.includes(activeRoute)
-      ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedCartItemIds={activeRouteEntry?.route === "checkout" ? activeRouteEntry.selectedItemIds : undefined} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onContactOrder={id => pushRouteEntry({ route: "message-context", target: { kind: "order", id } })} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={activeRoute === "checkout" ? openOrderReplacingCheckout : openOrder} onOpenProduct={openProduct} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
+      ? <CommerceFlowScreen cartItemIds={cartItemIds} savedProductIds={savedProductIds} selectedCartItemIds={activeRouteEntry?.route === "checkout" ? activeRouteEntry.selectedItemIds : undefined} selectedOrderId={selectedOrderId} selectedProductId={selectedProductId} route={activeRoute} onAddToCart={addToCart} onAfterSales={() => pushRoute("after-sales")} onContactOrder={id => pushRouteEntry({ route: "message-context", target: { kind: "order", id }, autoStartChat: true })} onBack={popRoute} onCheckout={startCheckout} onNavigate={navigateEntry} onOpenOrder={activeRoute === "checkout" ? openOrderReplacingCheckout : openOrder} onOpenProduct={openProduct} onPush={pushRoute} onToggleSave={toggleSavedProduct} />
         : activeRoute === "account-center"
           ? <AccountCenterScreen
               initialView={activeRouteEntry?.route === "account-center" ? activeRouteEntry.initialView : undefined}

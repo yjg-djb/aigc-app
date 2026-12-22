@@ -3,13 +3,14 @@ import { touchProduct } from "../market/usePublicProductDetail.ts";
 import { useEffect, useState } from "react";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
 import { SearchLandingPanel, type SearchVisit } from "./SearchLandingPanel.tsx";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import type { MobileApiError } from "../../platform/network/apiError.ts";
 import type { PublicCatalogSearchType, PublicSearchResult } from "../../shared/catalog/publicCatalogTypes.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { AppSearchBar } from "../../shared/ui/AppSearchBar.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { CompactChip } from "../../shared/ui/CompactChip";
 import { PublicEntityDetailScreen } from "./PublicEntityDetailScreen.tsx";
@@ -118,29 +119,27 @@ export function PublicSearchScreen({ onBack, onOpenContent, onOpenProduct }: Pro
     <View style={[styles.screen, search.state.status === "idle" && styles.idleScreen]}>
       <View style={styles.pinnedHeader}>
         <View style={styles.searchRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel="返回" onPress={onBack} style={styles.headerBack}><AppIcon name="back" size={24} color={colors.ink} /></Pressable>
-          <View style={[styles.searchBox, styles.searchBoxFlex, styles.searchBoxDark]}>
-            <SearchGlyph color={colors.muted} />
-            <TextInput
-              accessibilityHint="输入完成后使用键盘搜索按钮提交"
-              accessibilityLabel="搜索作品、商品、店铺或创作者"
-              autoCapitalize="none"
-              autoFocus
-              maxLength={80}
-              onChangeText={(value) => {
-                setQuery(value);
-                if (value.normalize("NFKC").replace(/\s+/gu, " ").trim() !== submittedQuery) setSubmittedQuery("");
-              }}
-              onSubmitEditing={() => onSubmit()}
-              placeholder="搜索作品、商品、店铺或创作者"
-              placeholderTextColor={colors.quiet}
-              returnKeyType="search"
-              style={[styles.searchInput, styles.lightText]}
-              value={query}
-            />
-            {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={clear} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
-          </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onSubmit()} style={styles.submitSearch}><Text style={styles.lightLabel}>搜索</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="返回" hitSlop={touchTargets.compactHeaderHitSlop} onPress={onBack} style={({ pressed }) => [styles.headerBack, pressed && styles.pressed]}><AppIcon name="back" size={24} color={colors.ink} /></Pressable>
+          <AppSearchBar
+            accessibilityHint="输入完成后使用键盘搜索按钮提交"
+            accessibilityLabel="搜索作品、商品、店铺或创作者"
+            autoCapitalize="none"
+            autoFocus
+            clearAccessibilityLabel="清空搜索"
+            maxLength={80}
+            onChangeText={(value) => {
+              setQuery(value);
+              if (value.normalize("NFKC").replace(/\s+/gu, " ").trim() !== submittedQuery) setSubmittedQuery("");
+            }}
+            onClear={clear}
+            onSubmit={() => onSubmit()}
+            placeholder="搜索作品、商品、店铺或创作者"
+            style={styles.searchBar}
+            submitAccessibilityLabel="搜索"
+            submitLabel="搜索"
+            surface="muted"
+            value={query}
+          />
         </View>
         {search.state.status !== "idle" ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
           {filters.map((filter) => <CompactChip key={filter.type} label={filter.label} selected={filter.type === type} onPress={() => setType(filter.type)} />)}
@@ -302,21 +301,16 @@ const styles = StyleSheet.create({
   // The idle landing is light like every other page (2026-10-27 D3); "dark" now only selects the idle layout.
   idleScreen: { backgroundColor: colors.canvas },
   pinnedHeader: { paddingHorizontal: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
-  searchRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  searchBoxFlex: { flex: 1, minWidth: 0 },
-  searchBoxDark: { backgroundColor: colors.raisedSurface, borderColor: colors.line },
-  headerBack: { minWidth: touchTargets.minimum, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center", marginLeft: -spacing.sm },
-  submitSearch: { minHeight: touchTargets.minimum, minWidth: 56, backgroundColor: colors.ink, borderRadius: radii.sm, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.xs },
-  lightText: { color: colors.ink }, lightLabel: { ...typography.label, color: colors.inverse }, lightBody: { ...typography.body, color: colors.ink },
+  searchRow: { minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  searchBar: { flex: 1, minWidth: 0 },
+  headerBack: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginLeft: -spacing.sm },
+  lightBody: { ...typography.body, color: colors.ink },
   idleHeading: { ...typography.heading, color: colors.ink }, idleMeta: { ...typography.small, color: colors.muted },
   historyCard: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line, paddingBottom: spacing.sm },
   suggestionGrid: { flexDirection: "row", flexWrap: "wrap", marginTop: spacing.sm },
   suggestionChip: { width: "50%", minHeight: touchTargets.minimum, padding: spacing.xs, justifyContent: "center" },
   content: { padding: spacing.md, paddingBottom: spacing.xxl },
   pressed: { opacity: 0.68 },
-  searchBox: { minHeight: 52, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: radii.md, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  searchInput: { flex: 1, minWidth: 0, alignSelf: "stretch", paddingVertical: 0, ...typography.body, color: colors.ink, includeFontPadding: false, textAlignVertical: "center" },
-  clearButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   filters: { gap: spacing.xs, paddingVertical: spacing.sm },
   suggestionSection: { marginTop: spacing.xs },
   stateCard: { minHeight: 230, marginTop: spacing.md, padding: spacing.xl, borderRadius: radii.lg, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", ...shadows.card },

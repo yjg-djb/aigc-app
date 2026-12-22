@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { ProductEntryKey } from "../../platform/navigation/contract";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
@@ -7,9 +7,10 @@ import { zhCN } from "../../shared/messages/zh-CN";
 import type { ConsumerRoute } from "../../shared/navigation/routes";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon, type AppIconName } from "../../shared/ui/AppIcon";
+import { AppSearchBar } from "../../shared/ui/AppSearchBar";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { LocalPreviewNotice } from "../../shared/ui/LocalPreviewNotice";
-import { SearchGlyph, SectionHeading } from "../../shared/ui/Primitives";
+import { SectionHeading } from "../../shared/ui/Primitives";
 import { ShareSheet } from "../../shared/ui/ShareSheet";
 import { CreatorDetailScreen, type CreatorDetailState } from "./CreatorDetailScreen";
 import { PublicSearchScreen } from "./PublicSearchScreen.tsx";
@@ -60,12 +61,17 @@ function PreviewSearchScreen({ onBack, onProduct, onContent, onCreator, onStore 
     <View style={styles.screen}>
       <DetailHeader backLabel="首页" title="搜索" subtitle="查找作品、商品、店铺和创作者" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.searchContent} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View style={styles.searchInput}>
-          <SearchGlyph />
-          <TextInput accessibilityLabel="搜索作品、商品、店铺或创作者" autoFocus maxLength={80} value={query} onChangeText={setQuery} placeholder="搜索作品、商品、店铺或创作者" placeholderTextColor={colors.quiet} returnKeyType="search" style={styles.searchTextInput} />
-          <Text style={styles.searchCounter}>{query.length}/80</Text>
-          {query ? <Pressable accessibilityRole="button" accessibilityLabel="清空搜索" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuery("")} style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}><AppIcon color={colors.muted} name="close" size={16} /></Pressable> : null}
-        </View>
+        <AppSearchBar
+          accessibilityLabel="搜索作品、商品、店铺或创作者"
+          autoFocus
+          clearAccessibilityLabel="清空搜索"
+          maxLength={80}
+          onChangeText={setQuery}
+          onClear={() => setQuery("")}
+          placeholder="搜索作品、商品、店铺或创作者"
+          surface="white"
+          value={query}
+        />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>{["全部", "作品", "商品", "店铺", "创作者"].map((item, index) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: type === index }} onPress={() => setType(index)} style={[styles.filterChip, type === index && styles.filterChipActive]}><Text style={[styles.filterText, type === index && styles.filterTextActive]}>{item}</Text></Pressable>)}</ScrollView>
         {!normalized ? <View style={styles.suggestionSection}><SectionHeading title="搜索建议" /><View style={styles.suggestions}>{["滑雪服", "极昼机能", "Z.D.Y LAB", "可定制外套"].map((item) => <Pressable key={item} accessibilityHint={`搜索${item}`} accessibilityRole="button" onPress={() => setQuery(item)} style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}><Text style={styles.suggestionText}>{item}</Text><AppIcon color={colors.muted} name="chevron-right" size={16} /></Pressable>)}</View></View> : null}
         {loading ? <View style={styles.loadingState}><Text style={styles.loadingGlyph}>↻</Text><Text style={styles.loadingText}>正在搜索作品、商品、店铺和创作者</Text></View> : null}
@@ -138,11 +144,6 @@ function Tag({ label, dark = false }: { label: string; dark?: boolean }) { retur
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   searchContent: { padding: spacing.lg, paddingBottom: 28 },
-  searchInput: { minHeight: 48, borderRadius: 16, backgroundColor: colors.surface, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", gap: 8, ...shadows.card },
-  searchTextInput: { flex: 1, ...typography.body, color: colors.ink },
-  searchCounter: { ...typography.utility, color: colors.muted },
-  clearButton: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  clearText: { color: colors.muted, fontSize: 18, lineHeight: 20 },
   filterRow: { gap: 7, paddingVertical: 13 },
   filterChip: { minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.softFill, paddingHorizontal: 13, alignItems: "center", justifyContent: "center" },
   filterChipActive: { backgroundColor: colors.ink },

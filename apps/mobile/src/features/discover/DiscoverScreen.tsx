@@ -189,7 +189,7 @@ function StoryPage({ item, height, activeTab, followed, storyIndex, onSelectStor
           ))}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}>
-          <SearchGlyph color={colors.inverse} size={24} />
+          <SearchGlyph color={colors.inverse} size={22} />
         </Pressable>
       </View>
 
@@ -287,7 +287,7 @@ function PreviewDiscoverScreen({ onCheckout, onCustomize, onOpen, onOpenProduct 
   return (
     <View onLayout={onLayout} style={styles.screen}>
       {feedHeight ? (
-        activeTab === 1 && !followed ? <View style={[styles.followingEmpty, { height: feedHeight }]}><View style={styles.emptyTopBar}><View accessibilityRole="tablist" style={styles.tabs}>{copy.tabs.map((tab, index) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => setActiveTab(index)} style={styles.tab}><Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>{index === activeTab ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}><SearchGlyph color={colors.inverse} size={24} /></Pressable></View><LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" /><View style={styles.followingEmptyIcon}><AppIcon color={colors.inverse} name="favorite" size={28} /></View><Text style={styles.followingEmptyTitle}>还没有本地预览关注</Text><Text style={styles.followingEmptyBody}>推荐页的关注只用于体验界面状态，{`\n`}不会同步到账号或服务器。</Text><Pressable accessibilityRole="button" onPress={() => setActiveTab(0)} style={({ pressed }) => [styles.followingEmptyButton, pressed && styles.pressed]}><Text style={styles.followingEmptyButtonText}>返回推荐</Text></Pressable></View> : <FlatList
+        activeTab === 1 && !followed ? <View style={[styles.followingEmpty, { height: feedHeight }]}><View style={styles.emptyTopBar}><View accessibilityRole="tablist" style={styles.tabs}>{copy.tabs.map((tab, index) => <Pressable key={tab} accessibilityRole="tab" accessibilityState={{ selected: index === activeTab }} onPress={() => setActiveTab(index)} style={styles.tab}><Text style={[styles.tabText, index === activeTab && styles.tabTextActive]}>{tab}</Text>{index === activeTab ? <View style={styles.tabIndicator} /> : null}</Pressable>)}</View><Pressable accessibilityRole="button" accessibilityLabel="搜索" onPress={() => onOpen("search")} style={styles.searchButton}><SearchGlyph color={colors.inverse} size={22} /></Pressable></View><LocalPreviewNotice message={zhCN.boundaries.localInteraction} style={styles.previewNotice} tone="dark" /><View style={styles.followingEmptyIcon}><AppIcon color={colors.inverse} name="favorite" size={28} /></View><Text style={styles.followingEmptyTitle}>还没有本地预览关注</Text><Text style={styles.followingEmptyBody}>推荐页的关注只用于体验界面状态，{`\n`}不会同步到账号或服务器。</Text><Pressable accessibilityRole="button" onPress={() => setActiveTab(0)} style={({ pressed }) => [styles.followingEmptyButton, pressed && styles.pressed]}><Text style={styles.followingEmptyButtonText}>返回推荐</Text></Pressable></View> : <FlatList
           ref={listRef}
           data={stories}
           keyExtractor={(item) => item.id}

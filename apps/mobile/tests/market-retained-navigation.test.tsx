@@ -76,9 +76,10 @@ beforeEach(() => {
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { const id = ++h.frameId; h.frames.set(id, callback); return id; });
   vi.stubGlobal("cancelAnimationFrame", (id: number) => h.frames.delete(id));
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it("lazily retains subpages, source selection and image instances with only the selected pane focused", () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const view = render(screen()); const recommended = view.getByTestId("market-recommended-list");
   expect(h.mounts.size).toBe(0); expect(h.recommendedVisibility).toHaveBeenLastCalledWith(true);
   fireEvent.click(view.getByRole("button", { name: "关注" }));
@@ -88,8 +89,11 @@ it("lazily retains subpages, source selection and image instances with only the 
   const favorites = view.getByTestId("market-following-favorites-list");
   expect(within(favorites).getByRole("button", { name: "进入微光首饰店铺" })).toBeDefined();
   expect(within(favorites).getByRole("button", { name: "店铺上新" })).toBeDefined();
-  expect(within(favorites).getByText("正在加载关注…")).toBeDefined();
+  expect(within(favorites).queryByRole("progressbar", { name: "正在加载关注…" })).toBeNull();
+  act(() => { vi.advanceTimersByTime(220); });
+  expect(within(favorites).getByRole("progressbar", { name: "正在加载关注…" })).toBeDefined();
   h.pendingFavorites = false; view.rerender(screen());
+  vi.useRealTimers();
   expect(h.gates.get("following-stores")).toBe(false); expect(h.gates.get("following-favorites")).toBe(true);
   fireEvent.click(view.getByRole("button", { name: "推荐" }));
   expect(view.getByTestId("market-recommended-list")).toBe(recommended);

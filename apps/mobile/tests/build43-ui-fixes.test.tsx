@@ -183,14 +183,15 @@ describe("Build 43 real-device UI & interaction fixes", () => {
     expect(feather.innerHTML).not.toContain("#EAECED");
   });
 
-  it("AddressCenterScreen moves + 新增 to DetailHeader, shows centered empty CTA, and hides empty card while editing", () => {
+  it("AddressCenterScreen shows plain-text 新增地址 in DetailHeader, centered empty CTA, and hides empty card while editing", () => {
     h.mutationFeedback = { status: "success", message: "收货地址已创建。" };
     const view = render(<AddressCenterScreen onBack={vi.fn()} />);
     expect(view.queryByText("收货地址已创建。")).toBeNull();
     expect(view.queryByText("刷新地址")).toBeNull();
     expect(view.getByText("还没有收货地址")).toBeDefined();
     const headerAdd = view.getByRole("button", { name: "新增收货地址" });
-    expect(headerAdd.textContent).toBe("+ 新增");
+    expect(headerAdd.textContent).toBe("新增地址");
+    expect(JSON.parse(headerAdd.getAttribute("data-style") ?? "{}").backgroundColor).toBe("transparent");
     expect(view.getByRole("button", { name: "添加收货地址" })).toBeDefined();
     fireEvent.click(headerAdd);
     expect(view.queryByRole("button", { name: "新增收货地址" })).toBeNull();

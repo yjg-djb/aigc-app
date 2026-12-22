@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { shopTemplateCopy as copy } from "../../shared/messages/shopTemplates.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
+import { AppSearchBar } from "../../shared/ui/AppSearchBar.tsx";
 import type { CreateTemplate } from "./CreatePanels.tsx";
 import { extractProductShortKind, inferTemplateCustomizationCue } from "./shopTemplates.ts";
 import type { useShopTemplates } from "./useShopTemplates.ts";
@@ -34,11 +35,23 @@ export function ShopTemplatePicker({ catalog, selectedId, onSelect, onClose, onL
   const canShuffle = catalog.mode === "recommended" && !catalog.query && catalog.items.length > 1;
 
   return <View style={styles.screen} accessibilityViewIsModal>
-    <View style={styles.header}><View style={styles.search}><OutlineIcon name="search" size={18} color={colors.muted} />
-      <TextInput accessibilityLabel={copy.search} placeholder={copy.search} placeholderTextColor={colors.muted} value={catalog.query} onChangeText={catalog.setQuery}
-        returnKeyType="search" maxLength={100} autoCorrect={false} style={styles.input} />
-      {catalog.query ? <Pressable accessibilityRole="button" accessibilityLabel={copy.clear} onPress={() => catalog.setQuery("")} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><OutlineIcon name="close" size={16} /></Pressable> : null}
-    </View><Pressable accessibilityRole="button" accessibilityLabel={copy.close} onPress={onClose} style={({ pressed }) => [styles.action, pressed && styles.pressed]}><OutlineIcon name="close" size={20} /></Pressable></View>
+    <View style={styles.header}>
+      <AppSearchBar
+        accessibilityLabel={copy.search}
+        autoCorrect={false}
+        clearAccessibilityLabel={copy.clear}
+        maxLength={100}
+        onChangeText={catalog.setQuery}
+        onClear={() => catalog.setQuery("")}
+        placeholder={copy.search}
+        style={styles.searchBar}
+        surface="muted"
+        value={catalog.query}
+      />
+      <Pressable accessibilityRole="button" accessibilityLabel={copy.close} hitSlop={touchTargets.compactIconHitSlop} onPress={onClose} style={({ pressed }) => [styles.closeAction, pressed && styles.pressed]}>
+        <OutlineIcon name="close" size={20} />
+      </Pressable>
+    </View>
     <View style={styles.tabBarRow}>
       <View accessibilityRole="tablist" style={styles.tabs}>{(["recommended", "following", "saved"] as const).map(mode => <Pressable key={mode} accessibilityRole="tab" accessibilityState={{ selected: catalog.mode === mode }}
         onPress={() => { setCategoryFilter(ALL_CATEGORY); catalog.setMode(mode); }} style={({ pressed }) => [styles.tab, catalog.mode === mode && styles.activeTab, pressed && styles.pressed]}><Text style={[styles.tabText, catalog.mode === mode && styles.activeText]}>{copy.tabs[mode]}</Text></Pressable>)}</View>
@@ -104,9 +117,9 @@ export function ShopTemplatePicker({ catalog, selectedId, onSelect, onClose, onL
 const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   screen: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: spacing.md, paddingTop: spacing.md, paddingBottom: spacing.xs },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  search: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  input: { flex: 1, minWidth: 0, paddingVertical: 0, ...typography.small, color: colors.ink },
+  header: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  searchBar: { flex: 1, minWidth: 0 },
+  closeAction: { width: 36, height: 36, alignItems: "center", justifyContent: "center" },
   tabBarRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: spacing.xs, marginBottom: spacing.sm },
   tabs: { flexDirection: "row", gap: spacing.lg },
   tab: { minHeight: 36, justifyContent: "center", paddingHorizontal: 2, borderBottomWidth: 2, borderBottomColor: "transparent" },

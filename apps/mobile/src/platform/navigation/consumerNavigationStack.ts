@@ -8,7 +8,7 @@ import type { DemoStoreId } from "../../shared/catalog/demoStores";
 /** Each stack entry owns its selection; popping restores that entry's resource. */
 export type ConsumerRouteEntry =
   | { readonly route: "message-conversation" | "message-notice" | "message-generation"; readonly id: string | null }
-  | { readonly route: "message-context"; readonly target: MessageTarget | null; readonly noticeId?: string }
+  | { readonly route: "message-context"; readonly target: MessageTarget | null; readonly noticeId?: string; readonly autoStartChat?: boolean }
   | { readonly route: "confirmed-product"; readonly generationId: string | null; readonly cartItem?: DesignerCartItem }
   | { readonly route: "checkout"; readonly purchase?: DirectPurchaseSelection; readonly selectedItemIds?: readonly string[] }
   | { readonly route: "cart"; readonly section?: "products" | "designs" }

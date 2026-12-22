@@ -1,8 +1,12 @@
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { Animated } from "react-native";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreateCanvasPreview, resolveCreatePreviewSize } from "../src/features/create/CreateCanvasPreview";
 
-afterEach(cleanup);
+const motion = vi.hoisted(() => ({ reduced: false }));
+vi.mock("../src/shared/accessibility/useReducedMotion.ts", () => ({ useReducedMotion: () => motion.reduced }));
+
+afterEach(() => { cleanup(); motion.reduced = false; vi.restoreAllMocks(); });
 
 describe("creation preview stays static while composing", () => {
   it.each([
@@ -34,5 +38,53 @@ describe("creation preview stays static while composing", () => {
       </CreateCanvasPreview>,
     );
     expect(view.getByText("画布内容")).toBeDefined();
+  });
+
+  it("never animates on Frame 0 initial mount, animates smoothly on post-mount template height change, and snaps immediately for reduced motion or viewport width resize", () => {
+    const timingSpy = vi.spyOn(Animated, "timing");
+    const view = render(
+      <CreateCanvasPreview width={390} height={348} availableHeight={600} composerHeight={64} editing={false} style={{}} label="创作画布">
+        <span>手机壳</span>
+      </CreateCanvasPreview>,
+    );
+    expect(timingSpy).not.toHaveBeenCalled();
+
+    // Active template height change after mount animates smoothly (~220ms, useNativeDriver: false).
+    view.rerender(
+      <CreateCanvasPreview width={390} height={414} availableHeight={600} composerHeight={64} editing={false} style={{}} label="创作画布">
+        <span>滑雪服</span>
+      </CreateCanvasPreview>,
+    );
+    expect(timingSpy).toHaveBeenCalledTimes(1);
+    expect(timingSpy.mock.calls[0]?.[1]).toMatchObject({ toValue: 414, duration: 220, useNativeDriver: false });
+
+    // Viewport width rotation/resize syncs instantaneously without animating.
+    timingSpy.mockClear();
+    view.rerender(
+      <CreateCanvasPreview width={844} height={260} availableHeight={390} composerHeight={64} editing={false} style={{}} label="创作画布">
+        <span>横屏</span>
+      </CreateCanvasPreview>,
+    );
+    expect(timingSpy).not.toHaveBeenCalled();
+
+    // Reduced motion disables height transition animation.
+    motion.reduced = true;
+    view.rerender(
+      <CreateCanvasPreview width={844} height={348} availableHeight={390} composerHeight={64} editing={false} style={{}} label="创作画布">
+        <span>减弱动态效果</span>
+      </CreateCanvasPreview>,
+    );
+    expect(timingSpy).not.toHaveBeenCalled();
+  });
+
+  it("animates smoothly across template switch when initialHeight differs from target height", () => {
+    const timingSpy = vi.spyOn(Animated, "timing");
+    render(
+      <CreateCanvasPreview width={390} height={414} initialHeight={348} availableHeight={600} composerHeight={64} editing={false} style={{}} label="创作画布">
+        <span>切换模板</span>
+      </CreateCanvasPreview>,
+    );
+    expect(timingSpy).toHaveBeenCalledTimes(1);
+    expect(timingSpy.mock.calls[0]?.[1]).toMatchObject({ toValue: 414, duration: 220, useNativeDriver: false });
   });
 });

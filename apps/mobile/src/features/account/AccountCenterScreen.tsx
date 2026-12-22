@@ -17,6 +17,8 @@ import { readPublicImageSamples } from "../../shared/ui/publicImageDiagnostics.t
 import { mediaMessages } from "../../shared/messages/media.ts";
 import { isInternalTestBuild } from "../../shared/config/mobileRuntime.ts";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
+import type { ConsumerTrustSnapshot } from "../../shared/account/trustRepository.ts";
 
 import { AccountPasswordPanel } from "./AccountPasswordPanel.tsx";
 import { accountPasswordMessages as passwordCopy } from "../../shared/messages/accountPassword.ts";
@@ -35,7 +37,23 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
   const requestLogin = useLoginRedirect();
   const [connectionDetails, setConnectionDetails] = useState(false);
   const [view, setView] = useState<AccountView>(initialView);
+  const [readyBinding, setReadyBinding] = useState<string | null>(() =>
+    session.accountRead.status === "ready" && session.sessionBinding ? session.sessionBinding : null,
+  );
+  const [trustState, setTrustState] = useState<{ readonly binding: string; readonly snapshot: ConsumerTrustSnapshot } | null>(null);
   const diagnostics = isInternalTestBuild();
+
+  if (session.accountRead.status === "ready" && session.sessionBinding && readyBinding !== session.sessionBinding) {
+    setReadyBinding(session.sessionBinding);
+  } else if (session.accountRead.status !== "ready" && session.accountRead.status !== "loading" && readyBinding !== null) {
+    setReadyBinding(null);
+  }
+  const hasReadyRead = Boolean(session.sessionBinding && readyBinding === session.sessionBinding);
+  const retainedTrust = session.sessionBinding && trustState?.binding === session.sessionBinding ? trustState.snapshot : null;
+  const handleTrustUpdated = useCallback((snapshot: ConsumerTrustSnapshot) => {
+    if (!session.sessionBinding) return;
+    setTrustState({ binding: session.sessionBinding, snapshot });
+  }, [session.sessionBinding]);
 
   useEffect(() => {
     setView(initialView);
@@ -73,6 +91,7 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
 
   const readState = <AccountReadStatePanel
     busy={session.busy}
+    hasLoadedData={hasReadyRead}
     onRetry={() => void session.verify()}
     onSignIn={() => void (requestLogin ?? session.signIn)()}
     sessionStatus={session.status}
@@ -139,9 +158,9 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
           ) : view === "export" ? (
             <AccountExportPanel {...rights} />
           ) : view === "real-name" && session.sessionBinding ? (
-            <RealNameVerificationPanel sessionBinding={session.sessionBinding} onOpenCreator={() => setView("creator")} />
+            <RealNameVerificationPanel sessionBinding={session.sessionBinding} initialSnapshot={retainedTrust} onUpdated={handleTrustUpdated} onOpenCreator={() => setView("creator")} />
           ) : view === "creator" && session.sessionBinding ? (
-            <CreatorCertificationPanel sessionBinding={session.sessionBinding} onOpenRealName={() => setView("real-name")} />
+            <CreatorCertificationPanel sessionBinding={session.sessionBinding} initialSnapshot={retainedTrust} onUpdated={handleTrustUpdated} onOpenRealName={() => setView("real-name")} />
           ) : (
             <AccountDeletionPanel {...rights} />
           )}
@@ -240,15 +259,18 @@ function sessionStatusLabel(status: MobileSessionStatus): string {
   return "安全能力不可用";
 }
 
-function AccountReadStatePanel({ state, sessionStatus, busy, onSignIn, onRetry }: {
+function AccountReadStatePanel({ state, sessionStatus, busy, hasLoadedData, onSignIn, onRetry }: {
   state: MobileAccountReadState;
   sessionStatus: MobileSessionStatus;
   busy: boolean;
+  hasLoadedData: boolean;
   onSignIn: () => void;
   onRetry: () => void;
 }) {
+  const showLoading = useDelayedFlag(state.status === "loading" && !hasLoadedData, 250);
   if (state.status === "ready") return null;
   if (state.status === "loading") {
+    if (!showLoading) return null;
     return (
       <View accessibilityLiveRegion="polite" style={[styles.readState, styles.readStateLoading]}>
         <ActivityIndicator accessibilityLabel={zhCN.accountSession.loadingTitle} color={colors.info} />

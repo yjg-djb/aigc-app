@@ -530,4 +530,58 @@ describe("Option-A trade notifications aggregation, silence rules, and 1-tap jum
     });
     expect(onOpenAfterSales).toHaveBeenCalledWith(orderId, afterSaleId, true);
   });
+
+  it("gates empty initial load by 250ms and never flashes loading during polling once TradeNotificationsScreen has data", async () => {
+    vi.useFakeTimers();
+    try {
+      let releaseInitial!: () => void;
+      const initialGate = new Promise<void>(resolve => { releaseInitial = resolve; });
+      const shippedNotice = makeNotice({
+        id: "90000000-0000-4000-8000-000000000099",
+        notificationType: "store_fulfillment",
+        title: "商品已发出",
+        preview: "顺丰速运 SF999999",
+        updatedAt: "2026-12-09T10:00:00.000Z",
+        tradeMeta: { orderId, orderNo: "OD202612090000000023", status: "shipped" },
+      });
+      mockNav.inboxItems = [shippedNotice];
+      const { useMessageAccess } = await import("../src/features/messages/MessageCenterProvider.tsx");
+      const inboxSpy = vi.mocked(useMessageAccess().repository.inbox);
+      inboxSpy.mockImplementationOnce(async () => {
+        await initialGate;
+        return {
+          items: [shippedNotice],
+          nextCursor: null,
+          summary: { total: 1, conversation: 0, interaction: 0, notification: 1 },
+        };
+      });
+
+      render(
+        <TradeNotificationsScreen
+          onBack={vi.fn()}
+          onOpenOrder={vi.fn()}
+          onOpenAfterSales={vi.fn()}
+          onOpenNotice={vi.fn()}
+        />,
+      );
+      expect(screen.queryByText("正在加载消息…")).toBeNull();
+      act(() => { vi.advanceTimersByTime(249); });
+      expect(screen.queryByText("正在加载消息…")).toBeNull();
+      act(() => { vi.advanceTimersByTime(1); });
+      expect(screen.getByText("正在加载消息…")).toBeDefined();
+
+      releaseInitial();
+      await act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); });
+      expect(screen.queryByText("正在加载消息…")).toBeNull();
+      expect(screen.getByText("商品已发出")).toBeDefined();
+
+      // Slow 15s polling read never flashes loading banner while notifications remain displayed.
+      inboxSpy.mockImplementationOnce(() => new Promise(() => undefined));
+      await act(async () => { await vi.advanceTimersByTimeAsync(15500); });
+      expect(screen.queryByText("正在加载消息…")).toBeNull();
+      expect(screen.getByText("商品已发出")).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

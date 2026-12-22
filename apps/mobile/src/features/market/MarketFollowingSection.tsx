@@ -8,6 +8,8 @@ import { useProductGrid } from "../../shared/layout/useProductGrid.ts";
 import { publicEntityCopy } from "../../shared/messages/publicEntity.ts";
 import { colors, productCards, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { ConsumerSheet } from "../../shared/ui/ConsumerSheet.tsx";
+import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
 import { useCreatorFollow } from "../content/useCreatorFollow.ts";
 import { marketMessages } from "./marketMessages.ts";
 import { formatMarketPrice, MarketProductCard, MarketProductRow } from "./MarketProductCard.tsx";
@@ -48,6 +50,7 @@ function FollowingSourceList({ source, onSource, header, onOpenStore, onOpenProd
   const columns = viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2;
   const grid = useProductGrid(columns, productCards.gutter * 2);
   const view = following.view;
+  const showLoadingSkeleton = useDelayedFlag(view.status === "loading", 220);
   const stores = following.stores;
   const suggestions = following.suggestions;
   const rows: FollowingProduct[][] = [];
@@ -87,7 +90,9 @@ function FollowingSourceList({ source, onSource, header, onOpenStore, onOpenProd
       </View>}
       ListEmptyComponent={view.status === "signed-out" ? <MarketStateCard title={copy.signInTitle} body={copy.signInBody} action={copy.signIn}
         onAction={requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn)} />
-        : view.status === "loading" ? <MarketStateCard title={copy.loading} body="" busy />
+        : view.status === "loading" ? (
+          showLoadingSkeleton ? <CardsSkeleton label={copy.loading} count={4} imageHeight={170} style={styles.loadingSkeleton} /> : null
+        )
         : view.status === "error" ? <MarketStateCard alert title={copy.error} body={copy.errorBody} action={marketMessages.retry} onAction={following.retry} />
         : source === "stores" && stores.length === 0 && suggestions.length > 0 ? (
           <Text style={styles.quietEmpty}>关注上方店铺后，最新上架会显示在这里</Text>
@@ -159,6 +164,7 @@ const styles = StyleSheet.create({
   pillText: { ...typography.small, color: colors.secondaryInk, fontWeight: "600" },
   pillTextActive: { ...typography.small, color: colors.inverse, fontWeight: "700" },
   quietEmpty: { ...typography.small, color: colors.quiet, textAlign: "center", paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
+  loadingSkeleton: { marginTop: spacing.sm },
   grid: { gap: productCards.gap },
   empty: { ...typography.body, color: colors.muted, textAlign: "center", padding: spacing.lg },
   loadMore: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.xl, alignSelf: "center", borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },

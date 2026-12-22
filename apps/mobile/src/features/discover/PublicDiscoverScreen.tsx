@@ -188,7 +188,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
       </View>
       <View style={styles.headerRight}>
         <HomeMessageEntry onPress={onOpenMessages} />
-        <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} size={24} /></Pressable>
+        <Pressable accessibilityLabel={copy.search} accessibilityRole="button" onPress={onSearch} style={({ pressed }) => [styles.search, pressed && styles.pressed]}><SearchGlyph color={colors.inverse} size={22} /></Pressable>
       </View>
     </Animated.View>
     <View style={styles.feed} onLayout={event => { measuredHeight.current = event.nativeEvent.layout.height; settleHeight(); }}>

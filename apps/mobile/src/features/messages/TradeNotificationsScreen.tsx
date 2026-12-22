@@ -37,6 +37,13 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
     return page;
   }, [repository]);
   const query = useMessageQuery(read, active, revision, 15000);
+  const [retained, setRetained] = useState<{ readonly key: string; readonly value: NonNullable<typeof query.value> } | null>(null);
+  const retainKey = center.binding;
+  if (retainKey && query.value && (retained?.key !== retainKey || retained.value !== query.value)) {
+    setRetained({ key: retainKey, value: query.value });
+  }
+  const activeValue = active ? (query.value ?? (retainKey && retained?.key === retainKey ? retained.value : null)) : null;
+  const hasData = activeValue !== null;
   const [expanded, setExpanded] = useState<Readonly<Record<string, boolean>>>({});
   const [busy, setBusy] = useState(false);
   const [openingKey, setOpeningKey] = useState<string | null>(null);
@@ -44,7 +51,7 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
   const [error, setError] = useState<string | null>(null);
   const flight = useRef(false);
 
-  const items = query.value?.items ?? [];
+  const items = activeValue?.items ?? [];
   const groups = useMemo(() => groupTradeNotifications(items), [items]);
   const unreadTradeIds = useMemo(
     () => items.filter(item => isTradeNotification(item) && item.unread > 0).map(item => item.id),
@@ -170,7 +177,7 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
         }
       />
       <MessageFeedback
-        loading={active && query.loading && !refreshing}
+        loading={active && query.loading && !refreshing && !hasData}
         error={center.disabledReason ?? query.error}
         onRetry={active ? () => { void query.refresh(); void center.refresh(); } : undefined}
       />
@@ -189,7 +196,7 @@ export function TradeNotificationsScreen({ onBack, onOpenOrder, onOpenAfterSales
           ) : null
         }
         ListFooterComponent={
-          query.value?.nextCursor ? (
+          activeValue?.nextCursor ? (
             <MessageButton label={copy.more} disabled={busy} onPress={() => { void handleLoadMore(); }} />
           ) : null
         }

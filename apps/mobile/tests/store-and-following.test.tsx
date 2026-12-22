@@ -39,7 +39,7 @@ const S1 = "92000000-0000-4000-8000-000000000001", S2 = "92000000-0000-4000-8000
 const profile = (overrides: Record<string, unknown> = {}) => ({ type: "store", id: S1, title: "微光首饰", subtitle: "戒指、项链与手环", imageUrl: null, badge: "merchant",
   creatorId: C1, storeId: S1, counts: { works: 15, followers: 2, products: 15 }, viewer: { following: false }, ...overrides });
 const store = (id: string, name: string, newProducts = 0) => ({ id, creatorId: C1, name, logoUrl: null, products: 3, newProducts });
-afterEach(() => { cleanup(); vi.clearAllMocks(); h.entityCalls = []; h.followingSources = []; h.login = null; h.session = { ...h.session, status: "authenticated" }; });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.clearAllMocks(); h.entityCalls = []; h.followingSources = []; h.login = null; h.session = { ...h.session, status: "authenticated" }; });
 
 describe("store page", () => {
   const open = () => render(<StoreEntityDetail entity={{ type: "store", id: S1, title: "微光首饰", subtitle: "", imageUrl: null, badge: "" }} onBack={vi.fn()} onOpenProduct={vi.fn()} backLabel="返回" />);
@@ -191,5 +191,18 @@ describe("market 关注 tab", () => {
     const view = render(<MarketFollowingSection onOpenStore={vi.fn()} onOpenProduct={vi.fn()} onFindStores={vi.fn()} />);
     expect(view.getByText("暂无上新商品")).toBeDefined();
     expect(view.getByRole("button", { name: "去推荐逛逛" })).toBeDefined();
+  });
+
+  it("suppresses loading flash under 220ms and renders matching CardsSkeleton after 220ms", () => {
+    vi.useFakeTimers();
+    h.following = { view: { status: "loading" }, retry: vi.fn(), refresh: vi.fn(), loadMore: vi.fn(), loadingMore: false, pageFailure: null, capped: false };
+    const view = render(<MarketFollowingSection onOpenStore={vi.fn()} onOpenProduct={vi.fn()} onFindStores={vi.fn()} />);
+    expect(view.queryByRole("progressbar", { name: "正在加载关注…" })).toBeNull();
+    expect(view.queryByText("正在加载关注…")).toBeNull();
+    act(() => { vi.advanceTimersByTime(219); });
+    expect(view.queryByRole("progressbar", { name: "正在加载关注…" })).toBeNull();
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(view.getByRole("progressbar", { name: "正在加载关注…" })).toBeDefined();
+    expect(view.queryByText("正在加载关注…")).toBeNull();
   });
 });

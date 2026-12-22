@@ -38,6 +38,13 @@ export function MessageCenterScreen({
     return result;
   }, [repository, filter]);
   const query = useMessageQuery(read, active, revision, 15000);
+  const [retained, setRetained] = useState<{ readonly key: string; readonly value: NonNullable<typeof query.value> } | null>(null);
+  const retainKey = center.binding ? `${center.binding}:${filter}` : null;
+  if (retainKey && query.value && (retained?.key !== retainKey || retained.value !== query.value)) {
+    setRetained({ key: retainKey, value: query.value });
+  }
+  const activeValue = active ? (query.value ?? (retainKey && retained?.key === retainKey ? retained.value : null)) : null;
+  const hasData = activeValue !== null;
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null);
   const flight = useRef(false), readKey = useRef<string | null>(null);
   const [hasReadIntent, setHasReadIntent] = useState(false);
@@ -69,9 +76,9 @@ export function MessageCenterScreen({
     } catch (cause) { if (query.isCurrent() && owner === query.lease.current) setError(messageFailure(cause)); }
     finally { flight.current = false; if (query.isCurrent()) setBusy(false); }
   };
-  const summary = center.summary ?? query.value?.summary;
+  const summary = center.summary ?? activeValue?.summary;
   const rows = useMemo<readonly InboxRow[]>(() => {
-    const rawItems = query.value?.items ?? [];
+    const rawItems = activeValue?.items ?? [];
     if (filter === "conversation" || filter === "interaction") {
       return rawItems.map(item => ({ rowKind: "item", key: `${item.kind}:${item.id}`, item }));
     }
@@ -82,7 +89,7 @@ export function MessageCenterScreen({
         : []),
       ...nonTradeItems.map(item => ({ rowKind: "item" as const, key: `${item.kind}:${item.id}`, item })),
     ];
-  }, [filter, query.value?.items]);
+  }, [filter, activeValue?.items]);
   return <View style={messageStyles.screen}>
     <DetailHeader backLabel={copy.back} title={copy.title} onBack={onBack} right={<MessageButton label={busy ? copy.allReadBusy : copy.allRead} disabled={!active || busy || !summary?.total && !hasReadIntent} onPress={() => { void clearUnread(); }} />} />
     <View style={styles.filters} accessibilityRole="tablist">{(Object.keys(copy.filters) as MessageFilter[]).map(value => {
@@ -102,13 +109,13 @@ export function MessageCenterScreen({
         {filter === value ? <View style={styles.underline} /> : null}
       </Pressable>;
     })}</View>
-    <MessageFeedback loading={active && query.loading} error={center.disabledReason ?? query.error} onRetry={active ? () => { void query.refresh(); void center.refresh(); } : undefined} />
+    <MessageFeedback loading={active && query.loading && !hasData} error={center.disabledReason ?? query.error} onRetry={active ? () => { void query.refresh(); void center.refresh(); } : undefined} />
     <MessageFeedback error={error} onRetry={() => { if (readKey.current) void clearUnread(); else void loadMore(); }} />
     <FlatList ref={list} data={rows} keyExtractor={row => row.key} refreshing={false} onRefresh={() => { void query.refresh(); void center.refresh(); }}
       onScroll={event => { if (restored.current) center.rememberInboxOffset(event.nativeEvent.contentOffset.y); }} scrollEventThrottle={100}
-      onContentSizeChange={() => { if (query.value && !restored.current) { list.current?.scrollToOffset({ offset: center.readInboxOffset(), animated: false }); restored.current = true; } }}
+      onContentSizeChange={() => { if (activeValue && !restored.current) { list.current?.scrollToOffset({ offset: center.readInboxOffset(), animated: false }); restored.current = true; } }}
       ListEmptyComponent={active && !query.loading && !query.error ? <View style={styles.empty}><Text style={messageStyles.label}>{copy.empty}</Text>{copy.emptyBody ? <Text style={messageStyles.muted}>{copy.emptyBody}</Text> : null}</View> : null}
-      ListFooterComponent={query.value?.nextCursor ? <MessageButton label={copy.more} disabled={busy} onPress={() => { void loadMore(); }} /> : null}
+      ListFooterComponent={activeValue?.nextCursor ? <MessageButton label={copy.more} disabled={busy} onPress={() => { void loadMore(); }} /> : null}
       renderItem={({ item: row }) => {
         if (row.rowKind === "trade-channel") {
           return <Pressable testID="message-trade-channel-row" accessibilityRole="button" accessibilityLabel={`${row.summary.title}，${row.summary.unread ? copy.unread(row.summary.unread) : "已读"}`} onPress={() => { if (onOpenTradeChannel) onOpenTradeChannel(); else onOpen(row.fallbackItem); }} style={({ pressed }) => [styles.row, pressed && messageStyles.pressed]}>
