@@ -17,9 +17,9 @@ function modelCardDisplayTitle(title: string): string {
 type Props = {
   client?: AgentWorkspaceClient | null; models: readonly SystemModel[]; modelId: string | null;
   onSelectModel: (id: string | null) => void; scene: string; onScene: (value: string) => void; disabled: boolean;
-  personal?: PersonalPhotoController; credits?: number; moreModels?: () => void;
+  personal?: PersonalPhotoController; credits?: number; moreModels?: () => void; sceneOnlyMode?: boolean;
 };
-export function CanvasModelSettings({ client = null, models, modelId, onSelectModel, scene, onScene, disabled, personal, moreModels }: Props) {
+export function CanvasModelSettings({ client = null, models, modelId, onSelectModel, scene, onScene, disabled, personal, moreModels, sceneOnlyMode = false }: Props) {
   const [gender, setGender] = useState<"all" | "female" | "male">("all");
   const [uploadOpen, setUploadOpen] = useState(false), [customOpen, setCustomOpen] = useState(false);
   const [sceneRowWidth, setSceneRowWidth] = useState(0);
@@ -35,6 +35,7 @@ export function CanvasModelSettings({ client = null, models, modelId, onSelectMo
   const noModelSelected = modelId === null;
 
   return <View style={styles.root}>
+    {!sceneOnlyMode ? <>
     <View style={styles.topControls}>
       <View accessibilityRole="tablist" style={styles.filterTrack}>
         {(["all", "female", "male"] as const).map(value => {
@@ -86,16 +87,19 @@ export function CanvasModelSettings({ client = null, models, modelId, onSelectMo
         {personal.image.error ? <Pressable accessibilityRole="button" disabled={locked} onPress={personal.image.retry} style={styles.option}><Text style={styles.label}>{copy.refresh}</Text></Pressable> : null}
       </View>
     </View> : null}
+    </> : null}
 
     <View style={styles.sceneHeader}>
       <Text style={styles.sectionTitle}>{copy.scene}</Text>
       <View style={styles.sceneHeaderActions}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: noModelSelected, disabled: locked }} disabled={locked} onPress={() => onSelectModel(null)}
-          style={({ pressed }) => [styles.inlineAction, pressed && styles.pressed]}>
-          {noModelSelected ? <AppIcon name="check" size={12} color={colors.ink} /> : null}
-          <Text style={[styles.inlineActionText, noModelSelected && styles.inlineActionActive]}>{copy.noModel}</Text>
-        </Pressable>
-        <View style={styles.inlineDivider} />
+        {!sceneOnlyMode ? <>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: noModelSelected, disabled: locked }} disabled={locked} onPress={() => onSelectModel(null)}
+            style={({ pressed }) => [styles.inlineAction, pressed && styles.pressed]}>
+            {noModelSelected ? <AppIcon name="check" size={12} color={colors.ink} /> : null}
+            <Text style={[styles.inlineActionText, noModelSelected && styles.inlineActionActive]}>{copy.noModel}</Text>
+          </Pressable>
+          <View style={styles.inlineDivider} />
+        </> : null}
         <Pressable accessibilityRole="button" accessibilityLabel={copy.sceneCustom} disabled={locked} onPress={() => setCustomOpen(value => !value)}
           style={({ pressed }) => [styles.inlineAction, pressed && styles.pressed]}>
           <AppIcon name="plus" size={11} color={(customOpen || !currentScene) ? colors.ink : colors.muted} />

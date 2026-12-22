@@ -35,6 +35,12 @@ export function useVehicleProductSelection(client: AgentWorkspaceClient | null, 
       revision.current++; update({ binding, item, vehicle: intent.vehicle }); return true;
     },
     clear() { revision.current++; update(empty(binding)); },
+    restoreSnapshot(item: VehicleProductSource | null, vehicle: DisplayVehicleSelection | null) {
+      if (item && !lease.current?.active) return false;
+      revision.current++;
+      update(item ? { binding, item, vehicle } : empty(binding));
+      return true;
+    },
     selectVehicle(vehicle: DisplayVehicleSelection | null) {
       if (!lease.current?.active || !current.current.item) return;
       revision.current++; update({ ...current.current, vehicle });

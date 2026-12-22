@@ -71,6 +71,12 @@ export function useWearableCatalog(client: AgentWorkspaceClient | null, binding:
     cancelRestore() { selectionVersion.current++; },
     refresh: () => setRevision(value => value + 1),
     clear() { if (!available()) return; selectionVersion.current++; update([]); },
+    restoreItems(items: readonly WearableSourceItem[]) {
+      if (!available()) return false;
+      selectionVersion.current++;
+      update(items);
+      return true;
+    },
     remove(productKey: string) {
       if (!available()) return;
       const items = current.current.items.filter(item => item.productKey !== productKey);

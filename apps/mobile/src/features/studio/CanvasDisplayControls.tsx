@@ -18,6 +18,7 @@ import { useStudioWorkProduct } from "./useStudioWorkProduct.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { StudioProductInformation } from "./StudioProductInformation.tsx";
 import { formatMoneyMinor } from "../../shared/commerce/money.ts";
+import { classifyStudioCardSelection, type StudioStage } from "./studioSelectionUndo.ts";
 
 type DisplayItem = TryOnSourceItem | WearableSourceItem;
 type Page<T> = { readonly items: readonly T[]; readonly nextAfter: string | null; readonly loading: boolean; readonly error: string | null };
@@ -26,9 +27,10 @@ type Catalog<T> = { readonly pages: Readonly<Record<TryOnSource, Page<T>>>; read
   more(source: TryOnSource): Promise<void>; refresh(): void };
 const productKey = (item: DisplayItem) => "productKey" in item ? item.productKey : item.garmentKey;
 
-function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen, sceneMode }: {
+function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen, sceneMode, activeStage }: {
   client: AgentWorkspaceClient | null; item: DisplayItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
   selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void; sceneMode: boolean;
+  activeStage: StudioStage;
 }) {
   const singleWork = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && !!onSelectWork;
   const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
@@ -44,7 +46,14 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const image = work ? workImage : garmentImage;
   const amount = workProduct.priceMinor === undefined ? undefined : formatMoneyMinor(workProduct.priceMinor);
   const workPrice = amount && workProduct.priceKind === "from" ? studioProductCopy.fromPrice(amount) : amount;
-  const unavailable = !work && !vehicleProduct && (item.unavailableReason !== null || item.slot === null);
+  const unavailable = !singleWork && !vehicleProduct && (item.unavailableReason !== null || item.slot === null);
+  const selectVisual = classifyStudioCardSelection({
+    activeStage,
+    selected,
+    unavailable,
+    isVehicle: vehicleProduct,
+    isSingleWork: singleWork,
+  });
   const title = workProduct.name ?? product.name ?? (work && item.unavailableReason ? copy.sceneWork(new Date(work.updatedAt).toLocaleString()) : item.title);
   const unavailableLabel = item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE" ? copy.slotUnavailable
     : item.unavailableReason === "AI_TRY_ON_VARIANT_REQUIRED" ? copy.variantRequired
@@ -65,25 +74,37 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
     <StudioProductInformation title={title} storeName={workProduct.storeName ?? product.storeName}
       price={workPrice ?? product.price}
       loading={workProduct.loading || workProduct.priceLoading || product.loading} error={workProduct.priceError || workProduct.error || product.error} onRetry={item.source === "work" ? workProduct.retry : product.retry}>
-      {detail.error || unavailable && item.unavailableReason !== "AI_TRY_ON_SLOT_UNAVAILABLE" ? <Text style={styles.workAction}>{detail.error ?? unavailableLabel}</Text> : null}
+      {detail.error ? <Text style={styles.workAction}>{detail.error}</Text> : null}
     </StudioProductInformation>
     </Pressable>
     <View pointerEvents="none" style={[styles.cardOutline, selected && styles.selectedOutline]} />
-    <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
-      accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>
-      <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
-    </Pressable>
+    {selectVisual !== "hidden" ? (
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
+        accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>
+        <View style={[
+          styles.selectMark,
+          selectVisual === "selected" && styles.selectMarkActive,
+          selectVisual === "muted_switch" && styles.selectMarkMuted,
+        ]}>
+          <AppIcon
+            color={selectVisual === "selected" ? colors.inverse : selectVisual === "muted_switch" ? colors.signal : colors.ink}
+            name={selectVisual === "selected" ? "check" : "plus"}
+            size={15}
+          />
+        </View>
+      </Pressable>
+    ) : null}
   </View>;
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, onSelect, works = [], selectedWorkId, selectedProductKey, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false }: {
+export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, onSelect, works = [], selectedWorkId, selectedProductKey, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false, activeStage = "idle" }: {
   client: AgentWorkspaceClient | null; catalog: Catalog<T>; onSelect: (item: T) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
   onManageWork?: (id: string, title: string) => void;
   onOpenItem?: (item: T) => void;
   works?: readonly AgentTask[]; selectedWorkId?: string | null; selectedProductKey?: string | null; onSelectWork?: (task: AgentTask) => void;
-  sceneMode?: boolean;
+  sceneMode?: boolean; activeStage?: StudioStage;
 }) {
   const layout = resolveMobileLayoutPolicy(useWindowDimensions());
   const tab = tryOnSources.indexOf(catalog.activeSource), page = catalog.activePage;
@@ -110,7 +131,7 @@ export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, 
       renderItem={({ item }) => {
         const work = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && onSelectWork
           ? works.find(task => task.id === item.id) : undefined;
-        return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork} sceneMode={sceneMode}
+        return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork} sceneMode={sceneMode} activeStage={activeStage}
           selected={selectedProductKey ? selectedProductKey === productKey(item) : selectedWorkId ? selectedWorkId === item.id && item.source === "work" : catalog.selectedItems.some(value => productKey(value) === productKey(item))} disabled={disabled}
           onSelect={() => onSelect(item)} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
       }}
@@ -153,7 +174,8 @@ const styles = StyleSheet.create({
   previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   pressed: { opacity: 0.72 },
   selectTarget: { position: "absolute", right: spacing.xs, bottom: spacing.xs, width: touchTargets.minimum, height: touchTargets.minimum, justifyContent: "center", alignItems: "center" },
-  selectMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
+  selectMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.raisedSurface, borderWidth: 1, borderColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  selectMarkMuted: { backgroundColor: colors.softFill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   selectMarkActive: { backgroundColor: colors.ink, borderColor: colors.ink }, workFooter: { minHeight: 60, padding: spacing.sm, paddingRight: touchTargets.minimum + spacing.sm }, workAction: { ...typography.utility, color: colors.ink, fontWeight: "900", marginTop: spacing.xxs },
   empty: { flex: 1, minHeight: 150, alignItems: "center", justifyContent: "center", padding: spacing.md, gap: spacing.sm },
 });

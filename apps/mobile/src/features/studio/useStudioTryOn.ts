@@ -23,6 +23,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   const [restoreError, setRestoreError] = useState<string | null>(null);
   const [restoreRevision, setRestoreRevision] = useState(0);
   const [workId, setWorkId] = useState<string | null>(null);
+  const [workSubject, setWorkSubject] = useState<"person" | "object" | "vehicle" | "unknown" | null>(null);
   const currentWorkId = useRef<string | null>(null);
   useLayoutEffect(()=>{currentWorkId.current=workId;},[workId]);
   const [vehicle, setVehicle] = useState<DisplayVehicleSelection | null>(null);
@@ -90,6 +91,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
             if (profile.selectionRoute !== "single_work") { setRestoreError(copy.profileFailed); return; }
             if (profile.subject === "unknown") { initialized.current = true; setSourceReady(true); setRestoreError(copy.profileUnknown); return; }
             if (profile.subject === "vehicle" || profile.subject === "object") setModelId(null);
+            setWorkSubject(profile.subject);
             setWorkId(source.id); initialized.current = true; setSourceReady(true); setRestoreError(null);
           } catch { if (active && !edited.current) setRestoreError(copy.profileFailed); }
         }
@@ -109,7 +111,7 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
   useLayoutEffect(() => { disabledRef.current = disabled; }, [disabled]);
   const sourceUnresolved = !sourceReady && !sceneDraft
     && live.task?.agent === "display" && !live.task.tryOn && source?.agent !== "creative";
-  return { catalog, modelId, scene, workId, vehicle, restoredSource, sourceReady, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
+  return { catalog, modelId, scene, workId, workSubject, vehicle, restoredSource, sourceReady, sourceUnresolved, singleWork: workId !== null || restoredWorkDisplay, restoreError, busy, disabled,
     restoreWearable(model: string | null, restoredScene: string) {
       if (initialized.current || edited.current) return false;
       initialized.current = true; setSourceReady(true); setModelId(model); setScene(restoredScene); setRestoreError(null); return true;
@@ -141,24 +143,32 @@ export function useStudioTryOn(live: Workspace, binding: string, source?: TaskRe
     clearWork() {
       if (disabled) return;
       currentWorkId.current=null;
-      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setWorkId(null); setVehicle(null); setRestoredWorkDisplay(false); setRestoredSource(null); setRestoreError(null);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setWorkId(null); setWorkSubject(null); setVehicle(null); setRestoredWorkDisplay(false); setRestoredSource(null); setRestoreError(null);
     },
-    selectWork(id: string) {
+    restoreWorkState(nextWorkId: string | null, nextModelId: string | null, nextVehicle: DisplayVehicleSelection | null, nextSubject: "person" | "object" | "vehicle" | "unknown" | null = null) {
+      if (disabledRef.current) return false;
+      currentWorkId.current = nextWorkId;
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null);
+      setRestoredWorkDisplay(false); setRestoredSource(null);
+      setWorkId(nextWorkId); setWorkSubject(nextWorkId ? nextSubject : null); setModelId(nextModelId); setVehicle(nextVehicle);
+      return true;
+    },
+    selectWork(id: string, subject: "person" | "object" | "vehicle" | "unknown" | null = null) {
       if (disabled) return;
       currentWorkId.current=id;
-      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setVehicle(null); setWorkId(id);
+      edited.current = true; setSourceReady(true); catalog.cancelRestore(); setRestoreError(null); setVehicle(null); setWorkSubject(subject); setWorkId(id);
     },
-    replaceWithWork(id:string, expectedWork:string|null, expectedVersion:number) {
+    replaceWithWork(id:string, expectedWork:string|null, expectedVersion:number, subject: "person" | "object" | "vehicle" | "unknown" | null = null) {
       if(disabledRef.current||currentWorkId.current!==expectedWork||catalog.selectionVersion()!==expectedVersion)return false;
       catalog.clear();currentWorkId.current=id;
       edited.current=true;setSourceReady(true);catalog.cancelRestore();setRestoreError(null);setVehicle(null);
-      setRestoredWorkDisplay(false);setRestoredSource(null);setWorkId(id);return true;
+      setRestoredWorkDisplay(false);setRestoredSource(null);setWorkSubject(subject);setWorkId(id);return true;
     },
     replaceWorkWithItem(item:TryOnSourceItem, expectedWork:string, expectedVersion:number) {
       if(disabledRef.current||currentWorkId.current!==expectedWork||catalog.selectionVersion()!==expectedVersion||catalog.getSelectedItems().length)return false;
       if(catalog.toggle(item)!=="add")return false;
       currentWorkId.current=null;edited.current=true;setSourceReady(true);catalog.cancelRestore();setRestoreError(null);
-      setVehicle(null);setRestoredWorkDisplay(false);setRestoredSource(null);setWorkId(null);return true;
+      setVehicle(null);setRestoredWorkDisplay(false);setRestoredSource(null);setWorkSubject(null);setWorkId(null);return true;
     },
     selectVehicle(value:DisplayVehicleSelection|null) {
       if(disabled||!workId)return;

@@ -91,6 +91,12 @@ export function useTryOnCatalog(client: AgentWorkspaceClient | null, binding: st
     },
     changeSource: setActiveSource, more, restore,
     clear() { selectionRevision.current++; updateSelection([]); },
+    restoreItems(items: readonly TryOnSourceItem[]) {
+      if (!lease.current?.live || lease.current.client !== client || selectionRef.current.binding !== binding) return false;
+      selectionRevision.current++;
+      updateSelection(items);
+      return true;
+    },
     cancelRestore() { selectionRevision.current++; },
     toggle(item: TryOnSourceItem) {
       if (!lease.current?.live || lease.current.client !== client || item.source === "work" && removed.current.ids.has(item.id)) return "inactive" as const;

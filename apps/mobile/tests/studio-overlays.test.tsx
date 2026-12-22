@@ -91,10 +91,10 @@ it("reports an unavailable live service on the studio canvas without navigating 
   await act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
   expect(view.getByText(agentWorkspaceCopy.error.serviceDisabled)).toBeDefined();
   expect(agent.request.mock.calls.map(call => call[1].method)).toEqual(["GET"]);
-  expect(view.getByRole("button", { name: aiCanvasCopy.generate })).toBeDefined();
-  fireEvent.click(view.getByRole("button", { name: aiCanvasCopy.generate }));
+  // With 0 items selected on an unavailable service, the generate pill stays hidden so no stray generation can fire.
+  expect(view.queryByRole("button", { name: aiCanvasCopy.generate })).toBeNull();
   agent.binding = "synthetic-session-account-B"; view.rerender(<StudioScreen {...props} />);
   await act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
-  expect(view.getByRole("button", { name: aiCanvasCopy.generate })).toBeDefined();
+  expect(view.queryByRole("button", { name: aiCanvasCopy.generate })).toBeNull();
   expect(agent.request.mock.calls.every(call => call[1].method === "GET")).toBe(true);
 });

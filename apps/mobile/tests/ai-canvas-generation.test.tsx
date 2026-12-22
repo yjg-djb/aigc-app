@@ -384,17 +384,20 @@ it("keeps the first clothing selection until the vehicle replacement is explicit
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites })); await flush();
   const film = view.getByRole("checkbox", { name: "选择展示：车身贴膜" });
   fireEvent.click(film); await flush();
+  expect(alertCalls).toHaveLength(0);
+  expect(film.getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
+  expect(view.getByRole("button", { name: canvasCopy.undo })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.undo })); await flush();
   expect(film.getAttribute("aria-checked")).toBe("false");
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
-  act(() => alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceCancel)?.onPress?.()); await flush();
-  expect(film.getAttribute("aria-checked")).toBe("false");
   fireEvent.click(film); await flush();
-  act(() => alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceConfirm)?.onPress?.()); await flush();
   expect(film.getAttribute("aria-checked")).toBe("true");
   expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.source })); await flush();
   fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
-  act(() => alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceCancel)?.onPress?.()); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：原上衣" }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.undo })); await flush();
   expect(view.getByRole("button", { name: "切换展示车辆" })).toBeDefined();
   expect(writes()).toHaveLength(0);
 });
@@ -539,7 +542,8 @@ it("does not display an unbound historical image or generate a replacement when 
   const view = render(<StudioScreen {...studioProps} source={displayReference(h)} />); await flush();
   expect(view.queryByAltText(canvasCopy.result)).toBeNull();
   expect(view.getByText(copy.error.sourceUnavailable)).toBeDefined();
-  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
+  expect(writes()).toHaveLength(0);
   h.displaySources.set(display, { id: display, projectId: work, workId: work, design: h.tasks.get(work)!.design!, modelId: uuid(50), scene: canvasCopy.defaultScene });
   fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
   expect(view.getByAltText(canvasCopy.result)).toBeDefined(); expect(writes()).toHaveLength(0);
@@ -611,10 +615,9 @@ it("retains the selected work when changing between scene-only and model display
   const choices = view.getAllByRole("checkbox", { name: /^选择展示：/ });
   expect(choices[0]!.getAttribute("aria-checked")).toBe("true");
   fireEvent.click(choices[1]!); await flush();
-  expect(choices[0]!.getAttribute("aria-checked")).toBe("true");
-  expect(view.getByText(new RegExp(canvasCopy.displayConflict))).toBeDefined();
-  fireEvent.click(choices[0]!); await flush();
-  fireEvent.click(view.getAllByRole("checkbox", { name: /^选择展示：/ })[1]!); await flush();
+  expect(choices[0]!.getAttribute("aria-checked")).toBe("false");
+  expect(choices[1]!.getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: canvasCopy.undo })).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   fireEvent.click(view.getByRole("button", { name: "系统模特 A" }));
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" })); await flush();
@@ -630,7 +633,7 @@ it("generates a scene from a completed non-garment work, shows authoritative out
   expect(view.getByAltText(canvasCopy.scenePreview)).toBeDefined();
   expect(view.queryByText(canvasCopy.price(2))).toBeNull(); expect(writes()).toHaveLength(0);
   requestImage(view); requestImage(view); await flush();
-  expect(within(view.getByTestId("canvas-progress")).getByText(canvasCopy.price(2))).toBeDefined();
+  expect(within(view.getByTestId("canvas-progress")).queryByText(canvasCopy.price(2))).toBeNull();
   const draft = [...h.drafts.values()][0]!;
   expect(draft.command.body.input).toMatchObject({ projectId: uuid(902), modelId: null,
     selection: { sourceTaskId: h.tasks.get(id)!.design!.taskId, outputs: ["scene"], scene: canvasCopy.defaultScene } });
@@ -720,7 +723,7 @@ it("scene saved-source: refuses a direct unsaved task even when another saved wo
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
   expect(view.getByText(copy.error.sourceUnavailable)).toBeDefined();
   expect(within(view.getByTestId("studio-hero")).queryByAltText(canvasCopy.scenePreview)).toBeNull();
-  requestImage(view); await flush();
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
   expect(writes()).toHaveLength(0); expect(h.drafts.size).toBe(0); expect([...h.savedWorks]).toEqual([other]);
 });
 it.each(["revoked", "network"])("scene saved-source: stops before draft submission when confirmation becomes %s", async failure => {
@@ -1090,7 +1093,7 @@ it("restores an explicitly saved design in studio and queues try-on without savi
   expect(hero.getByTestId("canvas-progress")).toBeDefined();
   for (const name of [canvasCopy.source, canvasCopy.favorites, canvasCopy.cart]) expect(view.getByRole("tab", { name })).toBeDefined();
   expect(view.container.querySelector('[data-columns="2"]')).not.toBeNull();
-  expect(view.getByText(canvasCopy.price(2))).toBeDefined();
+  expect(view.queryByText(canvasCopy.price(2))).toBeNull();
   expect(view.getByText(canvasCopy.queued)).toBeDefined();
   h.complete(display.command.body.idempotencyKey);
   await act(async () => { await vi.advanceTimersByTimeAsync(2000); }); await flush();
@@ -1260,10 +1263,12 @@ it("opens quotation only for the explicitly confirmed design and returns without
   const confirmedDesign = { source: { version: 1 as const, accountId: harness.accountId, projectId: uuid(2), agent: "creative" as const, id: uuid(3) },
     design: { taskId: uuid(4), taskVersion: 1, identitySha256: "a".repeat(64) }, confirmationId: uuid(5), replayed: false };
   const view = render(<StudioScreen {...studioProps} confirmedDesign={confirmedDesign} onCheckout={onCheckout} onOpenProduct={onOpenProduct} />); await flush();
-  fireEvent.click(view.getByText("查看这件作品的定制报价")); await flush();
+  // Clean hero: confirmed work opens custom quotation through the bottom-left selected items card instead of an extra top bar.
+  expect(view.queryByText("查看这件作品的定制报价")).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，1件" }));
+  fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: `查看${canvasCopy.design}详情` })); await flush();
   expect(studioProps.onOpenConfirmedProduct).toHaveBeenCalledWith(uuid(3));
   expect(onCheckout).not.toHaveBeenCalled(); expect(onOpenProduct).not.toHaveBeenCalled();
-  expect(view.getByText("查看这件作品的定制报价")).toBeDefined();
 });
 
 it.each([false, true])("reads the selected saved work before quotation (scene=%s)", async sceneOnly => {
@@ -1350,7 +1355,7 @@ it("does not submit an unclassified direct work without the user's display choic
   h.profiles.set(id, { subject: "unknown", placement: "unknown" });
   const source = { version: 1 as const, accountId: harness.accountId, projectId: id, agent: "creative" as const, id };
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
-  requestImage(view); await flush();
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
   expect(writes()).toHaveLength(0); expect(h.drafts.size).toBe(0);
 });
 
@@ -1361,7 +1366,8 @@ it("does not count or display an unclassified direct work when there is no perso
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   expect(within(view.getByTestId("studio-hero")).queryByAltText(canvasCopy.scenePreview)).toBeNull();
-  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
+  expect(writes()).toHaveLength(0);
 });
 
 it("rechecks an unclassified direct work when the user retries its category read", async () => {
@@ -1382,7 +1388,8 @@ it("does not submit a direct work if category lookup fails, and allows an explic
   h.profiles.set(id, { subject: "vehicle", placement: "vehicle_body" }); h.controls.profileFailure = true;
   const source = { version: 1 as const, accountId: harness.accountId, projectId: id, agent: "creative" as const, id };
   const view = render(<StudioScreen {...studioProps} source={source} />); await flush();
-  expect(view.getByText(canvasCopy.profileFailed)).toBeDefined(); requestImage(view); await flush();
+  expect(view.getByText(canvasCopy.profileFailed)).toBeDefined();
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
   expect(writes()).toHaveLength(0); expect(h.drafts.size).toBe(0);
   h.controls.profileFailure = false;
   fireEvent.click(view.getByRole("button", { name: canvasCopy.retryRead })); await flush();
@@ -1430,23 +1437,19 @@ it("does not count or submit a favorite whose display capability is unavailable"
   h.sources.favorite.push({ ...garment("favorite", 1016, "汽车贴膜"), slot: null, contentPath: null, unavailableReason: "AI_TRY_ON_SLOT_UNAVAILABLE" });
   const view = render(<StudioScreen {...studioProps} />); await flush();
   fireEvent.click(view.getByRole("tab", { name: canvasCopy.favorites })); await flush();
-  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：汽车贴膜" })); await flush();
-  expect(view.getByText(canvasCopy.displayUnavailable)).toBeDefined();
+  // Unsupported catalog items hide the '+' selector so they cannot be selected or submitted.
+  expect(view.queryByRole("checkbox", { name: "选择展示：汽车贴膜" })).toBeNull();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
-  expect(view.getByRole("checkbox", { name: "选择展示：汽车贴膜" }).getAttribute("aria-checked")).toBe("false");
   expect(writes()).toHaveLength(0);
 });
 
-it("replaces a conflicting garment only after confirmation and submits the confirmed selection", async () => {
+it("silently replaces a conflicting garment in 1 step and submits the updated selection", async () => {
   const h = setup();
   h.sources.work.push(garment("work", 1011, "旧上衣"), garment("work", 1012, "新上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   fireEvent.click(view.getByRole("checkbox", { name: "选择展示：旧上衣" })); await flush();
   fireEvent.click(view.getByRole("checkbox", { name: "选择展示：新上衣" })); await flush();
-  expect(view.getByRole("checkbox", { name: "选择展示：旧上衣" }).getAttribute("aria-checked")).toBe("true");
-  expect(view.getByRole("checkbox", { name: "选择展示：新上衣" }).getAttribute("aria-checked")).toBe("false");
-  const confirm = alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceConfirm);
-  expect(confirm).toBeDefined(); act(() => confirm!.onPress?.()); await flush();
+  expect(alertCalls).toHaveLength(0);
   expect(view.getByRole("checkbox", { name: "选择展示：旧上衣" }).getAttribute("aria-checked")).toBe("false");
   expect(view.getByRole("checkbox", { name: "选择展示：新上衣" }).getAttribute("aria-checked")).toBe("true");
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
@@ -1454,33 +1457,33 @@ it("replaces a conflicting garment only after confirmation and submits the confi
   expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ mode: "try_on", items: [{ source: "work", id: uuid(1012), slot: "top" }] });
 });
 
-it("leaves both selection and result unchanged when the user cancels replacement", async () => {
+it("restores the previous garment when the user taps Undo after silent replacement", async () => {
   const h = setup(); h.sources.work.push(garment("work", 1015, "已选上衣"), garment("work", 1016, "待选上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   fireEvent.click(view.getByRole("checkbox", { name: "选择展示：已选上衣" })); await flush();
   fireEvent.click(view.getByRole("checkbox", { name: "选择展示：待选上衣" })); await flush();
-  const cancel = alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceCancel);
-  expect(cancel).toBeDefined(); act(() => cancel!.onPress?.()); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：待选上衣" }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.undo })); await flush();
   expect(view.getByRole("checkbox", { name: "选择展示：已选上衣" }).getAttribute("aria-checked")).toBe("true");
   expect(view.getByRole("checkbox", { name: "选择展示：待选上衣" }).getAttribute("aria-checked")).toBe("false");
-  expect(view.queryByText(new RegExp(canvasCopy.displayConflict))).toBeNull();
   expect(writes()).toHaveLength(0);
 });
 
-it("does not apply a replacement after the selected items change while confirmation is open", async () => {
-  const h = setup(); h.sources.work.push(garment("work", 1013, "原上衣"), garment("work", 1014, "待替换上衣"));
+it("clears all selected items via 1-tap Clear in the mini-card and restores them on Undo", async () => {
+  const h = setup(); h.sources.work.push(garment("work", 1013, "原上衣"), garment("work", 1014, "长裤", "bottom"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
-  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：待替换上衣" })); await flush();
-  const confirm = alertCalls.at(-1)?.find(button => button.text === canvasCopy.replaceConfirm);
-  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
-  expect(confirm).toBeDefined(); act(() => confirm!.onPress?.()); await flush();
-  expect(view.getByText(canvasCopy.replaceStale)).toBeDefined();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：长裤" })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，2件" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "查看当前搭配商品，2件" }));
+  fireEvent.click(within(view.getByTestId("studio-product-side-card")).getByRole("button", { name: studioProductCopy.clearAll })); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.undo })); await flush();
+  expect(view.getByRole("button", { name: "查看当前搭配商品，2件" })).toBeDefined();
   expect(writes()).toHaveLength(0);
 });
 
-it("keeps a garment when an incompatible single-work display is selected", async () => {
+it("switches cleanly from a garment to a single-work display in 1 step and restores the garment on Undo", async () => {
   const h = setup(), work = uuid(1018);
   h.sources.work.push(garment("work", 1017, "已选上衣"));
   h.tasks.set(work, designerTask(work, work)); h.complete(work); h.savedWorks.add(work); h.nonGarmentWorks.add(work);
@@ -1488,59 +1491,63 @@ it("keeps a garment when an incompatible single-work display is selected", async
   fireEvent.click(view.getByRole("checkbox", { name: "选择展示：已选上衣" })); await flush();
   const other = view.getByRole("checkbox", { name: /^选择展示：创作作品/ });
   fireEvent.click(other); await flush();
+  expect(alertCalls).toHaveLength(0);
+  expect(other.getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("checkbox", { name: "选择展示：已选上衣" }).getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.undo })); await flush();
   expect(other.getAttribute("aria-checked")).toBe("false");
   expect(view.getByRole("checkbox", { name: "选择展示：已选上衣" }).getAttribute("aria-checked")).toBe("true");
-  expect(view.getByText(new RegExp(canvasCopy.displayConflict))).toBeDefined();
-  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
   requestImage(view); await flush();
   expect([...h.drafts.values()][0]!.command.body.input).toMatchObject({ mode: "try_on", items: [{ source: "work", id: uuid(1017), slot: "top" }] });
 });
 
-it("asks before replacing a garment with a vehicle work and supports switching back",async()=>{
-  const h=setup(),work=uuid(1820),top=garment("work",1821,"原上衣");
-  h.sources.work.push(top);h.tasks.set(work,designerTask(work,work));h.complete(work);h.savedWorks.add(work);h.nonGarmentWorks.add(work);
-  h.profiles.set(work,{subject:"vehicle",placement:"vehicle_body"});
-  const view=render(<StudioScreen {...studioProps}/>);await flush();
-  fireEvent.click(view.getByRole("checkbox",{name:"选择展示：原上衣"}));await flush();
-  const workButton=view.getByRole("checkbox",{name:/^选择展示：创作作品/});
-  fireEvent.click(workButton);await flush();
-  expect(view.getByRole("checkbox",{name:"选择展示：原上衣"}).getAttribute("aria-checked")).toBe("true");
-  act(()=>alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceCancel)?.onPress?.());await flush();
-  expect(workButton.getAttribute("aria-checked")).toBe("false");
-  fireEvent.click(workButton);await flush();
-  act(()=>alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceConfirm)?.onPress?.());await flush();
+it("switches smoothly between a garment and a vehicle work in 1 step with Undo support", async () => {
+  const h = setup(), work = uuid(1820), top = garment("work", 1821, "原上衣");
+  h.sources.work.push(top); h.tasks.set(work, designerTask(work, work)); h.complete(work); h.savedWorks.add(work); h.nonGarmentWorks.add(work);
+  h.profiles.set(work, { subject: "vehicle", placement: "vehicle_body" });
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
+  const workButton = view.getByRole("checkbox", { name: /^选择展示：创作作品/ });
+  fireEvent.click(workButton); await flush();
+  expect(alertCalls).toHaveLength(0);
   expect(workButton.getAttribute("aria-checked")).toBe("true");
-  expect(view.getByRole("checkbox",{name:"选择展示：原上衣"}).getAttribute("aria-checked")).toBe("false");
-  fireEvent.click(view.getByRole("checkbox",{name:"选择展示：原上衣"}));await flush();
-  act(()=>alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceConfirm)?.onPress?.());await flush();
-  expect(view.getByRole("checkbox",{name:"选择展示：原上衣"}).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("checkbox", { name: "选择展示：原上衣" }).getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.undo })); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：原上衣" }).getAttribute("aria-checked")).toBe("true");
   expect(workButton.getAttribute("aria-checked")).toBe("false");
-  expect(view.getByRole("button",{name:"查看当前搭配商品，1件"})).toBeDefined();
+  fireEvent.click(workButton); await flush();
+  expect(workButton.getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
+  expect(view.getByRole("checkbox", { name: "选择展示：原上衣" }).getAttribute("aria-checked")).toBe("true");
+  expect(workButton.getAttribute("aria-checked")).toBe("false");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
 });
 
-it("does not replace a selection that changed while the confirmation was open",async()=>{
-  const h=setup(),work=uuid(1822),top=garment("work",1823,"原上衣");
-  h.sources.work.push(top);h.tasks.set(work,designerTask(work,work));h.complete(work);h.savedWorks.add(work);h.nonGarmentWorks.add(work);
-  const view=render(<StudioScreen {...studioProps}/>);await flush();
-  fireEvent.click(view.getByRole("checkbox",{name:"选择展示：原上衣"}));await flush();
-  fireEvent.click(view.getByRole("checkbox",{name:/^选择展示：创作作品/}));await flush();
-  const confirm=alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceConfirm);
-  fireEvent.click(view.getByRole("checkbox",{name:"选择展示：原上衣"}));await flush();
-  act(()=>confirm?.onPress?.());await flush();
-  expect(view.getByText(canvasCopy.replaceStale)).toBeDefined();
-  expect(view.getByRole("button",{name:"查看当前搭配商品，0件"})).toBeDefined();
+it("does not clear the existing garment if the target work display profile lookup fails", async () => {
+  const h = setup(), work = uuid(1822), top = garment("work", 1823, "原上衣");
+  h.sources.work.push(top); h.tasks.set(work, designerTask(work, work)); h.complete(work); h.savedWorks.add(work); h.nonGarmentWorks.add(work);
+  h.controls.profileFailure = true;
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: "选择展示：原上衣" })); await flush();
+  fireEvent.click(view.getByRole("checkbox", { name: /^选择展示：创作作品/ })); await flush();
+  expect(view.getByText(canvasCopy.profileFailed)).toBeDefined();
+  expect(view.getByRole("checkbox", { name: "选择展示：原上衣" }).getAttribute("aria-checked")).toBe("true");
+  expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
 });
 
-it("requires confirmation when replacing one single-work display with another",async()=>{
-  const h=setup(),first=uuid(1824),second=uuid(1825);
-  for(const id of [first,second]){h.tasks.set(id,designerTask(id,id));h.complete(id);h.savedWorks.add(id);h.nonGarmentWorks.add(id);
-    h.profiles.set(id,{subject:"vehicle",placement:"vehicle_body"});}
-  const view=render(<StudioScreen {...studioProps}/>);await flush();
-  const cards=view.getAllByRole("checkbox",{name:/^选择展示：创作作品/});
-  fireEvent.click(cards[0]!);await flush();fireEvent.click(cards[1]!);await flush();
-  expect(cards[0]!.getAttribute("aria-checked")).toBe("true");
-  act(()=>alertCalls.at(-1)?.find(button=>button.text===canvasCopy.replaceConfirm)?.onPress?.());await flush();
-  expect(cards[0]!.getAttribute("aria-checked")).toBe("false");expect(cards[1]!.getAttribute("aria-checked")).toBe("true");
+it("switches cleanly between two single-work displays in 1 step without Alert popups", async () => {
+  const h = setup(), first = uuid(1824), second = uuid(1825);
+  for (const id of [first, second]) {
+    h.tasks.set(id, designerTask(id, id)); h.complete(id); h.savedWorks.add(id); h.nonGarmentWorks.add(id);
+    h.profiles.set(id, { subject: "vehicle", placement: "vehicle_body" });
+  }
+  const view = render(<StudioScreen {...studioProps} />); await flush();
+  const cards = view.getAllByRole("checkbox", { name: /^选择展示：创作作品/ });
+  fireEvent.click(cards[0]!); await flush();
+  fireEvent.click(cards[1]!); await flush();
+  expect(alertCalls).toHaveLength(0);
+  expect(cards[0]!.getAttribute("aria-checked")).toBe("false");
+  expect(cards[1]!.getAttribute("aria-checked")).toBe("true");
 });
 
 it("keeps the work's car until the user switches, then binds the selected car to generation", async () => {
@@ -1596,7 +1603,7 @@ it("binds an uploaded personal vehicle to the film display without replacing the
     selection:{sourceTaskId:h.tasks.get(work)!.design!.taskId,outputs:["scene"]}});
 });
 
-it.each(["work-first", "garment-first"])("rejects rapid cross-mode selections without hiding either item (%s)", async order => {
+it.each(["work-first", "garment-first"])("handles rapid cross-mode selections cleanly without hiding either item (%s)", async order => {
   const h = setup(), work = uuid(1020);
   h.sources.work.push(garment("work", 1019, "上衣"));
   h.tasks.set(work, designerTask(work, work)); h.complete(work); h.savedWorks.add(work); h.nonGarmentWorks.add(work);
@@ -1605,14 +1612,13 @@ it.each(["work-first", "garment-first"])("rejects rapid cross-mode selections wi
   const workButton = view.getByRole("checkbox", { name: /^选择展示：创作作品/ });
   act(() => { fireEvent.click(order === "work-first" ? workButton : garmentButton); fireEvent.click(order === "work-first" ? garmentButton : workButton); });
   await flush();
-  expect(garmentButton.getAttribute("aria-checked")).toBe(order === "garment-first" ? "true" : "false");
-  expect(workButton.getAttribute("aria-checked")).toBe(order === "work-first" ? "true" : "false");
+  expect(garmentButton.getAttribute("aria-checked")).toBe("false");
+  expect(workButton.getAttribute("aria-checked")).toBe("true");
   expect(view.getByRole("button", { name: "查看当前搭配商品，1件" })).toBeDefined();
-  expect(view.getByText(order === "work-first" ? canvasCopy.profileRetry : new RegExp(canvasCopy.displayConflict))).toBeDefined();
   expect(writes()).toHaveLength(0);
 });
 
-it("keeps the first garment across tabs, rejects a conflict, and generates exactly the selected outfit", async () => {
+it("keeps compatible garments across tabs, silently swaps a conflicting slot with undo, and generates the selected outfit", async () => {
   const h = setup();
   const top = garment("work", 101, "上衣"), bottom = garment("favorite", 102, "长裤", "bottom"), outerwear = garment("cart", 103, "外套", "outerwear");
   h.sources.work.push(top);
@@ -1627,8 +1633,9 @@ it("keeps the first garment across tabs, rejects a conflict, and generates exact
   fireEvent.click(view.getByRole("checkbox", { name: `选择展示：外套` }));
   fireEvent.click(view.getByRole("checkbox", { name: `选择展示：另一件上衣` })); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，3件" })).toBeDefined();
+  expect(view.getByRole("checkbox", { name: `选择展示：另一件上衣` }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(view.getByRole("button", { name: canvasCopy.undo })); await flush();
   expect(view.getByRole("checkbox", { name: `选择展示：另一件上衣` }).getAttribute("aria-checked")).toBe("false");
-  expect(view.getByText(new RegExp(canvasCopy.displayConflict))).toBeDefined();
   expect(writes()).toHaveLength(0);
   requestImage(view); requestImage(view); await flush();
   const draft = [...h.drafts.values()][0]!;
@@ -1651,15 +1658,15 @@ it("keeps the first garment across tabs, rejects a conflict, and generates exact
   expect(writes()).toHaveLength(count);
 });
 
-it("keeps a no-model choice and requires a real completed scene source rather than a garment placeholder", async () => {
+it("keeps a no-model choice and hides generate until a real completed scene source is selected", async () => {
   const h = setup(); h.sources.work.push(garment("work", 111, "上衣"));
   const view = render(<StudioScreen {...studioProps} />); await flush();
   fireEvent.click(view.getByRole("button", { name: "切换数字人" }));
   fireEvent.click(view.getByRole("button", { name: canvasCopy.noModel }));
   expect(view.getByRole("button", { name: canvasCopy.noModel }).getAttribute("aria-selected")).toBe("true");
   fireEvent.click(view.getByRole("button", { name: "应用并返回预览" }));
-  requestImage(view); await flush();
-  expect(writes()).toHaveLength(0); expect(view.getByText(canvasCopy.noSceneWork)).toBeDefined();
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
+  expect(writes()).toHaveLength(0);
 });
 
 it("clears studio result/source pixels on background and discards another account's late reads", async () => {
@@ -1848,7 +1855,8 @@ it("confirms once, sends the generation ID, clears selection and ignores a stale
   expect(view.queryAllByRole("dialog")).toHaveLength(0);
   expect(view.queryByRole("button", { name: `查看${item.title}详情` })).toBeNull();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
-  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
+  expect(writes()).toHaveLength(0);
 });
 it.each(["scene", "non-garment"])("removes a selected %s work without selecting another work or keeping its image", async mode => {
   const h = setup(), first = uuid(521), second = uuid(522);
@@ -1865,7 +1873,8 @@ it.each(["scene", "non-garment"])("removes a selected %s work without selecting 
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
   if (mode === "scene") expect(view.queryByAltText(canvasCopy.scenePreview)).toBeNull();
   expect(view.getAllByRole("button", { name: /^查看.*详情(?:，这件商品暂不支持服装试穿)?$/ })).toHaveLength(1);
-  requestImage(view); await flush(); expect(writes()).toHaveLength(0);
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
+  expect(writes()).toHaveLength(0);
 });
 it("keeps an unrelated selected garment when deleting another work and offers an accessibility action", async () => {
   const h = setup(); h.sources.work.push(garment("work", 531, "保留作品"), garment("work", 532, "删除作品"));
@@ -1885,7 +1894,8 @@ it("does not pretend a failed deletion succeeded; closing refreshes and clears t
   expect(view.getByRole("button", { name: `查看保留作品详情` })).toBeDefined();
   fireEvent.click(view.getByRole("button", { name: removalCopy.refresh })); await flush();
   expect(view.getByRole("button", { name: "查看当前搭配商品，0件" })).toBeDefined();
-  requestImage(view); await flush(); expect(writes()).toHaveLength(0); expect(deletions()).toHaveLength(1);
+  expect(view.queryByRole("button", { name: canvasCopy.generate })).toBeNull();
+  expect(writes()).toHaveLength(0); expect(deletions()).toHaveLength(1);
 });
 it("retries a lost deletion reply only on an explicit tap using the same ID", async () => {
   const h = setup(), item = garment("work", 551, "待删除作品"); h.sources.work.push(item); h.controls.loseDelete = true;

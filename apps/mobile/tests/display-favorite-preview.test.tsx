@@ -42,12 +42,12 @@ it("shows the real favorite title and cover without pretending an unsupported pr
   expect(view.getByRole("button", { name: "查看月弧戒指详情" }).hasAttribute("disabled")).toBe(false);
   await act(async () => { view.getByRole("button", { name: "查看月弧戒指详情" }).click(); });
   expect(onOpen).toHaveBeenCalledWith(source);
-  await act(async () => { view.getByRole("button", { name: "选择展示：月弧戒指" }).click(); });
-  expect(onSelect).toHaveBeenCalledWith(source);
+  // Unsupported v1.0 catalog items omit the '+' checkbox rather than inviting dead taps.
+  expect(view.queryByRole("checkbox", { name: "选择展示：月弧戒指" })).toBeNull();
   expect(requests.mock.calls.some(([path]) => path.endsWith("/content"))).toBe(false);
   view.rerender(<Harness />);
   expect(h.get).toHaveBeenCalledTimes(1);
-  expect(onSelect).toHaveBeenCalledTimes(1);
+  expect(onSelect).not.toHaveBeenCalled();
 });
 
 it("uses a public thumbnail for an eligible favorite and preserves its authoritative selection", async () => {
@@ -76,8 +76,7 @@ it("cart product metadata and exact variant price remain available when its AI p
   expect(view.getByText("月弧饰品")).toBeDefined();
   await act(async () => { view.getByRole("button", { name: "查看月弧戒指详情" }).click(); });
   expect(onOpen).toHaveBeenCalledWith(source);
-  await act(async () => { view.getByRole("button", { name: "选择展示：月弧戒指" }).click(); });
-  expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ unavailableReason: "AI_TRY_ON_SLOT_UNAVAILABLE" }));
+  expect(view.queryByRole("checkbox", { name: "选择展示：月弧戒指" })).toBeNull();
   expect(requests.mock.calls.some(([path]) => path.endsWith("/content"))).toBe(false);
 });
 

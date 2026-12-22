@@ -87,7 +87,7 @@ describe("Phase 4 APP refinements", () => {
     expect(view.queryByText("+1")).toBeNull();
   });
 
-  it("renders creation drafts with status badges, store metadata, and filters out blank drafts on demand", async () => {
+  it("renders minimalist creation drafts without count subtitle, filter pills, or colored status badges", async () => {
     const items: DesignerDraftItem[] = [
       {
         sessionId: "s-1",
@@ -115,18 +115,19 @@ describe("Phase 4 APP refinements", () => {
 
     const onSelect = vi.fn();
     const view = render(<CreationDraftPicker registry={registry} onSelect={onSelect} onClose={vi.fn()} />);
-    await waitFor(() => expect(view.getByText("共 2 条记录")).toBeDefined());
-    expect(view.getByText("冰川蓝滑雪服")).toBeDefined();
+    await waitFor(() => expect(view.getByText("冰川蓝滑雪服")).toBeDefined());
+    expect(view.getByText("帮我在滑雪服绣一个拉布布刺绣")).toBeDefined();
     expect(view.getByText("极夜黑滑雪服")).toBeDefined();
-    expect(view.getByText("可继续")).toBeDefined();
-    expect(view.getByText("未发送")).toBeDefined();
+    expect(view.queryByText("共 2 条记录")).toBeNull();
+    expect(view.queryByText("可继续")).toBeNull();
+    expect(view.queryByText("未发送")).toBeNull();
+    expect(view.queryByText("尚未发送的创作")).toBeNull();
 
-    fireEvent.click(view.getByRole("button", { name: "进行中 (1)" }));
-    expect(view.getByText("冰川蓝滑雪服")).toBeDefined();
-    expect(view.queryByText("极夜黑滑雪服")).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "冰川蓝滑雪服，帮我在滑雪服绣一个拉布布刺绣" }));
+    expect(onSelect).toHaveBeenCalledWith(items[0]);
   });
 
-  it("collapses expired studio drafts by default and reveals them on toggle without burying usable drafts", () => {
+  it("collapses expired studio drafts by default and omits ready badges on completed rows", () => {
     const expiredTask = (id: string): AgentTask => ({
       id,
       agent: "display",
@@ -165,7 +166,7 @@ describe("Phase 4 APP refinements", () => {
     );
 
     expect(view.getByText("雪场阳光实拍展示")).toBeDefined();
-    expect(view.getByText("可查看")).toBeDefined();
+    expect(view.queryByText("可查看")).toBeNull();
     expect(view.queryByText("自然光照下的极简灰色摄影棚")).toBeNull();
 
     const toggle = view.getByRole("button", { name: "查看已过期记录（2）" });
