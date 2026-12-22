@@ -159,7 +159,7 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
                 value={form.name}
                 aria-invalid={Boolean(ctx.nameIssue)}
                 onChange={event => ctx.updateForm("name", event.target.value)}
-                placeholder="例如：弧光解构短袖（2–18 字）"
+                placeholder={`例如：弧光解构短袖（${PRODUCT_NAME_MIN_WIDTH}–${PRODUCT_NAME_MAX_WIDTH} 字）`}
               />
               {ctx.nameIssue ? (
                 <p role="alert" className="text-[12px] text-rose-700">{ctx.nameIssue}</p>

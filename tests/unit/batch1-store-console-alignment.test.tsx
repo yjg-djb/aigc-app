@@ -334,7 +334,8 @@ describe("Batch 1: APP 展示方式 contract alignment, visual-width limits, Var
     expect(validateSpecOptionVisualWidth("123456789012")).toBeNull();
     expect(validateSpecOptionVisualWidth("1234567890123")).toContain("1–6 个字");
     expect(validateProductNameVisualWidth("弧光解构短袖")).toBeNull();
-    expect(validateProductNameVisualWidth("一二三四五六七八九十一二三四五六七八九")).toContain("2–18 个字");
+    expect(validateProductNameVisualWidth("一二三四五六七八九十")).toBeNull();
+    expect(validateProductNameVisualWidth("一二三四五六七八九十一")).toContain("2–10 个字");
   });
 
   it("renders Chinese variant labels on cards, removes dead process field, and validates batch options", async () => {
@@ -385,13 +386,13 @@ describe("Batch 1: APP 展示方式 contract alignment, visual-width limits, Var
     );
     await user.click(await screen.findByRole("button", { name: /新增商品/u }));
     const nameInput = await screen.findByLabelText("商品名称 *");
-    await user.type(nameInput, "这是一个超过十八个汉字长度上限的超长商品名称标题");
-    expect(screen.getAllByRole("alert")[0]).toHaveTextContent("2–18 个字");
+    await user.type(nameInput, "这是一个超过十个汉字长度上限的超长商品名称标题");
+    expect(screen.getAllByRole("alert")[0]).toHaveTextContent("2–10 个字");
     expect(screen.getByRole("button", { name: "保存草稿" })).toBeDisabled();
 
     await user.clear(nameInput);
     await user.type(nameInput, "极简素圈银戒");
-    expect(screen.getByText("6/18 字")).toBeInTheDocument();
+    expect(screen.getByText("6/10 字")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "手部" }));
     await user.click(screen.getByRole("button", { name: "保存草稿" }));
 

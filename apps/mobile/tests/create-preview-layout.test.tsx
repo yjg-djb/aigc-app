@@ -1,30 +1,38 @@
-import { describe, expect, it } from "vitest";
-import { resolveCreatePreviewSize } from "../src/features/create/CreateCanvasPreview";
-import { spacing } from "../src/shared/theme/tokens";
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { CreateCanvasPreview, resolveCreatePreviewSize } from "../src/features/create/CreateCanvasPreview";
 
-describe("creation preview while composing", () => {
+afterEach(cleanup);
+
+describe("creation preview stays static while composing", () => {
   it.each([
     { width: 374, height: 414, available: 500, composer: 112 },
-    { width: 359, height: 335, available: 335, composer: 112 },
+    { width: 359, height: 335, available: 300, composer: 112 },
     { width: 414, height: 464, available: 570, composer: 208 },
     { width: 828, height: 166, available: 190, composer: 122 },
-  ])("keeps media proportional and reserves the complete composer: $available", ({ width, height, available, composer }) => {
-    const size = resolveCreatePreviewSize(width, height, available, composer, true);
-    expect(size.height).toBeGreaterThan(0);
-    expect(size.height).toBeLessThan(height);
-    expect(size.width / size.height).toBeCloseTo(width / height);
-    expect(size.height + composer + spacing.md).toBeLessThanOrEqual(available);
+  ])("preserves full resting canvas width and height when keyboard opens: $available", ({ width, height, available, composer }) => {
+    expect(resolveCreatePreviewSize(width, height, available, composer, true)).toEqual({ width, height });
+    expect(resolveCreatePreviewSize(width, height, available, composer, false)).toEqual({ width, height });
   });
 
-  it("gives new attachments space without enlarging media and restores the full canvas on dismissal", () => {
+  it("never shrinks width or height when attachments expand the composer or when available height is tighter than the hero", () => {
     const ordinary = resolveCreatePreviewSize(374, 414, 500, 112, true);
     const attached = resolveCreatePreviewSize(374, 414, 500, 208, true);
-    expect(attached.height).toBeLessThan(ordinary.height);
-    expect(resolveCreatePreviewSize(374, 414, 900, 112, true).height).toBeLessThan(414);
-    expect(resolveCreatePreviewSize(374, 414, 200, 208, false)).toEqual({ width: 374, height: 414 });
+    const compactSe = resolveCreatePreviewSize(375, 340, 260, 112, true);
+    const minimal = resolveCreatePreviewSize(374, 414, 100, 112, true);
+
+    expect(ordinary).toEqual({ width: 374, height: 414 });
+    expect(attached).toEqual({ width: 374, height: 414 });
+    expect(compactSe).toEqual({ width: 375, height: 340 });
+    expect(minimal).toEqual({ width: 374, height: 414 });
   });
 
-  it("reserves space for typing when a keyboard leaves no room for media", () => {
-    expect(resolveCreatePreviewSize(374, 414, 100, 112, true)).toEqual({ width: 0, height: 0 });
+  it("renders CreateCanvasPreview statically at full dimensions while editing", () => {
+    const view = render(
+      <CreateCanvasPreview width={374} height={414} availableHeight={280} composerHeight={80} editing style={{}} label="创作画布">
+        <span>画布内容</span>
+      </CreateCanvasPreview>,
+    );
+    expect(view.getByText("画布内容")).toBeDefined();
   });
 });

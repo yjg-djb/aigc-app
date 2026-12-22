@@ -31,12 +31,12 @@ export function MarketProductCard({ name, imageUrl, storeName, price, customizab
     </View>
     <View style={styles.productFooter}>
       <View style={styles.productHead}>
-        <Text numberOfLines={2} style={styles.productName}>{name}</Text>
+        <Text numberOfLines={1} style={styles.productName}>{name}</Text>
         {showStore ? <View style={styles.productStore}><FigmaIcon name="store-glyph" size={12} color={colors.quiet} /><Text numberOfLines={1} style={styles.productStoreName}>{storeName || messages.storeUnavailable}</Text></View> : null}
       </View>
       <View style={styles.productTitleRow}>
-        <Text style={styles.productPrice}>{price}</Text>
-        {customizable ? <View style={styles.customTag}><Text style={styles.customTagText}>{messages.customizable}</Text></View> : null}
+        <Text numberOfLines={1} style={styles.productPrice}>{price}</Text>
+        {customizable ? <View style={styles.customTag}><Text numberOfLines={1} style={styles.customTagText}>{messages.customizable}</Text></View> : null}
       </View>
     </View>
   </Pressable>;
@@ -57,12 +57,12 @@ const styles = StyleSheet.create({
   customTag: { marginLeft: "auto", flexShrink: 0, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.softFill },
   customTagText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "600" },
   assetPlaceholder: { flex: 1, minHeight: 150, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
-  productFooter: { flex: 1, justifyContent: "space-between", padding: 10 },
-  productHead: { gap: 4 },
-  productTitleRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 8 },
-  productName: { ...typography.body, color: colors.ink, fontWeight: "700" },
-  productPrice: { ...typography.heading, color: colors.ink, fontWeight: "700" },
+  productFooter: { flex: 1, justifyContent: "space-between", paddingHorizontal: 10, paddingVertical: 9 },
+  productHead: { gap: 3 },
+  productTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 5, marginTop: 6 },
+  productName: { ...typography.body, fontSize: 14, lineHeight: 20, color: colors.ink, fontWeight: "700" },
+  productPrice: { ...typography.heading, fontSize: 16, lineHeight: 22, color: colors.ink, fontWeight: "700", flexShrink: 1 },
   productStore: { flexDirection: "row", alignItems: "center", gap: 4 },
-  productStoreName: { ...typography.caption, color: colors.quiet, flex: 1, minWidth: 0 },
+  productStoreName: { ...typography.caption, lineHeight: 16, color: colors.quiet, flex: 1, minWidth: 0 },
   pressed: { opacity: 0.62 },
 });

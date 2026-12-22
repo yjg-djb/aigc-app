@@ -1,5 +1,5 @@
 import { productFavoritesCopy as favoritesCopy } from "../../shared/messages/productFavorites.zh-CN.ts";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { mobileApi } from "../../shared/api/mobileApi.ts";
 import { getConsumerTrust, type ConsumerTrustSnapshot } from "../../shared/account/trustRepository.ts";
@@ -68,6 +68,27 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
   const [savedFilter, setSavedFilter] = useState<"creation" | "sharing">("creation");
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [trust, setTrust] = useState<ConsumerTrustSnapshot | null>(null);
+  const [dismissOverlaySignal, setDismissOverlaySignal] = useState(0);
+  const activeOverlayRef = useRef(false);
+  const touchInsideOverlayRef = useRef(false);
+  const handleOverlayActiveChange = useCallback((open: boolean) => {
+    activeOverlayRef.current = open;
+  }, []);
+  const handleOverlayTouchStart = useCallback(() => {
+    touchInsideOverlayRef.current = true;
+    queueMicrotask(() => {
+      touchInsideOverlayRef.current = false;
+    });
+  }, []);
+  const handleRootTouchStart = useCallback(() => {
+    if (touchInsideOverlayRef.current) {
+      touchInsideOverlayRef.current = false;
+      return;
+    }
+    if (activeOverlayRef.current) {
+      setDismissOverlaySignal((value) => value + 1);
+    }
+  }, []);
   const identity = resolveProfileIdentity(ownedWorks.session);
   const identityReady = identity.status === "ready";
   const binding = ownedWorks.session.sessionBinding;
@@ -104,7 +125,7 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
 
   return (
     <>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.content} onTouchStart={handleRootTouchStart} showsVerticalScrollIndicator={false}>
         <View style={[styles.profileRow, stackedIdentity && styles.profileRowStacked]}>
           <View style={styles.headerAvatar}><ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} /></View>
           <View accessibilityLiveRegion={identity.status === "offline" || identity.status === "error" ? "assertive" : "polite"} accessibilityRole={identity.status === "offline" || identity.status === "error" ? "alert" : undefined} style={[styles.identity, stackedIdentity && styles.identityStacked]}>
@@ -171,10 +192,28 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
             {savedWorks.length ? <WorkGrid works={savedWorks} onCustomize={() => onNavigate("create")} onToggleSave={onToggleSave} /> : <View style={styles.emptyState}><View style={styles.emptyCircle}><AppIcon color={colors.muted} name="favorite" size={25} /></View><Text style={styles.emptyTitle}>还没有收藏</Text><Pressable accessibilityRole="button" onPress={() => onNavigate("market")} style={({ pressed }) => [styles.emptyAction, pressed && styles.pressed]}><Text style={styles.emptyActionText}>去市场看看</Text></Pressable></View>}
           </>
         ) : null}
-        {activeTab === 2 && !allowLocalPreview && savedFilter === "creation" ? <ProfileProductFavorites onOpenProduct={onOpenProduct} onOpenAccount={onOpenAccount} onExplore={() => onNavigate("market")} /> : null}
+        {activeTab === 2 && !allowLocalPreview && savedFilter === "creation" ? (
+          <ProfileProductFavorites
+            dismissOverlaySignal={dismissOverlaySignal}
+            onOverlayActiveChange={handleOverlayActiveChange}
+            onOverlayTouchStart={handleOverlayTouchStart}
+            onOpenProduct={onOpenProduct}
+            onOpenAccount={onOpenAccount}
+            onExplore={() => onNavigate("market")}
+          />
+        ) : null}
         {activeTab === 2 && savedFilter === "sharing" ? (allowLocalPreview
           ? <View style={styles.emptyState}><Text accessibilityRole="header" style={styles.emptyTitle}>{accountCopy.savedUnavailableTitle}</Text><Text style={styles.emptyBody}>{accountCopy.savedUnavailableBody}</Text></View>
-          : <ProfileSavedWorks onOpenWork={onOpenSharedWork} onOpenAccount={onOpenAccount} onExplore={() => onNavigate("discover")} />) : null}
+          : (
+            <ProfileSavedWorks
+              dismissOverlaySignal={dismissOverlaySignal}
+              onOverlayActiveChange={handleOverlayActiveChange}
+              onOverlayTouchStart={handleOverlayTouchStart}
+              onOpenWork={onOpenSharedWork}
+              onOpenAccount={onOpenAccount}
+              onExplore={() => onNavigate("discover")}
+            />
+          )) : null}
 
       </ScrollView>
 

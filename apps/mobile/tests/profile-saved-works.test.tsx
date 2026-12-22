@@ -1,5 +1,29 @@
+import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
+
+vi.mock("react-native", async importOriginal => ({
+  ...await importOriginal<Record<string, unknown>>(),
+  View: ({ children, onTouchStart }: { children?: ReactNode; onTouchStart?: () => void }) => (
+    <div onMouseDown={onTouchStart}>{children}</div>
+  ),
+  Pressable: ({ children, onPress, onLongPress, disabled, accessibilityLabel, accessibilityActions, onAccessibilityAction }: {
+    children?: ReactNode; onPress?: () => void; onLongPress?: () => void; disabled?: boolean; accessibilityLabel?: string;
+    accessibilityActions?: readonly { name: string; label?: string }[]; onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
+  }) => (
+    <button
+      aria-label={accessibilityLabel}
+      disabled={disabled}
+      onClick={onPress}
+      onContextMenu={event => { event.preventDefault(); if (!disabled) onLongPress?.(); }}
+      onKeyDown={event => {
+        if (event.key === "ContextMenu" && !disabled) {
+          onAccessibilityAction?.({ nativeEvent: { actionName: accessibilityActions?.[0]?.name ?? "remove" } });
+        }
+      }}
+    >{children}</button>
+  ),
+}));
 
 const h = vi.hoisted(() => ({
   binding: "synthetic-saved-account-A" as string | null,
@@ -114,4 +138,69 @@ it("shows empty state and explores home when no saved works exist", async () => 
   await waitFor(() => expect(view.getByText("还没有收藏作品")).toBeDefined());
   fireEvent.click(view.getByRole("button", { name: "去首页看看" }));
   expect(explore).toHaveBeenCalledOnce();
+});
+
+it("cleans placeholder titles, prefixes @author, omits clunky video label, and supports long-press unsave with dismiss", async () => {
+  h.request
+    .mockResolvedValueOnce(page([
+      { ...workItem(1), kind: "video", title: "未命名作品", body: "雪山机能分享实拍" },
+      { ...workItem(2), title: "未命名作品", body: "" },
+    ]))
+    .mockImplementationOnce(async (_path: string, options: { idempotencyKey?: string }) => ({
+      status: 200,
+      clientRequestId: "client-req-2",
+      requestId: "server-req-2",
+      traceId: "trace-2",
+      idempotencyKey: options.idempotencyKey,
+      idempotencyReplayed: false,
+      data: { kind: "save", active: false },
+    }));
+  const open = vi.fn();
+  const onOverlayTouchStart = vi.fn();
+  const view = render(
+    <ProfileSavedWorks
+      dismissOverlaySignal={0}
+      onOverlayTouchStart={onOverlayTouchStart}
+      onOpenWork={open}
+      onOpenAccount={vi.fn()}
+      onExplore={vi.fn()}
+    />,
+  );
+  const firstCard = await view.findByRole("button", { name: "查看雪山机能分享实拍" });
+  expect(view.getByRole("button", { name: "查看精选作品" })).toBeDefined();
+  expect(view.queryByText("未命名作品")).toBeNull();
+  expect(view.queryByText("视频")).toBeNull();
+  expect(view.getAllByText("@创作者甲")).toHaveLength(2);
+
+  // Long-press opens overlay, backdrop click closes it
+  fireEvent.contextMenu(firstCard);
+  expect(view.getByRole("button", { name: "取消收藏雪山机能分享实拍" })).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "关闭雪山机能分享实拍操作" }));
+  expect(view.queryByRole("button", { name: "取消收藏雪山机能分享实拍" })).toBeNull();
+
+  // Long-press again and dismiss via outside signal
+  fireEvent.contextMenu(firstCard);
+  view.rerender(
+    <ProfileSavedWorks
+      dismissOverlaySignal={1}
+      onOverlayTouchStart={onOverlayTouchStart}
+      onOpenWork={open}
+      onOpenAccount={vi.fn()}
+      onExplore={vi.fn()}
+    />,
+  );
+  expect(view.queryByRole("button", { name: "取消收藏雪山机能分享实拍" })).toBeNull();
+
+  // Long-press and confirm 取消收藏 calls save reaction mutation and removes item
+  fireEvent.contextMenu(firstCard);
+  const unsaveBtn = view.getByRole("button", { name: "取消收藏雪山机能分享实拍" });
+  fireEvent.mouseDown(unsaveBtn);
+  expect(onOverlayTouchStart).toHaveBeenCalledOnce();
+  fireEvent.click(unsaveBtn);
+  await waitFor(() => expect(view.queryByRole("button", { name: "查看雪山机能分享实拍" })).toBeNull());
+  expect(open).not.toHaveBeenCalled();
+  expect(h.request).toHaveBeenLastCalledWith(
+    `/api/content/creations/${id(1)}/reactions/save`,
+    expect.objectContaining({ method: "PUT", auth: "required", body: expect.objectContaining({ active: false }) }),
+  );
 });

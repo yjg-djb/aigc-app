@@ -5,7 +5,7 @@
  */
 
 export const PRODUCT_NAME_MIN_WIDTH = 2;
-export const PRODUCT_NAME_MAX_WIDTH = 18;
+export const PRODUCT_NAME_MAX_WIDTH = 10;
 export const SPEC_OPTION_MIN_WIDTH = 1;
 export const SPEC_OPTION_MAX_WIDTH = 6;
 export const SPEC_DIMENSION_MAX_OPTIONS = 6;

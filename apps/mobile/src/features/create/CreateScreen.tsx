@@ -272,7 +272,9 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
   const [restCanvas, setRestCanvas] = useState({ width: viewport.width, height: heroHeight });
   const [availableHeight, setAvailableHeight] = useState(viewport.height);
   const [composerHeight, setComposerHeight] = useState(64);
+  const [specDismissSignal, setSpecDismissSignal] = useState(0);
   const previewSize = keyboardVisible ? restCanvas : { width: viewport.width, height: heroHeight };
+  const composerLift = keyboardVisible && availableHeight > 0 ? Math.max(0, heroHeight - availableHeight) : 0;
   const quickStarts = useMemo(() => copy.quickPrompts, []);
   const canDismissComposer = keyboardVisible && panel === null && !avatarPanelOpen && !templatePickerOpen && !confirmSheetOpen;
   const keyboardDismiss = useCreationKeyboardDismiss(canDismissComposer);
@@ -557,7 +559,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}>{draftNotice === aiCopy.designSaved ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}<Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
-          composerHeight={composerHeight} editing={keyboardVisible} style={styles.hero}>
+          composerHeight={composerHeight} editing={keyboardVisible} onTouchStart={() => setSpecDismissSignal(n => n + 1)} style={styles.hero}>
           {useNativeTemplatePager ? (
             <FlatList<string>
               ref={templateSlideRef}
@@ -629,13 +631,13 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           <CanvasProgress active={canvasBusy} label={localPreview ? stageLabel : progressLabel} />
 
           {/* Clean top corners: left bare template icon ONLY; right confirm pill ONLY when generated! */}
-          <View pointerEvents="box-none" style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
+          <View pointerEvents="box-none" style={styles.heroTop}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
             <CreationSaveButton hideWhenIdle pillLabel="确认" label={localPreview ? "完成创作" : aiCopy.confirmDesign} ready={saveReady} state={saveState} onPress={handleConfirmPress} onAnimationComplete={finishSaveAnimation} />
           </View>
 
           {/* Clean bottom row: left empty, center multi-angle dots ONLY when >1 view, right bare draft icon */}
-          <View pointerEvents="box-none" style={[styles.heroBottom, keyboardVisible && styles.controlsHidden]}>
+          <View pointerEvents="box-none" style={styles.heroBottom}>
             <View pointerEvents="none" style={styles.cornerSpacer} />
             {views.count > 1 && !appliedImage ? (
               <Pressable
@@ -667,6 +669,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
         <CreateConversation toolsExpanded={toolsExpanded} onToolsExpanded={setToolsExpanded}
           inputLocked={!!resumeId && designer.loading}
           composing={keyboardVisible}
+          composerBottomOffset={composerLift}
+          specDismissSignal={specDismissSignal}
           onComposerLayout={setComposerHeight}
           onPromptFocus={() => { setRestCanvas({ width: viewport.width, height: heroHeight }); setToolsExpanded(false); }}
           onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
@@ -704,7 +708,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           onPress={() => setToolsExpanded(false)} style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
         {canDismissComposer ? <Pressable accessibilityRole="button" accessibilityLabel={overlayCopy.dismissKeyboard}
           testID="create-dismiss-keyboard" onPress={keyboardDismiss.dismiss}
-          style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
+          style={[StyleSheet.absoluteFill, { bottom: composerHeight + composerLift + spacing.xxs }]} /> : null}
       </View>
 
       <VoiceHoldOverlay hold={voiceHold} />
@@ -773,9 +777,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
-  content: { flex: 1 },
+  content: { flex: 1, overflow: "hidden" },
   hero: { flexShrink: 0, overflow: "hidden", backgroundColor: "#F2F2F4", paddingHorizontal: 10, paddingTop: 6, paddingBottom: 4, justifyContent: "space-between" },
-  controlsHidden: { display: "none" },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", zIndex: 5 },
   heroBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", zIndex: 5 },
   cornerSpacer: { width: touchTargets.minimum, height: touchTargets.minimum },

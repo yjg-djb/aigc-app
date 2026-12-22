@@ -1,9 +1,10 @@
 import { AccountDeletionPanel, AccountExportPanel, localDateTime } from "./AccountRightsActions.tsx";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import type { MobileAccountReadState } from "../../platform/auth/accountReadState.ts";
 import { useMobileSession, type MobileSessionStatus } from "../../platform/auth/MobileSessionProvider.tsx";
+import { useBackOverride } from "../../platform/navigation/BackOverrideContext.tsx";
 import { useLoginRedirect } from "../../platform/navigation/LoginRedirect.tsx";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { accountRightsActions as rightsCopy } from "../../shared/messages/accountRightsActions.ts";
@@ -56,6 +57,17 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
     });
     return () => sub.remove();
   }, [leavesScreenOnBack, onBack, view]);
+
+  const handleSubViewBackOverride = useCallback(() => {
+    setView("main");
+    return true;
+  }, []);
+
+  useBackOverride(
+    session.status === "authenticated" && Boolean(session.account) && view !== "main" && !leavesScreenOnBack
+      ? handleSubViewBackOverride
+      : null,
+  );
 
   if (session.status !== "authenticated" || !session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
 

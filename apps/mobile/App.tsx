@@ -50,6 +50,8 @@ import { useForegroundResumeReset } from "./src/platform/navigation/foregroundRe
 import { createProtectedLinkOperations } from "./src/platform/navigation/protectedLinkOperations.ts";
 import { RetainedEntry } from "./src/platform/navigation/RetainedEntry.tsx";
 import { ScreenFocusContext } from "./src/platform/navigation/ScreenFocus.tsx";
+import { BackOverrideProvider } from "./src/platform/navigation/BackOverrideContext.tsx";
+import { SwipeBackContainer } from "./src/platform/navigation/SwipeBackContainer.tsx";
 import type { ProductEntryKey } from "./src/platform/navigation/contract";
 import { MobileSessionProvider, useMobileSession } from "./src/platform/auth/MobileSessionProvider";
 import {
@@ -623,7 +625,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     : null;
 
   return (
-    <LoginRedirectContext.Provider value={() => requestSignIn()}><ToastProvider><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea, pureSurface && styles.surfaceSafeArea]}
+    <LoginRedirectContext.Provider value={() => requestSignIn()}><BackOverrideProvider><ToastProvider><AppSafeArea style={[styles.safeArea, immersive && styles.immersiveSafeArea, pureSurface && styles.surfaceSafeArea]}
       onContentWindowTopChange={Platform.OS === "ios" ? setKeyboardVerticalOffset : undefined}
       bottomBackgroundColor={pureSurface || (!activeRoute && !keyboardVisible) ? colors.surface : immersive ? colors.ink : colors.canvas}>
       <StatusBar
@@ -656,20 +658,36 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
             accessibilityElementsHidden={!contentPublishingFocused}
             importantForAccessibility={contentPublishingFocused ? "auto" : "no-hide-descendants"}
           >
-            <ScreenFocusContext.Provider value={contentPublishingFocused}>
-              <ContentPublishingScreen
-                onBack={popRoute}
-                onOpenAccount={() => openRealNameAccount("发布作品")}
-                onPublished={() => setContentFeedRevision(value => value + 1)}
-              />
-            </ScreenFocusContext.Provider>
+            <SwipeBackContainer
+              onBack={popRoute}
+              disabled={signingOut || !contentPublishingFocused}
+              surfaceColor={colors.canvas}
+              style={styles.detailFill}
+            >
+              <ScreenFocusContext.Provider value={contentPublishingFocused}>
+                <ContentPublishingScreen
+                  onBack={popRoute}
+                  onOpenAccount={() => openRealNameAccount("发布作品")}
+                  onPublished={() => setContentFeedRevision(value => value + 1)}
+                />
+              </ScreenFocusContext.Provider>
+            </SwipeBackContainer>
           </View>
         ) : null}
-        {detailScreen ? <View style={[styles.detailScreen, immersive && styles.immersiveRoot]}>{detailScreen}</View> : null}
+        {detailScreen ? (
+          <SwipeBackContainer
+            onBack={popRoute}
+            disabled={signingOut}
+            surfaceColor={immersive ? colors.ink : colors.canvas}
+            style={styles.detailScreen}
+          >
+            {detailScreen}
+          </SwipeBackContainer>
+        ) : null}
         {!activeRoute && !keyboardVisible ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
-    </AppSafeArea></ToastProvider></LoginRedirectContext.Provider>
+    </AppSafeArea></ToastProvider></BackOverrideProvider></LoginRedirectContext.Provider>
   );
 }
 
@@ -683,7 +701,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   immersiveRoot: { backgroundColor: colors.ink },
   screen: { flex: 1, overflow: "hidden" },
-  detailScreen: { ...StyleSheet.absoluteFill, zIndex: 10, overflow: "hidden", backgroundColor: colors.canvas },
+  detailScreen: { ...StyleSheet.absoluteFill, zIndex: 10, overflow: "hidden" },
+  detailFill: { flex: 1 },
   retainedHidden: { display: "none" },
   navigationNotice: { position: "absolute", top: 8, left: 12, right: 12, zIndex: 30 },
 });

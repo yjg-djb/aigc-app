@@ -2,11 +2,13 @@ import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "r
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
 
 import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
+import { cleanPublicContentBody, cleanPublicContentTitle } from "../../shared/content/storyBody.ts";
 import { zhCN } from "../../shared/messages/zh-CN.ts";
 import { confirmedProductCopy } from "../../shared/messages/confirmedProduct.ts";
 import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { colors, productCards, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import type { OwnedContentReadState } from "../publication/useOwnedContentPublications.ts";
+import { AppIcon } from "../../shared/ui/AppIcon";
 import { ProblemReference } from "../../shared/ui/ProblemReference.tsx";
 import { ProfileEmptyState } from "./ProfileEmptyState.tsx";
 
@@ -57,15 +59,28 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
     <View onLayout={grid.onLayout} style={styles.grid}>
       {visibleItems.map((work) => {
         const coverUrl = publicOwnedCover(work);
+        const displayTitle = cleanPublicContentTitle(work.title) || cleanPublicContentBody(work.body) || "我的分享";
+        const statusLabel = work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus];
+        const showStatusBadge = work.moderationStatus === "hidden" || work.publicationStatus !== "published";
+        const isVideo = work.kind === "video" || Boolean(work.videoAssetRef);
+        const dateText = (work.publishedAt ?? work.updatedAt).slice(0, 10);
+        const metaText = dateText ? `${statusLabel} · ${dateText}` : statusLabel;
         const openShared = onOpenSharedWork && work.publicationStatus === "published" && work.visibility === "public" && work.moderationStatus === "active" && work.policyDecision === "allow";
         return (
-          <Pressable key={work.id} accessibilityHint={openShared ? confirmedProductCopy.shared : copy.openPublishing} accessibilityLabel={`${work.title || copy.unnamed}，${work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}，${copy.version} ${work.publicationVersion}`} accessibilityRole="button" onPress={() => openShared ? onOpenSharedWork(work.id) : onOpenPublishing()} style={({ pressed }) => [styles.card, { width: grid.cardWidth }, pressed && styles.pressed]}>
+          <Pressable key={work.id} accessibilityHint={openShared ? confirmedProductCopy.shared : copy.openPublishing} accessibilityLabel={`${displayTitle}，${statusLabel}，${copy.version} ${work.publicationVersion}`} accessibilityRole="button" onPress={() => openShared ? onOpenSharedWork(work.id) : onOpenPublishing()} style={({ pressed }) => [styles.card, { width: grid.cardWidth }, pressed && styles.pressed]}>
             <View style={styles.cardContent}>
-              {coverUrl ? <Image accessible={false} resizeMode="cover" source={{ uri: coverUrl }} style={styles.cover} /> : <View style={styles.cover} />}
-              <View style={styles.status}><Text style={styles.statusText}>{work.moderationStatus === "hidden" ? copy.hidden : copy.status[work.publicationStatus]}</Text></View>
+              <View style={styles.coverWrap}>
+                {coverUrl ? <Image accessible={false} resizeMode="cover" source={{ uri: coverUrl }} style={styles.cover} /> : <View style={styles.cover} />}
+                {showStatusBadge ? <View style={styles.status}><Text style={styles.statusText}>{statusLabel}</Text></View> : null}
+                {isVideo ? (
+                  <View pointerEvents="none" accessible={false} style={styles.videoBadge}>
+                    <AppIcon color={colors.inverse} name="play" size={9} />
+                  </View>
+                ) : null}
+              </View>
               <View style={styles.cardDetails}>
-                <View style={styles.cardTop}><Text numberOfLines={2} style={styles.cardTitle}>{work.title || copy.unnamed}</Text></View>
-                {work.body ? <Text numberOfLines={1} style={styles.cardBody}>{work.body}</Text> : null}
+                <Text numberOfLines={1} style={styles.cardTitle}>{displayTitle}</Text>
+                <Text numberOfLines={1} style={styles.cardMeta}>{metaText}</Text>
               </View>
             </View>
           </Pressable>
@@ -90,13 +105,14 @@ const styles = StyleSheet.create({
   card: { borderRadius: productCards.radius, backgroundColor: colors.surface, overflow: "hidden" },
   singleCard: { width: "100%" },
   cardContent: { position: "relative" },
+  coverWrap: { position: "relative" },
   cover: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill },
-  cardDetails: { padding: spacing.sm },
-  cardTop: { gap: spacing.xxs },
-  cardTitle: { ...typography.label, color: colors.ink },
-  cardBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.sm },
-  status: { position: "absolute", left: 6, top: 6, alignSelf: "flex-start", borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center" },
-  statusText: { ...typography.utility, color: colors.secondaryInk, fontWeight: "800" },
+  cardDetails: { paddingHorizontal: 10, paddingVertical: 8, gap: 3 },
+  cardTitle: { ...typography.label, lineHeight: 18, color: colors.ink },
+  cardMeta: { ...typography.caption, lineHeight: 18, color: colors.secondaryInk },
+  status: { position: "absolute", left: 8, top: 8, alignSelf: "flex-start", borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: spacing.xs, paddingVertical: 2, alignItems: "center", justifyContent: "center" },
+  statusText: { ...typography.caption, lineHeight: 16, color: colors.secondaryInk, fontWeight: "700" },
+  videoBadge: { position: "absolute", top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(17,19,24,0.52)", alignItems: "center", justifyContent: "center", paddingLeft: 2 },
   meta: { ...typography.utility, color: colors.muted, marginTop: spacing.xs },
   state: { minHeight: 150, borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.lg, alignItems: "center", justifyContent: "center", gap: spacing.sm },
   stateTitle: { ...typography.heading, color: colors.ink, textAlign: "center" },

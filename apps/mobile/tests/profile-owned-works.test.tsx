@@ -159,3 +159,20 @@ it("leaves an empty account empty and opens the existing new-work flow", () => {
   fireEvent.click(view.getByRole("button", { name: copy.create }));
   expect(actions.onOpenPublishing).toHaveBeenCalledTimes(1);
 });
+
+it("cleans placeholder titles and keeps top-left badges only for hidden or non-published works", () => {
+  const actions = handlers();
+  const view = render(<ProfileOwnedWorks {...actions} state={content([
+    work("pub-unnamed", { title: "未命名作品", body: "海边风衣分享", publicationStatus: "published", moderationStatus: "active" }),
+    work("draft-empty", { title: "未命名作品", body: "", publicationStatus: "draft", moderationStatus: "active" }),
+  ])} />);
+  expect(view.queryByText("未命名作品")).toBeNull();
+  expect(view.getByText("海边风衣分享")).toBeDefined();
+  expect(view.getByText("我的分享")).toBeDefined();
+  // Published active card shows compact single-line meta row without duplicating a top-left "已发布" badge.
+  expect(view.queryByText("已发布")).toBeNull();
+  expect(view.getByText("已发布 · 2026-09-08")).toBeDefined();
+  // Draft card keeps its top-left status badge in addition to its meta row.
+  expect(view.getByText("草稿")).toBeDefined();
+  expect(view.getByText("草稿 · 2026-09-08")).toBeDefined();
+});

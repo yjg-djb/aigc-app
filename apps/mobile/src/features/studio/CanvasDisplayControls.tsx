@@ -93,7 +93,7 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
     <View pointerEvents="none" style={[styles.cardOutline, selected && styles.selectedOutline]} />
     {selectVisual !== "hidden" ? (
       <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
-        accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>
+        accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} hitSlop={touchTargets.compactIconHitSlop} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>
         <View
           ref={selectNodeRef}
           collapsable={false}
@@ -106,7 +106,7 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
           <AppIcon
             color={selectVisual === "selected" ? colors.inverse : selectVisual === "muted_switch" ? colors.signal : colors.ink}
             name={selectVisual === "selected" ? "check" : "plus"}
-            size={15}
+            size={14}
           />
         </View>
       </Pressable>
@@ -187,12 +187,12 @@ const styles = StyleSheet.create({
   work: { borderRadius: productCards.radius, backgroundColor: colors.surface, overflow: "hidden", flex: 1 },
   cardOutline: { ...StyleSheet.absoluteFill, borderRadius: productCards.radius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   selectedOutline: { borderColor: colors.ink, borderWidth: 2 },
-  workImageWrap: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
+  workImageWrap: { width: "100%", aspectRatio: 1.32, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
   imageState: { flex: 1, alignItems: "center", justifyContent: "center" },
   previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   pressed: { opacity: 0.72 },
-  selectTarget: { position: "absolute", right: spacing.xs, bottom: spacing.xs, width: touchTargets.minimum, height: touchTargets.minimum, justifyContent: "center", alignItems: "center" },
-  selectMark: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.raisedSurface, borderWidth: 1, borderColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  selectTarget: { position: "absolute", right: 2, bottom: 1, width: 40, height: 36, justifyContent: "center", alignItems: "center" },
+  selectMark: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.raisedSurface, borderWidth: 1, borderColor: colors.ink, alignItems: "center", justifyContent: "center" },
   selectMarkMuted: { backgroundColor: colors.softFill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   selectMarkActive: { backgroundColor: colors.ink, borderColor: colors.ink }, workFooter: { minHeight: 60, padding: spacing.sm, paddingRight: touchTargets.minimum + spacing.sm }, workAction: { ...typography.utility, color: colors.ink, fontWeight: "900", marginTop: spacing.xxs },
   empty: { flex: 1, minHeight: 150, alignItems: "center", justifyContent: "center", padding: spacing.md, gap: spacing.sm },

@@ -37,7 +37,7 @@ function Work({ item, client, width, onOpen }: { item: AgentTask; client: Confir
   return <View style={[styles.card, { width }]}>
     <Pressable accessibilityRole="button" accessibilityLabel={`${title} ${item.updatedAt.slice(0, 10)}`} accessibilityHint={copy.openWork} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
       {image.preview ? <Image accessible={false} source={{ uri: image.preview.dataUri }} onError={image.onImageError} resizeMode="cover" style={styles.cover} /> : <View style={[styles.cover, styles.placeholder]}><Text style={styles.body}>{image.error ? copy.imageError : copy.workTitle}</Text></View>}
-      <View style={styles.details}><Text numberOfLines={1} style={styles.title}>{title}</Text><Text style={styles.body}>{item.updatedAt.slice(0, 10)}</Text></View>
+      <View style={styles.details}><Text numberOfLines={1} style={styles.title}>{title}</Text><Text numberOfLines={1} style={styles.meta}>{item.updatedAt.slice(0, 10)}</Text></View>
     </Pressable>
     {image.error ? <Action label={copy.retryImage} onPress={image.retry} /> : null}
   </View>;
@@ -46,8 +46,8 @@ function Action({ label, onPress, disabled = false }: { label: string; onPress: 
 const styles = StyleSheet.create({
   grid: { flexDirection: "row", flexWrap: "wrap", gap: productCards.gap, marginHorizontal: productCards.gutter - spacing.md },
   card: { borderRadius: productCards.radius, backgroundColor: colors.surface, overflow: "hidden" },
-  cover: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill }, placeholder: { alignItems: "center", justifyContent: "center", padding: spacing.sm }, details: { padding: spacing.sm, gap: spacing.xs },
-  title: { ...typography.label, color: colors.ink }, body: { ...typography.small, color: colors.secondaryInk },
+  cover: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill }, placeholder: { alignItems: "center", justifyContent: "center", padding: spacing.sm }, details: { paddingHorizontal: 10, paddingVertical: 8, gap: 3 },
+  title: { ...typography.label, lineHeight: 18, color: colors.ink }, meta: { ...typography.caption, lineHeight: 18, color: colors.secondaryInk }, body: { ...typography.small, color: colors.secondaryInk },
   state: { width: "100%", minHeight: 150, padding: spacing.lg, gap: spacing.sm, alignItems: "center", justifyContent: "center" },
   action: { minHeight: touchTargets.minimum, padding: spacing.sm, alignItems: "center", justifyContent: "center" }, pressed: { opacity: 0.55 },
 });

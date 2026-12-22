@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { Animated, Easing, Image, LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 import { ThinkingText } from "./ThinkingText";
 import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { createStudioOverlays as overlayCopy } from "../../shared/messages/createStudioOverlays.zh-CN";
@@ -44,6 +44,8 @@ export type CreateConversationItem =
 type Props = {
   toolsExpanded?: boolean; onToolsExpanded?: (value: boolean) => void;
   composing?: boolean;
+  composerBottomOffset?: number;
+  specDismissSignal?: number;
   inputLocked?: boolean;
   onComposerLayout?: (height: number) => void;
   onPromptFocus?: () => void;
@@ -108,9 +110,21 @@ export const createConcepts: readonly CreateConcept[] = [
 
 const SCROLL_REVEAL_DELAY_MS = 480;
 
+function configureSpecLayoutTransition(duration: number) {
+  if (typeof LayoutAnimation?.configureNext !== "function") return;
+  LayoutAnimation.configureNext({
+    duration,
+    create: { type: "easeInEaseOut", property: "opacity" },
+    update: { type: "easeInEaseOut" },
+    delete: { type: "easeInEaseOut", property: "opacity" },
+  });
+}
+
 export function CreateConversation({
   toolsExpanded, onToolsExpanded,
   composing = false,
+  composerBottomOffset = 0,
+  specDismissSignal = 0,
   inputLocked = false,
   onComposerLayout,
   onPromptFocus,
@@ -145,12 +159,30 @@ export function CreateConversation({
 }: Props) {
   const [suggestionOffset, setSuggestionOffset] = useState(0);
   const [specExpanded, setSpecExpanded] = useState(false);
+  const [specCardMounted, setSpecCardMounted] = useState(false);
+  const [pillVisualExpanded, setPillVisualExpanded] = useState(false);
+  const [specCardHeight, setSpecCardHeight] = useState(0);
   const [composerHeight, setComposerHeight] = useState(64);
   const [composerHidden, setComposerHidden] = useState(false);
   const reducedMotion = useReducedMotion();
   const [composerAnim] = useState(() => new Animated.Value(1));
+  const [pillProgress] = useState(() => new Animated.Value(0));
+  const [cardProgress] = useState(() => new Animated.Value(0));
+  const prevSpecExpandedRef = useRef(false);
+  const touchInsideSpecRef = useRef(false);
   const revealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastScrollY = useRef(0);
+
+  const [seenDismissSignal, setSeenDismissSignal] = useState(specDismissSignal);
+  if (specDismissSignal !== seenDismissSignal) {
+    setSeenDismissSignal(specDismissSignal);
+    if (specExpanded) setSpecExpanded(false);
+  }
+  const [wasComposing, setWasComposing] = useState(composing);
+  if (composing !== wasComposing) {
+    setWasComposing(composing);
+    if (composing && specExpanded) setSpecExpanded(false);
+  }
 
   const visibleQuickStarts = quickStarts.length <= 2
     ? quickStarts
@@ -159,7 +191,6 @@ export function CreateConversation({
   const followTail = useRef(true);
   const hasMessages = items.length > 0;
   const lastItemId = items.at(-1)?.id;
-  const lastAssistant = items.findLast(item => item.role === "assistant");
   const lastUserId = items.findLast(item => item.role === "user")?.id;
   const previousUserId = useRef(lastUserId);
   // User, 2026-11-10: a new reply opens at its first line, not at the end of the reply.
@@ -236,6 +267,58 @@ export function CreateConversation({
 
   const showSpecVault = Boolean(specVault && specVault.hasSpecs);
   const isSpecExpanded = specExpanded && showSpecVault && !composing;
+  if (isSpecExpanded && !specCardMounted) setSpecCardMounted(true);
+  if (isSpecExpanded && !pillVisualExpanded) setPillVisualExpanded(true);
+
+  useEffect(() => {
+    if (!prevSpecExpandedRef.current && !isSpecExpanded) return;
+    prevSpecExpandedRef.current = isSpecExpanded;
+    let active = true;
+    if (isSpecExpanded) {
+      const expandAnim = Animated.sequence([
+        Animated.timing(pillProgress, {
+          toValue: 1,
+          duration: reducedMotion ? 0 : 150,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }),
+        Animated.timing(cardProgress, {
+          toValue: 1,
+          duration: reducedMotion ? 0 : 190,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        }),
+      ]);
+      expandAnim.start();
+      return () => { active = false; expandAnim.stop(); };
+    }
+    let restorePillAnim: Animated.CompositeAnimation | null = null;
+    const foldCardAnim = Animated.timing(cardProgress, {
+      toValue: 0,
+      duration: reducedMotion ? 0 : 140,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: false,
+    });
+    foldCardAnim.start(({ finished }) => {
+      if (!active || !finished) return;
+      if (!reducedMotion) configureSpecLayoutTransition(180);
+      setSpecCardMounted(false);
+      setPillVisualExpanded(false);
+      restorePillAnim = Animated.timing(pillProgress, {
+        toValue: 0,
+        duration: reducedMotion ? 0 : 160,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: false,
+      });
+      restorePillAnim.start();
+    });
+    return () => {
+      active = false;
+      foldCardAnim.stop();
+      restorePillAnim?.stop();
+    };
+  }, [cardProgress, isSpecExpanded, pillProgress, reducedMotion]);
+
   const specChips = specVault
     ? (specVault.chips?.length
       ? specVault.chips
@@ -246,94 +329,162 @@ export function CreateConversation({
     ? (specVault.productKind?.trim() || extractProductShortKind(specVault.title))
     : "";
   const compactRuleText = specChips.slice(0, 2).join(" · ");
+  const pillBackground = pillProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [colors.raisedSurface, colors.ink],
+  });
+  const pillBorder = pillProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [colors.line, colors.ink],
+  });
+  const chevronRotate = pillProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ["0deg", "180deg"],
+  });
+  const cardTranslateY = cardProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-8, 0],
+  });
+  const cardMaxHeight = cardProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, specCardHeight > 0 ? specCardHeight + 12 : 220],
+  });
+
+  const markTouchInsideSpec = () => {
+    touchInsideSpecRef.current = true;
+  };
 
   return (
-    <View style={[styles.shell, composing && styles.composingShell]}>
+    <View
+      collapsable={false}
+      onTouchStart={() => {
+        if (touchInsideSpecRef.current) {
+          touchInsideSpecRef.current = false;
+          return;
+        }
+        if (specExpanded) setSpecExpanded(false);
+      }}
+      style={styles.shell}
+    >
       {/* Always-clean designer row: left identity, right readable expandable product + rules pill */}
-      {!composing ? (
-        <View style={styles.topHeaderRow}>
-          <View style={styles.welcomeHeader}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={overlayCopy.designer.avatarLabel}
-              accessibilityHint={overlayCopy.designer.avatarHint}
-              accessibilityActions={onEditDesignerAvatar ? [{ name: "activate", label: overlayCopy.designer.avatarLabel }] : undefined}
-              onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") onEditDesignerAvatar?.(); }}
-              delayLongPress={350}
-              hitSlop={6}
-              onLongPress={onEditDesignerAvatar}
-              style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}
-            >
-              <Image source={designerAvatar} onError={onDesignerAvatarError} style={styles.messageAvatar} />
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="自定义 AI 设计师"
-              accessibilityHint={overlayCopy.designer.nameHint}
-              accessibilityActions={[{ name: "activate", label: "自定义 AI 设计师" }]}
-              onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") onEditDesigner(); }}
-              delayLongPress={350}
-              hitSlop={8}
-              onLongPress={onEditDesigner}
-              style={({ pressed }) => [styles.inlineIdentity, pressed && styles.pressed]}
-            >
-              <Text numberOfLines={1} style={styles.inlineIdentityName}>{designerName}</Text>
-            </Pressable>
-          </View>
+      <View style={styles.topHeaderRow}>
+        <View style={styles.welcomeHeader}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={overlayCopy.designer.avatarLabel}
+            accessibilityHint={overlayCopy.designer.avatarHint}
+            accessibilityActions={onEditDesignerAvatar ? [{ name: "activate", label: overlayCopy.designer.avatarLabel }] : undefined}
+            onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") onEditDesignerAvatar?.(); }}
+            delayLongPress={350}
+            hitSlop={6}
+            onLongPress={onEditDesignerAvatar}
+            style={({ pressed }) => [styles.avatarButton, pressed && styles.pressed]}
+          >
+            <Image source={designerAvatar} onError={onDesignerAvatarError} style={styles.messageAvatar} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="自定义 AI 设计师"
+            accessibilityHint={overlayCopy.designer.nameHint}
+            accessibilityActions={[{ name: "activate", label: "自定义 AI 设计师" }]}
+            onAccessibilityAction={event => { if (event.nativeEvent.actionName === "activate") onEditDesigner(); }}
+            delayLongPress={350}
+            hitSlop={8}
+            onLongPress={onEditDesigner}
+            style={({ pressed }) => [styles.inlineIdentity, pressed && styles.pressed]}
+          >
+            <Text numberOfLines={1} style={styles.inlineIdentityName}>{designerName}</Text>
+          </Pressable>
+        </View>
 
-          {showSpecVault && specVault ? (
-            <Pressable
-              testID="spec-vault-button"
-              accessibilityRole="button"
-              accessibilityLabel="已定规格"
-              accessibilityState={{ expanded: isSpecExpanded }}
-              hitSlop={6}
-              onPress={() => setSpecExpanded(open => !open)}
-              style={({ pressed }) => [styles.specPill, isSpecExpanded && styles.specPillOpen, pressed && styles.pressed]}
+        {showSpecVault && specVault ? (
+          <Pressable
+            testID="spec-vault-button"
+            accessibilityRole="button"
+            accessibilityLabel="已定规格"
+            accessibilityState={{ expanded: isSpecExpanded }}
+            hitSlop={6}
+            onTouchStart={markTouchInsideSpec}
+            onPress={() => {
+              if (!reducedMotion && !specExpanded) configureSpecLayoutTransition(180);
+              setSpecExpanded(open => !open);
+            }}
+            style={({ pressed }) => [styles.specPillButton, pressed && styles.pressed]}
+          >
+            <Animated.View
+              collapsable={false}
+              onTouchStart={markTouchInsideSpec}
+              style={[
+                styles.specPill,
+                { backgroundColor: pillBackground, borderColor: pillBorder },
+              ]}
             >
-              <Text numberOfLines={1} style={[styles.specPillKind, isSpecExpanded && styles.specPillKindOpen]}>
+              <Text numberOfLines={1} style={[styles.specPillKind, pillVisualExpanded && styles.specPillKindOpen]}>
                 {pillProductLabel}
               </Text>
-              {isSpecExpanded ? (
+              {pillVisualExpanded ? (
                 <Text numberOfLines={1} style={[styles.specPillRule, styles.specPillRuleOpen]}> · 收起</Text>
               ) : compactRuleText ? (
                 <Text numberOfLines={1} style={styles.specPillRule}> · {compactRuleText}</Text>
               ) : null}
-              <Text style={[styles.specPillChev, isSpecExpanded && styles.specPillRuleOpen]}>
-                {isSpecExpanded ? "▴" : "▾"}
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
+              <Animated.View style={[styles.specPillChevWrap, { transform: [{ rotate: chevronRotate }] }]}>
+                <Text style={[styles.specPillChev, pillVisualExpanded && styles.specPillRuleOpen]}>▾</Text>
+              </Animated.View>
+            </Animated.View>
+          </Pressable>
+        ) : null}
+      </View>
 
-      {isSpecExpanded && specVault ? (
-        <View testID="spec-vault-popover" style={styles.specExpandCard}>
-          <View style={styles.specRowTop}>
-            <Text numberOfLines={2} style={styles.specTitle}>{specVault.title}</Text>
-            {specVault.priceText ? <Text style={styles.specPrice}>{specVault.priceText}</Text> : null}
-          </View>
-          <View style={styles.specRowBottom}>
-            <View style={styles.specChipsWrap}>
-              {specChips.map(chip => (
-                <View key={chip} style={styles.specChip}>
-                  <Text numberOfLines={1} style={styles.specChipText}>{chip}</Text>
-                </View>
-              ))}
+      {specCardMounted && showSpecVault && specVault ? (
+        <Animated.View
+          testID="spec-vault-popover"
+          collapsable={false}
+          pointerEvents={isSpecExpanded ? "auto" : "none"}
+          onTouchStart={markTouchInsideSpec}
+          style={[
+            styles.specExpandWrap,
+            {
+              opacity: cardProgress,
+              maxHeight: cardMaxHeight,
+              transform: [{ translateY: cardTranslateY }],
+            },
+          ]}
+        >
+          <View
+            onLayout={event => {
+              const h = Math.ceil(event.nativeEvent.layout.height);
+              if (h > 0 && h !== specCardHeight) setSpecCardHeight(h);
+            }}
+            style={styles.specExpandCard}
+          >
+            <View style={styles.specRowTop}>
+              <Text numberOfLines={2} style={styles.specTitle}>{specVault.title}</Text>
+              {specVault.priceText ? <Text style={styles.specPrice}>{specVault.priceText}</Text> : null}
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`更换规格，${specVault.title}`}
-              onPress={() => { setSpecExpanded(false); specVault.onOpenSheet(); }}
-              style={({ pressed }) => [styles.specEditBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.specEditText}>更换 ›</Text>
-            </Pressable>
+            <View style={styles.specRowBottom}>
+              <View style={styles.specChipsWrap}>
+                {specChips.map(chip => (
+                  <View key={chip} style={styles.specChip}>
+                    <Text numberOfLines={1} style={styles.specChipText}>{chip}</Text>
+                  </View>
+                ))}
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`更换规格，${specVault.title}`}
+                onTouchStart={markTouchInsideSpec}
+                onPress={() => { setSpecExpanded(false); specVault.onOpenSheet(); }}
+                style={({ pressed }) => [styles.specEditBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.specEditText}>更换 ›</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
+        </Animated.View>
       ) : null}
 
       <ScrollView ref={conversation} onContentSizeChange={scrollToLatest} onLayout={scrollToLatest}
+        onScrollBeginDrag={() => { if (specExpanded) setSpecExpanded(false); }}
         onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
           followTail.current = contentSize.height - layoutMeasurement.height - contentOffset.y <= 48;
           const scrollable = contentSize.height - layoutMeasurement.height > 20;
@@ -349,8 +500,8 @@ export function CreateConversation({
             }, SCROLL_REVEAL_DELAY_MS);
           }
         }} scrollEventThrottle={32}
-        style={[styles.conversationScroll, composing && styles.conversationHidden]}
-        contentContainerStyle={[styles.conversationContent, !composing && { paddingBottom: Math.max(76, composerHeight + 14) }]}
+        style={styles.conversationScroll}
+        contentContainerStyle={[styles.conversationContent, { paddingBottom: Math.max(76, composerHeight + 14) }]}
         keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {items.length === 0 ? (
           <View style={styles.welcomeBlock}>
@@ -358,14 +509,6 @@ export function CreateConversation({
             {serviceMessage && serviceMessage !== shopTemplateCopy.ready ? <Text accessibilityLiveRegion="polite" style={styles.guideStatus}>{serviceMessage}</Text> : null}
             {visibleQuickStarts.length > 0 ? (
               <View style={styles.quickStartSection}>
-                {quickStarts.length > 2 ? (
-                  <View style={styles.quickStartHeader}>
-                    <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setSuggestionOffset(offset => (offset + 1) % quickStarts.length)}
-                      style={({ pressed }) => [styles.shuffleButton, pressed && styles.pressed]}>
-                      <Text style={styles.shuffleText}>{shopTemplateCopy.shuffle}</Text>
-                    </Pressable>
-                  </View>
-                ) : null}
                 <View style={styles.quickStartBlock}>
                   {visibleQuickStarts.map(line => (
                     <Pressable key={line} accessibilityRole="button" disabled={localPreview && generating}
@@ -375,6 +518,14 @@ export function CreateConversation({
                     </Pressable>
                   ))}
                 </View>
+                {quickStarts.length > 2 ? (
+                  <View style={styles.quickStartFooter}>
+                    <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setSuggestionOffset(offset => (offset + 1) % quickStarts.length)}
+                      style={({ pressed }) => [styles.shuffleButton, pressed && styles.pressed]}>
+                      <Text style={styles.shuffleText}>{shopTemplateCopy.shuffle}</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
               </View>
             ) : null}
           </View>
@@ -421,18 +572,14 @@ export function CreateConversation({
         {generating && items.length > 0 ? <ThinkingText /> : null}
       </ScrollView>
 
-      {composing && lastAssistant?.content ? (
-        <View style={styles.composingContextBar}>
-          <Text numberOfLines={2} style={styles.composingContextText}>{lastAssistant.content}</Text>
-        </View>
-      ) : null}
-
       <Animated.View
         testID="create-composer-container"
         pointerEvents={effectiveComposerHidden ? "none" : "auto"}
         style={[
-          !composing && styles.floatingComposer,
+          styles.floatingComposer,
+          composing && styles.floatingComposerComposing,
           {
+            bottom: composerBottomOffset,
             opacity: composerAnim,
             transform: [{ translateY: composerAnim.interpolate({ inputRange: [0, 1], outputRange: [68, 0] }) }],
           },
@@ -448,9 +595,7 @@ export function CreateConversation({
 }
 
 const styles = StyleSheet.create({
-  shell: { flex: 1, minHeight: 0, overflow: "hidden", backgroundColor: colors.surface, position: "relative" },
-  composingShell: { justifyContent: "flex-end", backgroundColor: colors.surface },
-  conversationHidden: { display: "none" },
+  shell: { flex: 1, minHeight: 0, overflow: "visible", backgroundColor: colors.surface, position: "relative" },
   topHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -465,21 +610,17 @@ const styles = StyleSheet.create({
   messageAvatar: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.softFill },
   inlineIdentity: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1, minWidth: 0 },
   inlineIdentityName: { fontSize: 13.5, lineHeight: 19, color: colors.ink, fontWeight: "700", flexShrink: 1 },
+  specPillButton: {
+    maxWidth: "66%",
+    flexShrink: 1,
+  },
   specPill: {
     flexDirection: "row",
     alignItems: "center",
     height: 30,
     paddingHorizontal: 10,
     borderRadius: radii.pill,
-    backgroundColor: colors.raisedSurface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.line,
-    maxWidth: "66%",
-    flexShrink: 1,
-  },
-  specPillOpen: {
-    backgroundColor: colors.ink,
-    borderColor: colors.ink,
   },
   specPillKind: {
     fontSize: 12,
@@ -501,12 +642,19 @@ const styles = StyleSheet.create({
   specPillRuleOpen: {
     color: colors.inverseMuted,
   },
+  specPillChevWrap: {
+    marginLeft: 4,
+    flexShrink: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   specPillChev: {
     fontSize: 10,
     lineHeight: 14,
     color: colors.muted,
-    marginLeft: 4,
-    flexShrink: 0,
+  },
+  specExpandWrap: {
+    overflow: "hidden",
   },
   specExpandCard: {
     marginHorizontal: 16,
@@ -578,13 +726,13 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
   conversationContent: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 76 },
-  conversationScroll: { flex: 1, minHeight: 0 },
+  conversationScroll: { flex: 1, minHeight: 0, overflow: "hidden" },
   welcomeBlock: { width: "100%" },
   guideStatus: { ...typography.caption, color: colors.muted, marginTop: 4 },
   welcomeTitle: { fontSize: 15, lineHeight: 22, color: colors.secondaryInk, fontWeight: "500", marginTop: 2 },
   quickStartSection: { marginTop: 12 },
-  quickStartHeader: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", marginBottom: 6 },
   quickStartBlock: { gap: 8 },
+  quickStartFooter: { alignItems: "flex-end", marginTop: 6 },
   shuffleButton: { paddingVertical: 2, paddingLeft: spacing.sm },
   shuffleText: { ...typography.caption, color: colors.muted, fontWeight: "600" },
   quickStart: { minHeight: touchTargets.minimum, borderRadius: 14, backgroundColor: colors.raisedSurface, paddingHorizontal: 14, paddingVertical: 11, flexDirection: "row", alignItems: "center", gap: 7 },
@@ -621,21 +769,22 @@ const styles = StyleSheet.create({
   applyButtonDone: { backgroundColor: colors.successSoft },
   applyButtonText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
   applyButtonTextDone: { color: colors.success },
-  composingContextBar: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    backgroundColor: colors.raisedSurface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-  },
-  composingContextText: { ...typography.caption, color: colors.muted },
   floatingComposer: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(255,255,255,0.96)",
-    zIndex: 15,
+    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    zIndex: 25,
+  },
+  floatingComposerComposing: {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 8,
   },
   pressed: { opacity: 0.68 },
 });
