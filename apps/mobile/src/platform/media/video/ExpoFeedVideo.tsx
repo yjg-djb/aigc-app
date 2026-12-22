@@ -15,7 +15,7 @@ export function ExpoFeedVideo({ uri, playing, style, onReady, onError, onProgres
     value.staysActiveInBackground = false;
     value.showNowPlayingNotification = false;
     value.audioMixingMode = "doNotMix";
-    value.bufferOptions = { preferredForwardBufferDuration: 5 };
+    value.bufferOptions = { preferredForwardBufferDuration: 1.5, minBufferForPlayback: 1 };
   });
   useEffect(() => {
     let restored=false;

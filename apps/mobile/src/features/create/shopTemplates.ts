@@ -5,17 +5,55 @@ import { shopTemplateCopy as copy } from "../../shared/messages/shopTemplates.ts
 
 export const emptyShopTemplate: CreateTemplate = { id: "choose-shop-template", title: copy.choose, productType: "", category: "recommended", source: "", sourceType: "", image: undefined };
 
+const PRODUCT_KIND_RULES: readonly (readonly [RegExp, string])[] = [
+  [/耳机保护壳|耳机壳|蓝牙耳机壳/u, "耳机壳"],
+  [/手机壳|保护壳/u, "手机壳"],
+  [/滑雪服/u, "滑雪服"],
+  [/冲锋衣/u, "冲锋衣"],
+  [/睡衣套装|睡衣套|睡衣/u, "睡衣"],
+  [/对戒/u, "对戒"],
+  [/戒指|指环/u, "戒指"],
+  [/项链|吊坠/u, "项链"],
+  [/耳环|耳钉|耳饰/u, "耳饰"],
+  [/手链|手镯/u, "手链"],
+  [/卫衣/u, "卫衣"],
+  [/T恤|短袖/u, "T恤"],
+  [/外套|夹克|大衣/u, "外套"],
+  [/长裤|机能裤|休闲裤|牛仔裤|裤子/u, "长裤"],
+  [/手袋|手提包|帆布包|背包|斜挎包/u, "包袋"],
+  [/改色膜|车膜/u, "车膜"],
+  [/马克杯|保温杯|咖啡杯/u, "水杯"],
+];
+
+/** Extracts a concise, user-facing product noun (e.g. 手机壳 / 耳机壳 / 滑雪服) from the product title. */
+export function extractProductShortKind(title: string, fallbackCategory?: string): string {
+  const cleanTitle = title.trim();
+  for (const [pattern, label] of PRODUCT_KIND_RULES) {
+    if (pattern.test(cleanTitle)) return label;
+  }
+  const cleanCategory = fallbackCategory?.trim() ?? "";
+  if (cleanCategory) return cleanCategory.length <= 6 ? cleanCategory : cleanCategory.slice(0, 6);
+  return cleanTitle.length <= 4 ? cleanTitle : cleanTitle.slice(0, 4);
+}
+
 export function formatTemplatePrice(product: Pick<PublicProductListItem, "basePrice" | "currency" | "hasVariants" | "variantCount">): string | undefined {
   if (!Number.isFinite(product.basePrice) || product.basePrice <= 0) return undefined;
   const formatted = formatMoney(product.basePrice, product.currency);
   return product.hasVariants && product.variantCount > 1 ? `${formatted} 起` : formatted;
 }
 
-export function formatTemplateCustomTag(product: Pick<PublicProductListItem, "customizationRules" | "category">): string | undefined {
+export function inferTemplateCustomizationCue(title: string, category?: string): string {
+  const text = `${title} ${category ?? ""}`;
+  if (/戒指|对戒|项链|吊坠|耳环|耳钉|耳饰|手链|手镯|珠宝|首饰/u.test(text)) return "刻字 · 造型";
+  if (/耳机保护壳|耳机壳/u.test(text)) return "配色 · 图案";
+  if (/手机壳|滑雪服|冲锋衣|睡衣|卫衣|T恤|外套|服饰|服装|包袋/u.test(text)) return "图案 · 配色";
+  return "专属定制";
+}
+
+export function formatTemplateCustomTag(product: Pick<PublicProductListItem, "name" | "customizationRules" | "category">): string {
   const scope = product.customizationRules?.scope?.trim();
-  if (scope && scope.length <= 10) return scope;
-  const category = product.category.trim();
-  return category && category.length <= 8 ? category : undefined;
+  if (scope && scope.length <= 14) return scope;
+  return inferTemplateCustomizationCue(product.name, product.category);
 }
 
 export function shopTemplatesFromProducts(products: readonly PublicProductListItem[]): CreateTemplate[] {

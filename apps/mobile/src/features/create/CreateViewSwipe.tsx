@@ -62,6 +62,7 @@ export function CreateViewSwipe({ width, disabled, count, index, onStep, onDragO
     return PanResponder.create({
       onStartShouldSetPanResponder: () => false,
       onMoveShouldSetPanResponder: shouldClaim,
+      onMoveShouldSetPanResponderCapture: shouldClaim,
       onPanResponderGrant: () => {
         hold.stop(onCompareChange);
       },

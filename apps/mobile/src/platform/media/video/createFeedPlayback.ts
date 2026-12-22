@@ -2,7 +2,7 @@
  * It is not a substitute for native playback, decoder, audio-focus or performance acceptance.
  */
 export interface FeedPlayerPort {
-  replaceAsync(source: { uri: string; useCaching: false }): Promise<void>;
+  replaceAsync(source: { uri: string; useCaching: boolean }): Promise<void>;
   play(): void;
   pause(): void;
   addListener(name: "statusChange", callback: (event: { status: string }) => void): { remove(): void };
@@ -25,16 +25,16 @@ export function createFeedPlayback(player: FeedPlayerPort, uri: string, initiall
     actual = false;
     onError();
   };
+  const waiting = () => {
+    if (!live || failed || !desired || ready || timer !== undefined) return;
+    timer = setTimeout(fail, timeoutMs);
+  };
   const apply = () => {
     if (!live || failed) return;
     const next = desired && ready;
     if (actual === next) return;
     try { if (next) player.play(); else player.pause(); actual = next; }
     catch { fail(); }
-  };
-  const waiting = () => {
-    if (!live || failed || timer !== undefined) return;
-    timer = setTimeout(fail, timeoutMs);
   };
   try {
     player.pause();
@@ -48,11 +48,16 @@ export function createFeedPlayback(player: FeedPlayerPort, uri: string, initiall
       }
     });
     waiting();
-    void player.replaceAsync({ uri, useCaching: false }).catch(fail);
+    void player.replaceAsync({ uri, useCaching: true }).catch(fail);
     // A resolved replaceAsync is not first-frame/readiness evidence. Wait for readyToPlay.
   } catch { fail(); }
   return {
-    setPlaying(value: boolean) { desired = value; apply(); },
+    setPlaying(value: boolean) {
+      desired = value;
+      if (desired) waiting();
+      else clearDeadline();
+      apply();
+    },
     dispose(): boolean {
       if (!live) return true;
       live = false; clearDeadline();

@@ -7,12 +7,13 @@ import { normalizePublicAssetUrl } from "../../shared/api/publicAssetUrl.ts";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { shopTemplateCopy as copy } from "../../shared/messages/shopTemplates.ts";
 import type { CreateTemplate } from "./CreatePanels.tsx";
-import { shopTemplatesFromProducts, shuffleShopTemplates } from "./shopTemplates.ts";
+import { inferTemplateCustomizationCue, shopTemplatesFromProducts, shuffleShopTemplates } from "./shopTemplates.ts";
 
 type TemplateState = { items: CreateTemplate[]; nextCursor: string | null; loading: boolean; error: string | null };
 type TemplateOwner = { readonly scope: object; state: TemplateState; busy: boolean; active: boolean };
 type PublicTemplateMeta = { readonly priceText?: string; readonly customTag?: string };
 const publicTemplateMetaByOrigin = new Map<string, Map<string, PublicTemplateMeta>>();
+const pendingMetaReadByOrigin = new Map<string, Promise<Map<string, PublicTemplateMeta>>>();
 
 export function useShopTemplates(enabled: boolean, binding?: string) {
   const gate = useScreenRequestGate(enabled);
@@ -37,7 +38,28 @@ export function useShopTemplates(enabled: boolean, binding?: string) {
       return { items: shuffleShopTemplates(items), nextCursor: page.value.nextCursor };
     }
     const page = await workspace.templates(mode, search, after);
-    const lookup = publicTemplateMetaByOrigin.get(cacheKey);
+    let lookup = publicTemplateMetaByOrigin.get(cacheKey);
+    if (!lookup || page.items.some(item => !lookup!.has(item.id))) {
+      let pending = pendingMetaReadByOrigin.get(cacheKey);
+      if (!pending && typeof repository.listProductPage === "function") {
+        pending = Promise.resolve()
+          .then(() => repository.listProductPage({ limit: 50 }))
+          .then(publicPage => {
+            const merged = new Map(publicTemplateMetaByOrigin.get(cacheKey) ?? []);
+            if (publicPage?.value?.items) {
+              for (const entry of shopTemplatesFromProducts(publicPage.value.items)) {
+                if (entry.productId) merged.set(entry.productId, { priceText: entry.priceText, customTag: entry.customTag });
+              }
+            }
+            publicTemplateMetaByOrigin.set(cacheKey, merged);
+            return merged;
+          })
+          .catch(() => publicTemplateMetaByOrigin.get(cacheKey) ?? new Map<string, PublicTemplateMeta>())
+          .finally(() => { pendingMetaReadByOrigin.delete(cacheKey); });
+        pendingMetaReadByOrigin.set(cacheKey, pending);
+      }
+      if (pending) lookup = await pending;
+    }
     return { items: page.items.map((item): CreateTemplate => {
       const meta = lookup?.get(item.id);
       return {
@@ -45,7 +67,7 @@ export function useShopTemplates(enabled: boolean, binding?: string) {
         category: "recommended", source: item.storeName, sourceType: copy.recommendation,
         image: { uri: normalizePublicAssetUrl(item.coverUrl, origin ?? null)! },
         ...(meta?.priceText ? { priceText: meta.priceText } : {}),
-        ...(meta?.customTag ? { customTag: meta.customTag } : {}),
+        customTag: meta?.customTag ?? inferTemplateCustomizationCue(item.title, item.productType),
       };
     }), nextCursor: page.nextCursor };
   }, [binding, mode, search, repository, workspace, origin]);

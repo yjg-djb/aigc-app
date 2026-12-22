@@ -8,13 +8,13 @@ import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import type { AgentTask } from "../../shared/ai/agentClient/index.ts";
 import type { AgentWorkspaceClient } from "../agents/useAgentWorkspace.ts";
 
-import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
-import { OutlineIcon } from "../../shared/ui/OutlineIcon";
+import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { CreatePromptComposer } from "./CreatePromptComposer";
 import { ChatVersionChip, type ChatVersionEntry } from "./ChatVersionChip.tsx";
 import type { HoldToTalk } from "./useHoldToTalk.ts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
+import { extractProductShortKind } from "./shopTemplates.ts";
 
 export type CreateConcept = {
   id: string;
@@ -25,10 +25,11 @@ export type CreateConcept = {
 };
 
 export type CreateSpecVault = {
+  readonly productKind?: string;
   readonly title: string;
   readonly summary: string;
+  readonly chips?: readonly string[];
   readonly priceText?: string;
-  readonly swatchColor?: string;
   readonly hasSpecs: boolean;
   readonly onOpenSheet: () => void;
 };
@@ -143,7 +144,7 @@ export function CreateConversation({
   onIP,
 }: Props) {
   const [suggestionOffset, setSuggestionOffset] = useState(0);
-  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [specExpanded, setSpecExpanded] = useState(false);
   const [composerHeight, setComposerHeight] = useState(64);
   const [composerHidden, setComposerHidden] = useState(false);
   const reducedMotion = useReducedMotion();
@@ -234,11 +235,21 @@ export function CreateConversation({
   };
 
   const showSpecVault = Boolean(specVault && specVault.hasSpecs);
-  const canShowPopover = popoverOpen && showSpecVault && !composing;
+  const isSpecExpanded = specExpanded && showSpecVault && !composing;
+  const specChips = specVault
+    ? (specVault.chips?.length
+      ? specVault.chips
+      : specVault.summary.split(/\s*[·/｜]\s*/u).map(part => part.trim()).filter(Boolean)
+    ).slice(0, 4)
+    : [];
+  const pillProductLabel = specVault
+    ? (specVault.productKind?.trim() || extractProductShortKind(specVault.title))
+    : "";
+  const compactRuleText = specChips.slice(0, 2).join(" · ");
 
   return (
     <View style={[styles.shell, composing && styles.composingShell]}>
-      {/* Always-clean designer row: left identity, right spec-vault icon (replacing credits) */}
+      {/* Always-clean designer row: left identity, right readable expandable product + rules pill */}
       {!composing ? (
         <View style={styles.topHeaderRow}>
           <View style={styles.welcomeHeader}>
@@ -275,43 +286,51 @@ export function CreateConversation({
               testID="spec-vault-button"
               accessibilityRole="button"
               accessibilityLabel="已定规格"
-              accessibilityState={{ expanded: canShowPopover }}
-              delayLongPress={380}
+              accessibilityState={{ expanded: isSpecExpanded }}
               hitSlop={6}
-              onPress={() => setPopoverOpen(open => !open)}
-              onLongPress={() => { setPopoverOpen(false); specVault.onOpenSheet(); }}
-              style={({ pressed }) => [styles.vaultButton, pressed && styles.pressed]}
+              onPress={() => setSpecExpanded(open => !open)}
+              style={({ pressed }) => [styles.specPill, isSpecExpanded && styles.specPillOpen, pressed && styles.pressed]}
             >
-              <OutlineIcon name="sliders" size={16} color={colors.ink} />
-              <View style={[styles.vaultDot, { backgroundColor: specVault.swatchColor ?? colors.ink }]} />
+              <Text numberOfLines={1} style={[styles.specPillKind, isSpecExpanded && styles.specPillKindOpen]}>
+                {pillProductLabel}
+              </Text>
+              {isSpecExpanded ? (
+                <Text numberOfLines={1} style={[styles.specPillRule, styles.specPillRuleOpen]}> · 收起</Text>
+              ) : compactRuleText ? (
+                <Text numberOfLines={1} style={styles.specPillRule}> · {compactRuleText}</Text>
+              ) : null}
+              <Text style={[styles.specPillChev, isSpecExpanded && styles.specPillRuleOpen]}>
+                {isSpecExpanded ? "▴" : "▾"}
+              </Text>
             </Pressable>
           ) : null}
         </View>
       ) : null}
 
-      {canShowPopover && specVault ? (
-        <>
-          <Pressable accessibilityRole="button" accessibilityLabel="关闭规格概览" onPress={() => setPopoverOpen(false)} style={styles.popoverScrim} />
-          <Pressable
-            testID="spec-vault-popover"
-            accessibilityRole="button"
-            accessibilityLabel={`${specVault.title}${specVault.summary ? `，${specVault.summary}` : ""}`}
-            onPress={() => { setPopoverOpen(false); specVault.onOpenSheet(); }}
-            style={({ pressed }) => [styles.specPopover, pressed && styles.pressed]}
-          >
-            <View style={styles.popoverTop}>
-              <View style={styles.popoverTitleWrap}>
-                <View style={[styles.popoverDot, { backgroundColor: specVault.swatchColor ?? colors.ink }]} />
-                <Text numberOfLines={1} style={styles.popoverTitle}>{specVault.title}</Text>
-              </View>
-              <View style={styles.popoverRight}>
-                {specVault.priceText ? <Text style={styles.popoverPrice}>{specVault.priceText}</Text> : null}
-                <OutlineIcon name="chevronRight" size={14} color={colors.muted} />
-              </View>
+      {isSpecExpanded && specVault ? (
+        <View testID="spec-vault-popover" style={styles.specExpandCard}>
+          <View style={styles.specRowTop}>
+            <Text numberOfLines={2} style={styles.specTitle}>{specVault.title}</Text>
+            {specVault.priceText ? <Text style={styles.specPrice}>{specVault.priceText}</Text> : null}
+          </View>
+          <View style={styles.specRowBottom}>
+            <View style={styles.specChipsWrap}>
+              {specChips.map(chip => (
+                <View key={chip} style={styles.specChip}>
+                  <Text numberOfLines={1} style={styles.specChipText}>{chip}</Text>
+                </View>
+              ))}
             </View>
-            {specVault.summary ? <Text numberOfLines={1} style={styles.popoverSummary}>{specVault.summary}</Text> : null}
-          </Pressable>
-        </>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`更换规格，${specVault.title}`}
+              onPress={() => { setSpecExpanded(false); specVault.onOpenSheet(); }}
+              style={({ pressed }) => [styles.specEditBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.specEditText}>更换 ›</Text>
+            </Pressable>
+          </View>
+        </View>
       ) : null}
 
       <ScrollView ref={conversation} onContentSizeChange={scrollToLatest} onLayout={scrollToLatest}
@@ -321,6 +340,7 @@ export function CreateConversation({
           const delta = Math.abs(contentOffset.y - lastScrollY.current);
           lastScrollY.current = contentOffset.y;
           if (!composing && !toolsExpanded && scrollable && delta > 3) {
+            if (specExpanded) setSpecExpanded(false);
             setComposerHidden(true);
             if (revealTimer.current) clearTimeout(revealTimer.current);
             revealTimer.current = setTimeout(() => {
@@ -445,47 +465,118 @@ const styles = StyleSheet.create({
   messageAvatar: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.softFill },
   inlineIdentity: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1, minWidth: 0 },
   inlineIdentityName: { fontSize: 13.5, lineHeight: 19, color: colors.ink, fontWeight: "700", flexShrink: 1 },
-  vaultButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.raisedSurface,
+  specPill: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-  },
-  vaultDot: {
-    position: "absolute",
-    top: 5,
-    right: 5,
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    borderWidth: 1,
-    borderColor: colors.surface,
-  },
-  popoverScrim: { ...StyleSheet.absoluteFill, zIndex: 25 },
-  specPopover: {
-    position: "absolute",
-    top: 46,
-    right: 16,
-    width: 244,
-    borderRadius: radii.md,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: radii.pill,
+    backgroundColor: colors.raisedSurface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.strongLine,
-    zIndex: 30,
-    ...shadows.card,
+    borderColor: colors.line,
+    maxWidth: "66%",
+    flexShrink: 1,
   },
-  popoverTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  popoverTitleWrap: { flexDirection: "row", alignItems: "center", gap: 7, flex: 1, minWidth: 0 },
-  popoverDot: { width: 9, height: 9, borderRadius: 4.5, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine },
-  popoverTitle: { ...typography.small, color: colors.ink, fontWeight: "700", flexShrink: 1 },
-  popoverRight: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
-  popoverPrice: { ...typography.small, color: colors.ink, fontWeight: "800" },
-  popoverSummary: { ...typography.caption, color: colors.muted, marginTop: 4 },
+  specPillOpen: {
+    backgroundColor: colors.ink,
+    borderColor: colors.ink,
+  },
+  specPillKind: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.ink,
+    fontWeight: "800",
+    flexShrink: 0,
+  },
+  specPillKindOpen: {
+    color: colors.inverse,
+  },
+  specPillRule: {
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: colors.muted,
+    fontWeight: "500",
+    flexShrink: 1,
+  },
+  specPillRuleOpen: {
+    color: colors.inverseMuted,
+  },
+  specPillChev: {
+    fontSize: 10,
+    lineHeight: 14,
+    color: colors.muted,
+    marginLeft: 4,
+    flexShrink: 0,
+  },
+  specExpandCard: {
+    marginHorizontal: 16,
+    marginTop: 2,
+    marginBottom: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    borderRadius: 14,
+    backgroundColor: colors.raisedSurface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
+    gap: 9,
+  },
+  specRowTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  specTitle: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.ink,
+    fontWeight: "700",
+    flex: 1,
+  },
+  specPrice: {
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors.ink,
+    fontWeight: "800",
+    flexShrink: 0,
+  },
+  specRowBottom: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  specChipsWrap: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 5,
+    flex: 1,
+  },
+  specChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: colors.surface,
+  },
+  specChipText: {
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.secondaryInk,
+    fontWeight: "500",
+  },
+  specEditBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    backgroundColor: colors.ink,
+    flexShrink: 0,
+  },
+  specEditText: {
+    fontSize: 11,
+    lineHeight: 15,
+    color: colors.inverse,
+    fontWeight: "600",
+  },
   conversationContent: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 76 },
   conversationScroll: { flex: 1, minHeight: 0 },
   welcomeBlock: { width: "100%" },

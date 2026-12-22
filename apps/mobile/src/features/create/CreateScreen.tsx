@@ -9,7 +9,7 @@ import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN
 import { creationProgressLabel } from "../agents/generationProgress.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
@@ -43,7 +43,7 @@ import { CanvasImage } from "../../shared/ui/CanvasImage.tsx";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { useShopTemplates } from "./useShopTemplates.ts";
 import { ShopTemplatePicker } from "./ShopTemplatePicker.tsx";
-import { emptyShopTemplate } from "./shopTemplates.ts";
+import { emptyShopTemplate, extractProductShortKind } from "./shopTemplates.ts";
 import { shopTemplateCopy } from "../../shared/messages/shopTemplates.ts";
 import {
   createConcepts,
@@ -92,19 +92,6 @@ function resolveAdaptiveCreateHeroHeight(baseHeight: number, productType: string
     return Math.max(228, Math.round(baseHeight * 0.84));
   }
   return baseHeight;
-}
-
-function resolveSwatchColor(label: string): string {
-  if (/金|香槟|黄|琥珀|暖金/u.test(label)) return "#E5C687";
-  if (/银|白|米|奶|燕麦|冰川/u.test(label)) return "#D9DCE1";
-  if (/黑|曜石|墨|炭/u.test(label)) return "#27272A";
-  if (/蓝|青|海|天/u.test(label)) return "#8EB4D9";
-  if (/红|熔岩|酒红|朱/u.test(label)) return "#D9605A";
-  if (/粉|玫|樱/u.test(label)) return "#E4B4C2";
-  if (/绿|松|鼠尾草|军绿/u.test(label)) return "#9FB5A1";
-  if (/灰|雾|钛/u.test(label)) return "#9CA3AF";
-  if (/棕|咖|驼|木/u.test(label)) return "#A7866A";
-  return colors.ink;
 }
 
 type ScreenProps = { onComplete: () => void; onOpenAccount: () => void; onOpenRealName?: () => void; onConfirmedProduct?: (design: ConfirmedDesign) => void; onDisplay?: (design: ConfirmedDesign) => void; initialTemplate?: CreateTemplate; openDraftsToken?: number; onActivityChange?: (busy: boolean) => void };
@@ -469,14 +456,26 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
     completeCreation("order");
   };
 
+  const templateSlideRef = useRef<FlatList<string>>(null);
   const openDrafts = () => {
     if (localPreview) { showNotice(creationDraftCopy.login); return; }
     if (boundary.status !== "ready") { onOpenAccount(); return; }
     setDraftsOpen(true);
   };
+  const compareBaseUri = selectedVariant?.imageUrl ?? templateCoverUri;
+  const showComparedBase = comparingOriginal && Boolean(visiblePreview) && Boolean(compareBaseUri);
+  const templateViewUrls = views.urls ?? [];
+  const useNativeTemplatePager = !showComparedBase && !visiblePreview && !localPreview && templateViewUrls.length > 1;
+  const slideWidth = Math.max(1, previewSize.width);
   const stepView = (direction: number) => {
-    if (views.count > 1 && !appliedImage) views.select(direction);
-    else if (views.error) { views.retry(); showNotice(experience.viewsLoading); }
+    if (views.count > 1 && !appliedImage) {
+      const next = (views.index + direction + views.count) % views.count;
+      if (views.selectIndex) views.selectIndex(next);
+      else views.select(direction);
+      if (useNativeTemplatePager) {
+        try { templateSlideRef.current?.scrollToIndex({ index: next, animated: !reducedMotion }); } catch { /* noop */ }
+      }
+    } else if (views.error) { views.retry(); showNotice(experience.viewsLoading); }
   };
   const openDraft = (item: DesignerDraftItem) => {
     void workspace.flush();
@@ -530,20 +529,27 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
     return { conversationItems: enriched, extraVersions: [] as readonly ChatVersionEntry[] };
   }, [designer.outgoingMessage, designer.session?.messages, items, localPreview, offered, versionEntries]);
 
-  const specVault: CreateSpecVault = useMemo(() => ({
-    title: selectedTemplate.title,
-    summary: specSummary || Object.entries(attributes)
+  const specVault: CreateSpecVault = useMemo(() => {
+    const resolvedSummary = specSummary || Object.entries(attributes)
       .filter(([key, val]) => Boolean(val) && !key.startsWith(CUSTOM_ATTRIBUTE_PREFIX))
       .map(([, val]) => val)
-      .join(" · "),
-    priceText: specPriceText,
-    swatchColor: resolveSwatchColor(specSummary || displayVariant?.name || ""),
-    hasSpecs: hasSelectableSpecs,
-    onOpenSheet: () => { setAttributesRequested(true); setPanel("attributes"); },
-  }), [attributes, displayVariant?.name, hasSelectableSpecs, selectedTemplate.title, specPriceText, specSummary]);
-
-  const compareBaseUri = selectedVariant?.imageUrl ?? templateCoverUri;
-  const showComparedBase = comparingOriginal && Boolean(visiblePreview) && Boolean(compareBaseUri);
+      .join(" · ");
+    const chips = [...new Set(
+      resolvedSummary
+        .split(/\s*[·/｜]\s*/u)
+        .map(part => part.trim())
+        .filter(Boolean),
+    )].slice(0, 4);
+    return {
+      productKind: extractProductShortKind(selectedTemplate.title, selectedTemplate.productType),
+      title: selectedTemplate.title,
+      summary: resolvedSummary,
+      chips,
+      priceText: specPriceText,
+      hasSpecs: hasSelectableSpecs,
+      onOpenSheet: () => { setAttributesRequested(true); setPanel("attributes"); },
+    };
+  }, [attributes, hasSelectableSpecs, selectedTemplate.productType, selectedTemplate.title, specPriceText, specSummary]);
 
   return (
     <View {...keyboardDismiss.panHandlers} onAccessibilityEscape={keyboardDismiss.dismiss} ref={keyboardGapRef} collapsable={false} onLayout={onKeyboardGapLayout}
@@ -552,23 +558,56 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
       <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} style={styles.hero}>
-          <View style={[StyleSheet.absoluteFill, dragOffset !== 0 && { transform: [{ translateX: dragOffset }] }]}>
-            {showComparedBase && compareBaseUri ? (
-              <RemoteImage busy={false} canvas usage="display" uri={compareBaseUri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
-            ) : visiblePreview ? (
-              <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(visiblePreview.dataUri)} onError={result.preview ? result.onImageError : retained.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: visiblePreview.dataUri }} />
-            ) : localPreview ? (
-              <CanvasImage busy={canvasBusy} accessibilityLabel={selectedTemplate.title} source={appliedImage ?? views.source} />
-            ) : views.source && typeof views.source === "object" && "uri" in views.source && views.source.uri ? (
-              <RemoteImage busy={canvasBusy} canvas usage="display" uri={views.source.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
-            ) : (
-              <Pressable accessibilityRole="button" onPress={() => setTemplatePickerOpen(true)} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", padding: spacing.lg }]}>
-                <Text style={{ ...typography.body, color: colors.muted }}>{selectedTemplate.productId ? selectedTemplate.title : shopTemplates.loading ? shopTemplateCopy.loading : shopTemplates.error ?? shopTemplateCopy.selectFirst}</Text>
-              </Pressable>
-            )}
-          </View>
+          {useNativeTemplatePager ? (
+            <FlatList<string>
+              ref={templateSlideRef}
+              testID="create-view-pager"
+              key={`${selectedTemplate.id}:${templateViewUrls.join("|")}`}
+              data={templateViewUrls}
+              horizontal
+              pagingEnabled
+              bounces={false}
+              scrollEnabled={!canvasBusy && !keyboardVisible && !toolsExpanded}
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(uri, idx) => `${uri}:${idx}`}
+              getItemLayout={(_, idx) => ({ length: slideWidth, offset: slideWidth * idx, index: idx })}
+              onMomentumScrollEnd={event => {
+                const next = Math.round(event.nativeEvent.contentOffset.x / slideWidth);
+                views.selectIndex?.(next);
+              }}
+              style={StyleSheet.absoluteFill}
+              renderItem={({ item, index: idx }) => (
+                <View style={{ width: slideWidth, height: previewSize.height }}>
+                  <RemoteImage
+                    busy={canvasBusy}
+                    canvas
+                    usage="display"
+                    uri={item}
+                    label={idx === 0 ? selectedTemplate.title : `${selectedTemplate.title} 视角 ${idx + 1}`}
+                    style={StyleSheet.absoluteFill}
+                  />
+                </View>
+              )}
+            />
+          ) : (
+            <View style={[StyleSheet.absoluteFill, dragOffset !== 0 && { transform: [{ translateX: dragOffset }] }]}>
+              {showComparedBase && compareBaseUri ? (
+                <RemoteImage busy={false} canvas usage="display" uri={compareBaseUri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
+              ) : visiblePreview ? (
+                <CanvasImage busy={canvasBusy} onReady={() => setReadyImage(visiblePreview.dataUri)} onError={result.preview ? result.onImageError : retained.onImageError} accessibilityLabel={aiCopy.design} source={{ uri: visiblePreview.dataUri }} />
+              ) : localPreview ? (
+                <CanvasImage busy={canvasBusy} accessibilityLabel={selectedTemplate.title} source={appliedImage ?? views.source} />
+              ) : views.source && typeof views.source === "object" && "uri" in views.source && views.source.uri ? (
+                <RemoteImage busy={canvasBusy} canvas usage="display" uri={views.source.uri} label={selectedTemplate.title} style={StyleSheet.absoluteFill} />
+              ) : (
+                <Pressable accessibilityRole="button" onPress={() => setTemplatePickerOpen(true)} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", padding: spacing.lg }]}>
+                  <Text style={{ ...typography.body, color: colors.muted }}>{selectedTemplate.productId ? selectedTemplate.title : shopTemplates.loading ? shopTemplateCopy.loading : shopTemplates.error ?? shopTemplateCopy.selectFirst}</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
 
-          {templateReady ? (
+          {templateReady && !useNativeTemplatePager ? (
             <CreateViewSwipe
               width={viewport.width}
               disabled={canvasBusy || keyboardVisible || toolsExpanded}
@@ -590,14 +629,14 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           <CanvasProgress active={canvasBusy} label={localPreview ? stageLabel : progressLabel} />
 
           {/* Clean top corners: left bare template icon ONLY; right confirm pill ONLY when generated! */}
-          <View style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
+          <View pointerEvents="box-none" style={[styles.heroTop, keyboardVisible && styles.controlsHidden]}>
             <CanvasActionButton label="切换模板" onPress={() => setTemplatePickerOpen(true)} icon="layers" />
             <CreationSaveButton hideWhenIdle pillLabel="确认" label={localPreview ? "完成创作" : aiCopy.confirmDesign} ready={saveReady} state={saveState} onPress={handleConfirmPress} onAnimationComplete={finishSaveAnimation} />
           </View>
 
           {/* Clean bottom row: left empty, center multi-angle dots ONLY when >1 view, right bare draft icon */}
-          <View style={[styles.heroBottom, keyboardVisible && styles.controlsHidden]}>
-            <View style={styles.cornerSpacer} />
+          <View pointerEvents="box-none" style={[styles.heroBottom, keyboardVisible && styles.controlsHidden]}>
+            <View pointerEvents="none" style={styles.cornerSpacer} />
             {views.count > 1 && !appliedImage ? (
               <Pressable
                 testID="create-view-switcher"
@@ -613,7 +652,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
                   <View key={dotIdx} style={[styles.dot, dotIdx === views.index && styles.dotActive]} />
                 ))}
               </Pressable>
-            ) : <View style={styles.cornerSpacer} />}
+            ) : <View pointerEvents="none" style={styles.cornerSpacer} />}
             <CanvasActionButton label={creationDraftCopy.open} onPress={openDrafts} icon="draft" />
           </View>
 

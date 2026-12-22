@@ -29,12 +29,17 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
  const [visibleMountToken,setVisibleMountToken]=useState<string|null>(null);
  const [bufferingMountToken,setBufferingMountToken]=useState<string|null>(null);
  const [lastForeground,setLastForeground]=useState(foreground);
+ const [lastActive,setLastActive]=useState(active);
  const previousForeground=useRef(foreground);
  const resumeRetryBudget=useRef(0);
  const resumeRetryTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  if(lastForeground!==foreground){
   setLastForeground(foreground);
   if(foreground&&failed){setFailed(false);setAttempt(v=>v+1);}
+ }
+ if(lastActive!==active){
+  setLastActive(active);
+  if(active&&failed){setFailed(false);setAttempt(v=>v+1);}
  }
  const [opacity]=useState(()=>new Animated.Value(paused?0.65:0));
  const position=useRef(playbackMemory.get(identity)?.position??0);

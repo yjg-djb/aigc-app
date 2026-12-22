@@ -17,7 +17,7 @@ import { discoverMessages as copy } from "./discoverMessages.ts";
 
 import type { FeedPlaybackMemory } from "../../shared/content/recommendationFeedback.ts";
 import type { PublicContent } from "../../shared/content/publicContentTypes.ts";
-import { inVideoWindow, visibleVideoIndex } from "../../platform/media/videoWindow.ts";
+import { visibleVideoIndex } from "../../platform/media/videoWindow.ts";
 const viewabilityConfig = { itemVisiblePercentThreshold: 80 };
 const HISTORY_MINIMUM_VISIBLE_MS = 2_000;
 const EMPTY_ID_SET: ReadonlySet<string> = new Set();
@@ -192,14 +192,14 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
       </View>
     </Animated.View>
     <View style={styles.feed} onLayout={event => { measuredHeight.current = event.nativeEvent.layout.height; settleHeight(); }}>
-      {feed.state.status === "loading" ? <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={112} /></View> : null}
+      {feed.state.status === "loading" ? <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={124} /></View> : null}
       {feed.state.status === "error" ? <FeedState title={authenticationRequired ? copy.signInTitle : copy.errorTitle} body={authenticationRequired ? copy.signInBody : copy.errorBody} action={authenticationRequired ? (session.status === "unverified" ? copy.verify : copy.signIn) : copy.retry} busy={authenticationRequired && session.busy} onAction={authenticationRequired ? onOpenAccount : refresh} details={errorMeta(feed.state.error)} /> : null}
       {feed.state.status === "empty" ? <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} /> : null}
       {feed.state.status === "content" && visibleFeedItems.length === 0 ? (
         feed.loadMoreError ? (
           <FeedState title={copy.moreError} body={copy.errorBody} action={copy.retry} onAction={feed.loadMoreError.code === "CONTENT_RECOMMENDATION_REFRESH_REQUIRED" ? refresh : feed.loadMore} details={errorMeta(feed.loadMoreError)} />
         ) : (feed.loadingMore || feed.state.data.nextCursor) ? (
-          <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={112} /></View>
+          <View style={styles.loadingState}><LogoRevealLoading label={copy.loading} width={124} /></View>
         ) : (
           <FeedState title={mode === "following" ? copy.followingEmpty : copy.empty} body={mode === "following" ? copy.followingEmptyBody : copy.emptyBody} action={mode === "following" ? copy.backToRecommend : copy.retry} onAction={() => mode === "following" ? setMode("recommend") : feed.retry()} />
         )
@@ -226,7 +226,7 @@ export function PublicDiscoverScreen({ contentFeedRevision, resetRevision = 0, o
         onEndReachedThreshold={0.4}
         onRefresh={refresh}
         refreshing={false}
-        renderItem={({ item, index }) => <PublicStoryPage onPanelChange={onPanelChange} current={index === activeIndex} onCommentsChange={setCommentsOpen} playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} onBlockAuthor={blockAuthor} onHideContent={hideWork} active={index === activeIndex && !scrolling} inWindow={inVideoWindow(index, activeIndex)} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
+        renderItem={({ item, index }) => <PublicStoryPage onPanelChange={onPanelChange} current={index === activeIndex} onCommentsChange={setCommentsOpen} playbackMemory={playbackMemory.items} onDismissed={feed.removeRecommendation} onBlockAuthor={blockAuthor} onHideContent={hideWork} active={index === activeIndex && !scrolling} inWindow={index === activeIndex} content={item} height={pageHeight} onContentChange={feed.acceptAuthoritative} onOpenContent={id=>{setResume({scope:resumeScope,id:item.id});onOpenContent(id);}} onOpenAccount={onOpenAccount}
           relatedProductsMode={relatedContentId === item.id ? productMode : null}
           onChangeRelatedMode={next => { setRelatedContentId(item.id); setProductMode(next); }}
           onCloseRelatedProducts={() => setProductMode(null)}

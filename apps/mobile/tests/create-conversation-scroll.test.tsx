@@ -79,24 +79,26 @@ it("opens the initial guidance at the top instead of scrolling a large-text user
   expect(scroll.end).not.toHaveBeenCalled();
 });
 
-it("exposes a clean 2-line spec-vault popover on tap and opens the spec sheet on popover tap", async () => {
+it("highlights the product noun in the expandable spec pill, reveals a pure 2-row inline card on tap, and opens the spec sheet on change tap", async () => {
   const { fireEvent } = await import("@testing-library/react");
   const openSheet = vi.fn();
   const view = render(
     <CreateConversation
       {...props}
-      specVault={{ title: "素银极简对戒", summary: "925银 · 14号", priceText: "¥168", hasSpecs: true, onOpenSheet: openSheet }}
+      specVault={{ productKind: "对戒", title: "素银极简对戒", summary: "925银 · 14号", chips: ["925银", "14号"], priceText: "¥168", hasSpecs: true, onOpenSheet: openSheet }}
     />,
   );
-  const vault = view.getByRole("button", { name: "已定规格" });
-  expect(view.queryByRole("button", { name: /素银极简对戒/ })).toBeNull();
-  fireEvent.click(vault);
-  const popover = view.getByRole("button", { name: /素银极简对戒/ });
-  expect(popover.textContent).toContain("素银极简对戒");
-  expect(popover.textContent).toContain("925银 · 14号");
-  expect(popover.textContent).toContain("¥168");
-  expect(popover.textContent).not.toContain("长按");
-  fireEvent.click(popover);
+  const pill = view.getByRole("button", { name: "已定规格" });
+  expect(pill.textContent).toContain("对戒");
+  expect(pill.textContent).toContain("925银 · 14号");
+  expect(view.queryByText("素银极简对戒")).toBeNull();
+  fireEvent.click(pill);
+  expect(view.getByText("素银极简对戒")).toBeDefined();
+  expect(view.getByText("925银")).toBeDefined();
+  expect(view.getByText("14号")).toBeDefined();
+  expect(view.getByText("¥168")).toBeDefined();
+  expect(view.queryByText(/长按/)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "更换规格，素银极简对戒" }));
   expect(openSheet).toHaveBeenCalledTimes(1);
-  expect(view.queryByRole("button", { name: /素银极简对戒/ })).toBeNull();
+  expect(view.queryByText("素银极简对戒")).toBeNull();
 });

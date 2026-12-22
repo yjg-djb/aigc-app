@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, renderHook, waitFor } from "@testing-l
 import { afterEach, expect, it, vi } from "vitest";
 import type { PublicProductListItem } from "../src/shared/catalog/publicCatalogTypes";
 import { ScreenFocusContext } from "../src/platform/navigation/ScreenFocus";
-import { shopTemplatesFromProducts, shuffleShopTemplates } from "../src/features/create/shopTemplates";
+import { extractProductShortKind, shopTemplatesFromProducts, shuffleShopTemplates } from "../src/features/create/shopTemplates";
 import { ShopTemplatePicker } from "../src/features/create/ShopTemplatePicker";
 import { useShopTemplates } from "../src/features/create/useShopTemplates";
 import { testShopCatalog } from "./shop-template-fixtures";
@@ -77,4 +77,20 @@ it("searches the full server catalogue after debounce and does not request perso
   act(() => { hook.result.current.setMode("recommended"); hook.result.current.setQuery("  水滴  "); });
   await waitFor(() => expect(requests.workspace).toHaveBeenCalledWith("recommended", "水滴", undefined));
   expect(hook.result.current.items).toEqual([]);
+});
+
+it("extracts concise product nouns and enriches authenticated templates with price and customization cues", async () => {
+  expect(extractProductShortKind("奶油燕麦色橘猫柴犬插画手机壳", "电子配件")).toBe("手机壳");
+  expect(extractProductShortKind("奶油荔枝纹复古相机造型无线耳机保护壳", "电子配件")).toBe("耳机壳");
+  expect(extractProductShortKind("莫比乌斯光影扭结戒指", "珠宝饰品")).toBe("戒指");
+  expect(extractProductShortKind("冰白水墨雪山连帽滑雪服上衣", "户外运动")).toBe("滑雪服");
+  expect(extractProductShortKind("奶油小熊印花翻领长袖睡衣套装", "服装鞋帽")).toBe("睡衣");
+
+  const item = { id: product.id, title: product.name, productType: product.category, storeName: product.store!.name, coverUrl: product.coverUrl! };
+  requests.workspace.mockResolvedValueOnce({ items: [item], nextCursor: null });
+  requests.list.mockResolvedValueOnce({ value: { items: [product], nextCursor: null } });
+  const hook = renderHook(() => useShopTemplates(true, "synthetic-account-price-enrich"));
+  await waitFor(() => expect(hook.result.current.items).toHaveLength(1));
+  expect(hook.result.current.items[0]?.priceText).toBe("¥100");
+  expect(hook.result.current.items[0]?.customTag).toBe("图案 · 配色");
 });

@@ -33,8 +33,9 @@ export function useCreateViews(template: CreateTemplate, task: AgentTask | null,
   const [selection, setSelection] = useState({ key, index: 0 });
   const count = task ? Math.max(1, assets.length) : Math.max(1, urls.length);
   const index = selection.key === key ? Math.min(selection.index, count - 1) : 0;
-  return { count, index, assetId: assets[index]?.id, source: urls[index] ? { uri: urls[index] } : template.image,
+  return { count, index, urls, assetId: assets[index]?.id, source: urls[index] ? { uri: urls[index] } : template.image,
     loading: gate.active && !current, error: !task && !!current?.error,
     retry: () => setAttempt(value => value + 1),
+    selectIndex: (nextIndex: number) => setSelection({ key, index: Math.max(0, Math.min(count - 1, nextIndex)) }),
     select: (direction: number) => setSelection({ key, index: (index + direction + count) % count }) };
 }

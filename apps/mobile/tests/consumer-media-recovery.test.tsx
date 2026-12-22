@@ -73,6 +73,20 @@ describe("video loading and recovery", () => {
     p.remove.mockImplementation(() => { throw new Error("listener"); });
     expect(control.dispose()).toBe(false);
   });
+  it("does not time out an off-screen preloaded video while paused and enables local disk caching", () => {
+    vi.useFakeTimers();
+    const p = player(), error = vi.fn();
+    const control = createFeedPlayback(p.port, "https://video.example/next.mp4", false, error);
+    expect(p.port.replaceAsync).toHaveBeenCalledWith({ uri: "https://video.example/next.mp4", useCaching: true });
+    vi.advanceTimersByTime(60_000);
+    expect(error).not.toHaveBeenCalled();
+    control.setPlaying(true);
+    vi.advanceTimersByTime(19_999);
+    expect(error).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(error).toHaveBeenCalledOnce();
+    control.dispose();
+  });
 });
 
 function voice() {
