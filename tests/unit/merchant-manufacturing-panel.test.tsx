@@ -42,7 +42,8 @@ describe("store manufacturing editor", () => {
     expect(within(allowed).queryByRole("textbox")).toBeNull();
     fireEvent.click(within(allowed).getByRole("button", { name: "添加可用工艺：电脑刺绣" }));
     const editable = screen.getByRole("group", { name: "可编辑属性（用户可以选的部分）" });
-    fireEvent.click(within(editable).getByRole("button", { name: "+ 印花位置" }));
+    expect(within(editable).queryByRole("button", { name: "+ 颜色" })).toBeNull();
+    fireEvent.click(within(editable).getByRole("button", { name: "+ 图案" }));
     fireEvent.change(within(editable).getByRole("textbox", { name: "添加选项 1" }), { target: { value: "左胸" } });
     fireEvent.click(within(editable).getByRole("button", { name: "添加" }));
     fireEvent.change(within(editable).getByRole("textbox", { name: "添加选项 1" }), { target: { value: "后背" } });
@@ -52,8 +53,38 @@ describe("store manufacturing editor", () => {
     expect(api.saveProductTemplate.mock.calls[0]![1]).toMatchObject({
       base_model: "TEE-01",
       fixed_attributes: [{ key: "fixed_1", label: "版型", value: "宽松落肩" }],
-      editable_attributes: [{ key: "editable_1", label: "印花位置", options: ["左胸", "后背"] }],
+      editable_attributes: [{ key: "editable_1", label: "图案", options: ["左胸", "后背"] }],
       manufacturing_rules: { allowed_processes: ["电脑刺绣"], required_materials: [], forbidden_changes: [], quality_checks: [] },
     });
+  });
+
+  it("enforces craft synonym dedup, max 3 product crafts, and blocks physical spec labels in custom scopes", async () => {
+    const richProfile = { ...profile, process: ["激光刻字", "表面微雕", "3D打印", "热转印"] };
+    api.getManufacturingProfile.mockResolvedValue(richProfile);
+    api.getProductTemplate.mockResolvedValue(context({
+      base_model: "RING-01",
+      status: "draft",
+      fixed_attributes: [],
+      editable_attributes: [],
+      manufacturing_rules: { allowed_processes: [], required_materials: [], forbidden_changes: [], quality_checks: [] },
+    }));
+    panel();
+    const processes = await screen.findByRole("group", { name: "工艺" });
+    fireEvent.change(within(processes).getByRole("textbox", { name: "自定义工艺" }), { target: { value: "激光雕刻" } });
+    fireEvent.click(within(processes).getByRole("button", { name: "添加" }));
+    expect(within(processes).getByRole("alert")).toHaveTextContent("与已有工艺「激光刻字」同义");
+
+    fireEvent.change(screen.getAllByRole("combobox")[1]!, { target: { value: product.id } });
+    const allowed = await screen.findByRole("group", { name: "可用工艺" });
+    fireEvent.click(within(allowed).getByRole("button", { name: "添加可用工艺：激光刻字" }));
+    fireEvent.click(within(allowed).getByRole("button", { name: "添加可用工艺：表面微雕" }));
+    fireEvent.click(within(allowed).getByRole("button", { name: "添加可用工艺：3D打印" }));
+    expect(within(allowed).getByText("已选 3/3")).toBeInTheDocument();
+    expect(within(allowed).getByRole("button", { name: "添加可用工艺：热转印" })).toBeDisabled();
+
+    const editable = screen.getByRole("group", { name: "可编辑属性（用户可以选的部分）" });
+    fireEvent.change(within(editable).getByRole("textbox", { name: "自定义可定制内容" }), { target: { value: "颜色" } });
+    fireEvent.click(within(editable).getByRole("button", { name: "添加内容" }));
+    expect(within(editable).getByRole("alert")).toHaveTextContent("属于商品基础规格");
   });
 });

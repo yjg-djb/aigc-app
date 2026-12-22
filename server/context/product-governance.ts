@@ -143,7 +143,40 @@ function bounded(value: unknown,label: string,min: number,max: number,required=t
 function money(value: unknown,label: string): number { const result=Number(value);if (!Number.isFinite(result) || result<0 || result>99_999_999) throw productGovernanceError(`${label}无效`);return Math.round(result*100)/100; }
 function nonnegativeInteger(value: unknown,label: string,max=1_000_000): number { const result=Number(value);if (!Number.isInteger(result) || result<0 || result>max) throw productGovernanceError(`${label}无效`);return result; }
 function object(value: unknown): Record<string,unknown> { return value && typeof value==="object" && !Array.isArray(value) ? value as Record<string,unknown> : {}; }
-function stringObject(value: unknown): Record<string,string> { return Object.fromEntries(Object.entries(object(value)).map(([key,item])=>[key,String(item)])); }
+const CANONICAL_VARIANT_ATTRIBUTE_KEYS: Readonly<Record<string, string>> = Object.freeze({
+  颜色: "color",
+  主色: "color",
+  色系: "color",
+  color: "color",
+  colour: "color",
+  tone: "color",
+  尺寸: "size",
+  尺码: "size",
+  size: "size",
+  材质: "material",
+  面料: "material",
+  材质成分: "material",
+  material: "material",
+  型号: "model",
+  适配型号: "model",
+  model: "model",
+});
+export function canonicalVariantAttributeKey(rawKey: string): string {
+  const trimmed = String(rawKey ?? "").trim();
+  if (!trimmed) return "";
+  const lower = trimmed.toLowerCase();
+  return Object.hasOwn(CANONICAL_VARIANT_ATTRIBUTE_KEYS, lower) ? CANONICAL_VARIANT_ATTRIBUTE_KEYS[lower]! : trimmed;
+}
+export function normalizeVariantAttributes(value: unknown): Record<string,string> {
+  const result: Record<string, string> = {};
+  for (const [rawKey, rawItem] of Object.entries(object(value))) {
+    const key = canonicalVariantAttributeKey(rawKey);
+    const val = String(rawItem ?? "").trim();
+    if (!key || !val) continue;
+    if (!(key in result)) result[key] = val;
+  }
+  return result;
+}
 function status(value: unknown): ProductStatus { const result=String(value || "draft") as ProductStatus;if (!["draft","pending_review","active","rejected","archived","suspended"].includes(result)) throw productGovernanceError("商品状态无效");return result; }
 function optionalUuid(value:unknown,current:string|null|undefined,label:string):string|null { if(value===undefined)return current??null;if(value===null||String(value).trim()==="")return null;return requireProductUuid(value,label); }
 
@@ -335,9 +368,12 @@ function assertAllowedVariantImageUrl(image: string | null): void {
 
 export function normalizeVariant(body: Record<string,unknown>): ProductVariantInput {
   const image=bounded(body.image_url,"规格图片",0,2048,false);assertAllowedVariantImageUrl(image);
+  const rawSpec = object(body.manufacturing_spec);
+  const { process: _deadProcess, ...cleanSpec } = rawSpec;
+  void _deadProcess;
   return { name:bounded(body.name,"规格名称",1,100) || "规格",sku:bounded(body.sku,"规格 SKU",0,80,false),barcode:bounded(body.barcode,"条码",0,80,false),image_url:image,
-    attributes:stringObject(body.attributes),price:money(body.price,"规格价格"),stock:nonnegativeInteger(body.stock,"库存"),low_stock_threshold:nonnegativeInteger(body.low_stock_threshold ?? 5,"低库存阈值"),
-    weight_grams:body.weight_grams===null || body.weight_grams===undefined ? null : nonnegativeInteger(body.weight_grams,"重量",10_000_000),manufacturing_spec:object(body.manufacturing_spec) };
+    attributes:normalizeVariantAttributes(body.attributes),price:money(body.price,"规格价格"),stock:nonnegativeInteger(body.stock,"库存"),low_stock_threshold:nonnegativeInteger(body.low_stock_threshold ?? 5,"低库存阈值"),
+    weight_grams:body.weight_grams===null || body.weight_grams===undefined ? null : nonnegativeInteger(body.weight_grams,"重量",10_000_000),manufacturing_spec:cleanSpec };
 }
 
 export function normalizeVariantGeneration(body: Record<string,unknown>): ProductVariantGenerationInput {
@@ -345,7 +381,7 @@ export function normalizeVariantGeneration(body: Record<string,unknown>): Produc
   if(rawAxes.length<1||rawAxes.length>3)throw productGovernanceError("规格组合需要设置 1 到 3 个销售属性");
   const usedKeys=new Set<string>();
   const axes=rawAxes.map((value,index)=>{
-    const axis=object(value),key=String(axis.key||"").trim(),label=String(axis.label||"").trim();
+    const axis=object(value),key=canonicalVariantAttributeKey(String(axis.key||"")),label=String(axis.label||"").trim();
     const values=[...new Set((Array.isArray(axis.values)?axis.values:[]).map(item=>String(item??"").trim()).filter(Boolean))];
     if(!key||key.length>40||!label||label.length>40)throw productGovernanceError(`第 ${index+1} 个销售属性的名称不正确`);
     if(usedKeys.has(key))throw productGovernanceError(`销售属性“${label}”重复`);
@@ -366,7 +402,7 @@ export function normalizeVariantGeneration(body: Record<string,unknown>): Produc
 }
 
 export function variantAttributeSignature(attributes:Readonly<Record<string,string>>):string{
-  return Object.entries(attributes).map(([key,value])=>[key.trim(),String(value).trim()] as const).filter(([key,value])=>key&&value).sort(([left],[right])=>left.localeCompare(right,"zh-CN")).map(([key,value])=>`${key}=${value}`).join("|");
+  return Object.entries(normalizeVariantAttributes(attributes)).sort(([left],[right])=>left.localeCompare(right,"zh-CN")).map(([key,value])=>`${key}=${value}`).join("|");
 }
 
 /** Rule 2: Active product edits within ±20% price and/or shipping/fulfillment metadata apply review-free. */
@@ -448,8 +484,15 @@ export function classifyVariantEditReviewTier(
 ): ProductEditTierDecision {
   const changedFields: string[] = [];
   const reviewRequiredFields: string[] = [];
-  const compareVal = (field: typeof VARIANT_COMPLIANCE_FIELDS[number], source: Record<string, unknown>) =>
-    field === "manufacturing_spec" ? stripVariantSaleControlKeys((source[field] as Record<string, unknown>) || {}) : (source[field] ?? null);
+  const compareVal = (field: typeof VARIANT_COMPLIANCE_FIELDS[number], source: Record<string, unknown>) => {
+    if (field === "manufacturing_spec") {
+      const { process: _deadProcess, ...cleaned } = stripVariantSaleControlKeys((source[field] as Record<string, unknown>) || {});
+      void _deadProcess;
+      return cleaned;
+    }
+    if (field === "attributes") return normalizeVariantAttributes(source[field]);
+    return source[field] ?? null;
+  };
 
   for (const field of VARIANT_COMPLIANCE_FIELDS) {
     const prev = compareVal(field, current as unknown as Record<string, unknown>);
@@ -595,7 +638,7 @@ export function buildProductReviewChangeDiff(
   return diffs;
 }
 
-/** Sale-pause flags stored in manufacturing_spec never alter AI template geometry/process compatibility. */
+/** Sale-pause flags stored in manufacturing_spec never alter compliance or AI template compatibility. */
 export function stripVariantSaleControlKeys(spec: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> {
   const { sale_paused: _paused, pre_pause_stock: _preStock, ...rest } = spec;
   void _paused;

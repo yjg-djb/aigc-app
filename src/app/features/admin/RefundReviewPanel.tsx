@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentSession, onAuthStateChange, type AuthSession } from "../../services/identity";
+import { canOpenPlatformPanel, parsePermissionsEffectKey, permissionsEffectKey } from "./platformPermissions";
 import { createRefundReviewApi, refundWorkLabels, refundProviderLabels, type RefundProvider, type RefundOperation, type RefundReviewApi } from "./refundReviewApi";
 import { useRefundReview } from "./useRefundReview";
 
@@ -41,19 +42,41 @@ export function RefundReviewPage({ api, provider = "wechatpay" }: { api: RefundR
   </section>;
 }
 
-export function RefundReviewPanel({ provider = "wechatpay" }: { provider?: RefundProvider }) {
+const REFUND_REVIEW_REQUIRED_PERMISSIONS = ["platform.finance.read", "platform.finance.manage"] as const;
+
+export function RefundReviewPanel({
+  provider = "wechatpay",
+  permissions,
+}: {
+  provider?: RefundProvider;
+  permissions?: readonly string[] | null;
+}) {
   const [connection, setConnection] = useState<{ id: number; provider: RefundProvider; api: RefundReviewApi } | null>(null), [message, setMessage] = useState("正在核验管理员身份…");
+  const permissionsKey = permissionsEffectKey(permissions);
   useEffect(() => {
     let active = true, version = 0, revoke = () => {};
+    const resolvedPermissions = parsePermissionsEffectKey(permissionsKey);
     const apply = (session: AuthSession | null) => {
       revoke(); const id = ++version; setConnection(null);
-      if (!session || session.user.app_metadata.role !== "admin" || session.assuranceLevel !== "aal2") { setMessage("退款核对需要管理员身份及双重验证，请重新登录后进入。"); return; }
+      const decision = canOpenPlatformPanel(session, {
+        permissions: resolvedPermissions,
+        requiredPermissions: REFUND_REVIEW_REQUIRED_PERMISSIONS,
+      });
+      if (!decision.allowed) {
+        setMessage(
+          decision.reason === "permission_denied"
+            ? "当前平台角色无退款核对权限，请联系管理员调整岗位权限。"
+            : "退款核对需要管理员身份及双重验证，请重新登录后进入。",
+        );
+        return;
+      }
+      if (!session) return;
       let valid = true; revoke = () => { valid = false; };
       setConnection({ id, provider, api: createRefundReviewApi({ accessToken: session.access_token, isCurrent: () => active && valid }, provider) });
     };
     const unsubscribe = onAuthStateChange(session => { if (active) apply(session); });
     void getCurrentSession().then(session => { if (active && version === 0) apply(session); }).catch(() => { if (active && version === 0) setMessage("管理员身份读取失败，请重新进入后重试。"); });
     return () => { active = false; revoke(); unsubscribe(); };
-  }, [provider]);
+  }, [provider, permissionsKey]);
   return connection?.provider === provider ? <RefundReviewPage key={`${provider}:${connection.id}`} api={connection.api} provider={provider}/> : <p role="status" className="mt-4 rounded-2xl bg-white p-4 text-sm leading-6 text-slate-700 ring-1 ring-slate-200">{message}</p>;
 }

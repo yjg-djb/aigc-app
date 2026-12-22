@@ -20,6 +20,25 @@ export function isOpenEndedExpiry(value?: string | null): boolean {
   return !!value && Date.parse(value) === Date.parse(OPEN_ENDED_EXPIRY);
 }
 
+/** True for both the canonical permanent sentinel and any legacy 9999-12-31* open-ended timestamp. */
+export function isLongTermExpiryDisplay(value?: string | null): boolean {
+  if (!value) return false;
+  if (isOpenEndedExpiry(value)) return true;
+  const trimmed = value.trim();
+  if (/^9999-12-31(?:$|[T\s])/u.test(trimmed)) return true;
+  const parsed = Date.parse(trimmed);
+  if (!Number.isFinite(parsed)) return false;
+  return beijingDate(parsed) >= "9999-12-31";
+}
+
+/** Formats a qualification or authorization expiry for platform display; any 9999-12-31* date shows as "长期有效". */
+export function formatQualificationExpiryDisplay(value?: string | null, fallback = "未登记"): string {
+  if (!value) return fallback;
+  if (isLongTermExpiryDisplay(value)) return "长期有效";
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? beijingDate(parsed) : fallback;
+}
+
 export function qualificationTerm(value?: string | null): string {
   if (isOpenEndedExpiry(value)) return OPEN_ENDED_TERM;
   const time = Date.parse(value || "");

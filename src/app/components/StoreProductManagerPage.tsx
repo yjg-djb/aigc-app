@@ -36,7 +36,16 @@ const MerchantProductVariantManager=lazy(()=>import("../features/catalog/Merchan
 const MerchantProductImportPanel=lazy(()=>import("../features/catalog/MerchantProductImportPanel").then(module=>({default:module.MerchantProductImportPanel})));
 
 import { MerchantCommerceRulesFields } from "../features/catalog/MerchantCommerceRulesFields";
-import { NEW_COMMERCE_RULE_FORM, commerceRuleFormIssue, commerceRulePatch, readCommerceRuleForm, type CommerceRuleForm } from "../features/catalog/merchantCommerceRules";
+import { NEW_COMMERCE_RULE_FORM, commerceRuleUiIssue, commerceRulePatch, readCommerceRuleForm, type CommerceRuleForm } from "../features/catalog/merchantCommerceRules";
+import {
+  PRODUCT_NAME_MAX_WIDTH,
+  applyProductDisplayMode,
+  readProductDisplayMode,
+  validateProductNameVisualWidth,
+  visualCharCount,
+  type ProductDisplayMode,
+} from "../features/merchant/appInputLimits";
+import { ProductDisplayModeField } from "../features/merchant/ProductDisplayModeField";
 
 type ProductDraft = Omit<MarketApiProduct, "id" | "store_id" | "created_at" | "updated_at">;
 export type ProductForm = {
@@ -55,6 +64,8 @@ export type ProductForm = {
   material: string;
   size: string;
   description: string;
+  displayMode: ProductDisplayMode;
+  displayModeDirty: boolean;
   categoryId: string|null;
   policyMode: MerchantProductPolicySelection["mode"];
   brandId: string|null;
@@ -67,7 +78,11 @@ export interface LiveProductEditTier {
   readonly reasons: readonly string[];
 }
 
-export function evaluateLiveProductEditTier(editing: MarketApiProduct | null, form: ProductForm, commerceRulesDirty: boolean): LiveProductEditTier | null {
+export function evaluateLiveProductEditTier(
+  editing: MarketApiProduct | null,
+  form: Omit<ProductForm, "displayMode" | "displayModeDirty"> & Partial<Pick<ProductForm, "displayMode" | "displayModeDirty">>,
+  commerceRulesDirty: boolean,
+): LiveProductEditTier | null {
   if (!editing || editing.status !== "active") return null;
   const reasons: string[] = [];
   if ((form.sku.trim() || null) !== (editing.sku || null)) reasons.push("SKU");
@@ -84,6 +99,13 @@ export function evaluateLiveProductEditTier(editing: MarketApiProduct | null, fo
   if (commerceRulesDirty) reasons.push("定制计价规则");
   if (form.material.trim() !== String(editing.metadata?.material || "").trim()) reasons.push("材质信息");
   if (form.size.trim() !== String(editing.metadata?.size || "").trim()) reasons.push("尺寸信息");
+  if (form.displayModeDirty && form.displayMode) {
+    const prevAttrs = editing.catalog_attributes || {};
+    const nextAttrs = applyProductDisplayMode(form.displayMode, editing.catalog_attributes);
+    if (JSON.stringify(Object.entries(prevAttrs).sort()) !== JSON.stringify(Object.entries(nextAttrs).sort())) {
+      reasons.push("APP 展示方式");
+    }
+  }
 
   const curPrice = Number(editing.base_price || 0);
   const nextPrice = Number(form.price || 0);
@@ -126,6 +148,8 @@ const EMPTY_FORM: ProductForm = {
   material: "",
   size: "",
   description: "",
+  displayMode: "none",
+  displayModeDirty: false,
   categoryId:null,
   policyMode:"none",
   brandId:null,
@@ -149,6 +173,8 @@ function productToForm(product: MarketApiProduct): ProductForm {
     material: String(product.metadata?.material || ""),
     size: String(product.metadata?.size || ""),
     description: product.description || "",
+    displayMode: readProductDisplayMode(product.catalog_attributes),
+    displayModeDirty: false,
     categoryId:product.category_id||null,
     policyMode:product.ip_license_id?"licensed":product.brand_id?"owned":"none",
     brandId:product.brand_id||null,
@@ -230,7 +256,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
   const [editing, setEditing] = useState<MarketApiProduct | null>(null);
   const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [commerceRules, setCommerceRules] = useState<CommerceRuleForm>(NEW_COMMERCE_RULE_FORM);
-  const commerceIssue = commerceRuleFormIssue(commerceRules);
+  const commerceIssue = commerceRuleUiIssue(commerceRules);
   const [loading, setLoading] = useState(true);
   const [loadingMore,setLoadingMore]=useState(false);
   const [nextCursor,setNextCursor]=useState<string|null>(null);
@@ -270,11 +296,23 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
   const loadMoreProducts=useCallback(()=>{if(nextCursor&&!loadingMore)void loadOwnProducts({status:filter,query,cursor:nextCursor,append:true});},[filter,query,loadOwnProducts,loadingMore,nextCursor]);
   const policySelection=useMemo<MerchantProductPolicySelection>(()=>({mode:form.policyMode,brandId:form.brandId,licenseId:form.licenseId,categoryId:form.categoryId}),[form.brandId,form.categoryId,form.licenseId,form.policyMode]);
   const policyIssue=useMemo(()=>merchantPolicySelectionIssue(policySelection,policyOptions),[policyOptions,policySelection]);
-  const publishIssues = useMemo(() => [...productFormPublishIssues(form,categoryAuthorityReady),...(policyIssue?[`授权：${policyIssue}`]:[])], [categoryAuthorityReady,form,policyIssue]);
+  const nameVisualWidth = useMemo(() => visualCharCount(form.name), [form.name]);
+  const nameChanged = !editing || form.name.trim() !== editing.name.trim();
+  const nameIssue = useMemo(
+    () => (nameChanged && form.name.trim() ? validateProductNameVisualWidth(form.name) : null),
+    [nameChanged, form.name],
+  );
+  const nameLegacyHint = !nameChanged && nameVisualWidth > PRODUCT_NAME_MAX_WIDTH
+    ? `当前历史商品名称为 ${nameVisualWidth} 字，修改名称时需精简至 ${PRODUCT_NAME_MAX_WIDTH} 字以内以适配 APP 展示。`
+    : null;
+  const publishIssues = useMemo(() => [...productFormPublishIssues(form,categoryAuthorityReady),...(nameIssue?["符合字数要求的名称"]:[]),...(policyIssue?[`授权：${policyIssue}`]:[])], [categoryAuthorityReady,form,nameIssue,policyIssue]);
   const handleCategoryAuthorityChange=useCallback((ready:boolean)=>setCategoryAuthorityReady(ready),[]);
 
   const updateForm = <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => {
     setForm(current => ({ ...current, [key]: value }));
+  };
+  const setDisplayMode = (displayMode: ProductDisplayMode) => {
+    setForm(current => ({ ...current, displayMode, displayModeDirty: true }));
   };
 
   const liveEditTier = useMemo(
@@ -306,6 +344,9 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
       delivery_max_days: deliveryMaxDays,
       after_sales_summary: afterSalesSummary,
       customizable: isExemptLive ? (editing.customizable !== false) : form.customizable,
+      ...(!isExemptLive && (form.displayModeDirty || form.displayMode !== "none")
+        ? { catalog_attributes: applyProductDisplayMode(form.displayMode, editing?.catalog_attributes) }
+        : {}),
       ...(isExemptLive ? {} : commerceRulePatch(commerceRules, editing?.customization_schema)),
       status,
       metadata: isExemptLive
@@ -376,6 +417,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
   };
 
   const saveProduct = async (status: ProductForm["status"]) => {
+    if (nameIssue) { setNotice(nameIssue); return; }
     if (commerceIssue) { setNotice(commerceIssue); return; }
     if (status === "pending_review" && publishIssues.length) {
       setNotice(`暂不能提交审核，请补充：${publishIssues.join("、")}`);
@@ -385,7 +427,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     const signature=JSON.stringify({operation:editing?"update":"create",productId:editing?.id||null,expectedUpdatedAt:editing?.updated_at||null,data});
     const key=productIntent.keyFor(signature);
     const success = status === "active"
-      ? "免审修改已即时生效，原商品与 AI 模板保持正常售卖"
+      ? "免审修改已即时生效，原商品与定制模板保持正常售卖"
       : status === "pending_review"
         ? editing?.status === "active" ? "商品修改已提交审核，审核期间原版本继续销售" : "商品已提交平台审核"
         : editing?.status === "active" ? "商品已下架并保存为草稿" : editing?.status === "pending_review" ? "商品已撤回并保存为草稿" : "商品草稿已保存";
@@ -407,6 +449,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
       startVariants(editing);
       return;
     }
+    if (nameIssue) { setNotice(nameIssue); return; }
     if (commerceIssue) { setNotice(commerceIssue); return; }
     if (!form.name.trim()) { setNotice("请先填写商品名称，再保存并配置规格与库存"); return; }
     const data = draft("draft");
@@ -494,7 +537,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     store, mode, setMode, onChanged, onVariantsChanged: handleVariantsChanged, products, filter, setFilter, query, setQuery, counts, loading, loadingMore, listError, continuationError, hasMore, nextCursor,
     loadMoreProducts, retryProducts: () => void loadOwnProducts({ status: filter, query }),
     retryManufacturingProducts: () => void loadOwnProducts({ status: "all", cursor: nextCursor, append: Boolean(nextCursor) }), refreshAfterImport,
-    startNew, startEdit, startDuplicate, startVariants, saveAndOpenVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm, liveEditTier,
+    startNew, startEdit, startDuplicate, startVariants, saveAndOpenVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm, setDisplayMode, liveEditTier,
+    nameVisualWidth, nameIssue, nameLegacyHint,
     setCategory: selection => setForm(current => ({ ...current, category: selection.categoryName, categoryId: selection.categoryId })),
     setPolicy: selection => setForm(current => ({ ...current, policyMode: selection.mode, brandId: selection.brandId, licenseId: selection.licenseId })),
     onCategoryAuthorityChange: handleCategoryAuthorityChange, commerceRules, setCommerceRules, commerceIssue, publishIssues, saveProduct, uploadCover, uploadGallery, setGallery, setCoverFromGallery,
@@ -617,9 +661,17 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
             <section className="rounded-[22px] bg-white p-4 shadow-sm ring-1 ring-slate-100">
               <div className="mb-3 flex items-center gap-2"><Package size={17} /><h2 className="text-[15px] font-extrabold">{editing ? "编辑商品" : "新增商品"}</h2></div>
               <div className="grid grid-cols-2 gap-2">
-                <input value={form.name} onChange={event => updateForm("name", event.target.value)} placeholder="商品名称 *" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
+                <div className="col-span-2 space-y-1">
+                  <div className="relative">
+                    <input value={form.name} onChange={event => updateForm("name", event.target.value)} placeholder="商品名称 *" className="h-11 w-full rounded-[14px] bg-slate-50 pl-3 pr-16 text-[13px] outline-none ring-1 ring-slate-200" />
+                    <span className={`pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium tabular-nums ${nameIssue ? "text-rose-700" : "text-slate-400"}`}>{nameVisualWidth}/{PRODUCT_NAME_MAX_WIDTH} 字</span>
+                  </div>
+                  {nameIssue && <p role="alert" className="text-[11px] font-medium text-rose-700">{nameIssue}</p>}
+                  {!nameIssue && nameLegacyHint && <p className="text-[11px] text-amber-700">{nameLegacyHint}</p>}
+                </div>
                 <input value={form.sku} onChange={event => updateForm("sku", event.target.value)} placeholder="SKU（可自动生成）" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <Suspense fallback={<div role="status" aria-live="polite" className="col-span-2 flex min-h-11 items-center rounded-[14px] bg-slate-50 px-3 text-[11px] font-bold text-slate-500">正在准备平台商品分类</div>}><MerchantProductCategoryField categoryId={form.categoryId} categoryName={form.category} disabled={busy} onAuthorityChange={handleCategoryAuthorityChange} onChange={selection=>setForm(current=>({...current,category:selection.categoryName,categoryId:selection.categoryId}))}/></Suspense>
+                <div className="col-span-2"><ProductDisplayModeField value={form.displayMode} disabled={busy || uploading} onChange={setDisplayMode} /></div>
                 <input value={form.price} onChange={event => updateForm("price", event.target.value)} inputMode="decimal" placeholder="价格 *" className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200" />
                 <select value={form.customizable ? "custom" : "direct"} onChange={event => updateForm("customizable", event.target.value === "custom")} className="col-span-2 h-11 rounded-[14px] bg-slate-50 px-3 text-[13px] outline-none ring-1 ring-slate-200"><option value="custom">支持定制</option><option value="direct">仅直接购买</option></select>
                 <MerchantCommerceRulesFields value={commerceRules} disabled={busy || uploading} onChange={setCommerceRules} />
@@ -633,8 +685,8 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
               {editing?.status === "rejected" && editing.review_reason && <div className="mt-3 rounded-[14px] bg-rose-50 px-3 py-2.5 text-[10px] font-bold leading-4 text-rose-700">上次驳回原因：{editing.review_reason}</div>}
               {editing?.status === "pending_review" && <div className="mt-3 rounded-[14px] bg-indigo-50 px-3 py-2.5 text-[10px] font-bold leading-4 text-indigo-700">商品正在审核。若要修改内容，请先撤回为草稿；当前表单的修改会在点击“撤回并存草稿”时保存。</div>}
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button disabled={busy || uploading || Boolean(commerceIssue) || !form.name.trim()} onClick={() => void saveProduct("draft")} className="h-11 rounded-[15px] bg-white text-[12px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-40">{busy ? "正在保存..." : editing?.status === "active" ? "下架并存草稿" : editing?.status === "pending_review" ? "撤回并存草稿" : "保存草稿"}</button>
-                <button disabled={busy || uploading || Boolean(commerceIssue) || publishIssues.length > 0 || editing?.status === "pending_review"} onClick={() => void saveProduct("pending_review")} className="h-11 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-35">{busy ? "正在提交..." : editing?.status === "active" ? "提交修改复审" : editing?.status === "pending_review" ? "审核中" : "提交平台审核"}</button>
+                <button disabled={busy || uploading || Boolean(nameIssue) || Boolean(commerceIssue) || !form.name.trim()} onClick={() => void saveProduct("draft")} className="h-11 rounded-[15px] bg-white text-[12px] font-extrabold text-slate-700 ring-1 ring-slate-200 disabled:opacity-40">{busy ? "正在保存..." : editing?.status === "active" ? "下架并存草稿" : editing?.status === "pending_review" ? "撤回并存草稿" : "保存草稿"}</button>
+                <button disabled={busy || uploading || Boolean(nameIssue) || Boolean(commerceIssue) || publishIssues.length > 0 || editing?.status === "pending_review"} onClick={() => void saveProduct("pending_review")} className="h-11 rounded-[15px] bg-slate-950 text-[12px] font-extrabold text-white disabled:cursor-not-allowed disabled:opacity-35">{busy ? "正在提交..." : editing?.status === "active" ? "提交修改复审" : editing?.status === "pending_review" ? "审核中" : "提交平台审核"}</button>
               </div>
             </section>
 

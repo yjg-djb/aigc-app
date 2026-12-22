@@ -4,7 +4,7 @@ import { managementLabel } from "./managementLabels";
 import { getMerchantStore, updateMerchantStore } from "../merchant/api";
 import { uploadProductImage } from "../catalog/api";
 import type { MerchantStore, StoreReturnAddress } from "../merchant/types";
-import { isOpenEndedExpiry, OPEN_ENDED_TERM, qualificationExpiry, qualificationStateLabel, storeQualification } from "./storeQualification";
+import { formatQualificationExpiryDisplay, isLongTermExpiryDisplay, OPEN_ENDED_TERM, qualificationExpiry, qualificationStateLabel, storeQualification } from "./storeQualification";
 import { listStoreRenewals, submitStoreRenewal, uploadStoreLicenseFile, type StoreQualificationRenewalRecord } from "./trustApi";
 import { PrivateTrustImage } from "./PrivateTrustImage";
 
@@ -229,7 +229,7 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
       .then(() => setNotice("店铺编号已复制。"), () => setError("无法复制，请手动选择编号：" + store.id));
 
   const qualification = storeQualification(store);
-  const permanent = isOpenEndedExpiry(store.qualification_expires_at);
+  const permanent = isLongTermExpiryDisplay(store.qualification_expires_at);
   const stateTone =
     qualification.state === "current"
       ? "bg-emerald-50 text-emerald-700"
@@ -611,7 +611,7 @@ export function StoreProfile({ store, onChanged }: { store: MerchantStore; onCha
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500">
-                        申请有效期 {isOpenEndedExpiry(item.requested_expires_at) ? "长期有效" : new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(item.requested_expires_at))}
+                        申请有效期 {formatQualificationExpiryDisplay(item.requested_expires_at, "--")}
                       </p>
                       {item.license_file_id && (
                         <PrivateTrustImage path={`/api/merchant/qualification-files/${item.license_file_id}/content`} label="续期执照" className="h-16 w-24 rounded border border-slate-200 object-cover bg-white" />

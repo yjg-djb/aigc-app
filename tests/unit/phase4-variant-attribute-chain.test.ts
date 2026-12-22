@@ -243,14 +243,14 @@ describe("Phase 4 server & Store Console variant-attribute chain", () => {
     expect(form.extraAttributes).toEqual([{ key: "版型", value: "宽松廓形" }]);
 
     const input = variantFormToInput(form, existing.manufacturing_spec);
-    expect(input.attributes).toEqual({ 颜色: "冰川蓝", 材质: "三层压胶", 尺寸: "M", 版型: "宽松廓形" });
+    expect(input.attributes).toEqual({ color: "冰川蓝", material: "三层压胶", size: "M", 版型: "宽松廓形" });
     expect(input.image_url).toBe("https://cdn.example.test/ski-blue.png");
     expect(input.manufacturing_spec).toMatchObject({
       material: "三层压胶",
-      process: "压胶",
       sale_paused: true,
       pre_pause_stock: 20,
     });
+    expect(input.manufacturing_spec).not.toHaveProperty("process");
   });
 
   it("groups variants by color or material for batch photo sync", () => {

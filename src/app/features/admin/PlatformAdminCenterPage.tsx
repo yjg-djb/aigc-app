@@ -15,12 +15,14 @@ import {
 } from "./api";
 import type { AuditEvent, PlatformAccess, PlatformOverview, PolicyResource, PolicySummary, RoleAssignment, TakeoverPlan } from "./types";
 import { OperationsObservabilityPanel } from "./OperationsObservabilityPanel";
+import { hasPlatformPermission } from "./platformPermissions";
 import { RefundReviewPanel } from "./RefundReviewPanel";
+import { WechatpayRefundPanel } from "./WechatpayRefundPanel";
 import { platformRoleLabel } from "../management/managementLabels";
 
 const PrivateRecoveryPanel = lazy(() => import("./PrivateRecoveryPanel").then(module => ({ default: module.PrivateRecoveryPanel })));
 
-type Section = "overview" | "roles" | "takeover" | "policies" | "operations" | "alipay-refunds" | "private-recovery" | "audit";
+type Section = "overview" | "roles" | "takeover" | "policies" | "operations" | "alipay-refunds" | "wechatpay-refunds" | "private-recovery" | "audit";
 
 const sections: [Section, string, typeof ShieldCheck][] = [
   ["overview", "总览", ShieldCheck],
@@ -29,6 +31,7 @@ const sections: [Section, string, typeof ShieldCheck][] = [
   ["policies", "敏感词与策略", Scale],
   ["operations", "运行监控", Activity],
   ["alipay-refunds", "支付宝退款", RefreshCw],
+  ["wechatpay-refunds", "微信退款", RefreshCw],
   ["private-recovery", "AI 产物复核", Activity],
   ["audit", "不可变审计", History],
 ];
@@ -84,7 +87,12 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
   const isConsole = layout === "console";
   const [section, setSection] = useState<Section>(() => {
     if (typeof window === "undefined") return "overview";
-    const tab = new URLSearchParams(window.location.search).get("tab");
+    const params = new URLSearchParams(window.location.search);
+    const tab = params.get("tab")?.trim().toLowerCase() ?? "";
+    const channel = params.get("channel")?.trim().toLowerCase() ?? "";
+    if (tab === "wechatpay-refunds" || tab === "wechat-refunds" || (tab === "refunds" && (channel.includes("wechat") || channel === "wx"))) {
+      return "wechatpay-refunds";
+    }
     if (tab === "refunds" || tab === "alipay-refunds") return "alipay-refunds";
     return "overview";
   });
@@ -109,7 +117,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
   const [ruleDecision, setRuleDecision] = useState<"review" | "block">("review");
   const [ruleReason, setRuleReason] = useState("");
 
-  const can = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
+  const can = (permission: string) => hasPlatformPermission(access?.permissions, permission);
 
   const loadAudit = useCallback(async (filters: { permission: string; action: string; resourceType: string }, cursor?: string | null, append = false) => {
     setAuditBusy(true);
@@ -253,6 +261,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
       (id === "policies" && can("platform.policy.read")) ||
       (id === "operations" && can("platform.observability.read")) ||
       (id === "alipay-refunds" && can("platform.finance.read")) ||
+      (id === "wechatpay-refunds" && can("platform.finance.read")) ||
       (id === "private-recovery" && (can("platform.ai.read") || can("platform.ai.manage"))) ||
       (id === "audit" && can("platform.audit.read")),
   );
@@ -271,7 +280,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
           </button>
           <div className="text-center">
             <h1 className="text-[18px] font-extrabold">平台治理中心</h1>
-            <p className="text-[10px] text-slate-400">PostgreSQL 权限、接管、策略与不可变审计</p>
+            <p className="text-[10px] text-slate-400">角色授权、安全策略与操作审计</p>
           </div>
           <button onClick={() => void load()} disabled={loading} className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 disabled:opacity-40" aria-label="刷新平台治理数据">
             <RefreshCw aria-hidden="true" size={15} />
@@ -325,7 +334,11 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-600">
                 <p><strong className="text-slate-800">当前角色：</strong>{access?.roles.map(platformRoleLabel).join("、") || "无"}</p>
-                <p><strong className="text-slate-800">权限来源：</strong>{access?.source} · <strong className="text-slate-800">验证等级：</strong>{access?.aal}</p>
+                <p>
+                  <strong className="text-slate-800">权限来源：</strong>{access?.source === "postgres" ? "平台权限库" : (access?.source || "平台权限")}
+                  {" · "}
+                  <strong className="text-slate-800">安全验证：</strong>{access?.aal === "aal2" ? "已完成二次验证" : "基础验证"}
+                </p>
                 <p><strong className="text-slate-800">检查时间：</strong>{overview?.checked_at ? new Date(overview.checked_at).toLocaleString("zh-CN") : "--"}</p>
               </div>
             </section>
@@ -336,7 +349,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <h3 className="text-sm font-bold text-slate-900">快速岗位授权</h3>
                 <div className="mt-3 flex flex-wrap gap-2.5">
-                  <input value={targetUser} onChange={event => setTargetUser(event.target.value)} placeholder="目标平台管理账号 UUID" className="h-9 min-w-[260px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-500 focus:bg-white" />
+                  <input value={targetUser} onChange={event => setTargetUser(event.target.value)} placeholder="目标平台管理账号编号" className="h-9 min-w-[260px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-500 focus:bg-white" />
                   <select value={targetRole} onChange={event => setTargetRole(event.target.value)} className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-800">
                     <option value="auditor">只读审计</option>
                     <option value="merchant_reviewer">店铺审核</option>
@@ -379,9 +392,9 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
               ) : (
               <>
               <div className="rounded-xl border border-rose-200 bg-white p-4">
-                <p className="text-xs leading-5 text-slate-600">应急接管计划需先在「角色」页或下方填入目标平台管理账号 UUID，生成的一次性凭证仅展示一次且 24 小时后自动失效。</p>
+                <p className="text-xs leading-5 text-slate-600">应急接管计划需先在「角色」页或下方填入目标平台管理账号编号，生成的一次性凭证仅展示一次且 24 小时后自动失效。</p>
                 <div className="mt-3 flex flex-wrap gap-2.5">
-                  <input value={targetUser} onChange={event => setTargetUser(event.target.value)} placeholder="候选接管管理员 UUID" className="h-9 min-w-[260px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-500 focus:bg-white" />
+                  <input value={targetUser} onChange={event => setTargetUser(event.target.value)} placeholder="候选接管管理员账号编号" className="h-9 min-w-[260px] flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs outline-none focus:border-slate-500 focus:bg-white" />
                   <button type="button" disabled={busy || !targetUser} onClick={arm} className="h-9 rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-40">
                     生成一次性接管计划
                   </button>
@@ -537,13 +550,13 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
                         {expanded && (
                           <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
                             <div>
-                              <p className="text-[11px] font-semibold text-slate-500">变更前 (before_state)</p>
+                              <p className="text-[11px] font-semibold text-slate-500">变更前</p>
                               <pre className="mt-1 max-h-48 overflow-auto rounded-lg bg-slate-50 p-2.5 font-mono text-[11px] text-slate-700">
                                 {JSON.stringify(item.before_state ?? {}, null, 2)}
                               </pre>
                             </div>
                             <div>
-                              <p className="text-[11px] font-semibold text-slate-500">变更后 (after_state)</p>
+                              <p className="text-[11px] font-semibold text-slate-500">变更后</p>
                               <pre className="mt-1 max-h-48 overflow-auto rounded-lg bg-slate-50 p-2.5 font-mono text-[11px] text-slate-700">
                                 {JSON.stringify(item.after_state ?? {}, null, 2)}
                               </pre>
@@ -571,15 +584,16 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
             </section>
           )}
 
-          {section === "alipay-refunds" && can("platform.finance.read") && <RefundReviewPanel key="alipay" provider="alipay" />}
-          {section === "alipay-refunds" && !can("platform.finance.read") && (
+          {section === "alipay-refunds" && can("platform.finance.read") && <RefundReviewPanel key="alipay" provider="alipay" permissions={access?.permissions} />}
+          {section === "wechatpay-refunds" && can("platform.finance.read") && <WechatpayRefundPanel key="wechatpay" provider="wechatpay" permissions={access?.permissions} />}
+          {(section === "alipay-refunds" || section === "wechatpay-refunds") && !can("platform.finance.read") && (
             <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
               当前角色无权查看退款通道核对记录。
             </p>
           )}
           {section === "private-recovery" && (can("platform.ai.read") || can("platform.ai.manage")) && (
             <Suspense fallback={<p role="status" className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-700">正在加载任务复核页面…</p>}>
-              <PrivateRecoveryPanel />
+              <PrivateRecoveryPanel permissions={access?.permissions} />
             </Suspense>
           )}
           {section === "operations" && can("platform.observability.read") && <OperationsObservabilityPanel />}

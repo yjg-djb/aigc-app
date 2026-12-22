@@ -80,9 +80,20 @@ export function normalizeOperationCommand(role: OperationRole, original: AfterSa
   return { action: input.action, note, approvedAmount, evidence: {}, logistics: {} };
 }
 export function decodeOperationRequest(value: unknown, id?: string): AfterSaleRequest {
-  const row = record(value), result = decodeAfterSaleRequest(row, afterSaleId(row.order_id));
-  if (id !== undefined && result.id !== afterSaleId(id) || Date.parse(result.updated_at) < Date.parse(result.created_at) || result.approved_amount !== null && result.approved_amount > result.requested_amount) throw invalid();
-  return result;
+  const row = record(value), base = decodeAfterSaleRequest(row, afterSaleId(row.order_id));
+  if (id !== undefined && base.id !== afterSaleId(id) || Date.parse(base.updated_at) < Date.parse(base.created_at) || base.approved_amount !== null && base.approved_amount > base.requested_amount) throw invalid();
+  const paymentRefunds = Array.isArray(row.payment_refunds)
+    ? row.payment_refunds
+      .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object" && !Array.isArray(entry)))
+      .map(entry => ({ provider: typeof entry.provider === "string" ? entry.provider : null }))
+    : undefined;
+  return {
+    ...base,
+    ...(typeof row.payment_provider === "string" ? { payment_provider: row.payment_provider } : {}),
+    ...(typeof row.refund_provider === "string" ? { refund_provider: row.refund_provider } : {}),
+    ...(typeof row.payment_channel === "string" ? { payment_channel: row.payment_channel } : {}),
+    ...(paymentRefunds ? { payment_refunds: paymentRefunds } : {}),
+  };
 }
 export function operationCursor(value: unknown): string | null {
   if (value === null || value === undefined) return null;

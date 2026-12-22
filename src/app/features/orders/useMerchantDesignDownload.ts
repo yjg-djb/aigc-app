@@ -57,7 +57,7 @@ export function useMerchantDesignDownload(itemId: string, eligible: boolean) {
       timeout = setTimeout(() => stop.abort(), 30_000);
       const session = await getCurrentSession();
       check();
-      if (!session || session.user.app_metadata.role !== "merchant" || session.assuranceLevel !== "aal2") throw Error("下载需要店铺账号及双重验证，请重新登录。");
+      if (!session || session.user.app_metadata.role !== "merchant") throw Error("请使用店铺账号登录后下载定制生产图。");
       const result = await readMerchantDesign(itemId, {
         accessToken: session.access_token,
         isCurrent: () => owns() && !stop.signal.aborted && managementPathDomain(window.location.pathname) === "store",

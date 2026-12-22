@@ -29,7 +29,7 @@ vi.mock("../src/features/content/usePublicEntity.ts", () => ({ usePublicEntity: 
 } }));
 vi.mock("../src/features/market/useMarketFollowing.ts", () => ({ useMarketFollowing: (source: string) => { h.followingSources.push(source); const view = h.following?.view as { stores?: unknown[]; suggestions?: unknown[] }; return { ...h.following, stores: view?.stores ?? [], suggestions: view?.suggestions ?? [], storesLoading: false, storesError: null, refreshing: false, refreshError: null }; } }));
 
-import { StoreEntityDetail } from "../src/features/content/StoreEntityDetail.tsx";
+import { formatStoreQualificationExpiry, StoreEntityDetail } from "../src/features/content/StoreEntityDetail.tsx";
 import { useCreatorFollow } from "../src/features/content/useCreatorFollow.ts";
 import { MarketFollowingSection } from "../src/features/market/MarketFollowingSection.tsx";
 import { createMarketFollowingRepository } from "../src/shared/catalog/marketFollowingRepository.ts";
@@ -85,6 +85,13 @@ describe("store page", () => {
   it("offers no follow button when the store has no single owner to follow", () => {
     h.profile = profile({ creatorId: null, counts: { works: 0, followers: null, products: 1 } });
     expect(open().queryByRole("button", { name: "关注店铺" })).toBeNull();
+  });
+
+  it("displays 长期有效 instead of 9999-12-31 for open-ended store qualification expiry", () => {
+    expect(formatStoreQualificationExpiry("9999-12-31T15:59:59.999Z")).toBe("长期有效");
+    expect(formatStoreQualificationExpiry("9999-12-31T23:59:59.000Z")).toBe("长期有效");
+    expect(formatStoreQualificationExpiry("9999-12-31")).toBe("长期有效");
+    expect(formatStoreQualificationExpiry("2028-06-30T15:59:59.000Z")).toBe("2028-06-30");
   });
 });
 

@@ -148,7 +148,7 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
             <View style={styles.complianceRow}><Text style={styles.meta}>主体类型</Text><Text style={styles.label}>{compliance.entity_type === "sole_proprietor" ? "个体工商户" : compliance.entity_type === "company" ? "企业主体" : "商家主体"}</Text></View>
             {compliance.entity_name ? <View style={styles.complianceRow}><Text style={styles.meta}>登记主体</Text><Text style={styles.label}>{compliance.entity_name}</Text></View> : null}
             {compliance.masked_credit_code ? <View style={styles.complianceRow}><Text style={styles.meta}>信用代码</Text><Text style={styles.label}>{compliance.masked_credit_code}</Text></View> : null}
-            {compliance.qualification_expires_at ? <View style={styles.complianceRow}><Text style={styles.meta}>资质有效期至</Text><Text style={styles.label}>{compliance.qualification_expires_at.slice(0, 10)}</Text></View> : null}
+            {compliance.qualification_expires_at ? <View style={styles.complianceRow}><Text style={styles.meta}>资质有效期至</Text><Text style={styles.label}>{formatStoreQualificationExpiry(compliance.qualification_expires_at)}</Text></View> : null}
           </View>
         ) : null}
       </View> : <View style={styles.results}>
@@ -175,6 +175,12 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
     </ScrollView>
     <ShareSheet title={title} visible={shareVisible} onClose={() => setShareVisible(false)} />
   </View>;
+}
+
+export function formatStoreQualificationExpiry(value: string): string {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("9999-")) return "长期有效";
+  return trimmed.slice(0, 10);
 }
 
 function rowsOf<T>(items: readonly T[], columns: number): T[][] {

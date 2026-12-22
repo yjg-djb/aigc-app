@@ -34,10 +34,37 @@ export type ProductReviewVariantSummary = {
   attributes?: Record<string, string>;
   sale_paused?: boolean;
 };
+export type ProductReviewTemplateSummary = {
+  id?: string;
+  status: string;
+  title?: string | null;
+  fixed_attributes?: Array<{ label: string; value: string }>;
+  editable_attributes?: Array<{ label: string; options: string[] }>;
+  manufacturing_rules?: {
+    allowed_processes?: string[];
+    required_materials?: string[];
+    forbidden_changes?: string[];
+    quality_checks?: string[];
+    design_zones?: Array<Record<string, unknown>>;
+  };
+  design_zones?: Array<Record<string, unknown>>;
+};
 export type ProductReviewQueueItem = {
   commerce_review?: import("./productReviewCommerce").ProductReviewCommerce;
   id:string;store_id:string;store_name:string;sku:string|null;name:string;category:string;description:string|null;cover_url:string|null;live_cover_url?:string|null;gallery?:string[];base_price:number;
   customizable:boolean;status:ProductReviewStatus;submitted_at:string|null;reviewed_at:string|null;review_reason:string|null;current_review_version_id:string|null;updated_at:string;
+  brand_id?:string|null;
+  ip_license_id?:string|null;
+  customization_schema?:Record<string,unknown>;
+  catalog_attributes?:Record<string,unknown>;
+  product_template?:ProductReviewTemplateSummary|null;
+  brand_info?:{ id:string; name:string|null; status:string|null; owner_entity_name:string|null }|null;
+  ip_license_info?:{ id:string; ip_name:string|null; status:string|null; licensor_name:string|null; license_reference:string|null; expires_at:string|null }|null;
+  store_qualification?:{ status:string|null; qualification_type:string|null; qualification_expires_at:string|null };
+  delivery_min_days?:number;
+  delivery_max_days?:number;
+  shipping_fee?:number;
+  shipping_method?:string;
   variants?:ProductReviewVariantSummary[];
   /** A change to a live product: the approved version keeps selling until this review is decided. */
   change_request?:boolean;

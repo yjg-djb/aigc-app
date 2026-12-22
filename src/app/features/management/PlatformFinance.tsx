@@ -4,6 +4,8 @@ import { ArrowLeft, Download, FileSpreadsheet, Plus, RefreshCw, Scale, Upload } 
 import { apiRequest } from "../../services/httpClient";
 import { sendApiRequest } from "../../services/httpTransport";
 import { getCurrentSession } from "../../services/identity";
+import { RefundReviewPanel } from "../admin/RefundReviewPanel";
+import { WechatpayRefundPanel } from "../admin/WechatpayRefundPanel";
 import { FinanceOperationForm } from "./FinanceOperationForm";
 import { managementLabel } from "./managementLabels";
 import { useManagementPage } from "./useManagementPage";
@@ -93,8 +95,31 @@ async function downloadReconciliationCsv(importId?: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function PlatformFinance({ canManage }: { canManage: boolean }) {
-  const [tab, setTab] = useState("batches");
+export type PlatformFinanceTab = "batches" | "statements" | "adjustments" | "alipay-refunds" | "wechatpay-refunds";
+
+export function resolvePlatformFinanceTab(search: string): PlatformFinanceTab {
+  const params = new URLSearchParams(search);
+  const tab = params.get("tab")?.trim().toLowerCase() ?? "";
+  const channel = params.get("channel")?.trim().toLowerCase() ?? "";
+  if (tab === "wechatpay-refunds" || tab === "wechat-refunds") return "wechatpay-refunds";
+  if (tab === "alipay-refunds") return "alipay-refunds";
+  if (tab === "refunds") {
+    return channel.includes("wechat") || channel === "wx" ? "wechatpay-refunds" : "alipay-refunds";
+  }
+  if (tab === "statements" || tab === "adjustments" || tab === "batches") return tab;
+  return "batches";
+}
+
+export function PlatformFinance({
+  canManage,
+  permissions,
+}: {
+  canManage: boolean;
+  permissions?: readonly string[] | null;
+}) {
+  const [tab, setTab] = useState<PlatformFinanceTab>(() =>
+    typeof window === "undefined" ? "batches" : resolvePlatformFinanceTab(window.location.search),
+  );
   return (
     <section data-console-layout="flush" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
@@ -103,6 +128,8 @@ export function PlatformFinance({ canManage }: { canManage: boolean }) {
             ["batches", "结算批次", FileSpreadsheet],
             ["statements", "账单对账", Upload],
             ["adjustments", "调账复核", Scale],
+            ["alipay-refunds", "支付宝退款", RefreshCw],
+            ["wechatpay-refunds", "微信退款", RefreshCw],
           ] as const).map(([id, label, Icon]) => (
             <button
               key={id}
@@ -119,7 +146,17 @@ export function PlatformFinance({ canManage }: { canManage: boolean }) {
         <p className="text-xs text-slate-500">登记打款凭证不会自动发起银行转账；调账申请与复核须双人分离</p>
       </div>
 
-      {tab === "batches" ? <Batches canManage={canManage} /> : tab === "statements" ? <Statements canManage={canManage} /> : <Adjustments canManage={canManage} />}
+      {tab === "batches" ? (
+        <Batches canManage={canManage} />
+      ) : tab === "statements" ? (
+        <Statements canManage={canManage} />
+      ) : tab === "adjustments" ? (
+        <Adjustments canManage={canManage} />
+      ) : tab === "alipay-refunds" ? (
+        <RefundReviewPanel key="alipay" provider="alipay" permissions={permissions} />
+      ) : (
+        <WechatpayRefundPanel key="wechatpay" provider="wechatpay" permissions={permissions} />
+      )}
     </section>
   );
 }
@@ -229,7 +266,7 @@ function BatchQueue({ status, onStatusChange, canManage }: { status: string; onS
             {
               name: "store_id",
               label: "店铺编号（可输入或从下拉列表中选择营业店铺）",
-              placeholder: "选择营业店铺或粘贴店铺 UUID",
+              placeholder: "选择营业店铺或粘贴店铺编号",
               options: stores.map(s => ({ value: s.id, label: `${s.name} (${s.id.slice(0, 8)})` })),
             },
             { name: "cutoff_at", label: "结算截止时间（本地时间）", type: "datetime-local" },
@@ -322,7 +359,7 @@ function BatchQueue({ status, onStatusChange, canManage }: { status: string; onS
             ...note,
             ...(editing.action === "mark_paid"
               ? [
-                  { name: "payout_provider", label: "实际打款渠道", placeholder: "如：bank / alipay" },
+                  { name: "payout_provider", label: "实际打款渠道", placeholder: "如：银行转账 / 支付宝 / 微信支付" },
                   { name: "payout_reference", label: "实际渠道流水 / 凭证号", placeholder: "粘贴银行或渠道打款回单号" },
                 ]
               : []),
@@ -360,7 +397,7 @@ function Statements({ canManage }: { canManage: boolean }) {
     try {
       await downloadReconciliationCsv();
     } catch (e) {
-      setExportError(e instanceof Error ? e.message : "导出 CSV 失败");
+      setExportError(e instanceof Error ? e.message : "导出对账差异表格失败");
     } finally {
       setExporting(false);
     }
@@ -388,7 +425,7 @@ function Statements({ canManage }: { canManage: boolean }) {
           </button>
           <button type="button" className={button} disabled={exporting} onClick={() => void exportAll()}>
             <Download size={13} aria-hidden="true" />
-            {exporting ? "正在导出…" : "导出全部差异 CSV"}
+            {exporting ? "正在导出…" : "导出全部差异表格"}
           </button>
         </div>
         {canManage && (
@@ -405,11 +442,11 @@ function Statements({ canManage }: { canManage: boolean }) {
         <FinanceOperationForm
           title="导入并核对账单"
           path="/api/admin/settlement-reconciliations"
-          warning="确认后将导入渠道 CSV 并与平台结算记录自动逐笔比对差异。"
+          warning="确认后将导入渠道对账明细并与平台结算记录自动逐笔比对差异。"
           fields={[
-            { name: "provider", label: "渠道标识，例如 bank", placeholder: "bank / alipay" },
+            { name: "provider", label: "渠道名称（如：银行转账、支付宝、微信支付）", placeholder: "bank / alipay / wechatpay" },
             { name: "filename", label: "账单文件名称", value: "statement.csv" },
-            { name: "csv", label: "CSV 内容：batch_no,provider_reference,amount,currency,status", type: "textarea" },
+            { name: "csv", label: "对账明细内容（每行按“批次号,渠道流水号,金额,币种,状态”填写）", type: "textarea" },
           ]}
           payload={values => ({ provider: values.get("provider"), filename: values.get("filename"), csv: values.get("csv") })}
           onSaved={() => {
@@ -482,7 +519,7 @@ function StatementItems({ statement, canManage }: { statement: Statement; canMan
     try {
       await downloadReconciliationCsv(statement.id);
     } catch (e) {
-      setExportError(e instanceof Error ? e.message : "导出对账明细 CSV 失败");
+      setExportError(e instanceof Error ? e.message : "导出对账明细表格失败");
     } finally {
       setExporting(false);
     }
@@ -506,7 +543,7 @@ function StatementItems({ statement, canManage }: { statement: Statement; canMan
           </button>
           <button type="button" className={button} disabled={exporting} onClick={() => void exportOne()}>
             <Download size={13} aria-hidden="true" />
-            {exporting ? "正在导出…" : "导出本账单 CSV"}
+            {exporting ? "正在导出…" : "导出本账单明细"}
           </button>
         </div>
       </div>

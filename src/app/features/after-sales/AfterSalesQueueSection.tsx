@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Image as ImageIcon, Loader2, MapPin, MessageCircle, MessageSquare, Package, RefreshCw, Send, ShieldCheck, Zap } from "lucide-react";
 import type { AfterSaleEvidence, AfterSaleMessage } from "../../../../clients/after-sales/contract";
 import { AfterSalesOperationForm } from "./AfterSalesOperationForm";
-import { reauthenticate } from "../../services/identity";
+import { reauthenticate, requestMfa } from "../../services/identity";
 import type { ApiRequestScope } from "../../services/httpClient";
 import { operationLabels } from "./operationsLabels";
 import { operationActions, type OperationRole } from "./operationsContract";
@@ -485,6 +485,30 @@ function AfterSaleCollabDrawer({
   );
 }
 
+export type RefundChannel = "alipay" | "wechatpay";
+
+/** Resolves the payment/refund channel on an after-sale item when provided by the backend. */
+export function resolveAfterSalePaymentChannel(item: AfterSaleRequest): RefundChannel | null {
+  const candidates = [
+    item.refund_provider,
+    item.payment_provider,
+    item.payment_channel,
+    ...(item.payment_refunds?.map(entry => entry.provider) ?? []),
+  ];
+  for (const raw of candidates) {
+    if (typeof raw !== "string") continue;
+    const value = raw.trim().toLowerCase();
+    if (!value) continue;
+    if (value.includes("wechat") || value === "wx" || value === "wxpay" || value.includes("微信")) {
+      return "wechatpay";
+    }
+    if (value.includes("alipay") || value.includes("支付宝")) {
+      return "alipay";
+    }
+  }
+  return null;
+}
+
 export function AfterSalesQueueSection({
   role,
   state,
@@ -493,6 +517,7 @@ export function AfterSalesQueueSection({
   storeReturnAddress,
   canManage = true,
   canFinanceManage = true,
+  onOpenRefundChannel,
   onOpenAlipayRefunds,
 }: {
   role: OperationRole;
@@ -502,6 +527,7 @@ export function AfterSalesQueueSection({
   storeReturnAddress?: Readonly<Record<string, unknown>> | null;
   canManage?: boolean;
   canFinanceManage?: boolean;
+  onOpenRefundChannel?: (channel: RefundChannel, item: AfterSaleRequest) => void;
   onOpenAlipayRefunds?: () => void;
 }) {
   const { queue, controller, queueLocked: locked } = state;
@@ -607,8 +633,18 @@ export function AfterSalesQueueSection({
       {queue.error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{queue.error}</p>}
       {queue.reauthRequired && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-          <span>同意售后、确认退货验收会涉及退款。为保护资金安全，距离上次登录超过 10 分钟时需要重新输入一次密码。</span>
-          <button type="button" onClick={() => void reauthenticate()} className={`${button} bg-slate-900 text-white`}>重新输入密码</button>
+          <span>
+            {role === "platform"
+              ? "平台资金与售后操作需要完成二次验证后继续，请完成验证后重新提交。"
+              : "同意售后、确认退货验收会涉及退款。为保护资金安全，距离上次登录超过 10 分钟时需要重新输入一次密码。"}
+          </span>
+          <button
+            type="button"
+            onClick={() => void (role === "platform" ? requestMfa?.() : reauthenticate?.())}
+            className={`${button} bg-slate-900 text-white`}
+          >
+            {role === "platform" ? "完成二次验证" : "重新输入密码"}
+          </button>
         </div>
       )}
       {queue.notice && <p role="status" aria-live="polite" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm leading-6 text-emerald-900">{queue.notice}</p>}
@@ -699,16 +735,65 @@ export function AfterSalesQueueSection({
                       {operationLabels[action]}
                     </button>
                   ))}
-                  {role === "platform" && item.status === "refund_failed" && onOpenAlipayRefunds && (
-                    <button
-                      type="button"
-                      disabled={locked}
-                      onClick={onOpenAlipayRefunds}
-                      className={`${button} bg-amber-50 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100`}
-                    >
-                      前往支付宝退款核查 →
-                    </button>
-                  )}
+                  {role === "platform" && item.status === "refund_failed" && (onOpenRefundChannel || onOpenAlipayRefunds) && (() => {
+                    const channel = resolveAfterSalePaymentChannel(item);
+                    if (channel === "wechatpay" && onOpenRefundChannel) {
+                      return (
+                        <button
+                          type="button"
+                          disabled={locked}
+                          onClick={() => onOpenRefundChannel("wechatpay", item)}
+                          className={`${button} bg-amber-50 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100`}
+                        >
+                          前往微信退款核查 →
+                        </button>
+                      );
+                    }
+                    if (channel === "alipay") {
+                      return (
+                        <button
+                          type="button"
+                          disabled={locked}
+                          onClick={() => (onOpenRefundChannel ? onOpenRefundChannel("alipay", item) : onOpenAlipayRefunds?.())}
+                          className={`${button} bg-amber-50 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100`}
+                        >
+                          前往支付宝退款核查 →
+                        </button>
+                      );
+                    }
+                    if (onOpenRefundChannel) {
+                      return (
+                        <>
+                          <button
+                            type="button"
+                            disabled={locked}
+                            onClick={() => onOpenRefundChannel("alipay", item)}
+                            className={`${button} bg-amber-50 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100`}
+                          >
+                            支付宝退款核查 →
+                          </button>
+                          <button
+                            type="button"
+                            disabled={locked}
+                            onClick={() => onOpenRefundChannel("wechatpay", item)}
+                            className={`${button} bg-amber-50 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100`}
+                          >
+                            微信退款核查 →
+                          </button>
+                        </>
+                      );
+                    }
+                    return (
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={onOpenAlipayRefunds}
+                        className={`${button} bg-amber-50 text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100`}
+                      >
+                        前往支付宝退款核查 →
+                      </button>
+                    );
+                  })()}
                   {role === "merchant" && onOpenInbox && (
                     <button
                       type="button"
@@ -796,6 +881,7 @@ export function AfterSalesQueueSection({
                 {queue.action ? (
                   <AfterSalesOperationForm
                     key={`${queue.selected.id}:${queue.action}:${queue.revision}`}
+                    role={role}
                     row={queue.selected}
                     action={queue.action}
                     controller={controller}

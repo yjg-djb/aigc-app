@@ -38,6 +38,72 @@ export const NO_MANUFACTURING_CONSTRAINTS: ManufacturingConstraints = Object.fre
 
 const MAX_ITEMS = 30, MAX_TEXT = 80;
 
+const CRAFT_SYNONYM_GROUPS: readonly (readonly string[])[] = Object.freeze([
+  Object.freeze(["激光刻字", "激光雕刻", "镭射刻字", "镭射雕刻"]),
+  Object.freeze(["刺绣", "电脑刺绣", "机绣"]),
+  Object.freeze(["uv彩印", "uv打印", "uv印刷"]),
+  Object.freeze(["3d打印", "3d立体打印"]),
+]);
+
+const CRAFT_CANONICAL_MAP = new Map<string, string>(
+  CRAFT_SYNONYM_GROUPS.flatMap(group => {
+    const canonical = group[0]!;
+    return group.map(term => [term.replace(/\s+/gu, "").toLowerCase(), canonical] as const);
+  }),
+);
+
+const PHYSICAL_SPEC_LABELS = new Set<string>([
+  "颜色", "主色", "色系", "color", "colour", "tone",
+  "尺码", "尺寸", "size",
+  "材质", "面料", "材质成分", "material",
+  "型号", "适配型号", "model",
+]);
+
+export function canonicalCraftKey(value: string): string {
+  const compact = String(value ?? "").trim().replace(/\s+/gu, "").toLowerCase();
+  if (!compact) return "";
+  return CRAFT_CANONICAL_MAP.get(compact) ?? compact;
+}
+
+export function deduplicateManufacturingProcesses(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of values) {
+    const item = typeof raw === "string" ? raw.trim() : "";
+    if (!item || item.length > MAX_TEXT) continue;
+    const key = canonicalCraftKey(item);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    result.push(item);
+    if (result.length >= MAX_ITEMS) break;
+  }
+  return result;
+}
+
+export function isPhysicalSpecAttributeLabel(label: string): boolean {
+  const compact = String(label ?? "").trim().replace(/\s+/gu, "").toLowerCase();
+  return Boolean(compact) && PHYSICAL_SPEC_LABELS.has(compact);
+}
+
+export function deduplicateEditableAttributes(
+  items: readonly ManufacturingAttributeConstraint[],
+  physicalKeys: readonly string[] = [],
+): ManufacturingAttributeConstraint[] {
+  const blockedPhysical = new Set(physicalKeys.map(key => String(key ?? "").trim().replace(/\s+/gu, "").toLowerCase()).filter(Boolean));
+  const seenLabels = new Set<string>();
+  const result: ManufacturingAttributeConstraint[] = [];
+  for (const item of items) {
+    const label = item.label.trim();
+    const compact = label.replace(/\s+/gu, "").toLowerCase();
+    if (!compact || isPhysicalSpecAttributeLabel(label) || blockedPhysical.has(compact) || seenLabels.has(compact)) continue;
+    const options = item.options ? strings(item.options) : [];
+    if (!options.length) continue;
+    seenLabels.add(compact);
+    result.push(Object.freeze({ label, options: Object.freeze(options) }));
+  }
+  return result;
+}
+
 function strings(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return [...new Set(value.map(item => typeof item === "string" ? item.trim() : "").filter(item => item && item.length <= MAX_TEXT))].slice(0, MAX_ITEMS);
@@ -66,30 +132,36 @@ export function resolveManufacturingConstraints(rows: ManufacturingSourceRows): 
   const template = rows.template?.status === "active" ? rows.template : null;
   if (profile && template) {
     const rules = record(template.manufacturing_rules);
-    const processes = strings(rules.allowed_processes), materials = strings(rules.required_materials);
+    const processes = deduplicateManufacturingProcesses(strings(rules.allowed_processes));
+    const materials = strings(rules.required_materials);
     const declared = new Set(strings(profile.process)), stocked = new Set(strings(profile.materials));
+    const declaredCanonical = new Set([...declared].map(canonicalCraftKey));
+    const editable = deduplicateEditableAttributes(attributes(template.editable_attributes, "editable"));
+    const processesAllowed = processes.every(item => declared.has(item) || declaredCanonical.has(canonicalCraftKey(item)));
+    const materialsAllowed = materials.every(item => stocked.has(item));
     // The same binding the store console enforces: a template may never exceed its store profile.
-    if (processes.length && processes.every(item => declared.has(item)) && materials.every(item => stocked.has(item))) {
+    if ((processes.length > 0 || editable.length > 0) && processesAllowed && materialsAllowed) {
       return Object.freeze({
         source: "product_template", verifiedByStore: true, allowedProcesses: Object.freeze(processes),
-        materials: Object.freeze(materials), materialsRequired: true,
+        materials: Object.freeze(materials), materialsRequired: materials.length > 0,
         fixedAttributes: Object.freeze(attributes(template.fixed_attributes, "fixed")),
-        editableAttributes: Object.freeze(attributes(template.editable_attributes, "editable")),
+        editableAttributes: Object.freeze(editable),
         forbiddenChanges: Object.freeze(strings(rules.forbidden_changes)),
         limitations: Object.freeze(strings(profile.limitations)),
-        ...withZones(designZones(rules.design_zones), processes, attributes(template.editable_attributes, "editable")),
+        ...withZones(designZones(rules.design_zones), processes, editable),
       });
     }
   }
-  if (profile && strings(profile.process).length) {
+  const profileProcesses = profile ? deduplicateManufacturingProcesses(strings(profile.process)) : [];
+  if (profile && profileProcesses.length) {
     return Object.freeze({
       ...NO_MANUFACTURING_CONSTRAINTS, source: "store_profile", verifiedByStore: true,
-      allowedProcesses: Object.freeze(strings(profile.process)), materials: Object.freeze(strings(profile.materials)),
+      allowedProcesses: Object.freeze(profileProcesses), materials: Object.freeze(strings(profile.materials)),
       limitations: Object.freeze(strings(profile.limitations)),
     });
   }
   const requirements = record(rows.category?.manufacturing_requirements);
-  const categoryProcesses = strings(requirements.allowed_processes);
+  const categoryProcesses = deduplicateManufacturingProcesses(strings(requirements.allowed_processes));
   if (categoryProcesses.length) {
     return Object.freeze({
       ...NO_MANUFACTURING_CONSTRAINTS, source: "platform_category",
@@ -189,11 +261,18 @@ export interface PublicProductCustomization {
   readonly options: readonly { readonly label: string; readonly options: readonly string[] }[];
 }
 
-/** Buyer-facing subset for the APP's product attribute panel: processes and choosable options only. */
-export function publicCustomizationView(value: ManufacturingConstraints): PublicProductCustomization | null {
-  if (value.source === "none" || (!value.allowedProcesses.length && !value.editableAttributes.length)) return null;
+/** Buyer-facing subset for the APP's product attribute panel: only product-specific active templates expose processes and choosable options (never leak all store-level crafts). */
+export function publicCustomizationView(
+  value: ManufacturingConstraints,
+  physicalVariantKeys: readonly string[] = [],
+): PublicProductCustomization | null {
+  if (value.source !== "product_template") return null;
+  const processes = deduplicateManufacturingProcesses(value.allowedProcesses);
+  const editable = deduplicateEditableAttributes(value.editableAttributes, physicalVariantKeys);
+  if (!processes.length && !editable.length) return null;
   return Object.freeze({
-    verified_by_store: value.verifiedByStore, processes: value.allowedProcesses,
-    options: Object.freeze(value.editableAttributes.map(item => Object.freeze({ label: item.label, options: item.options ?? [] }))),
+    verified_by_store: value.verifiedByStore,
+    processes: Object.freeze(processes),
+    options: Object.freeze(editable.map(item => Object.freeze({ label: item.label, options: item.options ?? [] }))),
   });
 }

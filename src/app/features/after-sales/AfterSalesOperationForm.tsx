@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import type { OperationsController } from "./operationsController";
-import type { OperationAction, OperationReturnAddress } from "./operationsContract";
+import type { OperationAction, OperationReturnAddress, OperationRole } from "./operationsContract";
 import type { AfterSaleRequest } from "./types";
 import { operationLabels } from "./operationsLabels";
-import { reauthenticate } from "../../services/identity";
+import { reauthenticate, requestMfa } from "../../services/identity";
 
 const inputClass = "mt-1 min-h-11 w-full rounded-xl bg-white px-3 py-2 text-sm ring-1 ring-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 disabled:bg-slate-100";
 
@@ -62,6 +62,7 @@ function initialAddress(row: AfterSaleRequest, fallback?: Readonly<Record<string
 }
 
 export function AfterSalesOperationForm({
+  role = "merchant",
   row,
   action,
   controller,
@@ -70,6 +71,7 @@ export function AfterSalesOperationForm({
   defaultReturnAddress,
   reauthRequired = false,
 }: {
+  role?: OperationRole;
   row: AfterSaleRequest;
   action: OperationAction;
   controller: OperationsController;
@@ -132,8 +134,18 @@ export function AfterSalesOperationForm({
     {(action === "prepare_refund" || action === "retry_refund") && <p className="rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-950">本操作提交退款任务。渠道处理与到账结果需继续读取服务端状态，不能凭任务受理认定退款成功。</p>}
     {reauthRequired && (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
-        <span>距离上次验证超过 10 分钟，需重新输入密码后再提交资金操作。</span>
-        <button type="button" onClick={() => void reauthenticate()} className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white">重新输入密码</button>
+        <span>
+          {role === "platform"
+            ? "当前资金及售后裁决操作需要完成二次验证后才能提交。"
+            : "距离上次验证超过 10 分钟，需重新输入密码后再提交资金操作。"}
+        </span>
+        <button
+          type="button"
+          onClick={() => void (role === "platform" ? requestMfa?.() : reauthenticate?.())}
+          className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white"
+        >
+          {role === "platform" ? "完成二次验证" : "重新输入密码"}
+        </button>
       </div>
     )}
     <p id="after-sale-operation-error" ref={errorRef} tabIndex={-1} role={error ? "alert" : undefined} className={error ? "rounded-xl bg-rose-50 p-3 text-sm leading-6 text-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-500" : "sr-only"}>{error}</p>

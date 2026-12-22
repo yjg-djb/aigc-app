@@ -96,11 +96,11 @@ describe("StoreProductManagerPage merchant product pagination",()=>{
     await user.click(await screen.findByRole("button", { name: "编辑" }));
     expect(screen.getByLabelText("定制购买方式")).toHaveValue("unconfigured");
     await user.selectOptions(screen.getByLabelText("定制购买方式"), mode);
-    if (mode === "fixed") await user.type(screen.getByLabelText("每件定制费（元）"), "0.29");
+    if (mode === "fixed") await user.type(screen.getByLabelText("每件定制费（元）"), "29");
     await user.type(screen.getByLabelText(mode === "disabled" ? "暂停说明（选填）" : "定制范围（必填）"), "正面刻字");
     await user.click(screen.getByRole("button", { name: "保存草稿" }));
     expect(await screen.findByText("商品草稿已保存")).toBeInTheDocument();
-    expect(catalog.updateMerchantProduct.mock.calls[0][1]).toMatchObject({ customization_schema: { printable_regions: ["front"], commerce_rules: { version: 1, mode, fee_minor: mode === "fixed" ? 29 : 0, scope: "正面刻字" } } });
+    expect(catalog.updateMerchantProduct.mock.calls[0][1]).toMatchObject({ customization_schema: { printable_regions: ["front"], commerce_rules: { version: 1, mode, fee_minor: mode === "fixed" ? 2900 : 0, scope: "正面刻字" } } });
     expect(catalog.updateMerchantProduct.mock.calls[0][2]).toBe(current.updated_at);
   });
 
@@ -113,16 +113,16 @@ describe("StoreProductManagerPage merchant product pagination",()=>{
     await user.click(await screen.findByRole("button", { name: "编辑" }));
     await user.selectOptions(screen.getByLabelText("定制购买方式"), "fixed");
     const fee = screen.getByLabelText("每件定制费（元）");
-    await user.type(fee, "0.001");
+    await user.type(fee, "0.5");
     expect(fee).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("alert")).toHaveTextContent("最多两位小数");
+    expect(screen.getByRole("alert")).toHaveTextContent("1 至 9999 的整数元");
     expect(screen.getByRole("button", { name: "保存草稿" })).toBeDisabled();
     expect(catalog.updateMerchantProduct).not.toHaveBeenCalled();
-    await user.clear(fee); await user.type(fee, "0.29");
+    await user.clear(fee); await user.type(fee, "29");
     await user.type(screen.getByLabelText("定制范围（必填）"), "正面刻字");
     await user.click(screen.getByRole("button", { name: "保存草稿" }));
     expect(await screen.findByText("规则保存结果未知")).toBeInTheDocument();
-    expect(fee).toHaveValue("0.29");
+    expect(fee).toHaveValue("29");
     await user.click(screen.getByRole("button", { name: "保存草稿" }));
     expect(await screen.findByText("商品草稿已保存")).toBeInTheDocument();
     expect(catalog.updateMerchantProduct.mock.calls[1]).toEqual(catalog.updateMerchantProduct.mock.calls[0]);

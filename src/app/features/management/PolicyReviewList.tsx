@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
+import { formatQualificationExpiryDisplay, isLongTermExpiryDisplay } from "./storeQualification";
 
 export type PolicyCollection = "brands" | "licenses";
 export interface PolicyRegistration {
@@ -30,9 +31,9 @@ const statusLabels: Record<string, [string, string]> = {
 };
 type Filter = "all" | "pending" | "active" | "expiring" | "inactive";
 const DAY = 86400000;
-const expiringSoon = (item: PolicyRegistration) => item.status === "active" && Boolean(item.expires_at) && Date.parse(item.expires_at!) - Date.now() < 30 * DAY;
+const expiringSoon = (item: PolicyRegistration) => item.status === "active" && Boolean(item.expires_at) && !isLongTermExpiryDisplay(item.expires_at) && Date.parse(item.expires_at!) - Date.now() < 30 * DAY;
 const matches = (item: PolicyRegistration, filter: Filter) => filter === "all" || (filter === "expiring" ? expiringSoon(item) : filter === "inactive" ? ["rejected", "suspended", "revoked"].includes(item.status) : item.status === filter);
-const day = (value?: string) => value ? new Date(value).toLocaleDateString("zh-CN") : "";
+const day = (value?: string) => value ? formatQualificationExpiryDisplay(value, "") : "";
 
 /** Registrations with status chips, expandable review evidence, and row actions; a reject / suspend asks its reason on that row. */
 export function PolicyReviewList({
@@ -147,7 +148,7 @@ export function PolicyReviewList({
                       <td className="px-3 py-3 text-slate-600">{item.owner_entity_name || item.licensor_name || "—"}</td>
                       <td className="px-3 py-3 text-slate-600">{storeName(store) || <span className="text-xs text-slate-400" title={store}>未知店铺</span>}</td>
                       <td className={`px-3 py-3 text-xs ${expiringSoon(item) ? "font-semibold text-amber-700" : "text-slate-600"}`}>
-                        {item.expires_at ? `${day(item.starts_at)} 至 ${day(item.expires_at)}` : "长期"}
+                        {!item.expires_at || isLongTermExpiryDisplay(item.expires_at) ? "长期有效" : `${day(item.starts_at)} 至 ${day(item.expires_at)}`}
                       </td>
                       <td className="px-3 py-3"><span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{label}</span></td>
                       <td className="px-3 py-3 text-right">

@@ -4,6 +4,7 @@ import { useAuthSession } from "../auth/useAuthSession";
 import { reauthenticate, requestMfa, signOut } from "../../services/identity";
 import { getMerchantStore } from "../merchant/api";
 import { getPlatformAccess, getPlatformOverview } from "../admin/api";
+import { hasAnyPlatformPermission, hasPlatformPermission } from "../admin/platformPermissions";
 import type { MerchantStore } from "../merchant/types";
 import type { PlatformAccess } from "../admin/types";
 import { ManagementOverview } from "./ManagementOverview";
@@ -118,7 +119,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     } catch (e) { if (active) setError(e instanceof Error ? e.message : "权限验证失败"); } };
     void load(); return () => { active = false; };
   }, [scope, revision]);
-  const permitted = (permission: string) => Boolean(access?.permissions.includes("*") || access?.permissions.includes(permission));
+  const permitted = (permission: string) => hasPlatformPermission(access?.permissions, permission);
   const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["inbox", "客服与评价"], ["products", "商品 · 规格 · 素材模板"], ["product-links", "商品关联授权"], ["crowdfunding", "众筹"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
     ["overview", "平台看板"],
     ...(permitted("platform.roles.read") || permitted("platform.roles.manage") ? [["store-accounts", "店铺管理账号"], ["platform-accounts", "平台管理账号"]] : []),
@@ -132,7 +133,17 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     ...(permitted("platform.policy.read") || permitted("platform.policy.manage") ? [["rights", "品牌与 IP 授权"]] : []),
     ...(permitted("platform.ai.read") ? [["ai", "创作与试穿任务"], ["ai-operations", "AI 运营设置"], ["ai-experience", "创作与展示规则"], ["ai-tasks", "AI 人工处理"]] : []),
     ...(permitted("platform.finance.read") ? [["finance", "结算与财务核对"]] : []),
-    ...(permitted("platform.orders.read") || permitted("platform.finance.read") || permitted("platform.policy.read") || permitted("platform.policy.manage") || permitted("platform.roles.read") || permitted("platform.roles.manage")
+    ...(hasAnyPlatformPermission(access?.permissions, [
+      "platform.orders.read",
+      "platform.finance.read",
+      "platform.policy.read",
+      "platform.policy.manage",
+      "platform.roles.read",
+      "platform.roles.manage",
+      "platform.ai.read",
+      "platform.observability.read",
+      "platform.audit.read",
+    ])
       ? [["governance", "规则 · 任务 · 审计"]]
       : []),
   ];
@@ -181,13 +192,13 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
           {section === "ai-tasks" && <ManualTasks canManage={permitted("platform.ai.manage")} />}
           {section === "ai-experience" && <AiExperience canEdit={permitted("platform.ai.policy.edit")} canPublish={permitted("platform.ai.policy.publish")} />}
           {section === "ai-operations" && <AiOperations canManage={permitted("platform.ai.manage")} />}
-          {section === "finance" && <Finance canManage={permitted("platform.finance.manage")} />}
+          {section === "finance" && <Finance canManage={permitted("platform.finance.manage")} permissions={access?.permissions} />}
           {section === "users" && <Users canManage={permitted("platform.users.manage")} canQuota={permitted("platform.ai.manage")} canReadTrust={permitted("platform.trust.read")} canReviewTrust={permitted("platform.trust.review")} />}
           {section === "store-accounts" && <Accounts key="store" domain="store" canManage={permitted("platform.roles.manage")} />}
           {section === "platform-accounts" && <Accounts key="platform" domain="platform" canManage={permitted("platform.roles.manage")} />}
           {section === "publications" && <Publications canModerate={permitted("platform.content.moderate")} canConfigure={permitted("platform.content.configure")} />}
           {section === "content" && <ContentSafety canModerate={permitted("platform.content.moderate")} />}
-          {section === "after-sales" && <AfterSales role="platform" onBack={back} canManage={permitted("platform.orders.manage")} canFinanceManage={permitted("platform.finance.manage")} canReadAfterSales={permitted("platform.after_sales.read")} canReadFinance={permitted("platform.finance.read")} canReadInventory={permitted("platform.after_sales.read")} onOpenAlipayRefunds={permitted("platform.finance.read") ? () => navigate(`${base}/governance?tab=refunds`) : undefined} layout="console" />}
+          {section === "after-sales" && <AfterSales role="platform" onBack={back} onRequestMfa={authenticateAgain} canManage={permitted("platform.orders.manage")} canFinanceManage={permitted("platform.finance.manage")} canReadAfterSales={permitted("platform.after_sales.read")} canReadFinance={permitted("platform.finance.read")} canReadInventory={permitted("platform.after_sales.read")} permissions={access?.permissions} onOpenRefundChannel={permitted("platform.finance.read") ? channel => navigate(`${base}/finance?tab=${channel === "wechatpay" ? "wechatpay-refunds" : "alipay-refunds"}`) : undefined} onOpenAlipayRefunds={permitted("platform.finance.read") ? () => navigate(`${base}/finance?tab=alipay-refunds`) : undefined} layout="console" />}
           {section === "governance" && <Governance onBack={back} layout="console" />}
           {section === "crowdfunding" && <CrowdfundingReview canReview={permitted("platform.market.manage")} />}
           {section === "community-settings" && <CommunitySettings canManage={permitted("platform.market.manage")} />}

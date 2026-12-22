@@ -1,6 +1,8 @@
 import { CatalogImage } from "./CatalogImage";
 import { lazy, Suspense, useState } from "react";
 import { ProductGalleryField } from "../features/merchant/ProductGalleryField";
+import { PRODUCT_NAME_MAX_WIDTH, PRODUCT_NAME_MIN_WIDTH, type ProductDisplayMode } from "../features/merchant/appInputLimits";
+import { ProductDisplayModeField } from "../features/merchant/ProductDisplayModeField";
 import { Archive, ArrowLeft, Boxes, Copy, Factory, Image as ImageIcon, Loader2, Package, Pencil, Plus, Search, Upload, X, Zap } from "lucide-react";
 import type { MarketApiProduct, MerchantProductListStatus, MerchantProductPage } from "../features/catalog/types";
 import type { MerchantProductPolicySelection } from "../features/catalog/merchantProductPolicy";
@@ -26,7 +28,8 @@ export interface StoreProductConsoleContext {
   startNew: () => void; startEdit: (product: MarketApiProduct) => void; startDuplicate: (product: MarketApiProduct) => void; startVariants: (product: MarketApiProduct) => void; saveAndOpenVariants: () => Promise<void>;
   changeStatus: (product: MarketApiProduct, status: "draft" | "pending_review" | "archived" | "active") => Promise<void>;
   busy: boolean; uploading: boolean; notice: string; setNotice: (notice: string) => void;
-  editing: MarketApiProduct | null; form: ProductForm; updateForm: <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => void; liveEditTier: LiveProductEditTier | null;
+  editing: MarketApiProduct | null; form: ProductForm; updateForm: <K extends keyof ProductForm>(key: K, value: ProductForm[K]) => void; setDisplayMode: (mode: ProductDisplayMode) => void; liveEditTier: LiveProductEditTier | null;
+  nameVisualWidth: number; nameIssue: string | null; nameLegacyHint: string | null;
   setCategory: (selection: { categoryId: string; categoryName: string }) => void; setPolicy: (selection: MerchantProductPolicySelection) => void;
   onCategoryAuthorityChange: (ready: boolean) => void; commerceRules: CommerceRuleForm; setCommerceRules: (rules: CommerceRuleForm) => void;
   commerceIssue: string | null; publishIssues: string[]; saveProduct: (status: ProductForm["status"]) => Promise<void>; uploadCover: (file?: File) => Promise<void>;
@@ -143,10 +146,33 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
         <section className={card} aria-labelledby="product-basic-title">
           <h2 id="product-basic-title" className="mb-4 text-[16px] font-semibold text-slate-900">基本信息</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="商品名称 *" wide><input className={input} value={form.name} onChange={event => ctx.updateForm("name", event.target.value)} placeholder="例如：弧光解构短袖" /></Field>
-            <Field label="SKU" hint="可留空，保存时自动生成"><input className={input} value={form.sku} onChange={event => ctx.updateForm("sku", event.target.value)} placeholder="SKU" /></Field>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="store-product-name-input" className="text-[13px] font-medium text-slate-700">商品名称 *</label>
+                <span aria-live="polite" className={`text-[12px] font-medium tabular-nums ${ctx.nameIssue ? "text-rose-700" : "text-slate-500"}`}>
+                  {ctx.nameVisualWidth}/{PRODUCT_NAME_MAX_WIDTH} 字
+                </span>
+              </div>
+              <input
+                id="store-product-name-input"
+                className={input}
+                value={form.name}
+                aria-invalid={Boolean(ctx.nameIssue)}
+                onChange={event => ctx.updateForm("name", event.target.value)}
+                placeholder="例如：弧光解构短袖（2–18 字）"
+              />
+              {ctx.nameIssue ? (
+                <p role="alert" className="text-[12px] text-rose-700">{ctx.nameIssue}</p>
+              ) : ctx.nameLegacyHint ? (
+                <p className="text-[12px] text-amber-700">{ctx.nameLegacyHint}</p>
+              ) : (
+                <span className="text-[12px] text-slate-500">支持 {PRODUCT_NAME_MIN_WIDTH}–{PRODUCT_NAME_MAX_WIDTH} 个字（2 个英文或数字计 1 字），简洁易读更适合 APP 首页与市场展示</span>
+              )}
+            </div>
+            <Field label="商品编码" hint="可留空，保存时自动生成"><input className={input} value={form.sku} onChange={event => ctx.updateForm("sku", event.target.value)} placeholder="选填" /></Field>
             <Field label="价格（元）*"><input className={input} value={form.price} onChange={event => ctx.updateForm("price", event.target.value)} inputMode="decimal" placeholder="0.00" /></Field>
             <div className="sm:col-span-2"><Suspense fallback={loadingText("正在准备平台商品分类")}><MerchantProductCategoryField categoryId={form.categoryId} categoryName={form.category} disabled={ctx.busy} onAuthorityChange={ctx.onCategoryAuthorityChange} onChange={ctx.setCategory} /></Suspense></div>
+            <ProductDisplayModeField value={form.displayMode} disabled={ctx.busy || ctx.uploading} onChange={ctx.setDisplayMode} />
             <Field label="材质参数（展示用）" hint="展示在 APP 商品详情页「商品信息」；如需让买家选不同材质/颜色，请在下方「规格与库存」设置"><input className={input} value={form.material} onChange={event => ctx.updateForm("material", event.target.value)} placeholder="例如：3层压胶防水面料 / 925纯银" /></Field>
             <Field label="尺码 / 规格参考（展示用）" hint="仅展示在 APP 详情页参数栏，不会自动生成可选规格；实际可买规格与库存请在下方「规格与库存」配置"><input className={input} value={form.size} onChange={event => ctx.updateForm("size", event.target.value)} placeholder="例如：成人中性款 S-XL，详细尺码见描述" /></Field>
             <Field label="商品描述" wide hint="展示在 APP 商品详情页标题下方，建议写清发货包含物（如：仅含保护壳，不含耳机本体）"><textarea className={`${input} h-28 resize-y py-2`} value={form.description} onChange={event => ctx.updateForm("description", event.target.value)} placeholder="介绍材质、版型、发货包含物及可定制部分" /></Field>
@@ -176,7 +202,7 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
             </div>
             <button
               type="button"
-              disabled={ctx.busy || ctx.uploading || (!(editing && (editing.status === "active" || editing.status === "pending_review")) && (!form.name.trim() || Boolean(ctx.commerceIssue)))}
+              disabled={ctx.busy || ctx.uploading || (!(editing && (editing.status === "active" || editing.status === "pending_review")) && (!form.name.trim() || Boolean(ctx.nameIssue) || Boolean(ctx.commerceIssue)))}
               onClick={() => void ctx.saveAndOpenVariants()}
               className={secondary}
             >
@@ -219,29 +245,30 @@ export function StoreProductConsoleView({ ctx }: { ctx: StoreProductConsoleConte
                 : "border-indigo-200 bg-indigo-50 text-indigo-900"
             }`}>
               {ctx.liveEditTier.tier === "exempt" ? (
-                <p><strong className="inline-flex items-center gap-1"><Zap size={13} aria-hidden="true" />规则 2 免审通道：</strong>本次仅调整运费、交付周期、售后说明或在 ±20% 内的价格微调，保存后立即生效，不中断在售也不重置 AI 模板。</p>
+                <p><strong className="inline-flex items-center gap-1"><Zap size={13} aria-hidden="true" />免审即时生效：</strong>本次仅调整运费、交付周期、售后说明或在 ±20% 内的价格微调，保存后立即生效，不中断在售也不影响定制模板。</p>
               ) : (
-                <p><strong>需异步版本复审：</strong>涉及 {ctx.liveEditTier.reasons.join("、")} 变更，提交后由平台复审，审核期间原已上架版本继续正常售卖。</p>
+                <p><strong>需平台复审：</strong>涉及 {ctx.liveEditTier.reasons.join("、")} 变更，提交后由平台复审，审核期间原已上架版本继续正常售卖。</p>
               )}
             </div>
           )}
           {ctx.publishIssues.length ? <div className="rounded-lg bg-amber-50 px-3 py-2.5 text-[13px] leading-6 text-amber-800">提交审核前还需补充：<ul className="list-inside list-disc">{ctx.publishIssues.map(issue => <li key={issue}>{issue}</li>)}</ul><p className="mt-1 text-amber-700">当前内容仍可保存为草稿。</p></div>
             : <p className="rounded-lg bg-emerald-50 px-3 py-2.5 text-[13px] leading-6 text-emerald-800">提交检查已通过；平台审核通过后商品才会在市场上架。</p>}
+          {ctx.nameIssue && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2.5 text-[13px] text-rose-800">{ctx.nameIssue}</p>}
           {ctx.commerceIssue && <p role="alert" className="mt-3 rounded-lg bg-rose-50 px-3 py-2.5 text-[13px] text-rose-800">{ctx.commerceIssue}</p>}
           <div className="mt-4 grid gap-2">
             {ctx.liveEditTier?.tier === "exempt" && (
               <button
                 type="button"
-                disabled={ctx.busy || ctx.uploading || Boolean(ctx.commerceIssue) || !(Number(form.price) > 0)}
+                disabled={ctx.busy || ctx.uploading || Boolean(ctx.nameIssue) || Boolean(ctx.commerceIssue) || !(Number(form.price) > 0)}
                 onClick={() => void ctx.saveProduct("active")}
-                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-4 text-[14px] font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-slate-900 px-4 text-[14px] font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Zap size={15} aria-hidden="true" />
                 {ctx.busy ? "正在生效..." : "免审立即生效"}
               </button>
             )}
-            <button type="button" disabled={ctx.busy || ctx.uploading || Boolean(ctx.commerceIssue) || ctx.publishIssues.length > 0 || editing?.status === "pending_review"} onClick={() => void ctx.saveProduct("pending_review")} className={primary}>{ctx.busy ? "正在提交..." : editing?.status === "active" ? "提交修改复审" : editing?.status === "pending_review" ? "审核中" : "提交平台审核"}</button>
-            <button type="button" disabled={ctx.busy || ctx.uploading || Boolean(ctx.commerceIssue) || !form.name.trim()} onClick={() => void ctx.saveProduct("draft")} className={`${secondary} justify-center`}>{ctx.busy ? "正在保存..." : editing?.status === "active" ? "下架并存草稿" : editing?.status === "pending_review" ? "撤回并存草稿" : "保存草稿"}</button>
+            <button type="button" disabled={ctx.busy || ctx.uploading || Boolean(ctx.nameIssue) || Boolean(ctx.commerceIssue) || ctx.publishIssues.length > 0 || editing?.status === "pending_review"} onClick={() => void ctx.saveProduct("pending_review")} className={primary}>{ctx.busy ? "正在提交..." : editing?.status === "active" ? "提交修改复审" : editing?.status === "pending_review" ? "审核中" : "提交平台审核"}</button>
+            <button type="button" disabled={ctx.busy || ctx.uploading || Boolean(ctx.nameIssue) || Boolean(ctx.commerceIssue) || !form.name.trim()} onClick={() => void ctx.saveProduct("draft")} className={`${secondary} justify-center`}>{ctx.busy ? "正在保存..." : editing?.status === "active" ? "下架并存草稿" : editing?.status === "pending_review" ? "撤回并存草稿" : "保存草稿"}</button>
           </div>
         </section>
       </aside>

@@ -1,11 +1,13 @@
 import { lazy, Suspense, useState } from "react";
 import { ArrowLeft, ClipboardList, Coins, PackageSearch } from "lucide-react";
-import { AfterSalesQueueSection } from "./AfterSalesQueueSection";
+import { requestMfa } from "../../services/identity";
+import { AfterSalesQueueSection, type RefundChannel } from "./AfterSalesQueueSection";
 // The inventory and allocation views are opened on demand; keep them out of the queue chunk.
 const RefundInventoryOperationsSection = lazy(() => import("./AfterSalesOperationsSections").then(m => ({ default: m.RefundInventoryOperationsSection })));
 const RefundAllocationPanel = lazy(() => import("../admin/refund-allocation/RefundAllocationPanel").then(m => ({ default: m.RefundAllocationPanel })));
 const viewFallback = <p role="status" aria-live="polite" className="mt-4 text-sm text-slate-500">正在加载…</p>;
 import { useAfterSalesOperations } from "./useAfterSalesOperations";
+import type { AfterSaleRequest } from "./types";
 
 import { useOperationsConnection, type OperationsConnection } from "./useOperationsConnection";
 
@@ -16,6 +18,7 @@ export function AfterSalesOperationsPage({
   role,
   onBack,
   onSignIn,
+  onRequestMfa,
   onOpenInbox,
   storeReturnAddress,
   canManage = true,
@@ -23,12 +26,15 @@ export function AfterSalesOperationsPage({
   canReadAfterSales = true,
   canReadFinance = true,
   canReadInventory = true,
+  permissions,
+  onOpenRefundChannel,
   onOpenAlipayRefunds,
   layout = "panel",
 }: {
   role: "merchant" | "platform";
   onBack: () => void;
   onSignIn?: () => void;
+  onRequestMfa?: () => void;
   onOpenInbox?: (orderId: string) => void;
   storeReturnAddress?: Readonly<Record<string, unknown>> | null;
   canManage?: boolean;
@@ -36,16 +42,33 @@ export function AfterSalesOperationsPage({
   canReadAfterSales?: boolean;
   canReadFinance?: boolean;
   canReadInventory?: boolean;
+  permissions?: readonly string[] | null;
+  onOpenRefundChannel?: (channel: RefundChannel, item: AfterSaleRequest) => void;
   onOpenAlipayRefunds?: () => void;
   layout?: "panel" | "console";
 }) {
-  const identity = useOperationsConnection(role);
+  const identity = useOperationsConnection(role, permissions);
   if (!identity.connection) {
     return (
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
         <p role="status" className="text-sm text-slate-700">{identity.message}</p>
         <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={onSignIn ?? identity.retry} className="min-h-10 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white">
+          {role === "platform" && (
+            <button
+              type="button"
+              onClick={() => void (onRequestMfa ? onRequestMfa() : requestMfa())}
+              className="min-h-10 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white"
+            >
+              完成二次验证
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onSignIn ?? identity.retry}
+            className={role === "platform"
+              ? "min-h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800"
+              : "min-h-10 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white"}
+          >
             {onSignIn ? "重新登录" : "重新核验身份"}
           </button>
           <button type="button" onClick={onBack} className="min-h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700">
@@ -68,6 +91,8 @@ export function AfterSalesOperationsPage({
       canReadAfterSales={canReadAfterSales}
       canReadFinance={canReadFinance}
       canReadInventory={canReadInventory}
+      permissions={permissions}
+      onOpenRefundChannel={onOpenRefundChannel}
       onOpenAlipayRefunds={onOpenAlipayRefunds}
       layout={layout}
       connection={identity.connection}
@@ -86,6 +111,8 @@ function AfterSalesOperationsWorkspace({
   canReadAfterSales,
   canReadFinance,
   canReadInventory,
+  permissions,
+  onOpenRefundChannel,
   onOpenAlipayRefunds,
   layout,
   connection,
@@ -100,6 +127,8 @@ function AfterSalesOperationsWorkspace({
   canReadAfterSales: boolean;
   canReadFinance: boolean;
   canReadInventory: boolean;
+  permissions?: readonly string[] | null;
+  onOpenRefundChannel?: (channel: RefundChannel, item: AfterSaleRequest) => void;
   onOpenAlipayRefunds?: () => void;
   layout: "panel" | "console";
   connection: OperationsConnection;
@@ -190,7 +219,7 @@ function AfterSalesOperationsWorkspace({
 
       {view === "allocation" && role === "platform" && canReadFinance ? (
         <Suspense fallback={viewFallback}>
-          <RefundAllocationPanel initialRefundId={allocationRefundId} />
+          <RefundAllocationPanel initialRefundId={allocationRefundId} permissions={permissions} />
         </Suspense>
       ) : view === "inventory" && role === "platform" && canReadInventory ? (
         <Suspense fallback={viewFallback}>
@@ -215,6 +244,7 @@ function AfterSalesOperationsWorkspace({
           storeReturnAddress={storeReturnAddress}
           canManage={canManage}
           canFinanceManage={canFinanceManage}
+          onOpenRefundChannel={onOpenRefundChannel}
           onOpenAlipayRefunds={onOpenAlipayRefunds}
         />
       )}

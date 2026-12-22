@@ -12,10 +12,15 @@ const STORE_STATUS_LABELS:Record<StoreGovernanceQueueStatus,string>={pending:"�
 const QUEUES:ReadonlyArray<{value:StoreGovernanceQueueStatus;label:string}>=[{value:"pending",label:"待审核"},{value:"active",label:"营业中"},{value:"disabled",label:"已停用"},{value:"rejected",label:"已驳回"}];
 const QUALIFICATIONS:ReadonlyArray<{value:StoreQualificationFilter;label:string}>=[{value:"all",label:"全部资质"},{value:"renewal_pending",label:"待审续期"},{value:"current",label:"有效"},{value:"expiring",label:"即将到期"},{value:"expired",label:"已过期"},{value:"missing",label:"未登记"}];
 
+function isLongTermExpiry(value?: string | null): boolean {
+  if (!value) return false;
+  const trimmed = value.trim();
+  return trimmed.startsWith("9999-") || isOpenEndedExpiry(trimmed);
+}
 function formatDate(value?:string|null){if(!value)return"--";return new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date(value));}
-function formatShanghaiDate(value?:string|null){if(!value)return"--";if(isOpenEndedExpiry(value))return "长期有效";return new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
+function formatShanghaiDate(value?:string|null){if(!value)return"--";if(isLongTermExpiry(value))return "长期有效";return new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
 function qualificationLabel(state: StoreQualificationState, item: Pick<StoreApplication, "status" | "qualification_expires_at">) {
-  if (state === "current") return isOpenEndedExpiry(item.qualification_expires_at) ? "长期有效" : "资质有效";
+  if (state === "current") return isLongTermExpiry(item.qualification_expires_at) ? "长期有效" : "资质有效";
   if (state === "expiring") return "30 天内到期";
   if (state === "expired") return "资质已过期";
   return item.status === "pending" ? "待平台核验" : "未登记";
@@ -50,7 +55,7 @@ export function StoreGovernanceDetailSections({item,loading,error,busy,canReview
   if(loading)return <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-20 text-xs font-semibold text-slate-500"><Loader2 aria-hidden="true" size={17} className="animate-spin"/>正在读取店铺权威详情</div>;
   if(error||!item)return <div role="alert" className="rounded-xl border border-rose-200 bg-white px-4 py-10 text-center"><p className="text-xs font-semibold text-rose-700">{error||"店铺权威详情不可用"}</p><button type="button" onClick={onRetry} className="mt-4 h-9 rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white">重试读取店铺详情</button></div>;
   const state=qualificationState(item);
-  const permanent = qualificationExpiresAt === OPEN_ENDED_TERM;
+  const permanent = qualificationExpiresAt === OPEN_ENDED_TERM || qualificationExpiresAt.trim().startsWith("9999-");
   const hasEdits = qualificationExpiresAt !== qualificationTerm(item.qualification_expires_at)
     || qualificationType.trim() !== (item.qualification_type || "")
     || qualificationNumber.trim() !== (item.qualification_number || "");

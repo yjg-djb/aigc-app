@@ -93,7 +93,7 @@ export function OperationsObservabilityPanel() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-slate-900">统一 SLO</h3>
+              <h3 className="text-base font-bold text-slate-900">服务运行指标</h3>
               <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${sloStatus === "healthy" ? "bg-emerald-50 text-emerald-700" : sloStatus === "breached" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>
                 {SLO_STATUS_LABELS[sloStatus] || sloStatus}
               </span>

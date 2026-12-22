@@ -37,8 +37,16 @@ it.each(["logout", "unmount", "refund"])("discards late results after %s", async
   await act(async () => resolve({ blob: new Blob(["late"]), filename: "late.png" }));
   expect(h.save).not.toHaveBeenCalled(); expect(h.read.mock.calls[0][2].aborted).toBe(true);
 });
+it("allows merchant store password login (aal1) to download production designs without aal2", async () => {
+  h.session.mockResolvedValue({ access_token: "synthetic-aal1-token", assuranceLevel: "aal1", user: { app_metadata: { role: "merchant" } } });
+  render(<MerchantDesignDownload {...props} />);
+  fireEvent.click(screen.getByRole("button"));
+  await screen.findByText("已发起下载，请查看浏览器下载记录。");
+  expect(h.read).toHaveBeenCalledTimes(1);
+  expect(h.save).toHaveBeenCalledTimes(1);
+});
 it("rejects consumer identity before reading", async () => {
   h.session.mockResolvedValue({ access_token: "consumer", assuranceLevel: "aal2", user: { app_metadata: { role: "consumer" } } });
   render(<MerchantDesignDownload {...props} />); fireEvent.click(screen.getByRole("button"));
-  await screen.findByText("下载需要店铺账号及双重验证，请重新登录。"); expect(h.read).not.toHaveBeenCalled();
+  await screen.findByText("请使用店铺账号登录后下载定制生产图。"); expect(h.read).not.toHaveBeenCalled();
 });

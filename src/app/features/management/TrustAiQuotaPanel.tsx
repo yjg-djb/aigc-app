@@ -45,15 +45,15 @@ function toDraft(s: TrustAiQuotaSettings): QuotaDraft {
 }
 
 const tierBadges: Record<string, string> = {
-  unverified: "L1 未实名",
-  verified: "L2 已实名",
-  buyer: "L3 真实下单",
-  vip: "L4 VIP",
+  unverified: "新注册用户",
+  verified: "已实名用户",
+  buyer: "已下单买家",
+  vip: "认证创作者",
   restricted: "风控限流",
 };
 
 const actionLabels: Record<AiQuotaAlertAction, string> = {
-  upgrade_vip: "已升至 VIP",
+  upgrade_vip: "已升至认证创作者档",
   custom_limit: "已自定义提额",
   degrade_risk: "已降档限流",
   exempt_risk: "已豁免风控",
@@ -171,7 +171,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
       setIntent(null);
       setReason("");
       setNotice(
-        `已生效（v${latest.version}）：每日免费 AI 额度 L1 未实名 ${latest.unverified_daily_limit} / L2 实名 ${latest.verified_daily_limit} / L3 真实下单 ${latest.buyer_daily_limit} / L4 VIP ${latest.vip_daily_limit} 次/天。`,
+        `已生效（v${latest.version}）：每日免费 AI 额度 新注册用户 ${latest.unverified_daily_limit} / 已实名用户 ${latest.verified_daily_limit} / 已下单买家 ${latest.buyer_daily_limit} / 认证创作者 ${latest.vip_daily_limit} 次/天。`,
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "保存失败，请刷新后重试");
@@ -192,8 +192,8 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
       customLimit = parsed;
     }
     const defaultReason: Record<AiQuotaAlertAction, string> = {
-      upgrade_vip: `真实下单买家额度需求高（有效订单 ${item.valid_paid_orders} 笔），升级为 L4 VIP 额度`,
-      custom_limit: `真实下单买家定制需求高，设置专属每日 AI 额度为 ${customLimit} 次/天`,
+      upgrade_vip: `已下单买家额度需求高（有效订单 ${item.valid_paid_orders} 笔），升级为认证创作者档额度`,
+      custom_limit: `已下单买家定制需求高，设置专属每日 AI 额度为 ${customLimit} 次/天`,
       degrade_risk: `只生图未下单触发风控（近周期免费生图 ${item.window_used} 次、0 有效订单），设为风控限流档`,
       exempt_risk: `经平台复核确认为正常定制体验，豁免只生图未下单风控限制`,
       dismiss: "平台已阅，暂不调整",
@@ -231,7 +231,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
   );
 
   return (
-    <div className="space-y-5">
+    <div id="daily-quota" className="space-y-5 scroll-mt-6">
       {loadError && !settings && (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
           <span>每日 AI 额度与风控策略读取失败：{loadError}</span>
@@ -246,7 +246,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldCheck size={16} className="text-slate-700" aria-hidden="true" />
-              <h3 className="text-base font-bold text-slate-900">用户每日免费 AI 额度等级与无单风控（每天 00:00 自动重置）</h3>
+              <h3 className="text-base font-bold text-slate-900">用户每日免费 AI 额度与无单风控（每天 00:00 自动重置）</h3>
             </div>
             <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
               规则版本 v{settings.version}
@@ -258,24 +258,24 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-              <p className="text-xs font-semibold text-slate-500">L1 未实名体验</p>
+              <p className="text-xs font-semibold text-slate-600">新注册用户</p>
               <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{settings.unverified_daily_limit} 次 / 天</p>
               <p className="mt-1 text-[11px] text-slate-500">0 单满 {settings.unverified_zero_order_real_name_threshold} 次需实名</p>
             </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-              <p className="text-xs font-semibold text-emerald-700">L2 已实名用户</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-emerald-900">{settings.verified_daily_limit} 次 / 天</p>
-              <p className="mt-1 text-[11px] text-emerald-700">0 单满 {settings.verified_zero_order_risk_alert_threshold} 次风控提示</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+              <p className="text-xs font-semibold text-slate-700">已实名用户</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{settings.verified_daily_limit} 次 / 天</p>
+              <p className="mt-1 text-[11px] text-slate-500">0 单满 {settings.verified_zero_order_risk_alert_threshold} 次风控提示</p>
             </div>
-            <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-3.5">
-              <p className="text-xs font-semibold text-sky-700">L3 真实下单用户</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-sky-900">{settings.buyer_daily_limit} 次 / 天</p>
-              <p className="mt-1 text-[11px] text-sky-700">达 {settings.buyer_alert_usage_percent}% 提示平台提额</p>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+              <p className="text-xs font-semibold text-slate-700">已下单买家</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">{settings.buyer_daily_limit} 次 / 天</p>
+              <p className="mt-1 text-[11px] text-slate-500">达 {settings.buyer_alert_usage_percent}% 提示平台提额</p>
             </div>
-            <div className="rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
-              <p className="text-xs font-semibold text-amber-800">L4 核心 VIP 客户</p>
-              <p className="mt-1 text-xl font-bold tabular-nums text-amber-950">{settings.vip_daily_limit} 次 / 天</p>
-              <p className="mt-1 text-[11px] text-amber-700">后台可一键升档或自定义</p>
+            <div className="rounded-xl border border-slate-900/15 bg-slate-900/[0.03] p-3.5">
+              <p className="text-xs font-semibold text-slate-900">认证创作者</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-slate-950">{settings.vip_daily_limit} 次 / 天</p>
+              <p className="mt-1 text-[11px] text-slate-600">后台可一键升档或自定义</p>
             </div>
           </div>
 
@@ -293,19 +293,19 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
               <fieldset disabled={busy} className="space-y-4 disabled:opacity-60">
                 <div className="grid gap-3 sm:grid-cols-4">
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    L1 未实名每日次数
+                    新注册用户每日次数
                     {numInput("unverified_daily_limit", draft.unverified_daily_limit)}
                   </label>
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    L2 已实名每日次数
+                    已实名用户每日次数
                     {numInput("verified_daily_limit", draft.verified_daily_limit)}
                   </label>
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    L3 真实下单每日次数
+                    已下单买家每日次数
                     {numInput("buyer_daily_limit", draft.buyer_daily_limit)}
                   </label>
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    L4 VIP 每日次数
+                    认证创作者每日次数
                     {numInput("vip_daily_limit", draft.vip_daily_limit)}
                   </label>
                 </div>
@@ -316,11 +316,11 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
                     {numInput("zero_order_window_days", draft.zero_order_window_days)}
                   </label>
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    未实名 0 单要求实名阈值（0=关闭）
+                    新注册 0 单要求实名阈值（0=关闭）
                     {numInput("unverified_zero_order_real_name_threshold", draft.unverified_zero_order_real_name_threshold)}
                   </label>
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    实名 0 单触发风控提示阈值（0=关闭）
+                    已实名 0 单触发风控提示阈值（0=关闭）
                     {numInput("verified_zero_order_risk_alert_threshold", draft.verified_zero_order_risk_alert_threshold)}
                   </label>
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
@@ -328,7 +328,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
                     {numInput("risk_degraded_daily_limit", draft.risk_degraded_daily_limit)}
                   </label>
                   <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                    真实买家提额提醒比例（50%–100%）
+                    已下单买家提额提醒比例（50%–100%）
                     {numInput("buyer_alert_usage_percent", draft.buyer_alert_usage_percent)}
                   </label>
                   <label className="flex cursor-pointer items-center gap-2 self-end rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700">
@@ -337,13 +337,13 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
                       checked={draft.auto_degrade_zero_order_risk}
                       onChange={e => setDraft({ ...draft, auto_degrade_zero_order_risk: e.target.checked })}
                     />
-                    <span>实名 0 单达阈值时自动降为限流档</span>
+                    <span>已实名 0 单达阈值时自动降为限流档</span>
                   </label>
                 </div>
 
                 {!draftValid && (
                   <p role="alert" className="text-xs font-medium text-rose-700">
-                    请确认等级满足 L1 ≤ L2 ≤ L3 ≤ L4（0–10000）、窗口 1–365 天、提醒比例 50%–100%。
+                    请确认每日次数满足 新注册用户 ≤ 已实名用户 ≤ 已下单买家 ≤ 认证创作者（0–10000）、窗口 1–365 天、提醒比例 50%–100%。
                   </p>
                 )}
 
@@ -480,7 +480,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
                             onClick={() => void handleAlert(item, "upgrade_vip")}
                             className="h-8 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
                           >
-                            一键升至 VIP（{settings?.vip_daily_limit ?? 100}次/天）
+                            一键升至认证创作者档（{settings?.vip_daily_limit ?? 100}次/天）
                           </button>
                           <div className="flex items-center gap-1.5">
                             <input

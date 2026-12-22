@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { getCurrentSession, onAuthStateChange, type AuthSession } from "../../services/identity";
+import { canOpenPlatformPanel, parsePermissionsEffectKey, permissionsEffectKey } from "./platformPermissions";
 import { createPrivateRecoveryApi, recoveryReasons, ownershipReasons, validRecoveryNote, type RecoveryApi } from "./privateRecoveryApi";
 import { usePrivateRecovery, usePrivateOwnershipBlocks } from "./usePrivateRecovery";
 
@@ -42,19 +43,35 @@ export function PrivateRecoveryPage({ api }: { api: RecoveryApi }) {
     </section>}
   </section>;
 }
-export function PrivateRecoveryPanel() {
+const PRIVATE_RECOVERY_REQUIRED_PERMISSIONS = ["platform.ai.read", "platform.ai.manage"] as const;
+
+export function PrivateRecoveryPanel({ permissions }: { permissions?: readonly string[] | null } = {}) {
   const [connection, setConnection] = useState<{ id: number; api: RecoveryApi } | null>(null), [message, setMessage] = useState("正在核验管理员身份…");
+  const permissionsKey = permissionsEffectKey(permissions);
   useEffect(() => {
     let active = true, version = 0, revoke = () => {};
+    const resolvedPermissions = parsePermissionsEffectKey(permissionsKey);
     const apply = (session: AuthSession | null) => {
       revoke(); const id = ++version; setConnection(null);
-      if (!session || session.user.app_metadata.role !== "admin" || session.assuranceLevel !== "aal2") { setMessage("任务复核需要管理员身份及双重验证，请重新登录后进入。"); return; }
+      const decision = canOpenPlatformPanel(session, {
+        permissions: resolvedPermissions,
+        requiredPermissions: PRIVATE_RECOVERY_REQUIRED_PERMISSIONS,
+      });
+      if (!decision.allowed) {
+        setMessage(
+          decision.reason === "permission_denied"
+            ? "当前平台角色无 AI 任务复核权限，请联系管理员调整岗位权限。"
+            : "任务复核需要管理员身份及双重验证，请重新登录后进入。",
+        );
+        return;
+      }
+      if (!session) return;
       let valid = true; revoke = () => { valid = false; };
       setConnection({ id, api: createPrivateRecoveryApi({ accessToken: session.access_token, isCurrent: () => active && valid }, session.user.id) });
     };
     const unsubscribe = onAuthStateChange(session => { if (active) apply(session); });
     void getCurrentSession().then(session => { if (active && version === 0) apply(session); }).catch(() => { if (active && version === 0) setMessage("管理员身份读取失败，请重新进入后重试。"); });
     return () => { active = false; revoke(); unsubscribe(); };
-  }, []);
+  }, [permissionsKey]);
   return connection ? <PrivateRecoveryPage key={connection.id} api={connection.api}/> : <p role="status" className="mt-4 rounded-2xl bg-white p-4 text-sm leading-6 text-slate-700 ring-1 ring-slate-200">{message}</p>;
 }

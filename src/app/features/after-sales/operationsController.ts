@@ -61,7 +61,8 @@ export function createOperationsController(api: OperationsClient, isCurrent: () 
         notice: intent.command.action === "prepare_refund" || intent.command.action === "retry_refund" ? "已核对本次退款任务记录并回读当前售后状态；退款是否到账以支付渠道结果为准。" : "已核对本次操作记录并回读当前售后状态。" });
     } catch (error) {
       const rejected = !retry && !intent.receipt && error instanceof ApiRequestError && [400, 401, 403, 404, 409, 422].includes(error.status);
-      const reauth = rejected && error instanceof ApiRequestError && error.code === "STORE_RECENT_AUTH_REQUIRED";
+      const reauthCodes = new Set(["STORE_RECENT_AUTH_REQUIRED", "AAL2_REQUIRED", "MFA_REQUIRED", "ADMIN_MFA_REQUIRED", "PLATFORM_MFA_REQUIRED"]);
+      const reauth = rejected && error instanceof ApiRequestError && Boolean(error.code && reauthCodes.has(error.code));
       patch({ intent: rejected ? null : intent, reauthRequired: reauth, detailError: reauth ? errorMessage(error) : `${errorMessage(error)}${rejected ? " 请重读详情后再操作。" : intent.receipt ? " 已收到回执，请仅重读核对；不会重复提交。" : " 结果未确认，原内容和操作编号已保留。"}` });
     } finally { patch({ busy: false }); }
   }

@@ -40,11 +40,14 @@ function optionalIso(value:unknown): string|null { return value ? iso(value) : n
 function number(value:unknown): number { return Number(value ?? 0); }
 const MERCHANT_PRODUCT_LIST_BASE_PROJECTION=`p.id,p.store_id,p.sku,p.name,p.category,p.category_id,p.brand_id,p.ip_license_id,p.catalog_attributes,p.resource_type,p.description,p.cover_url,p.gallery,p.base_price,p.currency,p.delivery_min_days,p.delivery_max_days,p.after_sales_summary,p.shipping_method,p.shipping_fee,p.price_version,p.price_updated_at,p.customizable,p.customization_schema,p.status,p.metadata,p.submitted_at,p.reviewed_at,p.reviewed_by,p.review_reason,p.current_review_version_id,p.approved_review_version_id,p.created_at,p.updated_at,to_char(p.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at,(select count(*)::integer from product_variants lv where lv.product_id=p.id) variant_count,(select count(*)::integer from product_variants lv where lv.product_id=p.id and coalesce(lv.manufacturing_spec->>'sale_paused','false')<>'true') active_variant_count,(select coalesce(sum(lv.stock),0)::integer from product_variants lv where lv.product_id=p.id) stock_total`;
 const LATEST_REVIEW_STATUS_SUBQUERY=`(select v.status from product_review_versions v where v.product_id=p.id and v.status in ('approved','rejected') order by v.reviewed_at desc nulls last,v.version desc,v.id desc limit 1) latest_review_status`;
-const PRODUCT_REVIEW_QUEUE_PROJECTION=`p.id,p.store_id,s.name store_name,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,sku}') else p.sku end sku,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,name}') else p.name end name,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,category}') else p.category end category,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,category_id}') else p.category_id::text end category_id,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,brand_id}') else p.brand_id::text end brand_id,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,ip_license_id}') else p.ip_license_id::text end ip_license_id,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,resource_type}') else p.resource_type end resource_type,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,currency}') else p.currency end currency,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,description}') else p.description end description,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,cover_url}') else p.cover_url end cover_url,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,gallery}','[]'::jsonb) else p.gallery end gallery,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,base_price}')::numeric else p.base_price end base_price,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,customizable}')::boolean else p.customizable end customizable,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,customization_schema}','{}'::jsonb) else p.customization_schema end customization_schema,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,catalog_attributes}','{}'::jsonb) else p.catalog_attributes end catalog_attributes,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,metadata}','{}'::jsonb) else p.metadata end metadata,p.sku live_sku,p.name live_name,p.category live_category,p.category_id::text live_category_id,p.brand_id::text live_brand_id,p.ip_license_id::text live_ip_license_id,p.resource_type live_resource_type,p.currency live_currency,p.description live_description,p.cover_url live_cover_url,p.gallery live_gallery,p.base_price live_base_price,p.customizable live_customizable,p.customization_schema live_customization_schema,p.catalog_attributes live_catalog_attributes,p.metadata live_metadata,case when (p.status='active' and r.status='pending') then 'pending_review' else p.status end status,(p.status='active' and r.status='pending') change_request,p.submitted_at,p.reviewed_at,p.review_reason,p.current_review_version_id,p.updated_at,r.id commerce_version_id,r.product_id commerce_product_id,r.store_id commerce_store_id,r.status commerce_status,
+const PRODUCT_REVIEW_QUEUE_PROJECTION=`p.id,p.store_id,s.name store_name,s.status store_status,s.qualification_type store_qualification_type,s.qualification_expires_at store_qualification_expires_at,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,sku}') else p.sku end sku,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,name}') else p.name end name,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,category}') else p.category end category,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,category_id}') else p.category_id::text end category_id,case when r.status='pending' and (r.snapshot -> 'product') ? 'brand_id' then (r.snapshot #>> '{product,brand_id}') else p.brand_id::text end brand_id,case when r.status='pending' and (r.snapshot -> 'product') ? 'ip_license_id' then (r.snapshot #>> '{product,ip_license_id}') else p.ip_license_id::text end ip_license_id,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,resource_type}') else p.resource_type end resource_type,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,currency}') else p.currency end currency,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,description}') else p.description end description,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,cover_url}') else p.cover_url end cover_url,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,gallery}','[]'::jsonb) else p.gallery end gallery,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,base_price}')::numeric else p.base_price end base_price,p.delivery_min_days,p.delivery_max_days,p.shipping_fee,p.shipping_method,case when (p.status='active' and r.status='pending') then (r.snapshot #>> '{product,customizable}')::boolean else p.customizable end customizable,case when r.status='pending' and (r.snapshot #> '{product,customization_schema}') is not null then r.snapshot #> '{product,customization_schema}' else coalesce(p.customization_schema,'{}'::jsonb) end customization_schema,case when r.status='pending' and (r.snapshot #> '{product,catalog_attributes}') is not null then r.snapshot #> '{product,catalog_attributes}' else coalesce(p.catalog_attributes,'{}'::jsonb) end catalog_attributes,case when (p.status='active' and r.status='pending') then coalesce(r.snapshot #> '{product,metadata}','{}'::jsonb) else p.metadata end metadata,p.sku live_sku,p.name live_name,p.category live_category,p.category_id::text live_category_id,p.brand_id::text live_brand_id,p.ip_license_id::text live_ip_license_id,p.resource_type live_resource_type,p.currency live_currency,p.description live_description,p.cover_url live_cover_url,p.gallery live_gallery,p.base_price live_base_price,p.customizable live_customizable,p.customization_schema live_customization_schema,p.catalog_attributes live_catalog_attributes,p.metadata live_metadata,case when (p.status='active' and r.status='pending') then 'pending_review' else p.status end status,(p.status='active' and r.status='pending') change_request,p.submitted_at,p.reviewed_at,p.review_reason,p.current_review_version_id,p.updated_at,r.id commerce_version_id,r.product_id commerce_product_id,r.store_id commerce_store_id,r.status commerce_status,
 r.snapshot #>> '{product,id}' commerce_snapshot_product_id,r.snapshot #>> '{product,store_id}' commerce_snapshot_store_id,
 jsonb_typeof(r.snapshot #> '{product,customization_schema}') commerce_schema_type,
 coalesce((r.snapshot #> '{product,customization_schema}') ? 'commerce_rules',false) commerce_rules_present,
 r.snapshot #> '{product,customization_schema,commerce_rules}' commerce_rules,
+br.payload->>'name' brand_name,br.status brand_status,br.payload->>'owner_entity_name' brand_owner_entity_name,
+lic.payload->>'ip_name' ip_license_name,lic.status ip_license_status,lic.payload->>'licensor_name' ip_licensor_name,lic.payload->>'license_reference' ip_license_reference,lic.payload->>'expires_at' ip_license_expires_at,
+case when t.id is not null then jsonb_build_object('id',t.id,'status',t.status,'title',t.title,'fixed_attributes',coalesce(t.fixed_attributes,'[]'::jsonb),'editable_attributes',coalesce(t.editable_attributes,'[]'::jsonb),'manufacturing_rules',coalesce(t.manufacturing_rules,'{}'::jsonb),'design_zones',coalesce(t.manufacturing_rules->'design_zones','[]'::jsonb)) else null end product_template,
 coalesce(r.snapshot -> 'variants','[]'::jsonb) proposed_variants,
 coalesce((select jsonb_agg(jsonb_build_object('id',lv.id,'name',lv.name,'sku',lv.sku,'price',lv.price,'stock',lv.stock,'image_url',lv.image_url,'attributes',coalesce(lv.attributes,'{}'::jsonb),'manufacturing_spec',coalesce(lv.manufacturing_spec,'{}'::jsonb)) order by lv.created_at,lv.id) from product_variants lv where lv.product_id=p.id),'[]'::jsonb) live_variants,
 to_char(p.updated_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_updated_at`;
@@ -133,7 +136,96 @@ function mapReviewVariants(raw: unknown): NonNullable<ProductReviewQueueItem["va
     };
   });
 }
-function reviewQueueItem(row:Row):ProductReviewQueueItem{
+interface ReviewTemplateSummary {
+  readonly id?: string;
+  readonly status: string;
+  readonly title?: string | null;
+  readonly fixed_attributes: readonly { readonly label: string; readonly value: string }[];
+  readonly editable_attributes: readonly { readonly label: string; readonly options: readonly string[] }[];
+  readonly manufacturing_rules: {
+    readonly allowed_processes: readonly string[];
+    readonly required_materials: readonly string[];
+    readonly forbidden_changes: readonly string[];
+    readonly quality_checks: readonly string[];
+  };
+  readonly design_zones: readonly Readonly<Record<string, unknown>>[];
+}
+
+export interface ProductReviewQueueItemWithDetails extends ProductReviewQueueItem {
+  readonly brand_id: string | null;
+  readonly ip_license_id: string | null;
+  readonly customization_schema: Readonly<Record<string, unknown>>;
+  readonly catalog_attributes: Readonly<Record<string, unknown>>;
+  readonly product_template: ReviewTemplateSummary | null;
+  readonly brand_info?: {
+    readonly id: string;
+    readonly name: string | null;
+    readonly status: string | null;
+    readonly owner_entity_name: string | null;
+  } | null;
+  readonly ip_license_info?: {
+    readonly id: string;
+    readonly ip_name: string | null;
+    readonly status: string | null;
+    readonly licensor_name: string | null;
+    readonly license_reference: string | null;
+    readonly expires_at: string | null;
+  } | null;
+  readonly store_qualification?: {
+    readonly status: string | null;
+    readonly qualification_type: string | null;
+    readonly qualification_expires_at: string | null;
+  };
+  readonly delivery_min_days?: number;
+  readonly delivery_max_days?: number;
+  readonly shipping_fee?: number;
+  readonly shipping_method?: string;
+}
+
+function mapReviewTemplate(raw: unknown): ReviewTemplateSummary | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const src = raw as Record<string, unknown>;
+  const rules = object(src.manufacturing_rules);
+  const fixedAttributes = Array.isArray(src.fixed_attributes)
+    ? src.fixed_attributes
+        .map(entry => object(entry))
+        .filter(entry => typeof entry.label === "string" && entry.label.trim().length > 0)
+        .map(entry => ({ label: String(entry.label).trim(), value: String(entry.value ?? "").trim() }))
+    : [];
+  const editableAttributes = Array.isArray(src.editable_attributes)
+    ? src.editable_attributes
+        .map(entry => object(entry))
+        .filter(entry => typeof entry.label === "string" && entry.label.trim().length > 0)
+        .map(entry => ({
+          label: String(entry.label).trim(),
+          options: Array.isArray(entry.options) ? entry.options.map(v => String(v ?? "").trim()).filter(Boolean) : [],
+        }))
+    : [];
+  const rawZones = Array.isArray(src.design_zones)
+    ? src.design_zones
+    : Array.isArray(rules.design_zones)
+      ? rules.design_zones
+      : [];
+  const designZones = rawZones
+    .filter((entry): entry is Record<string, unknown> => Boolean(entry && typeof entry === "object" && !Array.isArray(entry)))
+    .map(entry => ({ ...entry }));
+  return {
+    ...(typeof src.id === "string" && src.id ? { id: src.id } : {}),
+    status: typeof src.status === "string" && src.status ? src.status : "draft",
+    ...(src.title !== undefined ? { title: src.title ? String(src.title) : null } : {}),
+    fixed_attributes: fixedAttributes,
+    editable_attributes: editableAttributes,
+    manufacturing_rules: {
+      allowed_processes: list(rules.allowed_processes),
+      required_materials: list(rules.required_materials),
+      forbidden_changes: list(rules.forbidden_changes),
+      quality_checks: list(rules.quality_checks),
+    },
+    design_zones: designZones,
+  };
+}
+
+export function reviewQueueItem(row:Row):ProductReviewQueueItemWithDetails{
   const isChange = row.change_request===true;
   const proposed = { sku:row.sku?String(row.sku):null, name:String(row.name), category:String(row.category), description:row.description?String(row.description):null, cover_url:row.cover_url?String(row.cover_url):null, base_price:number(row.base_price), customizable:Boolean(row.customizable) };
   const gallery = list(row.gallery);
@@ -141,6 +233,12 @@ function reviewQueueItem(row:Row):ProductReviewQueueItem{
   const liveVariants = mapReviewVariants(row.live_variants);
   const variants = isChange && proposedVariants.length > 0 ? proposedVariants : (liveVariants.length > 0 ? liveVariants : proposedVariants);
   const liveCoverUrl = row.live_cover_url ? String(row.live_cover_url) : null;
+  const brandId = row.brand_id ? String(row.brand_id) : null;
+  const ipLicenseId = row.ip_license_id ? String(row.ip_license_id) : null;
+  const customizationSchema = object(row.customization_schema);
+  const catalogAttributes = object(row.catalog_attributes);
+  const productTemplate = mapReviewTemplate(row.product_template);
+  const hasStoreQual = row.store_status !== undefined || row.store_qualification_type !== undefined || row.store_qualification_expires_at !== undefined;
   const changeDiff = isChange ? buildProductReviewChangeDiff(
     {
       sku:row.live_sku?String(row.live_sku):null,
@@ -164,13 +262,13 @@ function reviewQueueItem(row:Row):ProductReviewQueueItem{
     {
       ...proposed,
       category_id:row.category_id?String(row.category_id):null,
-      brand_id:row.brand_id?String(row.brand_id):null,
-      ip_license_id:row.ip_license_id?String(row.ip_license_id):null,
+      brand_id:brandId,
+      ip_license_id:ipLicenseId,
       resource_type:row.resource_type?String(row.resource_type):null,
       currency:row.currency?String(row.currency):null,
       gallery,
-      customization_schema:object(row.customization_schema),
-      catalog_attributes:object(row.catalog_attributes),
+      customization_schema:customizationSchema,
+      catalog_attributes:catalogAttributes,
       metadata:object(row.metadata),
       ...(Array.isArray(row.proposed_variants) ? { variants: row.proposed_variants as { id?: string; name?: string; sku?: string | null; price?: number }[] } : {}),
     },
@@ -179,6 +277,18 @@ function reviewQueueItem(row:Row):ProductReviewQueueItem{
     commerce_review:buildProductReviewCommerce({id:String(row.id),store_id:String(row.store_id),status:String(row.status),current_review_version_id:row.current_review_version_id?String(row.current_review_version_id):null},
       {id:row.commerce_version_id,product_id:row.commerce_product_id,store_id:row.commerce_store_id,status:row.commerce_status,snapshot_product_id:row.commerce_snapshot_product_id,snapshot_store_id:row.commerce_snapshot_store_id,schema_type:row.commerce_schema_type,rules_present:row.commerce_rules_present,rules:row.commerce_rules}),
     id:String(row.id),store_id:String(row.store_id),store_name:String(row.store_name),...proposed,
+    brand_id:brandId,
+    ip_license_id:ipLicenseId,
+    customization_schema:customizationSchema,
+    catalog_attributes:catalogAttributes,
+    product_template:productTemplate,
+    ...(brandId ? { brand_info: { id: brandId, name: row.brand_name ? String(row.brand_name) : null, status: row.brand_status ? String(row.brand_status) : null, owner_entity_name: row.brand_owner_entity_name ? String(row.brand_owner_entity_name) : null } } : {}),
+    ...(ipLicenseId ? { ip_license_info: { id: ipLicenseId, ip_name: row.ip_license_name ? String(row.ip_license_name) : null, status: row.ip_license_status ? String(row.ip_license_status) : null, licensor_name: row.ip_licensor_name ? String(row.ip_licensor_name) : null, license_reference: row.ip_license_reference ? String(row.ip_license_reference) : null, expires_at: row.ip_license_expires_at ? String(row.ip_license_expires_at) : null } } : {}),
+    ...(hasStoreQual ? { store_qualification: { status: row.store_status ? String(row.store_status) : null, qualification_type: row.store_qualification_type ? String(row.store_qualification_type) : null, qualification_expires_at: optionalIso(row.store_qualification_expires_at) } } : {}),
+    ...(row.delivery_min_days != null ? { delivery_min_days: number(row.delivery_min_days) } : {}),
+    ...(row.delivery_max_days != null ? { delivery_max_days: number(row.delivery_max_days) } : {}),
+    ...(row.shipping_fee != null ? { shipping_fee: number(row.shipping_fee) } : {}),
+    ...(row.shipping_method ? { shipping_method: String(row.shipping_method) } : {}),
     ...(gallery.length > 0 ? { gallery } : {}),
     ...(isChange ? { live_cover_url: liveCoverUrl } : {}),
     ...(variants.length > 0 ? { variants } : {}),
@@ -305,7 +415,7 @@ export function createPostgresProductGovernanceRepository(database:Database, ind
       const rows=(await database.query<Row>(`select m.id,m.product_id,m.variant_id,m.event_type,m.previous_stock,m.new_stock,m.delta,m.source,m.reason,coalesce(nullif(m.metadata->>'product_name',''),p.name,'已删除商品') product_name,coalesce(nullif(m.metadata->>'variant_name',''),v.name,'已删除规格') variant_name,coalesce(nullif(m.metadata->>'sku',''),v.sku) variant_sku,to_char(m.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_created_at from inventory_movements m left join products p on p.id=m.product_id left join product_variants v on v.id=m.variant_id where ${where.join(" and ")} order by m.created_at desc,m.id desc limit $${params.length}`,params)).rows,pageRows=rows.slice(0,query.limit),last=pageRows.at(-1);
       return{items:pageRows.map(row=>({id:String(row.id),product_id:String(row.product_id),variant_id:row.variant_id?String(row.variant_id):null,event_type:row.event_type as "initial"|"increase"|"decrease"|"deleted",previous_stock:row.previous_stock===null?null:number(row.previous_stock),new_stock:row.new_stock===null?null:number(row.new_stock),delta:number(row.delta),source:String(row.source),reason:row.reason?String(row.reason):null,product_name:String(row.product_name),variant_name:String(row.variant_name),variant_sku:row.variant_sku?String(row.variant_sku):null,created_at:String(row.cursor_created_at)})),nextCursor:rows.length>query.limit&&last?encodeInventoryMovementCursor(last.cursor_created_at,last.id,actorId,storeId):null};
     },
-    async listReviewQueue(actorId,query){const params:unknown[]=[query.status],where=[query.status==="pending_review"?"(p.status=$1 or (p.status='active' and r.status='pending'))":"p.status=$1"];if(query.query){params.push(query.query);where.push(`(strpos(lower(p.name),$${params.length})>0 or strpos(lower(coalesce(p.sku,'')),$${params.length})>0)`);}if(query.storeId){params.push(query.storeId);where.push(`p.store_id=$${params.length}::uuid`);}if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(p.updated_at,p.id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);const single=(await database.query<{items:Row[];counts:Record<string,unknown>}>(`with page as (select ${PRODUCT_REVIEW_QUEUE_PROJECTION} from products p join stores s on s.id=p.store_id left join product_review_versions r on r.id=p.current_review_version_id and r.product_id=p.id and r.store_id=p.store_id where ${where.join(" and ")} order by p.updated_at desc,p.id desc limit $${params.length}), counts as (select count(*) filter(where p.status='pending_review' or (p.status='active' and r.status='pending'))::integer pending_review,count(*) filter(where p.status='active')::integer active,count(*) filter(where p.status='rejected')::integer rejected,count(*) filter(where p.status='suspended')::integer suspended from products p left join product_review_versions r on r.id=p.current_review_version_id and r.product_id=p.id and r.store_id=p.store_id) select coalesce((select jsonb_agg(row_to_json(page)) from page),'[]'::jsonb) items,(select row_to_json(counts) from counts) counts`,params)).rows[0];const rows=Array.isArray(single?.items)?single.items:[],pageRows=rows.slice(0,query.limit),last=pageRows.at(-1),countRow=single?.counts??{};const counts={pending_review:Number(countRow.pending_review??0),active:Number(countRow.active??0),rejected:Number(countRow.rejected??0),suspended:Number(countRow.suspended??0)};return{items:pageRows.map(reviewQueueItem),nextCursor:rows.length>query.limit&&last?encodeProductReviewQueueCursor(last.cursor_updated_at,last.id,actorId,query.status):null,counts};},
+    async listReviewQueue(actorId,query){const params:unknown[]=[query.status],where=[query.status==="pending_review"?"(p.status=$1 or (p.status='active' and r.status='pending'))":"p.status=$1"];if(query.query){params.push(query.query);where.push(`(strpos(lower(p.name),$${params.length})>0 or strpos(lower(coalesce(p.sku,'')),$${params.length})>0)`);}if(query.storeId){params.push(query.storeId);where.push(`p.store_id=$${params.length}::uuid`);}if(query.cursor){params.push(query.cursor.at,query.cursor.id);where.push(`(p.updated_at,p.id)<($${params.length-1}::timestamptz,$${params.length}::uuid)`);}params.push(query.limit+1);const single=(await database.query<{items:Row[];counts:Record<string,unknown>}>(`with page as (select ${PRODUCT_REVIEW_QUEUE_PROJECTION} from products p join stores s on s.id=p.store_id left join product_review_versions r on r.id=p.current_review_version_id and r.product_id=p.id and r.store_id=p.store_id left join product_templates t on t.store_id=p.store_id and t.product_id=p.id left join policy_governance_resources br on br.resource_type='brand' and br.id=(case when r.status='pending' and (r.snapshot->'product') ? 'brand_id' then case when coalesce(r.snapshot #>> '{product,brand_id}','') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then (r.snapshot #>> '{product,brand_id}')::uuid else null end else p.brand_id end) left join policy_governance_resources lic on lic.resource_type='ip_license' and lic.id=(case when r.status='pending' and (r.snapshot->'product') ? 'ip_license_id' then case when coalesce(r.snapshot #>> '{product,ip_license_id}','') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then (r.snapshot #>> '{product,ip_license_id}')::uuid else null end else p.ip_license_id end) where ${where.join(" and ")} order by p.updated_at desc,p.id desc limit $${params.length}), counts as (select count(*) filter(where p.status='pending_review' or (p.status='active' and r.status='pending'))::integer pending_review,count(*) filter(where p.status='active')::integer active,count(*) filter(where p.status='rejected')::integer rejected,count(*) filter(where p.status='suspended')::integer suspended from products p left join product_review_versions r on r.id=p.current_review_version_id and r.product_id=p.id and r.store_id=p.store_id) select coalesce((select jsonb_agg(row_to_json(page)) from page),'[]'::jsonb) items,(select row_to_json(counts) from counts) counts`,params)).rows[0];const rows=Array.isArray(single?.items)?single.items:[],pageRows=rows.slice(0,query.limit),last=pageRows.at(-1),countRow=single?.counts??{};const counts={pending_review:Number(countRow.pending_review??0),active:Number(countRow.active??0),rejected:Number(countRow.rejected??0),suspended:Number(countRow.suspended??0)};return{items:pageRows.map(reviewQueueItem),nextCursor:rows.length>query.limit&&last?encodeProductReviewQueueCursor(last.cursor_updated_at,last.id,actorId,query.status):null,counts};},
     reviewProduct(actorId,productId,reviewVersionId,decision,reason,key){return database.run(tx=>reviewOne(tx,actorId,productId,reviewVersionId,decision,reason,key));},
     reviewProductsBatch(actorId,input){return database.run(async tx=>{
       const fingerprint=productMutationFingerprint(`review.batch.${input.decision}`,actorId,null,{reason:input.reason,items:input.items}),auditKey=reviewBatchAuditKey(actorId,input.idempotencyKey),replay=first(await tx.query<Row>(`select b.*,a.id audit_id,a.actor_id::text audit_actor_id,a.permission audit_permission,a.action audit_action,a.resource_type audit_resource_type,a.resource_id audit_resource_id,a.before_state audit_before_state,a.after_state audit_after_state,a.metadata audit_metadata from platform_product_review_batches b left join platform_admin_audit_events a on a.source_event_key=$3 where b.actor_id=$1::uuid and b.idempotency_key=$2::uuid`,[actorId,input.idempotencyKey,auditKey]));

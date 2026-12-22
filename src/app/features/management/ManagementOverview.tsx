@@ -3,7 +3,7 @@ import { Link, useInRouterContext } from "react-router";
 import { AlertTriangle, Banknote, ChevronRight, Headset, Link2, MessageCircle, Package, RefreshCw, ShoppingBag, ShieldCheck, Sparkles, TrendingUp, Users } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 import { getPlatformOverview } from "../admin/api";
-import { isOpenEndedExpiry, qualificationStateLabel, storeQualification } from "./storeQualification";
+import { isLongTermExpiryDisplay, qualificationStateLabel, storeQualification } from "./storeQualification";
 
 interface Metric { key: string; label: string; value: number; definition: string }
 interface Dashboard { checked_at: string; metrics: Metric[]; today?: { orders: number; sales: number; currency: string }; qualification_expires_at?: string | null }
@@ -18,7 +18,7 @@ const platformTodos: readonly (readonly [string, string, string, string, string,
   ["publications", "待审作品", "publications", "platform.content.read", "border-l-violet-500", "用户在 APP 提交发布及申诉复核的作品"],
   ["content", "待处理举报", "content", "platform.content.read", "border-l-rose-500", "用户举报与申诉待复核的内容案件"],
   ["order_reviews", "待审买家评价", "content?tab=reviews", "platform.content.read", "border-l-blue-500", "进入复核队列等待审核发布的商品评价"],
-  ["real_name_verifications", "待审实名认证", "users?tab=real-name", "platform.trust.read", "border-l-indigo-500", "消费者提交的 L2 实名认证人工复核"],
+  ["real_name_verifications", "待审实名认证", "users?tab=real-name", "platform.trust.read", "border-l-indigo-500", "消费者提交的实名认证人工复核"],
   ["creator_certifications", "待审创作者认证", "users?tab=creator", "platform.trust.read", "border-l-indigo-500", "实名用户提交的创作者认证申请"],
   ["after_sales", "进行中售后", "after-sales", "platform.after_sales.read", "border-l-rose-500", "需要平台介入或处理中的售后申请"],
   ["ai", "AI 人工处理", "ai-tasks", "platform.ai.read", "border-l-rose-500", "生成失败或需要复核、等待人工处理的任务"],
@@ -67,7 +67,7 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
   const todos = data?.metrics.filter(metric => metric.key in todoTargets) ?? [], others = data?.metrics.filter(metric => !(metric.key in todoTargets)) ?? [];
   const activeProducts = data?.metrics.find(m => m.key === "active_products");
   const totalTodos = todos.reduce((sum, item) => sum + item.value, 0);
-  const permanent = isOpenEndedExpiry(data?.qualification_expires_at);
+  const permanent = isLongTermExpiryDisplay(data?.qualification_expires_at);
   const referenceNow = data?.checked_at ? Date.parse(data.checked_at) : Number.NaN;
   const qual = storeQualification(
     { qualification_expires_at: data?.qualification_expires_at ?? null },

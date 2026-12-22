@@ -487,11 +487,11 @@ export function qualificationState(store: Pick<MerchantStore,"qualification_expi
 export function normalizeManufacturingProfile(body: Record<string,unknown>): ManufacturingProfileInput {
   const status: ManufacturingProfileStatus = body.status === "active" ? "active" : "draft";
   const profile = {
-    equipment:uniqueList(body.equipment,"设备",status==="active"),
-    materials:uniqueList(body.materials,"材料",status==="active"),
+    equipment:uniqueList(body.equipment,"设备",false),
+    materials:uniqueList(body.materials,"材料",false),
     process:uniqueList(body.process,"工艺",status==="active"),
-    limitations:uniqueList(body.limitations,"生产限制",status==="active"),
-    quality_checks:uniqueList(body.quality_checks,"质检能力",status==="active"),
+    limitations:uniqueList(body.limitations,"生产限制",false),
+    quality_checks:uniqueList(body.quality_checks,"质检能力",false),
     status,
   };
   return profile;
@@ -550,16 +550,17 @@ export function normalizeProductTemplate(body: Record<string,unknown>,product: M
     quality_checks:uniqueList(rulesSource.quality_checks ?? rulesSource.qualityChecks,"质检要求"),
     ...templateZones(rulesSource.design_zones ?? rulesSource.designZones,editable,rulesSource.allowed_processes ?? rulesSource.allowedProcesses),
   };
+  const rawBaseModel = body.base_model ?? body.baseModel;
+  const baseModelInput = typeof rawBaseModel === "string" && rawBaseModel.trim() ? rawBaseModel : product.name;
   const result={
     title:text(body.title ?? `${product.name}定制模板`,"模板名称",2,120),
-    base_model:text(body.base_model ?? body.baseModel,"基础型号",1,160),
+    base_model:text(baseModelInput,"基础型号",1,160),
     fixed_attributes:fixed,editable_attributes:editable,manufacturing_rules:rules,status,
   };
   if (status==="active") {
-    if (product.status!=="active" || !product.customizable) throw merchantCatalogError("商品须已上架并开启定制能力，模板才能启用",409,"TEMPLATE_PRODUCT_NOT_ACTIVE");
+    if (!product.customizable || !["draft","rejected","active"].includes(product.status)) throw merchantCatalogError("商品须开启定制能力且未归档或锁定，模板才能启用",409,"TEMPLATE_PRODUCT_NOT_ACTIVE");
     if (!profile || profile.status!=="active") throw merchantCatalogError("请先完整维护并启用制造能力档案",409,"MANUFACTURING_PROFILE_REQUIRED");
-    const lists=[rules.allowed_processes,rules.required_materials,rules.forbidden_changes,rules.quality_checks];
-    if (!fixed.length || !editable.length || lists.some(items=>!items.length)) throw merchantCatalogError("启用模板前须完整填写属性与制造规则",400,"TEMPLATE_INCOMPLETE");
+    if (!rules.allowed_processes.length && !editable.length) throw merchantCatalogError("启用模板前请至少选择一项可用工艺或可定制内容",400,"TEMPLATE_INCOMPLETE");
     if (fixed.some(item=>!item.value) || editable.some(item=>!item.options?.length)) throw merchantCatalogError("固定属性需填写边界，可编辑属性需填写选项",400,"TEMPLATE_ATTRIBUTES_INCOMPLETE");
     const fixedLabels=new Set(fixed.map(item=>item.label));
     if (editable.some(item=>fixedLabels.has(item.label))) throw merchantCatalogError("固定属性与可编辑属性不能重名",400,"TEMPLATE_ATTRIBUTE_CONFLICT");

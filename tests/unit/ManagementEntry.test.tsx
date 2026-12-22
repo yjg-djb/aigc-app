@@ -29,4 +29,12 @@ describe("separate management entry authorization", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("无权访问");
     expect(screen.queryByRole("link", { name: "品牌与 IP 授权" })).toBeNull();
   });
+  it.each(["platform.ai.read", "platform.observability.read", "platform.audit.read"] as const)(
+    "grants the governance entry to scoped roles with %s",
+    async permission => {
+      mocks.access.mockResolvedValue({ roles: ["ai_operator"], permissions: ["platform.dashboard.read", permission] });
+      render(<MemoryRouter initialEntries={["/manage/platform"]}><ManagementEntry /></MemoryRouter>);
+      expect(await screen.findByRole("link", { name: "规则 · 任务 · 审计" })).toBeTruthy();
+    },
+  );
 });
