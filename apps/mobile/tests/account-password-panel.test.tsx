@@ -9,6 +9,8 @@ it("awaits the actual password operation before showing success and prevents dup
   let finish!: () => void;
   const changePassword = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
   render(<AccountPasswordPanel disabled={false} changePassword={changePassword} />);
+  expect(screen.queryByRole("heading", { name: "修改密码" })).toBeNull();
+  expect(screen.queryByText("修改密码")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "验证身份并修改密码" }));
   expect(screen.queryByText("密码已修改，当前账号已重新验证。")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "正在完成密码修改…" }));

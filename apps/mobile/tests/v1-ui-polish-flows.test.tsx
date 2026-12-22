@@ -171,20 +171,18 @@ describe("v1.0 UI & UX polish regressions", () => {
         visible
         reducedMotion
         maxHeight={700}
-        accountCard={<span>账号卡片</span>}
         preferences={null}
         realNameStatus="unverified"
         onClose={onClose}
         onAccount={vi.fn()}
         onRealName={onRealName}
         onAddresses={vi.fn()}
-        onMessages={vi.fn()}
       />,
     );
-    expect(view.getByText("实名认证")).toBeDefined();
+    expect(view.getByText("实名与认证")).toBeDefined();
     expect(view.getByText("未认证")).toBeDefined();
     expect(view.queryByText(/L1|L2|AI 额度/)).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "实名认证，未认证" }));
+    fireEvent.click(view.getByRole("button", { name: "实名与认证，未认证" }));
     expect(onClose).toHaveBeenCalledOnce();
     expect(onRealName).toHaveBeenCalledOnce();
   });

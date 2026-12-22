@@ -90,6 +90,16 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
   const unreadCount = unread.count;
   const allowLocalPreview = mobileApiConfiguration.status === "unavailable";
   const savedWorks = profileWorks.filter((work) => savedIds.includes(work.id));
+  const notificationSummary = identityReady && notificationCenter.preferenceReadState.status === "ready" && notificationCenter.preferences
+    ? (() => {
+      const enabled = [
+        notificationCenter.preferences.followEnabled,
+        notificationCenter.preferences.interactionEnabled,
+        notificationCenter.preferences.includeMessagePreview,
+      ].filter(Boolean).length;
+      return enabled === 3 ? "已开启" : enabled === 0 ? "已关闭" : `已开 ${enabled} 项`;
+    })()
+    : undefined;
 
 
   return (
@@ -168,10 +178,18 @@ export function ProfileScreen({ activeTab, onTabChange, onOpenDestination, saved
 
       </ScrollView>
 
-      <ProfileSettingsSheet visible={settingsVisible} reducedMotion={reducedMotion} maxHeight={layoutPolicy.sheetMaxHeight}
-        onClose={() => setSettingsVisible(false)} onAccount={onOpenAccount} onRealName={identityReady ? onOpenRealName : undefined} realNameStatus={trust?.identity.status} onAddresses={onOpenAddresses} onMessages={() => onOpenDestination("messages")}
-        accountCard={<View style={styles.accountCard}><ProfileAvatar key={identity.avatarUrl ?? "anonymous"} url={identity.avatarUrl} /><View style={styles.accountCopy}><Text style={styles.accountName}>{identity.name}</Text><Text style={styles.accountMeta}>{identity.description}</Text></View></View>}
-        preferences={identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null} />
+      <ProfileSettingsSheet
+        visible={settingsVisible}
+        reducedMotion={reducedMotion}
+        maxHeight={layoutPolicy.sheetMaxHeight}
+        onClose={() => setSettingsVisible(false)}
+        onAccount={onOpenAccount}
+        onRealName={identityReady ? onOpenRealName : undefined}
+        realNameStatus={trust?.identity.status}
+        onAddresses={onOpenAddresses}
+        notificationSummary={notificationSummary}
+        preferences={identityReady ? <NotificationPreferencesSwitches controller={notificationCenter} /> : null}
+      />
     </>
   );
 }
@@ -301,10 +319,6 @@ const styles = StyleSheet.create({
   noticeTimeRow: { flexShrink: 0, flexDirection: "row", alignItems: "center", gap: 5 },
   noticeUnreadDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.info },
   noticeTime: { ...typography.utility, color: colors.muted },
-  accountCard: { minHeight: 64, borderRadius: radii.md, backgroundColor: colors.raisedSurface, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", marginBottom: 8 },
-  accountCopy: { flex: 1, marginLeft: 10 },
-  accountName: { ...typography.small, color: colors.ink, fontWeight: "900" },
-  accountMeta: { ...typography.utility, color: colors.muted, marginTop: 2 },
   pressed: { opacity: 0.68 },
   disabled: { opacity: 0.45 },
 });

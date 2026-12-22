@@ -134,11 +134,8 @@ export function CreatorCertificationPanel({
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.introCard}>
-        <Text style={styles.introTitle}>个人创作者认证（无需营业执照）</Text>
-        <Text style={styles.introBody}>
-          面向个人原创设计师与内容创作者。只需完成实名认证并通过个人创作审核，即可在个人主页获得「认证创作者」身份徽章。如需开设商业店铺直接收款售卖商品，请使用企业或个体工商户营业执照前往店铺后台入驻。
-        </Text>
+      <View style={styles.infoStrip}>
+        <Text style={styles.infoStripText}>面向个人原创设计师与创作者，无需营业执照，审核通过后展示认证徽章</Text>
       </View>
 
       {error ? <View accessibilityRole="alert" style={styles.errorBox}><Text style={styles.errorText}>{error}</Text></View> : null}
@@ -146,7 +143,7 @@ export function CreatorCertificationPanel({
 
       {!isL2 ? (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>前置条件：完成实名认证（L2）</Text>
+          <Text style={styles.sectionTitle}>需先完成实名认证</Text>
           <Text style={styles.muted}>为保障原创作品署名权与社区信任，申请个人创作者认证前需先完成实名认证。</Text>
           <Pressable accessibilityRole="button" onPress={onOpenRealName} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
             <Text style={styles.primaryBtnText}>前往实名认证</Text>
@@ -157,9 +154,11 @@ export function CreatorCertificationPanel({
       {creator && status !== "none" ? (
         <View style={styles.card}>
           <View style={styles.statusHeader}>
-            <Text style={styles.sectionTitle}>{status === "approved" ? "已获得认证创作者徽章" : status === "pending" ? "认证申请审核中" : "认证申请未通过"}</Text>
+            <Text style={styles.sectionTitle}>{status === "approved" ? "认证创作者" : status === "pending" ? "审核中" : "未通过审核"}</Text>
             <View style={[styles.badge, status === "approved" ? styles.badgeOk : status === "pending" ? styles.badgePending : styles.badgeReject]}>
-              <Text style={styles.badgeText}>{status === "approved" ? "已认证" : status === "pending" ? "审核中" : "已驳回"}</Text>
+              <Text style={[styles.badgeText, status === "approved" ? styles.badgeOkText : status === "pending" ? styles.badgePendingText : styles.badgeRejectText]}>
+                {status === "approved" ? "已认证" : status === "pending" ? "审核中" : "未通过"}
+              </Text>
             </View>
           </View>
           <Text style={styles.infoTitle}>{creator.display_title}</Text>
@@ -255,29 +254,31 @@ export function CreatorCertificationPanel({
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.md },
-  introCard: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: spacing.md, gap: spacing.xs },
-  introTitle: { ...typography.heading, color: colors.inverse },
-  introBody: { ...typography.small, color: colors.inverseMuted, lineHeight: 20 },
+  wrap: { gap: spacing.sm + 2 },
+  infoStrip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radii.md, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  infoStripText: { ...typography.small, color: colors.secondaryInk },
   card: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, gap: spacing.sm, ...shadows.card },
   sectionTitle: { ...typography.heading, color: colors.ink },
   statusHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radii.pill },
-  badgeOk: { backgroundColor: colors.teal },
-  badgePending: { backgroundColor: colors.warning },
-  badgeReject: { backgroundColor: colors.rose },
-  badgeText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
+  badge: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: radii.pill },
+  badgeOk: { backgroundColor: "#ECFDF5" },
+  badgePending: { backgroundColor: "#EFF6FF" },
+  badgeReject: { backgroundColor: "#FFF1F2" },
+  badgeText: { ...typography.caption, fontWeight: "700" },
+  badgeOkText: { color: "#059669" },
+  badgePendingText: { color: "#1D4ED8" },
+  badgeRejectText: { color: "#E11D48" },
   infoTitle: { ...typography.heading, color: colors.ink },
   muted: { ...typography.small, color: colors.muted, lineHeight: 19 },
   fieldLabel: { ...typography.label, color: colors.ink, marginTop: spacing.xs },
-  input: { minHeight: 46, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, paddingHorizontal: spacing.sm, ...typography.body, color: colors.ink },
+  input: { minHeight: 48, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, paddingHorizontal: spacing.md, ...typography.body, color: colors.ink },
   multiline: { minHeight: 88, textAlignVertical: "top", paddingVertical: spacing.sm },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.softFill },
   chipActive: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.ink },
   chipText: { ...typography.small, color: colors.secondaryInk },
   chipActiveText: { ...typography.small, color: colors.inverse, fontWeight: "700" },
-  primaryBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
+  primaryBtn: { minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
   primaryBtnText: { ...typography.label, color: colors.inverse, fontWeight: "800" },
   secondaryBtn: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.canvas, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
   secondaryBtnText: { ...typography.label, color: colors.ink, fontWeight: "700" },

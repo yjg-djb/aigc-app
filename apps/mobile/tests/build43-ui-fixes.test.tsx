@@ -183,15 +183,23 @@ describe("Build 43 real-device UI & interaction fixes", () => {
     expect(feather.innerHTML).not.toContain("#EAECED");
   });
 
-  it("AddressCenterScreen suppresses blue success banner and hides empty card while editing", () => {
+  it("AddressCenterScreen moves + 新增 to DetailHeader, shows centered empty CTA, and hides empty card while editing", () => {
     h.mutationFeedback = { status: "success", message: "收货地址已创建。" };
     const view = render(<AddressCenterScreen onBack={vi.fn()} />);
     expect(view.queryByText("收货地址已创建。")).toBeNull();
     expect(view.queryByText("刷新地址")).toBeNull();
     expect(view.getByText("还没有收货地址")).toBeDefined();
-    fireEvent.click(view.getByRole("button", { name: "新增收货地址" }));
+    const headerAdd = view.getByRole("button", { name: "新增收货地址" });
+    expect(headerAdd.textContent).toBe("+ 新增");
+    expect(view.getByRole("button", { name: "添加收货地址" })).toBeDefined();
+    fireEvent.click(headerAdd);
+    expect(view.queryByRole("button", { name: "新增收货地址" })).toBeNull();
     expect(view.queryByText("还没有收货地址")).toBeNull();
     expect(view.queryByText("下次下单自动优先选择")).toBeNull();
+    // Returning from editor restores empty state; centered 添加收货地址 also opens the create form.
+    fireEvent.click(view.getByRole("button", { name: "返回" }));
+    fireEvent.click(view.getByRole("button", { name: "添加收货地址" }));
+    expect(view.getByRole("textbox", { name: "收货人" })).toBeDefined();
   });
 
   it("OrderPaymentStatusCard compact mode avoids column flexBasis 100% arch distortion and streamlines read failure UI", async () => {

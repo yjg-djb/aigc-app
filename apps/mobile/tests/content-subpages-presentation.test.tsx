@@ -74,6 +74,7 @@ import { PublicSearchScreen } from "../src/features/content/PublicSearchScreen.t
 import { PublicStoryPage } from "../src/features/discover/PublicStoryPage.tsx";
 import { PublicDiscoverScreen } from "../src/features/discover/PublicDiscoverScreen.tsx";
 import { useContentRelatedProducts } from "../src/features/content/useContentRelatedProducts.ts";
+import { ConsumerMediaContext, type FeedVideoProps } from "../src/platform/media/consumerMediaRuntime.tsx";
 
 const content: PublicContent = { id: "content-A", title: "雪线跃迁", body: "两套雪服的运动细节", kind: "product", coverUrl: "https://assets.example/content.webp", videoUrl: null, author: { id: "author-A", name: "设计师甲", avatarUrl: "https://assets.example/avatar.webp" }, relatedProductIds: ["product-A"], publicationVersion: 1, publishedAt: "2026-09-09T00:00:00Z", metrics: { saves: null, likes: 7, comments: 2, shares: 1 }, viewer: { liked: false, saved: false, followingAuthor: false } };
 const product = { id: "product-A", name: "熔岩雪脊滑雪服", coverUrl: "https://assets.example/product.webp", basePrice: 1280, currency: "CNY", category: "滑雪服", customizable: true };
@@ -87,14 +88,57 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-it("renders linked product images and prices from the repository and opens the exact product ID", async () => {
+it("renders linked product strip collapsed by default, expands cards from the repository, and opens the exact product ID", async () => {
   const view = render(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
+  expect(view.getByTestId("public-content-player")).toBeDefined();
+  expect(view.getByTestId("related-products-collapsed")).toBeDefined();
+  expect(view.getByText("关联商品 · 1")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "查看关联商品" }));
+  expect(view.getByTestId("related-products-half")).toBeDefined();
   await view.findByRole("button", { name: `查看商品${product.name}` });
   expect(boundary.catalog).toHaveBeenCalledWith("product-A", { variantLimit: 1, reviewLimit: 1 });
   // RemoteImage mounts its image after the asynchronous layout measurement, later than the button.
   expect(view.getByText("¥1,280")).toBeDefined(); expect((await view.findByAltText(`${product.name}图片`)).getAttribute("src")).toBe(product.coverUrl);
   expect(view.queryByText("product-A")).toBeNull(); expect(view.queryByText(/Request ID|权威|真实发布/)).toBeNull();
+  fireEvent.click(view.getByRole("button", { name: "收起关联商品" }));
+  expect(view.getByTestId("related-products-collapsed")).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "查看关联商品" }));
   fireEvent.click(view.getByRole("button", { name: `查看商品${product.name}` })); expect(openProduct).toHaveBeenCalledExactlyOnceWith("product-A");
+});
+
+it("hides linked-product strip when empty and strips placeholder title 未命名作品", () => {
+  boundary.detail = { ...content, title: "未命名作品", body: "纯正文描述", relatedProductIds: [] };
+  const view = render(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
+  expect(view.queryByTestId("related-products-bounds")).toBeNull();
+  expect(view.queryByText("未命名作品")).toBeNull();
+  expect(view.getByText("纯正文描述")).toBeDefined();
+  expect(view.getByText(`@${content.author.name}`)).toBeDefined();
+  fireEvent.click(view.getByRole("button", { name: "返回" }));
+  expect(back).toHaveBeenCalledOnce();
+});
+
+it("plays video works fullscreen immediately in PublicContentDetailScreen and pauses when comments, related products, or author opens", () => {
+  const states: boolean[] = [];
+  const StubVideo = ({ playing }: FeedVideoProps) => {
+    states.push(playing);
+    return createElement("div", { "data-testid": "detail-video", "data-playing": String(playing) });
+  };
+  boundary.detail = { ...content, kind: "video", videoUrl: "https://assets.example/work.mp4" };
+  const view = render(
+    <ConsumerMediaContext.Provider value={{ Video: StubVideo, voice: null, sharing: null }}>
+      <PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />
+    </ConsumerMediaContext.Provider>,
+  );
+  expect(view.getByTestId("detail-video").getAttribute("data-playing")).toBe("true");
+  fireEvent.click(view.getByRole("button", { name: "查看关联商品" }));
+  expect(view.getByTestId("detail-video").getAttribute("data-playing")).toBe("false");
+  fireEvent.click(view.getByRole("button", { name: "收起关联商品" }));
+  expect(view.getByTestId("detail-video").getAttribute("data-playing")).toBe("true");
+  fireEvent.click(view.getByRole("button", { name: `查看创作者${content.author.name}` }));
+  expect(view.getByTestId("detail-video").getAttribute("data-playing")).toBe("false");
+  fireEvent.click(view.getByRole("button", { name: "返回作品" }));
+  expect(view.getByTestId("detail-video").getAttribute("data-playing")).toBe("true");
+  expect(states).toContain(true);
 });
 
 it("routes protected detail actions to login without replaying writes or inventing counts", async () => {
@@ -103,7 +147,8 @@ it("routes protected detail actions to login without replaying writes or inventi
   expect(boundary.authenticate).toHaveBeenCalledTimes(2); expect(boundary.like).not.toHaveBeenCalled(); expect(boundary.follow).not.toHaveBeenCalled();
   boundary.status = "authenticated"; view.rerender(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
   expect(boundary.like).not.toHaveBeenCalled(); fireEvent.click(view.getByRole("button", { name: "点赞，7" })); expect(boundary.like).toHaveBeenCalledTimes(1);
-  expect(view.getByRole("button", { name: "点赞，7" })).toBeDefined(); await view.findByText(product.name);
+  expect(view.getByRole("button", { name: "点赞，7" })).toBeDefined();
+  expect(view.getByText("关联商品 · 1")).toBeDefined();
 });
 
 it("closes the comments sheet before opening login and preserves a failed draft until confirmed success", async () => {
@@ -194,8 +239,11 @@ it("opens authoritative author pages from feed and content without substituting 
   const detail = render(<PublicContentDetailScreen contentId={content.id} onBack={back} onContentChange={vi.fn()} onOpenProduct={openProduct} />);
   fireEvent.click(detail.getByRole("button", { name: `查看创作者${content.author.name}` }));
   expect(detail.getByText("暂无作品")).toBeDefined(); expect(back).not.toHaveBeenCalled();
-  fireEvent.click(detail.getByRole("button", { name: "返回作品" })); expect(detail.getByText("作品说明")).toBeDefined();
-  await detail.findByText(product.name); expect(boundary.queries.every(query => query.query === "")).toBe(true);
+  fireEvent.click(detail.getByRole("button", { name: "返回作品" }));
+  expect(detail.queryByRole("dialog")).toBeNull();
+  expect(detail.getByText(`@${content.author.name}`)).toBeDefined();
+  expect(detail.getByText("关联商品 · 1")).toBeDefined();
+  expect(boundary.queries.every(query => query.query === "")).toBe(true);
 });
 
 it("hides voice search and dead image search entry points for 1.0.0", () => {

@@ -52,7 +52,6 @@ export function AccountPasswordPanel({ disabled, changePassword, sessionBinding,
   const busy = pending || disabled;
   const done = smsDone || completed || message === copy.success;
   return <View style={styles.card}>
-    <Text accessibilityRole="header" style={styles.title}>{copy.title}</Text>
     {loading ? <ActivityIndicator accessibilityLabel={copy.verificationLoading} color={colors.ink} /> : null}
     {!done && (lookupError || unavailable) ? <View><Text accessibilityRole={lookupError ? "alert" : undefined} style={lookupError ? styles.error : styles.description}>{lookupError ?? unavailable}</Text>
       <Pressable accessibilityRole="button" disabled={busy} onPress={() => setRevision(value => value + 1)} style={styles.retry}><Text style={styles.description}>{copy.verificationRetry}</Text></Pressable></View> : null}
@@ -83,7 +82,6 @@ export function AccountPasswordPanel({ disabled, changePassword, sessionBinding,
 }
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radii.lg, padding: spacing.lg, gap: spacing.md },
-  title: { ...typography.heading, color: colors.ink },
   description: { ...typography.body, color: colors.secondaryInk },
   button: { minHeight: 52, borderRadius: radii.md, padding: spacing.md, flexDirection: "row", gap: spacing.sm, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink },
   buttonText: { ...typography.label, color: colors.inverse, flexShrink: 1, textAlign: "center" },

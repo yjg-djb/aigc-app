@@ -215,4 +215,45 @@ describe("order detail payment labels and store grouping", () => {
       expect(group?.textContent).not.toContain(other);
     }
   });
+
+  it("places refresh and contact in the header and hides the footer completely when no actions apply", () => {
+    const onContact = vi.fn();
+    h.order = {
+      id: orderId, number: "SYNTHETIC-CLOSED-1", status: "cancelled", paymentStatus: "unpaid",
+      subtotal: 20, shippingFee: 0, discount: 0, total: 20, currency: "CNY",
+      address: null, items: [], fulfillments: [],
+      trackingCarrier: null, trackingNumber: null, createdAt: stamp, updatedAt: stamp,
+      paidAt: null, processingAt: null, shippedAt: null, completedAt: null, cancelledAt: stamp, refundedAt: null, paymentDueAt: null, expiredAt: null,
+    } as unknown as CommerceOrder;
+    const closedView = render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onContact={onContact} onBack={vi.fn()} />);
+    const closedScreen = closedView.container.firstElementChild!;
+    const closedHeader = closedScreen.children[0]!;
+    const closedBody = closedScreen.children[1]!;
+    // Header contains both 联系商家 and 刷新订单; closed unpaid order renders zero footer bar.
+    expect(closedHeader.textContent).toContain("订单详情");
+    expect(closedHeader.textContent).toContain("客服");
+    expect(closedHeader.textContent).toContain("刷新");
+    expect(closedBody.children).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "取消订单" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "去支付" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "申请售后" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "刷新订单" }));
+    expect(h.retry).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "联系商家" }));
+    expect(onContact).toHaveBeenCalledOnce();
+
+    cleanup();
+    h.order = { ...(h.order as object), status: "paid", paymentStatus: "paid" };
+    const paidView = render(<OrderDetailScreen orderId={orderId} onAfterSales={vi.fn()} onBack={vi.fn()} />);
+    const paidScreen = paidView.container.firstElementChild!;
+    const paidHeader = paidScreen.children[0]!;
+    const paidBody = paidScreen.children[1]!;
+    expect(screen.queryByRole("button", { name: "联系商家" })).toBeNull();
+    expect(paidHeader.textContent).toContain("刷新");
+    expect(paidBody.children).toHaveLength(2);
+    const footer = paidBody.children[1]!;
+    expect(footer.textContent).toContain("申请售后");
+    expect(footer.textContent).not.toContain("刷新");
+    expect(footer.textContent).not.toContain("客服");
+  });
 });

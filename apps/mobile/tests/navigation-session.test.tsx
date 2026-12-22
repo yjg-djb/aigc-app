@@ -784,3 +784,62 @@ it("message routes preserve the homepage, exact targets and the complete return 
   invoke("messageContext", "onOpen", { target: { kind: "after-sale", id: "after-sale-a" }, orderId: order });
   expect(harness.props.afterSales).toMatchObject({ orderId: order, requestId: "after-sale-a" });
 });
+
+it("renders public-content-detail immersively from viewing history and returns straight to history on back", async () => {
+  harness.session = harness.createSession("authenticated", accountA);
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "profile");
+  invoke("profile", "onOpenHistory");
+  expect(view.container.querySelector('[data-screen="history"]')).not.toBeNull();
+  invoke("history", "onOpenContent", "history-work-1");
+  expect(view.container.querySelector('[data-screen="publicContent"]')).not.toBeNull();
+  expect(harness.props.publicContent?.contentId).toBe("history-work-1");
+  expect(harness.props.safeArea?.bottomBackgroundColor).toBe("#111111");
+  invoke("publicContent", "onBack");
+  expect(view.container.querySelector('[data-screen="publicContent"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="history"]')).not.toBeNull();
+});
+
+for (const back of ["button", "system"] as const) {
+  it(`exits login cleanly to discover instead of looping when ${back} back is pressed after leaving auth on profile`, async () => {
+    harness.session = harness.createSession("authenticated", accountA);
+    const view = render(<App />); await flush();
+    invoke("bar", "onSelect", "profile");
+    expect(view.container.querySelector('[data-screen="profile"]')).not.toBeNull();
+    harness.session = harness.createSession("unverified", accountA); view.rerender(<App />); await flush();
+    expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+    if (back === "button") invoke("login", "onBack");
+    else act(() => { expect(nativeEvents.back?.()).toBe(true); });
+    await flush();
+    expect(view.container.querySelector('[data-screen="login"]')).toBeNull();
+    expect(view.container.querySelector('[data-screen="discover"]')).not.toBeNull();
+    expect(harness.props.discover?.focused).toBe(true);
+    expect(view.container.querySelector('[data-screen="bar"]')).not.toBeNull();
+  });
+
+  it(`exits login cleanly to discover when ${back} back would land on a protected route while signed out`, async () => {
+    harness.session = harness.createSession("authenticated", accountA);
+    const view = render(<App />); await flush();
+    invoke("discover", "onOpen", "address-center");
+    harness.session = harness.createSession("unverified", accountA); view.rerender(<App />); await flush();
+    expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+    if (back === "button") invoke("login", "onBack");
+    else act(() => { expect(nativeEvents.back?.()).toBe(true); });
+    await flush();
+    expect(view.container.querySelector('[data-screen="login"]')).toBeNull();
+    expect(view.container.querySelector('[data-screen="addresses"]')).toBeNull();
+    expect(harness.props.discover?.focused).toBe(true);
+  });
+}
+
+it("still returns to a public detail screen when backing out of login from a public route", async () => {
+  const view = render(<App />); await flush();
+  invoke("bar", "onSelect", "market");
+  invoke("market", "onOpenProduct", "public-apparel-B");
+  invoke("product", "onOpenAccount");
+  expect(view.container.querySelector('[data-screen="login"]')).not.toBeNull();
+  invoke("login", "onBack"); await flush();
+  expect(view.container.querySelector('[data-screen="login"]')).toBeNull();
+  expect(view.container.querySelector('[data-screen="product"]')).not.toBeNull();
+  expect(harness.props.product?.productId).toBe("public-apparel-B");
+});

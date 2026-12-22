@@ -50,9 +50,19 @@ describe("viewing history screen", () => {
     fireEvent.click(view.getByRole("button", { name: "熔岩雪服，¥899，今天 09:42" }));
     expect(onOpenProduct).toHaveBeenCalledWith(productId);
     fireEvent.click(view.getByRole("button", { name: "星环手记，作者甲，3 天前" }));
+    expect(view.getByTestId("viewing-history-content-overlay")).toBeDefined();
     expect(view.getByTestId("content-detail").textContent).toContain(workId);
     fireEvent.click(view.getByRole("button", { name: "关闭作品" }));
     expect(view.queryByTestId("content-detail")).toBeNull();
+  });
+
+  it("delegates opening a work to onOpenContent when provided by the app router", () => {
+    boundary.view = { status: "ready", items, nextCursor: null };
+    const onOpenContent = vi.fn();
+    const view = render(<ViewingHistoryScreen state={initialViewingHistoryState} onBack={vi.fn()} onChangeState={vi.fn()} onOpenContent={onOpenContent} onOpenProduct={vi.fn()} />);
+    fireEvent.click(view.getByRole("button", { name: "星环手记，作者甲，3 天前" }));
+    expect(onOpenContent).toHaveBeenCalledExactlyOnceWith(workId);
+    expect(view.queryByTestId("viewing-history-content-overlay")).toBeNull();
   });
 
   it("keeps only 全部/作品/商品 and maps them to the server filter", () => {

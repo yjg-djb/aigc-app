@@ -71,14 +71,38 @@ export function OrderDetailScreen({ orderId, onAfterSales, onContact, onBack }: 
   const requestLogin = useLoginRedirect();
   const authenticate = requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn);
 
+  const headerRight = order.state.status === "content" ? (
+    <View style={styles.headerActions}>
+      {onContact ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="联系商家"
+          onPress={onContact}
+          style={({ pressed }) => [styles.headerActionBtn, pressed && styles.pressed]}
+        >
+          <OutlineIcon name="messageSquare" size={16} color={colors.secondaryInk} />
+          <Text numberOfLines={1} style={styles.headerActionLabel}>客服</Text>
+        </Pressable>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="刷新订单"
+        onPress={order.retry}
+        style={({ pressed }) => [styles.headerActionBtn, pressed && styles.pressed]}
+      >
+        <OutlineIcon name="repeat" size={16} color={colors.secondaryInk} />
+        <Text numberOfLines={1} style={styles.headerActionLabel}>刷新</Text>
+      </Pressable>
+    </View>
+  ) : undefined;
+
   return (
     <View style={styles.screen}>
-      <DetailHeader backLabel="我的订单" title="订单详情" onBack={onBack} />
+      <DetailHeader backLabel="我的订单" title="订单详情" onBack={onBack} right={headerRight} />
       {order.state.status === "content" ? (
         <OrderDetailContent
           order={order.state.data}
           onAfterSales={onAfterSales}
-          onContact={onContact}
           onRefresh={order.retry}
         />
       ) : order.state.status === "loading"
@@ -94,10 +118,9 @@ export function OrderDetailScreen({ orderId, onAfterSales, onContact, onBack }: 
   );
 }
 
-function OrderDetailContent({ order, onAfterSales, onContact, onRefresh }: {
+function OrderDetailContent({ order, onAfterSales, onRefresh }: {
   readonly order: CommerceOrder;
   readonly onAfterSales: () => void;
-  readonly onContact?: () => void;
   readonly onRefresh: () => void;
 }) {
   const latestTracking = order.fulfillments.find((fulfillment) => fulfillment.trackingNumber) ?? null;
@@ -319,20 +342,8 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh }: {
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <View style={styles.footerLeft}>
-          {onContact ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="联系商家" onPress={onContact} style={({ pressed }) => [styles.footerIconBtn, pressed && styles.pressed]}>
-              <OutlineIcon name="messageSquare" size={18} color={colors.secondaryInk} />
-              <Text numberOfLines={1} style={styles.footerIconLabel}>客服</Text>
-            </Pressable>
-          ) : null}
-          <Pressable accessibilityRole="button" accessibilityLabel="刷新订单" onPress={onRefresh} style={({ pressed }) => [styles.footerIconBtn, pressed && styles.pressed]}>
-            <OutlineIcon name="repeat" size={18} color={colors.secondaryInk} />
-            <Text numberOfLines={1} style={styles.footerIconLabel}>刷新</Text>
-          </Pressable>
-        </View>
-        <View style={styles.footerRight}>
+      {(canCancelUnpaid || afterSaleAvailable(order) || canPay || Boolean(firstShippedFulfillment) || pendingReviews.length > 0) ? (
+        <View testID="order-detail-footer" style={styles.footer}>
           {canCancelUnpaid ? (
             <Pressable
               accessibilityRole="button"
@@ -379,7 +390,7 @@ function OrderDetailContent({ order, onAfterSales, onContact, onRefresh }: {
             </Pressable>
           ) : null}
         </View>
-      </View>
+      ) : null}
 
       <ConsumerSheet fit visible={paySheetOpen && canPay} onClose={() => setPaySheetOpen(false)} title="订单支付">
         <View style={styles.paySheetBody}>
@@ -660,11 +671,10 @@ const styles = StyleSheet.create({
   receiptFailure: { borderRadius: radii.md, backgroundColor: colors.roseSoft, padding: spacing.sm },
   receiptFailureTitle: { ...typography.label, color: colors.rose, fontWeight: "800" },
   receiptFailureBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
-  footer: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  footerLeft: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexShrink: 0 },
-  footerIconBtn: { minWidth: 44, minHeight: 40, alignItems: "center", justifyContent: "center", gap: 2 },
-  footerIconLabel: { fontSize: 11, lineHeight: 14, color: colors.secondaryInk, fontWeight: "600" },
-  footerRight: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.xs + 2, flex: 1, flexWrap: "nowrap" },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 4, paddingRight: 4, flexShrink: 0 },
+  headerActionBtn: { minWidth: 44, minHeight: 40, paddingHorizontal: 8, borderRadius: radii.pill, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4 },
+  headerActionLabel: { fontSize: 12, lineHeight: 16, color: colors.secondaryInk, fontWeight: "600" },
+  footer: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: spacing.xs + 2, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   footerOutlineBtn: { minHeight: 38, paddingHorizontal: 14, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   footerOutlineText: { ...typography.small, color: colors.ink, fontWeight: "700" },
   footerPrimaryBtn: { minHeight: 38, paddingHorizontal: 18, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", flexShrink: 0 },

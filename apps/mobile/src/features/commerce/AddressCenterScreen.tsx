@@ -203,12 +203,27 @@ export function AddressCenterScreen({
     mutation.reset();
   };
 
+  const showHeaderAdd = !editor && (addresses.state.status === "content" || addresses.state.status === "empty");
+
   return (
     <View style={styles.screen}>
       <DetailHeader
         backLabel={editor ? "返回" : backLabel}
         title={editor ? (editor.base ? "编辑收货地址" : "新增收货地址") : "收货地址"}
         onBack={editor ? closeEditor : onBack}
+        right={showHeaderAdd ? (
+          <Pressable
+            accessibilityLabel="新增收货地址"
+            accessibilityRole="button"
+            accessibilityState={{ disabled: controlsLocked }}
+            disabled={controlsLocked}
+            hitSlop={touchTargets.compactIconHitSlop}
+            onPress={openCreate}
+            style={({ pressed }) => [styles.headerAddButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
+          >
+            <Text style={styles.headerAddText}>+ 新增</Text>
+          </Pressable>
+        ) : undefined}
       />
       {addresses.state.status === "loading"
         ? <CommerceReadStateView busy title="正在读取收货地址" body="请稍候。" />
@@ -241,11 +256,19 @@ export function AddressCenterScreen({
                     />
                   ) : (
                     <>
-                      <Pressable accessibilityRole="button" accessibilityState={{ disabled: controlsLocked }} disabled={controlsLocked} onPress={openCreate} style={({ pressed }) => [styles.addButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}>
-                        <Text style={styles.addButtonText}>新增收货地址</Text>
-                      </Pressable>
                       {addresses.state.status === "empty" ? (
-                        <View style={styles.emptyCard}><Text style={styles.emptyTitle}>还没有收货地址</Text></View>
+                        <View style={styles.emptyCard}>
+                          <Text style={styles.emptyTitle}>还没有收货地址</Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ disabled: controlsLocked }}
+                            disabled={controlsLocked}
+                            onPress={openCreate}
+                            style={({ pressed }) => [styles.emptyActionButton, controlsLocked && styles.disabled, pressed && !controlsLocked && styles.pressed]}
+                          >
+                            <Text style={styles.emptyActionText}>添加收货地址</Text>
+                          </Pressable>
+                        </View>
                       ) : addresses.state.data.map((address) => (
                         <View key={address.id} style={styles.addressCard}>
                           <View style={styles.addressHeader}><Text style={styles.addressName}>{address.recipient}</Text>{address.isDefault ? <Text style={styles.defaultBadge}>默认</Text> : null}</View>
@@ -342,8 +365,11 @@ const styles = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: spacing.xxl, gap: spacing.sm },
   authorityCard: { padding: spacing.md, borderRadius: radii.lg, backgroundColor: colors.infoSoft, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.info },
   authorityTitle: { ...typography.heading, color: colors.info }, authorityBody: { ...typography.body, color: colors.secondaryInk, marginTop: spacing.xs },
-  addButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" }, addButtonText: { ...typography.label, color: colors.inverse },
-  emptyCard: { minHeight: 120, borderRadius: radii.lg, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", padding: spacing.lg }, emptyTitle: { ...typography.heading, color: colors.ink }, emptyBody: { ...typography.small, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
+  headerAddButton: { minHeight: 36, minWidth: 64, paddingHorizontal: 14, marginRight: 6, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  headerAddText: { ...typography.small, color: colors.inverse, fontWeight: "700" },
+  emptyCard: { minHeight: 160, borderRadius: radii.lg, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", padding: spacing.lg, gap: spacing.md, ...shadows.card }, emptyTitle: { ...typography.heading, color: colors.ink }, emptyBody: { ...typography.small, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
+  emptyActionButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  emptyActionText: { ...typography.label, color: colors.inverse },
   addressCard: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: spacing.md, ...shadows.card }, addressHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm }, addressName: { ...typography.heading, color: colors.ink }, defaultBadge: { ...typography.utility, color: colors.teal, backgroundColor: colors.infoSoft, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radii.pill }, addressPhone: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xs }, addressLine: { ...typography.body, color: colors.muted, marginTop: spacing.xs },
   rowActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.md }, secondaryButton: { minHeight: touchTargets.minimum, minWidth: 76, borderRadius: radii.md, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }, secondaryText: { ...typography.label, color: colors.secondaryInk }, deleteLink: { minHeight: touchTargets.minimum, minWidth: 64, alignItems: "center", justifyContent: "center" }, deleteLinkText: { ...typography.label, color: colors.rose }, dangerButton: { minHeight: touchTargets.minimum, minWidth: 94, borderRadius: radii.md, backgroundColor: colors.rose, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md }, dangerText: { ...typography.label, color: colors.inverse }, cancelButton: { minHeight: touchTargets.minimum, minWidth: 68, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md },
   refreshButton: { minHeight: touchTargets.minimum, borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }, refreshText: { ...typography.label, color: colors.ink },

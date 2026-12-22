@@ -1,7 +1,8 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  BackHandler,
   Keyboard,
   Pressable,
   ScrollView,
@@ -13,6 +14,7 @@ import {
 } from "react-native";
 
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
+import { rememberContentPreview } from "../../shared/content/contentPreviews.ts";
 import type { ViewingHistoryEntry } from "../../shared/history/viewingHistoryRepository.ts";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
@@ -47,14 +49,21 @@ type ViewingHistoryScreenProps = {
   state: ViewingHistoryState;
   onBack: () => void;
   onChangeState: (next: ViewingHistoryState) => void;
-  /** App.tsx is frozen with the build-23 video candidate audit, so a work opens in this screen's own overlay. */
-  onOpenContent?: () => void;
+  onOpenContent?: (contentId: string) => void;
   onOpenProduct: (productId: string) => void;
 };
 
-export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProduct }: ViewingHistoryScreenProps) {
+export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenContent, onOpenProduct }: ViewingHistoryScreenProps) {
   const requestLogin = useLoginRedirect();
   const [openContentId, setOpenContentId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!openContentId) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      setOpenContentId(null);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [openContentId]);
   const { height, width } = useWindowDimensions();
   const reducedMotion = useReducedMotion();
   const [clearVisible, setClearVisible] = useState(false);
@@ -92,7 +101,15 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
   };
   const openEntry = (entry: ViewingHistoryEntry) => {
     if (managing) { toggleChosen(entry); return; }
-    if (entry.type === "product") onOpenProduct(entry.id);
+    if (entry.type === "product") { onOpenProduct(entry.id); return; }
+    rememberContentPreview({
+      id: entry.id,
+      title: entry.title,
+      coverUrl: entry.imageUrl,
+      kind: "scene",
+      author: { name: entry.authorName ?? "" },
+    });
+    if (onOpenContent) onOpenContent(entry.id);
     else setOpenContentId(entry.id);
   };
   const selectPrimary = (primary: HistoryPrimary) => {
@@ -211,10 +228,17 @@ export function ViewingHistoryScreen({ state, onBack, onChangeState, onOpenProdu
           </View>
         </View>
       </Modal>
-      <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => setOpenContentId(null)} visible={openContentId !== null}>
-        {openContentId ? <PublicContentDetailScreen contentId={openContentId} onBack={() => setOpenContentId(null)} onContentChange={history.retry}
-          onOpenContent={setOpenContentId} onOpenProduct={(productId) => { setOpenContentId(null); onOpenProduct(productId); }} /> : null}
-      </Modal>
+      {openContentId ? (
+        <View style={styles.contentOverlay} testID="viewing-history-content-overlay">
+          <PublicContentDetailScreen
+            contentId={openContentId}
+            onBack={() => setOpenContentId(null)}
+            onContentChange={history.retry}
+            onOpenContent={setOpenContentId}
+            onOpenProduct={(productId) => { setOpenContentId(null); onOpenProduct(productId); }}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -321,6 +345,7 @@ const styles = StyleSheet.create({
   clearButton: { backgroundColor: colors.ink },
   cancelButtonText: { ...typography.body, color: colors.ink, fontWeight: "800" },
   clearButtonText: { ...typography.body, color: colors.inverse, fontWeight: "800" },
+  contentOverlay: { ...StyleSheet.absoluteFill, zIndex: 20, backgroundColor: colors.ink },
   disabled: { opacity: 0.32 },
   pressed: { opacity: 0.62 },
 });

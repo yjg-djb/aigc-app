@@ -10,7 +10,7 @@ import { accountRightsActions as rightsCopy } from "../../shared/messages/accoun
 import { colors, radii, shadows, spacing, typography } from "../../shared/theme/tokens";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
-import { AccountWriteSections } from "./AccountWriteSections.tsx";
+import { AccountPrivacySection, AccountProfileSection } from "./AccountWriteSections.tsx";
 import { SignInPanel } from "./SignInPanel.tsx";
 import { readPublicImageSamples } from "../../shared/ui/publicImageDiagnostics.ts";
 import { mediaMessages } from "../../shared/messages/media.ts";
@@ -21,29 +21,33 @@ import { AccountPasswordPanel } from "./AccountPasswordPanel.tsx";
 import { accountPasswordMessages as passwordCopy } from "../../shared/messages/accountPassword.ts";
 import { RealNameVerificationPanel } from "./RealNameVerificationPanel.tsx";
 import { CreatorCertificationPanel } from "./CreatorCertificationPanel.tsx";
-import { mobileApi } from "../../shared/api/mobileApi.ts";
-import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
-import { getConsumerTrust, type ConsumerTrustSnapshot } from "../../shared/account/trustRepository.ts";
 
-const PAGE_TITLE = "账号、隐私与安全";
-type AccountView = "main" | "export" | "deletion" | "password" | "real-name" | "creator";
+const PAGE_TITLE = "账号与安全";
+type AccountView = "main" | "privacy" | "export" | "deletion" | "password" | "real-name" | "creator";
+
+function isCertificationView(view: AccountView): boolean {
+  return view === "real-name" || view === "creator";
+}
 
 export function AccountCenterScreen({ onBack, pendingDestination, initialView = "main", backLabel = "我的" }: { onBack: () => void; pendingDestination?: string; initialView?: AccountView; backLabel?: string }) {
   const session = useMobileSession();
   const requestLogin = useLoginRedirect();
   const [connectionDetails, setConnectionDetails] = useState(false);
   const [view, setView] = useState<AccountView>(initialView);
-  const [trust, setTrust] = useState<ConsumerTrustSnapshot | null>(null);
   const diagnostics = isInternalTestBuild();
 
   useEffect(() => {
     setView(initialView);
   }, [initialView]);
 
+  const leavesScreenOnBack = initialView !== "main" && (
+    view === initialView || (isCertificationView(initialView) && isCertificationView(view))
+  );
+
   useEffect(() => {
     if (view === "main") return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (initialView !== "main" && view === initialView) {
+      if (leavesScreenOnBack) {
         onBack();
       } else {
         setView("main");
@@ -51,20 +55,7 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
       return true;
     });
     return () => sub.remove();
-  }, [initialView, onBack, view]);
-
-  useEffect(() => {
-    if (session.status !== "authenticated" || !session.sessionBinding || mobileApiConfiguration.status !== "configured") {
-      setTrust(null);
-      return;
-    }
-    let active = true;
-    void getConsumerTrust(mobileApi, session.sessionBinding)
-      .then(data => { if (active) setTrust(data); })
-      .catch(() => {});
-    return () => { active = false; };
-  }, [session.sessionBinding, session.status]);
-
+  }, [leavesScreenOnBack, onBack, view]);
 
   if (session.status !== "authenticated" || !session.account) return <SignInPanel onBack={onBack} pendingDestination={pendingDestination} />;
 
@@ -82,31 +73,66 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
       requestExport: session.requestAccountExport, requestDeletion: session.requestAccountDeletion,
       cancelDeletion: session.cancelAccountDeletion, previewExport: session.previewAccountExport,
     };
-    const viewTitle = view === "password"
-      ? passwordCopy.title
-      : view === "export"
-        ? rightsCopy.exportTitle
-        : view === "real-name"
-          ? "实名认证"
-          : view === "creator"
-            ? "个人创作者认证"
+    const certification = isCertificationView(view);
+    const viewTitle = view === "privacy"
+      ? "隐私设置"
+      : view === "password"
+        ? passwordCopy.title
+        : view === "export"
+          ? rightsCopy.exportTitle
+          : certification
+            ? "实名与认证"
             : rightsCopy.deletionTitle;
     const handleSubBack = () => {
-      if (initialView !== "main" && view === initialView) onBack();
+      if (leavesScreenOnBack) onBack();
       else setView("main");
     };
     return (
       <View style={styles.screen}>
-        <DetailHeader backLabel={initialView !== "main" && view === initialView ? backLabel : PAGE_TITLE} title={viewTitle} onBack={handleSubBack} />
+        <DetailHeader backLabel={leavesScreenOnBack ? backLabel : PAGE_TITLE} title={viewTitle} onBack={handleSubBack} />
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {/* The records shown here are re-read from the server each time the page opens. */}
           <RefreshOnOpen canRefresh={session.status === "authenticated"} onRefresh={() => void session.verify()} />
           {readState}
-          {view === "password" ? <AccountPasswordPanel completed={session.message === passwordCopy.success} key={session.sessionBinding} disabled={rights.disabled} sessionBinding={session.sessionBinding} readPasswordAccount={session.readPasswordAccount} changePasswordWithNativeChallenge={session.changePasswordWithNativeChallenge} changePassword={session.changePassword} onDone={handleSubBack} />
-            : view === "export" ? <AccountExportPanel {...rights} />
-              : view === "real-name" && session.sessionBinding ? <RealNameVerificationPanel sessionBinding={session.sessionBinding} onUpdated={setTrust} onOpenCreator={() => setView("creator")} />
-                : view === "creator" && session.sessionBinding ? <CreatorCertificationPanel sessionBinding={session.sessionBinding} onOpenRealName={() => setView("real-name")} onUpdated={setTrust} />
-                  : <AccountDeletionPanel {...rights} />}
+          {certification ? (
+            <View accessibilityRole="tablist" style={styles.segmentControl}>
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: view === "real-name" }}
+                onPress={() => setView("real-name")}
+                style={[styles.segmentTab, view === "real-name" && styles.segmentTabActive]}
+              >
+                <Text style={[styles.segmentText, view === "real-name" && styles.segmentTextActive]}>实名认证</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: view === "creator" }}
+                onPress={() => setView("creator")}
+                style={[styles.segmentTab, view === "creator" && styles.segmentTabActive]}
+              >
+                <Text style={[styles.segmentText, view === "creator" && styles.segmentTextActive]}>个人创作者</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {view === "privacy" ? (
+            <AccountPrivacySection
+              account={session.account}
+              disabled={rights.disabled || session.status !== "authenticated"}
+              sessionBinding={session.sessionBinding}
+              updatePreferences={session.updatePreferences}
+              updateProfile={session.updateProfile}
+            />
+          ) : view === "password" ? (
+            <AccountPasswordPanel completed={session.message === passwordCopy.success} key={session.sessionBinding} disabled={rights.disabled} sessionBinding={session.sessionBinding} readPasswordAccount={session.readPasswordAccount} changePasswordWithNativeChallenge={session.changePasswordWithNativeChallenge} changePassword={session.changePassword} onDone={handleSubBack} />
+          ) : view === "export" ? (
+            <AccountExportPanel {...rights} />
+          ) : view === "real-name" && session.sessionBinding ? (
+            <RealNameVerificationPanel sessionBinding={session.sessionBinding} onOpenCreator={() => setView("creator")} />
+          ) : view === "creator" && session.sessionBinding ? (
+            <CreatorCertificationPanel sessionBinding={session.sessionBinding} onOpenRealName={() => setView("real-name")} />
+          ) : (
+            <AccountDeletionPanel {...rights} />
+          )}
         </ScrollView>
       </View>
     );
@@ -126,7 +152,7 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
               </View>
             ) : null}
             {readState}
-            <AccountWriteSections
+            <AccountProfileSection
               account={session.account}
               disabled={session.busy || session.accountRead.status !== "ready" || session.status !== "authenticated"}
               sessionBinding={session.sessionBinding}
@@ -134,44 +160,15 @@ export function AccountCenterScreen({ onBack, pendingDestination, initialView = 
               updateProfile={session.updateProfile}
             />
 
-            <View style={styles.entryCard}>
-              <Text accessibilityRole="header" style={styles.entryCardTitle}>实名与创作者认证</Text>
-              <EntryRow
-                label="实名认证"
-                detail={
-                  trust?.identity.status === "approved"
-                    ? `已实名 · ${trust.ai_quota ? `${trust.ai_quota.daily_limit ?? trust.ai_quota.monthly_limit}次/天` : "已认证"}`
-                    : trust?.identity.status === "pending"
-                      ? "审核中"
-                      : trust?.identity.status === "rejected"
-                        ? "未通过 · 点击重提"
-                        : `未实名 · 认证享 ${trust?.ai_quota?.verified_daily_limit ?? trust?.ai_quota?.verified_monthly_limit ?? 30} 次/天`
-                }
-                onPress={() => setView("real-name")}
-              />
-              <EntryRow
-                label="个人创作者认证"
-                detail={
-                  trust?.creator.status === "approved"
-                    ? `已认证 · ${trust.creator.display_title ?? "认证创作者"}`
-                    : trust?.creator.status === "pending"
-                      ? "审核中"
-                      : trust?.creator.status === "rejected"
-                        ? "未通过 · 点击重提"
-                        : "无需营业执照"
-                }
-                onPress={() => setView("creator")}
-              />
-            </View>
-
-            <View style={styles.entryCard}>
-              <Text accessibilityRole="header" style={styles.entryCardTitle}>{passwordCopy.section}</Text>
-              <EntryRow label={passwordCopy.title} onPress={() => setView("password")} />
-            </View>
-
-            <View style={styles.entryCard}>
-              <Text accessibilityRole="header" style={styles.entryCardTitle}>{rightsCopy.dataSection}</Text>
-              <EntryRow label={rightsCopy.exportTitle} onPress={() => setView("export")} />
+            <View style={styles.sectionBlock}>
+              <Text accessibilityRole="header" style={styles.sectionLabel}>隐私与安全</Text>
+              <View style={styles.group}>
+                <EntryRow label="隐私设置" onPress={() => setView("privacy")} />
+                <View style={styles.divider} />
+                <EntryRow label={passwordCopy.title} onPress={() => setView("password")} />
+                <View style={styles.divider} />
+                <EntryRow label={rightsCopy.exportTitle} onPress={() => setView("export")} />
+              </View>
             </View>
 
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: session.busy }} disabled={session.busy} onPress={() => setView("deletion")}
@@ -216,10 +213,10 @@ function RefreshOnOpen({ canRefresh, onRefresh }: { canRefresh: boolean; onRefre
 }
 
 function EntryRow({ label, detail, onPress }: { label: string; detail?: string; onPress: () => void }) {
-  return <Pressable accessibilityHint={detail} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.entryRow, pressed && styles.sessionButtonPressed]}>
+  return <Pressable accessibilityLabel={label} accessibilityHint={detail} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.entryRow, pressed && styles.sessionButtonPressed]}>
     <Text style={styles.entryLabel}>{label}</Text>
     {detail ? <Text numberOfLines={1} style={styles.entryDetail}>{detail}</Text> : null}
-    <AppIcon color={colors.muted} name="chevron-right" size={18} />
+    <AppIcon color={colors.muted} name="chevron-right" size={16} />
   </Pressable>;
 }
 
@@ -293,19 +290,22 @@ function SessionButton({ label, disabled, onPress }: { label: string; disabled: 
 }
 
 const styles = StyleSheet.create({
-  entryCard: { borderRadius: radii.lg, backgroundColor: colors.surface, paddingHorizontal: 15, paddingTop: 15, ...shadows.card },
-  entryCardTitle: { ...typography.heading, color: colors.ink, marginBottom: spacing.xs },
-  entryRow: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  entryLabel: { ...typography.label, color: colors.ink, flex: 1 },
+  sectionBlock: { gap: 6 },
+  sectionLabel: { ...typography.caption, color: colors.muted, fontWeight: "500", paddingHorizontal: 4 },
+  group: { borderRadius: radii.lg, backgroundColor: colors.surface, overflow: "hidden" },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.line, marginLeft: 15 },
+  entryRow: { minHeight: 52, flexDirection: "row", alignItems: "center", gap: spacing.sm, paddingHorizontal: 15, paddingVertical: 10 },
+  entryLabel: { ...typography.body, color: colors.ink, fontWeight: "500", flex: 1 },
   entryDetail: { ...typography.small, color: colors.muted, flexShrink: 1 },
+  segmentControl: { flexDirection: "row", alignItems: "center", backgroundColor: colors.subduedFill, borderRadius: radii.sm, padding: 3, gap: 3 },
+  segmentTab: { flex: 1, minHeight: 38, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 12 },
+  segmentTabActive: { backgroundColor: colors.surface, shadowColor: colors.ink, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 2, elevation: 1 },
+  segmentText: { ...typography.small, color: colors.muted, fontWeight: "500" },
+  segmentTextActive: { color: colors.ink, fontWeight: "600" },
   footer: { alignItems: "center", gap: spacing.xxs, paddingTop: spacing.xs },
   footerText: { ...typography.utility, color: colors.muted, textAlign: "center" },
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: 13 },
-  scopeBanner: { borderRadius: radii.lg, backgroundColor: colors.ink, padding: 16 },
-  scopeEyebrow: { ...typography.utility, color: colors.inverseQuiet },
-  scopeTitle: { ...typography.heading, color: colors.inverse, marginTop: 4 },
-  scopeBody: { ...typography.small, color: colors.inverseMuted, marginTop: 5 },
+  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: 16 },
   pendingDestination: { borderRadius: radii.md, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.infoSoft, padding: spacing.sm },
   pendingDestinationLabel: { ...typography.utility, color: colors.muted },
   pendingDestinationValue: { ...typography.heading, color: colors.ink, marginTop: spacing.xxs },
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   sessionActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   sessionButton: { width: "48.5%", minHeight: 48, borderRadius: radii.md, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, paddingVertical: 9 },
   sessionButtonDisabled: { backgroundColor: colors.subduedFill },
-  sessionButtonPressed: { opacity: 0.76 },
+  sessionButtonPressed: { opacity: 0.72 },
   sessionButtonText: { ...typography.utility, color: colors.inverse, fontWeight: "900", textAlign: "center" },
   sessionButtonTextDisabled: { color: colors.quiet },
   sessionMessage: { ...typography.utility, color: colors.muted },
@@ -333,13 +333,10 @@ const styles = StyleSheet.create({
   readStateActionPressed: { opacity: 0.7 },
   readStateActionText: { ...typography.label, color: colors.inverse },
   section: { borderRadius: radii.lg, backgroundColor: colors.surface, padding: 15, ...shadows.card },
-  sectionTitle: { ...typography.heading, color: colors.ink },
-  sectionSubtitle: { ...typography.small, color: colors.muted, marginTop: 3 },
-  sectionBody: { marginTop: 13, gap: 10 },
   buttonDisabled: { opacity: 0.35 },
   detailsToggle: { minHeight: 44, justifyContent: "center" },
   detailsToggleText: { ...typography.small, color: colors.muted },
-  deletionEntry: { minHeight: 52, marginTop: spacing.md, borderRadius: radii.lg, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
-  deletionEntryText: { ...typography.label, color: colors.rose, textAlign: "center" },
-  deletionEntryDetail: { ...typography.small, color: colors.rose, textAlign: "center", paddingTop: spacing.xxs, paddingBottom: spacing.sm },
+  deletionEntry: { minHeight: 52, borderRadius: radii.lg, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", paddingHorizontal: 15, paddingVertical: 10 },
+  deletionEntryText: { ...typography.body, color: colors.rose, fontWeight: "600", textAlign: "center" },
+  deletionEntryDetail: { ...typography.caption, color: colors.rose, textAlign: "center", marginTop: 2 },
 });

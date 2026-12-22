@@ -90,12 +90,22 @@ describe("v1.0 Store Release Compliance & Production Runtime", () => {
 
   it("displays official app name, version, ICP filing number, operator, support email, and all 4 legal documents", async () => {
     render(<AboutComplianceModal visible onClose={() => undefined} reducedMotion />);
-    expect(screen.getByText(`版本号：${APP_VERSION}`)).toBeDefined();
+    expect(screen.getByText(`关于${APP_DISPLAY_NAME}`)).toBeDefined();
+    expect(screen.queryByText(`关于${APP_DISPLAY_NAME}与合规信息`)).toBeNull();
+    expect(screen.getByText(`版本 v${APP_VERSION}`)).toBeDefined();
     expect(screen.getByText(`APP 备案号：${DEFAULT_APP_ICP_NUMBER}`)).toBeDefined();
     expect(screen.getByText(`运营主体：${OPERATOR_NAME}`)).toBeDefined();
-    expect(screen.getByText(`客服与隐私邮箱：${SUPPORT_EMAIL}`)).toBeDefined();
+    expect(screen.getByText(`客服邮箱：${SUPPORT_EMAIL}`)).toBeDefined();
+    expect(screen.getByRole("button", { name: "用户协议" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "隐私政策" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "第三方 SDK 清单" })).toBeDefined();
+    expect(screen.getByRole("button", { name: "客服与支持" })).toBeDefined();
+    expect(screen.queryByText("服务范围、免费创作额度与售后保障")).toBeNull();
+    expect(screen.queryByText("权限说明、境内存储与账号注销规则")).toBeNull();
+    expect(screen.queryByText("支付宝 SDK、系统组件与合作服务披露")).toBeNull();
+    expect(screen.queryByText("订单售后、举报屏蔽与人工客服邮箱")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "第三方服务与 SDK 共享清单" }));
+    fireEvent.click(screen.getByRole("button", { name: "第三方 SDK 清单" }));
     expect(await screen.findByText(/支付宝 App 支付 SDK/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "在浏览器打开完整网页版" }));
     await waitFor(() => expect(mocks.openUrl).toHaveBeenCalledWith("https://api.fcztcx.com/legal/third-parties.html"));

@@ -175,7 +175,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const selectedPublicContentId = activeRouteEntry?.route === "public-content-detail" ? activeRouteEntry.publicContentId : null;
   const selectedStoreId = activeRouteEntry?.route === "store-detail" ? activeRouteEntry.storeId : "snowline";
   const selectedOrderId = activeRouteEntry?.route === "order-detail" || activeRouteEntry?.route === "after-sales" ? activeRouteEntry.orderId : "";
-  const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "store-detail";
+  const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "public-content-detail" || activeRoute === "store-detail";
   const pureSurface = activeRoute === "login";
 
   useLayoutEffect(() => {
@@ -254,9 +254,22 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
       ? pushRouteEntry({ route: "account-center", initialView: "real-name", ...(backLabel ? { backLabel } : {}) })
       : requestSignIn({ entry: activeEntry, routes: [...routeStack, { route: "account-center", initialView: "real-name", ...(backLabel ? { backLabel } : {}) }] })
   );
+  const exitLoginIfBlocked = useCallback((nextStack: readonly ConsumerRouteEntry[]) => {
+    const nextTop = nextStack.at(-1)?.route;
+    return session.status !== "authenticated"
+      && (Boolean(nextTop && routeRequiresLogin(nextTop)) || (nextStack.length === 0 && activeEntry === "profile"));
+  }, [activeEntry, session.status]);
   const popRoute = () => {
     if (!mounted.current || signingOut) return;
-    if (activeRoute === "login") loginNavigation.clear();
+    if (activeRoute === "login") {
+      loginNavigation.clear();
+      const nextStack = popConsumerRoute(routeStack);
+      if (exitLoginIfBlocked(nextStack)) {
+        setRouteStack(replaceConsumerRouteStack());
+        setActiveEntry("discover");
+        return;
+      }
+    }
     if (activeRoute === "account-center") clearProtectedLinkState();
     setRouteStack((current) => popConsumerRoute(current));
   };
@@ -457,15 +470,23 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
 
   useEffect(() => {
     const backSubscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (signingOut) return false;
       const decision = resolveConsumerSystemBack(routeStack);
       if (!decision.handled) return false;
-      if (activeRoute === "login") loginNavigation.clear();
+      if (activeRoute === "login") {
+        loginNavigation.clear();
+        if (exitLoginIfBlocked(decision.stack)) {
+          setRouteStack(replaceConsumerRouteStack());
+          setActiveEntry("discover");
+          return true;
+        }
+      }
       if (activeRoute === "account-center") clearProtectedLinkState();
       setRouteStack(decision.stack);
       return decision.handled;
     });
     return () => backSubscription.remove();
-  }, [activeRoute, clearProtectedLinkState, loginNavigation, routeStack]);
+  }, [activeRoute, clearProtectedLinkState, exitLoginIfBlocked, loginNavigation, routeStack, signingOut]);
 
   useForegroundResumeReset({
     activeEntry,
@@ -534,7 +555,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
     ? activeRoute === "login"
       ? <SignInPanel onBack={popRoute} />
     : activeRoute === "viewing-history"
-      ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={() => pushRoute("content-detail")} onOpenProduct={openProduct} />
+      ? <ViewingHistoryScreen state={viewingHistoryState} onBack={popRoute} onChangeState={setViewingHistoryState} onOpenContent={openContent} onOpenProduct={openProduct} />
       : activeRoute === "profile-messages"
         ? <MessageCenterScreen onBack={popRoute} onOpenTradeChannel={() => pushRoute("message-trade")} onOpenTarget={openNoticeTarget} onOpen={item => pushRouteEntry({ route: item.kind === "conversation" ? "message-conversation" : "message-notice", id: item.id })} />
       : activeRoute === "message-trade"
@@ -644,7 +665,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
             </ScreenFocusContext.Provider>
           </View>
         ) : null}
-        {detailScreen ? <View style={styles.detailScreen}>{detailScreen}</View> : null}
+        {detailScreen ? <View style={[styles.detailScreen, immersive && styles.immersiveRoot]}>{detailScreen}</View> : null}
         {!activeRoute && !keyboardVisible ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
