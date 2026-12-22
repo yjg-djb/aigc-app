@@ -79,6 +79,26 @@ it("searches the full server catalogue after debounce and does not request perso
   expect(hook.result.current.items).toEqual([]);
 });
 
+it.each([
+  ["莫比乌斯光影扭结戒指", "可在内圈光滑处刻英文字母、数字或日期，保留外圈纹理。", "内圈刻字"],
+  ["银白水波锤纹圆牌细链项链", "可在圆牌背面刻英文字母、数字或日期，保留正面锤纹。", "圆牌背面刻字"],
+  ["戒指", "不支持刻字或改变造型，只提供定制包装。", "以商品详情为准"],
+  ["项链", "吊坠刻字", "吊坠刻字"],
+])("uses the declared customization scope for %s", (name, scope, expected) => {
+  const [item] = shopTemplatesFromProducts([{ ...product, name, category: "珠宝饰品",
+    customizationRules: { mode: "included", feeMinor: 0, scope } }]);
+  expect(item?.customTag).toBe(expected);
+});
+
+it("does not promise reshaping or engraving when jewelry catalog enrichment is unavailable", async () => {
+  const item = { id: "80000000-0000-4000-8000-000000000808", title: "项链", productType: "珠宝饰品",
+    storeName: product.store!.name, coverUrl: product.coverUrl! };
+  requests.workspace.mockResolvedValueOnce({ items: [item], nextCursor: null });
+  requests.list.mockRejectedValueOnce(Error("offline"));
+  const hook = renderHook(() => useShopTemplates(true, "synthetic-jewelry-offline"));
+  await waitFor(() => expect(hook.result.current.items[0]?.customTag).toBe("以商品详情为准"));
+});
+
 it("extracts concise product nouns and enriches authenticated templates with price and customization cues", async () => {
   expect(extractProductShortKind("奶油燕麦色橘猫柴犬插画手机壳", "电子配件")).toBe("手机壳");
   expect(extractProductShortKind("奶油荔枝纹复古相机造型无线耳机保护壳", "电子配件")).toBe("耳机壳");

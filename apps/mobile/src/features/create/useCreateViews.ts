@@ -27,13 +27,14 @@ export function useCreateViews(template: CreateTemplate, task: AgentTask | null,
   const current = gallery?.key === queryKey ? gallery : gallery && !gallery.error && gallery.productId === template.productId ? gallery : null;
   const cover = typeof template.image === "object" && "uri" in template.image ? template.image.uri : undefined;
   const variantPhoto = preferredImageUrl?.trim() || undefined;
-  const urls = [...new Set([variantPhoto, cover, ...(current?.urls ?? [])].filter((uri): uri is string => !!uri))];
+  // Preserve the product gallery for returning to the template, never for a task preview.
+  const urls = task ? [] : [...new Set([variantPhoto, cover, ...(current?.urls ?? [])].filter((uri): uri is string => !!uri))];
   const assets = task?.state === "completed" ? task.assets.filter(asset => asset.kind === "design") : [];
   const key = task ? `task:${task.id}:${task.taskVersion}` : `template:${template.productId ?? template.id}:${variantPhoto ?? ""}`;
   const [selection, setSelection] = useState({ key, index: 0 });
   const count = task ? Math.max(1, assets.length) : Math.max(1, urls.length);
   const index = selection.key === key ? Math.min(selection.index, count - 1) : 0;
-  return { count, index, urls, assetId: assets[index]?.id, source: urls[index] ? { uri: urls[index] } : template.image,
+  return { count, index, urls, assetId: assets[index]?.id, source: task ? undefined : urls[index] ? { uri: urls[index] } : template.image,
     loading: gate.active && !current, error: !task && !!current?.error,
     retry: () => setAttempt(value => value + 1),
     selectIndex: (nextIndex: number) => setSelection({ key, index: Math.max(0, Math.min(count - 1, nextIndex)) }),

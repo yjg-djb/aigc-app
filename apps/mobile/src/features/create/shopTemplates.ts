@@ -44,7 +44,7 @@ export function formatTemplatePrice(product: Pick<PublicProductListItem, "basePr
 
 export function inferTemplateCustomizationCue(title: string, category?: string): string {
   const text = `${title} ${category ?? ""}`;
-  if (/戒指|对戒|项链|吊坠|耳环|耳钉|耳饰|手链|手镯|珠宝|首饰/u.test(text)) return "刻字 · 造型";
+  if (/戒指|对戒|项链|吊坠|耳环|耳钉|耳饰|手链|手镯|珠宝|首饰/u.test(text)) return "以商品详情为准";
   if (/耳机保护壳|耳机壳/u.test(text)) return "配色 · 图案";
   if (/手机壳|滑雪服|冲锋衣|睡衣|卫衣|T恤|外套|服饰|服装|包袋/u.test(text)) return "图案 · 配色";
   return "专属定制";
@@ -52,7 +52,12 @@ export function inferTemplateCustomizationCue(title: string, category?: string):
 
 export function formatTemplateCustomTag(product: Pick<PublicProductListItem, "name" | "customizationRules" | "category">): string {
   const scope = product.customizationRules?.scope?.trim();
-  if (scope && scope.length <= 14) return scope;
+  // A jewelry category alone does not establish a manufacturing capability.
+  if (scope && product.customizationRules?.mode !== "disabled") {
+    if (/^可在内圈(?:光滑处)?刻(?:英文字母|数字|日期|字)/u.test(scope)) return "内圈刻字";
+    if (/^可在圆牌背面刻(?:英文字母|数字|日期|字)/u.test(scope)) return "圆牌背面刻字";
+    if (scope.length <= 14) return scope;
+  }
   return inferTemplateCustomizationCue(product.name, product.category);
 }
 

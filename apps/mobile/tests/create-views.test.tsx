@@ -37,6 +37,29 @@ it("ignores stale galleries and exposes a retryable read failure without inventi
   await act(async () => view.result.current.retry());
   expect(view.result.current.count).toBe(2); expect(view.result.current.error).toBe(false);
 });
+it("isolates a generated work from already loaded template photos and the selected variant", async () => {
+  const variant = "https://synthetic.invalid/variant.png";
+  h.detail.mockResolvedValue(reply(["https://synthetic.invalid/front.png", "https://synthetic.invalid/back.png"]));
+  const hook = renderHook(({ task }: { task: AgentTask | null }) => useCreateViews(template, task, true, variant),
+    { initialProps: { task: null as AgentTask | null } });
+  await act(async () => {});
+  expect(hook.result.current.urls).toHaveLength(3);
+  act(() => hook.result.current.selectIndex(2));
+  const task = { id: "design-task", taskVersion: 1, state: "completed", assets: [{ id: "one", kind: "design" }] } as AgentTask;
+  hook.rerender({ task });
+  expect(hook.result.current).toMatchObject({ count: 1, index: 0, assetId: "one", urls: [] });
+  expect(hook.result.current.source).toBeUndefined();
+  act(() => hook.result.current.selectIndex(2));
+  expect(hook.result.current.index).toBe(0);
+  hook.rerender({ task: { ...task, taskVersion: 2, assets: [...task.assets, { ...task.assets[0]!, id: "two" }] } });
+  act(() => hook.result.current.select(1));
+  expect(hook.result.current).toMatchObject({ count: 2, assetId: "two", urls: [] });
+  hook.rerender({ task: null });
+  await act(async () => {});
+  expect(hook.result.current.urls).toHaveLength(3);
+  expect(hook.result.current.source).toEqual({ uri: variant });
+});
+
 it("never uses template galleries as alternate views of a generated work", async () => {
   const task = { id: "work", taskVersion: 1, state: "completed", assets: [{ id: "design", kind: "design" }, { id: "poster", kind: "poster" }] } as AgentTask;
   const view = renderHook(() => useCreateViews(template, task, true));

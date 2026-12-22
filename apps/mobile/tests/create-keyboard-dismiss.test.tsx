@@ -15,7 +15,11 @@ vi.mock("react-native", async original => {
   const boundary = await original<typeof import("./native-test-boundary")>();
   return {
   ...boundary,
-  PanResponder: { create: (callbacks: PanResponderCallbacks) => { if (callbacks.onMoveShouldSetPanResponderCapture) native.gestures = callbacks; return { panHandlers: {} }; } },
+  PanResponder: { create: (callbacks: PanResponderCallbacks) => {
+    // Keyboard dismissal uses capture only. The canvas also registers a bubbling swipe handler.
+    if (callbacks.onMoveShouldSetPanResponderCapture && !callbacks.onMoveShouldSetPanResponder) native.gestures = callbacks;
+    return { panHandlers: {} };
+  } },
   Keyboard: { ...boundary.Keyboard, isVisible: () => boundary.Keyboard.visible, dismiss: () => { native.dismiss(); boundary.emitKeyboard(false); } },
 }; });
 vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession: () => ({ status: "authenticated", sessionBinding: "synthetic-create-A" }) }));
