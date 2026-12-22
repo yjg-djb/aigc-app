@@ -1,6 +1,6 @@
 import { useStudioEntryRetention } from "./useStudioEntryRetention.ts";
-import { useEffect, useMemo, useState } from "react";
-import { FlatList, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, FlatList, Image, type ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -67,6 +67,8 @@ import { useVehicleProductDraftRecovery, useVehicleProductRestore } from "./useV
 import { usePrivatePreview } from "../agents/usePrivatePreview.ts";
 import { agentWorkspaceCopy as workspaceCopy } from "../../shared/messages/agentWorkspace.ts";
 import { resolveStudioStage, type StudioSelectionSnapshot } from "./studioSelectionUndo.ts";
+import { StudioFlyInFeedback } from "./StudioFlyInFeedback.tsx";
+import { useStudioFlyIn, type StudioFlySource } from "./useStudioFlyIn.ts";
 
 const copy = zhCN.entries.studio;
 const angles = ["front", "side", "back"] as const;
@@ -252,6 +254,9 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
   const { cancelTimeout, scheduleTimeout } = useManagedTimeouts();
+  const { setScreenNode, setTargetNode, triggerFly, triggerBounce, overlayState: flyOverlayState, targetBounceStyle } = useStudioFlyIn();
+  const pendingFlySourceRef = useRef<StudioFlySource | null>(null);
+  const localCardNodesRef = useRef<Record<string, View | null>>({});
   const [activeTab, setActiveTab] = useState(0);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -381,6 +386,15 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     sceneState.edited();
     flashUndo(aiCopy.clearedSelection, snapshot);
   };
+  const triggerWearableFlyIn = () => {
+    const sourceHint = pendingFlySourceRef.current;
+    pendingFlySourceRef.current = null;
+    triggerFly(sourceHint);
+  };
+  const triggerStageBounce = () => {
+    pendingFlySourceRef.current = null;
+    triggerBounce();
+  };
   const selectionActions = useStudioSelectionActions({
     client: live.client,
     active: screenActive,
@@ -393,6 +407,8 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     flash,
     flashUndo,
     captureSnapshot,
+    onItemSelected: triggerWearableFlyIn,
+    onStageSwitched: triggerStageBounce,
     onWorkApplied: () => { if (vehicleSelection.current().item) vehicleSelection.clear(); },
     dismiss: dismissNotice,
     openSelected: () => setMiniCardOpen(true),
@@ -410,6 +426,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     flash,
     flashUndo,
     captureSnapshot,
+    onItemSelected: triggerWearableFlyIn,
     dismiss: dismissNotice,
     openSelected: () => setMiniCardOpen(true),
     openPicker: () => setPickerOpen(true),
@@ -425,6 +442,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
     flash,
     flashUndo,
     captureSnapshot,
+    onStageSwitched: triggerStageBounce,
     dismiss: dismissNotice,
     openSelected: () => setMiniCardOpen(true),
     selectItem: (item, switchSnapshot) => {
@@ -436,6 +454,16 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
       else void selectionActions.selectWork(task, switchSnapshot);
     },
   });
+  const captureFlyFeedback = (flySource: StudioFlySource) => {
+    pendingFlySourceRef.current = flySource;
+  };
+  const handleSelectDisplayItem = (item: TryOnSourceItem | WearableSourceItem) => {
+    try {
+      vehicleActions.select(item);
+    } finally {
+      pendingFlySourceRef.current = null;
+    }
+  };
   const wearableViews = useStudioWearableViews({ catalog: wearableCatalog, generation: wearable, modelId, scene: liveScene,
     credits: live.terms?.display.credits, disabled: wearableBusy || tryOn.disabled || removal.locked, flash });
   const overall = wearable.views.overall;
@@ -453,14 +481,16 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
   const toggleWork = (work: WorkCard) => {
     resetGeneration();
     setDisplayAngle("front");
-    setSelectedIds((current) => {
-      if (current.includes(work.id)) return current.filter((id) => id !== work.id);
-      if (current.length >= 4) {
-        flash("一次最多搭配 4 件作品");
-        return current;
-      }
-      return [...current, work.id];
-    });
+    if (selectedIds.includes(work.id)) {
+      setSelectedIds((current) => current.filter((id) => id !== work.id));
+      return;
+    }
+    if (selectedIds.length >= 4) {
+      flash("一次最多搭配 4 件作品");
+      return;
+    }
+    setSelectedIds((current) => (current.includes(work.id) || current.length >= 4 ? current : [...current, work.id]));
+    triggerFly({ node: localCardNodesRef.current[work.id] ?? null, imageSource: work.source });
   };
   const generate = () => {
     dismissNotice();
@@ -557,7 +587,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
           : selectedItems.length > 0 && modelId !== null && (!personalSelected || personal.usable));
 
   return (
-    <View style={styles.screen}>
+    <View ref={setScreenNode} collapsable={false} style={styles.screen}>
       {miniCardOpen ? <Pressable accessibilityRole="button" accessibilityLabel={createStudioOverlays.products.close} onPress={() => setMiniCardOpen(false)} style={[StyleSheet.absoluteFill, styles.cardDismiss]} /> : null}
       <View testID="studio-hero" style={[styles.hero, { height: heroHeight }, miniCardOpen && styles.heroAboveDismiss]}>
         {localPreview ? <StudioHeroImage busy={canvasBusy} featherEdges source={heroSource} />
@@ -629,13 +659,17 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         ) : null}
         {generationState === "error" ? <Pressable accessibilityHint="关闭错误提示" accessibilityLiveRegion="assertive" accessibilityRole="button" onPress={resetGeneration} style={[styles.error, layoutPolicy.isLargeText && styles.heroMessageLargeText]}><Text style={styles.errorText}>真实试穿尚未接入，请先使用系统模特演示</Text></Pressable> : null}
         <View style={styles.heroBottom}>
-          {selectedCount === 0 ? (
-            <CanvasActionButton expanded={miniCardOpen} quiet icon="package" label={`查看当前搭配商品，${selectedCount}件`} onPress={() => setMiniCardOpen(value => !value)} />
-          ) : (
-            <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${selectedCount}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, hasGeneratedResult && styles.matchBadgeDone]}>
-                <Text style={styles.matchBadgeText}>{selectedCount}</Text>
-              </View>}>{selectedThumb ? <Image onError={!localPreview ? liveProducts[0]?.onImageError : undefined} source={selectedThumb} style={styles.matchImage} /> : <OutlineIcon name="package" size={22} />}</CanvasActionButton>
-          )}
+          <View ref={setTargetNode} collapsable={false}>
+            <Animated.View style={targetBounceStyle}>
+              {selectedCount === 0 ? (
+                <CanvasActionButton expanded={miniCardOpen} quiet icon="package" label={`查看当前搭配商品，${selectedCount}件`} onPress={() => setMiniCardOpen(value => !value)} />
+              ) : (
+                <CanvasActionButton expanded={miniCardOpen} label={`查看当前搭配商品，${selectedCount}件`} onPress={() => setMiniCardOpen(value => !value)} badge={<View style={[styles.matchBadge, hasGeneratedResult && styles.matchBadgeDone]}>
+                    <Text style={styles.matchBadgeText}>{selectedCount}</Text>
+                  </View>}>{selectedThumb ? <Image onError={!localPreview ? liveProducts[0]?.onImageError : undefined} source={selectedThumb} style={styles.matchImage} /> : <OutlineIcon name="package" size={22} />}</CanvasActionButton>
+              )}
+            </Animated.View>
+          </View>
           <CanvasActionButton label={studioDraftCopy.open} expanded={draftsVisible} onPress={() => { setMiniCardOpen(false); setDraftsVisible(true); }} icon="draft" />
         </View>
       <StudioProductMiniCard
@@ -663,11 +697,11 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
 
 
       {!localPreview ? <>
-        {wearableEnabled ? <CanvasDisplayControls client={live.client} catalog={wearableCatalog} activeStage={activeStage} onOpenItem={openItem} onSelect={vehicleActions.select}
+        {wearableEnabled ? <CanvasDisplayControls client={live.client} catalog={wearableCatalog} activeStage={activeStage} onOpenItem={openItem} onSelect={handleSelectDisplayItem} onSelectFeedback={captureFlyFeedback}
           onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} selectedProductKey={vehicleItem?.productKey} onSelectWork={vehicleActions.selectWork}
           disabled={recommendation.loading || removal.locked || wearableBusy || vehicleBusy || vehicleRestore.pending || vehicleRecovery.loading || !!vehicleRecovery.error || wearableSourcePending || wearableRecovery.loading || !!wearableRecovery.error || boundary.status === "ready" && tryOn.disabled}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} /> :
-        <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} activeStage={activeStage} onOpenItem={openItem} onSelect={vehicleActions.select} sceneMode={sceneOnly&&!tryOn.workId}
+        <CanvasDisplayControls client={live.client} catalog={tryOn.catalog} activeStage={activeStage} onOpenItem={openItem} onSelect={handleSelectDisplayItem} onSelectFeedback={captureFlyFeedback} sceneMode={sceneOnly&&!tryOn.workId}
           onManageWork={removal.open} works={sceneState.works} selectedWorkId={tryOn.workId} selectedProductKey={vehicleItem?.productKey} onSelectWork={vehicleActions.selectWork}
           disabled={recommendation.loading || removal.locked || vehicleBusy || vehicleRestore.pending || vehicleRecovery.loading || !!vehicleRecovery.error || boundary.status === "ready" && (tryOn.disabled || capability.status === "loading" || capability.status === "error")}
           onCreate={onCreate} onMarket={onMarket} onOpenAccount={onOpenAccount} />}
@@ -705,7 +739,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
             <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${selected ? "移出" : "加入"}本地试穿预览：${item.title}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleWork(item)} style={[styles.workCard, layoutPolicy.isLargeText && styles.workCardLargeText, selected && styles.workCardActive]}>
               <View style={styles.workImageWrap}>
                 <Image source={item.source} resizeMode="cover" style={styles.workImage} />
-                <View style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
+                <View ref={node => { localCardNodesRef.current[item.id] = node; }} collapsable={false} style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
               </View>
               <View style={styles.workFooter}>
                 <Text numberOfLines={layoutPolicy.isLargeText ? undefined : 1} style={styles.workTitle}>{item.title}</Text>
@@ -763,6 +797,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
         onOpenAccount={() => { setDraftsVisible(false); onOpenAccount(); }}
         onOpen={task => { if (live.client && !tryOn.disabled && !wearableBusy && !wearableRecovery.loading && !wearableRecovery.error && !removal.locked)
           onOpenDisplay(taskReference(live.client.accountId, task)); }} />
+      <StudioFlyInFeedback state={flyOverlayState} />
     </View>
   );
 }

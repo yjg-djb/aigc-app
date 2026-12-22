@@ -20,6 +20,7 @@ export function useStudioWearableActions(options: {
   flash(message: string): void;
   flashUndo?(message: string, snapshot: StudioSelectionSnapshot): void;
   captureSnapshot?(): StudioSelectionSnapshot;
+  onItemSelected?(): void;
   dismiss(): void;
   openPicker(): void;
   openSelected(): void;
@@ -56,6 +57,7 @@ export function useStudioWearableActions(options: {
       current.scene.clear();
       if (current.modelId === null && current.models[0]) current.tryOn.selectModel(current.models[0].id);
       current.scene.edited();
+      current.onItemSelected?.();
       if (current.modelId === null && !current.models[0]) { current.flash(copy.noModels); current.openPicker(); return; }
       notifyUndo(current, copy.switchedToWearable, snapshot);
       return;
@@ -69,6 +71,7 @@ export function useStudioWearableActions(options: {
       const snapshot = switchSnapshot ?? current.captureSnapshot?.();
       if (current.catalog.replace(item, version) !== "replaced") { current.flash(copy.replaceStale); return; }
       current.scene.edited();
+      current.onItemSelected?.();
       notifyUndo(current, copy.replacedSlot(slotDisplayLabel(item.slot)), snapshot);
       return;
     }
@@ -81,6 +84,7 @@ export function useStudioWearableActions(options: {
     if (outcome === "inactive") return;
     if (outcome !== "add" && outcome !== "remove") { current.flash(copy.displayUnavailable); return; }
     current.scene.edited();
+    if (outcome === "add") current.onItemSelected?.();
     if (result === "add" && current.modelId === null && !current.models[0]) {
       current.flash(copy.noModels);
       current.openPicker();

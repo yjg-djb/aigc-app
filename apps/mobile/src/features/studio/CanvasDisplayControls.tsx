@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { studioProductCopy } from "../../shared/messages/studioProducts.ts";
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { AgentTask, TryOnSource, TryOnSourceItem, WearableSourceItem } from "../../shared/ai/agentClient/index.ts";
@@ -19,6 +20,7 @@ import { useProductGrid } from "../../shared/layout/useProductGrid";
 import { StudioProductInformation } from "./StudioProductInformation.tsx";
 import { formatMoneyMinor } from "../../shared/commerce/money.ts";
 import { classifyStudioCardSelection, type StudioStage } from "./studioSelectionUndo.ts";
+import type { StudioFlySource } from "./useStudioFlyIn.ts";
 
 type DisplayItem = TryOnSourceItem | WearableSourceItem;
 type Page<T> = { readonly items: readonly T[]; readonly nextAfter: string | null; readonly loading: boolean; readonly error: string | null };
@@ -27,11 +29,12 @@ type Catalog<T> = { readonly pages: Readonly<Record<TryOnSource, Page<T>>>; read
   more(source: TryOnSource): Promise<void>; refresh(): void };
 const productKey = (item: DisplayItem) => "productKey" in item ? item.productKey : item.garmentKey;
 
-function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onOpen, sceneMode, activeStage }: {
+function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWork, selected, disabled, onSelect, onSelectFeedback, onOpen, sceneMode, activeStage }: {
   client: AgentWorkspaceClient | null; item: DisplayItem; work?: AgentTask; onSelectWork?: (task: AgentTask) => void;
-  selected: boolean; disabled: boolean; onSelect: () => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void; sceneMode: boolean;
+  selected: boolean; disabled: boolean; onSelect: () => void; onSelectFeedback?: (source: StudioFlySource) => void; onOpen?: () => void; onManageWork?: (id: string, title: string) => void; sceneMode: boolean;
   activeStage: StudioStage;
 }) {
+  const selectNodeRef = useRef<View | null>(null);
   const singleWork = item.source === "work" && (sceneMode || item.unavailableReason === "AI_TRY_ON_SLOT_UNAVAILABLE") && !!onSelectWork;
   const detail = useDisplayWork(client, singleWork ? item.id : undefined, knownWork);
   const work = singleWork ? detail.task : undefined;
@@ -61,7 +64,17 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
   const manage = item.source === "work" && onManageWork && !disabled ? () => onManageWork(item.id, title) : undefined;
   const blocked = disabled || detail.loading;
   const retryPreview = product.error ? product.retry : image.error ? image.retry : null;
-  const select = () => { if (detail.error) detail.retry(); else if (work) onSelectWork?.(work); else onSelect(); };
+  const select = () => {
+    if (detail.error) detail.retry();
+    else if (work) onSelectWork?.(work);
+    else {
+      onSelectFeedback?.({
+        node: selectNodeRef.current,
+        imageSource: product.cover ? { uri: product.cover } : image.preview?.dataUri ? { uri: image.preview.dataUri } : null,
+      });
+      onSelect();
+    }
+  };
   return <View style={styles.work}>
     <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={studioProductCopy.view(title)}
       accessibilityState={{ selected, disabled: disabled || !onOpen }} disabled={disabled || !onOpen} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
@@ -81,11 +94,15 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
     {selectVisual !== "hidden" ? (
       <Pressable accessibilityRole="checkbox" accessibilityLabel={studioProductCopy.select(title)}
         accessibilityState={{ checked: selected, disabled: blocked }} disabled={blocked} onPress={select} style={({ pressed }) => [styles.selectTarget, pressed && styles.pressed]}>
-        <View style={[
-          styles.selectMark,
-          selectVisual === "selected" && styles.selectMarkActive,
-          selectVisual === "muted_switch" && styles.selectMarkMuted,
-        ]}>
+        <View
+          ref={selectNodeRef}
+          collapsable={false}
+          style={[
+            styles.selectMark,
+            selectVisual === "selected" && styles.selectMarkActive,
+            selectVisual === "muted_switch" && styles.selectMarkMuted,
+          ]}
+        >
           <AppIcon
             color={selectVisual === "selected" ? colors.inverse : selectVisual === "muted_switch" ? colors.signal : colors.ink}
             name={selectVisual === "selected" ? "check" : "plus"}
@@ -98,8 +115,9 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
 }
 
 /** The original three tabs and two-column cards also own the real account data. */
-export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, onSelect, works = [], selectedWorkId, selectedProductKey, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false, activeStage = "idle" }: {
+export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, onSelect, onSelectFeedback, works = [], selectedWorkId, selectedProductKey, onSelectWork, onManageWork, onOpenItem, disabled, onCreate, onMarket, onOpenAccount, sceneMode = false, activeStage = "idle" }: {
   client: AgentWorkspaceClient | null; catalog: Catalog<T>; onSelect: (item: T) => void;
+  onSelectFeedback?: (source: StudioFlySource) => void;
   disabled: boolean; onCreate: () => void; onMarket: () => void; onOpenAccount: () => void;
   onManageWork?: (id: string, title: string) => void;
   onOpenItem?: (item: T) => void;
@@ -133,7 +151,7 @@ export function CanvasDisplayControls<T extends DisplayItem>({ client, catalog, 
           ? works.find(task => task.id === item.id) : undefined;
         return <View style={[{ width: grid.cardWidth }, columns === 1 && styles.cellLargeText]}><DesignChoice client={client} item={item} work={work} onSelectWork={onSelectWork} onManageWork={onManageWork} sceneMode={sceneMode} activeStage={activeStage}
           selected={selectedProductKey ? selectedProductKey === productKey(item) : selectedWorkId ? selectedWorkId === item.id && item.source === "work" : catalog.selectedItems.some(value => productKey(value) === productKey(item))} disabled={disabled}
-          onSelect={() => onSelect(item)} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
+          onSelect={() => onSelect(item)} onSelectFeedback={onSelectFeedback} onOpen={onOpenItem ? () => onOpenItem(item) : undefined} /></View>;
       }}
       ListEmptyComponent={<View style={styles.empty}>{page.loading && client ? <ActivityIndicator color={colors.muted} /> : <>
         <Text style={styles.body}>{page.error ?? (tab === 0 ? copy.noDesign : tab === 1 ? copy.noFavorites : copy.emptyCart)}</Text>

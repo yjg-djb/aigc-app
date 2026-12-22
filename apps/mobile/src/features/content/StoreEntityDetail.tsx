@@ -105,7 +105,7 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
               <Text style={styles.tag}>{copy.storeLabel}</Text>
               {compliance?.qualification_verified ? (
                 <Pressable accessibilityRole="button" onPress={() => setTab("about")} style={styles.verifiedTag}>
-                  <Text style={styles.verifiedTagText}>资质已核验 ›</Text>
+                  <Text style={styles.verifiedTagText}>已核验 ›</Text>
                 </Pressable>
               ) : null}
             </View>
@@ -117,14 +117,22 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
           </Pressable> : null}
         </View>
         {follow.error ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{follow.error}</Text> : null}
-        {subtitle && tab !== "about" ? <Text numberOfLines={2} style={styles.body}>{subtitle}</Text> : null}
-        <View style={styles.stats}>
-          {([["product", copy.tabs.product, counts?.products], ["content", copy.tabs.content, counts?.works]] as const).map(([target, label, value]) =>
-            <Pressable key={target} accessibilityRole="button" accessibilityLabel={`${label} ${value ?? "—"}`} onPress={() => setTab(target)} style={({ pressed }) => [styles.stat, pressed && styles.pressed]}>
-              <Text style={styles.statValue}>{value == null ? "—" : value.toLocaleString("zh-CN")}</Text><Text style={styles.meta}>{label} ›</Text>
-            </Pressable>)}
-          <View style={styles.stat}><Text style={styles.statValue}>{counts?.followers == null ? "—" : counts.followers.toLocaleString("zh-CN")}</Text><Text style={styles.meta}>粉丝</Text></View>
+        <View style={styles.statsInline}>
+          {([["product", copy.tabs.product, counts?.products], ["content", copy.tabs.content, counts?.works]] as const).map(([target, label, value], index) =>
+            <View key={target} style={styles.statInlineGroup}>
+              {index > 0 ? <Text style={styles.statDot}>·</Text> : null}
+              <Pressable accessibilityRole="button" accessibilityLabel={`${label} ${value ?? "—"}`} onPress={() => setTab(target)} style={({ pressed }) => [styles.statInlineBtn, pressed && styles.pressed]}>
+                <Text style={styles.statInlineValue}>{value == null ? "—" : value.toLocaleString("zh-CN")}</Text>
+                <Text style={styles.statInlineLabel}>{label}</Text>
+              </Pressable>
+            </View>)}
+          <Text style={styles.statDot}>·</Text>
+          <View style={styles.statInlineBtn}>
+            <Text style={styles.statInlineValue}>{counts?.followers == null ? "—" : counts.followers.toLocaleString("zh-CN")}</Text>
+            <Text style={styles.statInlineLabel}>粉丝</Text>
+          </View>
         </View>
+        {subtitle && tab !== "about" ? <Text numberOfLines={2} style={styles.body}>{subtitle}</Text> : null}
         <View accessibilityRole="tablist" style={styles.tabs}>{(["product", "content", "about"] as const).map(key =>
           <Pressable key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} onPress={() => setTab(key)} style={styles.tab}>
             <Text style={tab === key ? styles.label : styles.meta}>{copy.tabs[key]}</Text>
@@ -189,18 +197,21 @@ const styles = StyleSheet.create({
   avatarLetter: { ...typography.title, color: colors.ink },
   identityCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
   tagRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" },
-  tag: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.softFill, borderRadius: radii.xs / 2, paddingHorizontal: spacing.xs, overflow: "hidden" },
-  verifiedTag: { backgroundColor: colors.infoSoft, borderRadius: radii.xs / 2, paddingHorizontal: spacing.xs, paddingVertical: 1 },
-  verifiedTagText: { ...typography.caption, color: colors.teal, fontWeight: "700" },
+  tag: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.softFill, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, overflow: "hidden" },
+  verifiedTag: { backgroundColor: colors.softFill, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1 },
+  verifiedTagText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "600" },
   follow: { minWidth: 76, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   following: { backgroundColor: colors.softFill },
   notice: { ...typography.small, color: colors.warning, marginTop: spacing.xs },
   title: { ...typography.title, color: colors.ink }, heading: { ...typography.heading, color: colors.ink },
-  body: { ...typography.body, color: colors.muted, marginTop: spacing.sm }, meta: { ...typography.small, color: colors.muted },
+  body: { ...typography.small, color: colors.muted, marginTop: spacing.xs }, meta: { ...typography.small, color: colors.muted },
   label: { ...typography.label, color: colors.ink }, inverseLabel: { ...typography.label, color: colors.inverse },
-  stats: { flexDirection: "row", marginTop: spacing.md },
-  stat: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
-  statValue: { ...typography.heading, color: colors.ink },
+  statsInline: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.xs, marginTop: spacing.sm },
+  statInlineGroup: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  statInlineBtn: { flexDirection: "row", alignItems: "baseline", gap: 3, minHeight: 32, justifyContent: "center" },
+  statInlineValue: { ...typography.label, color: colors.ink, fontWeight: "700" },
+  statInlineLabel: { ...typography.caption, color: colors.muted },
+  statDot: { ...typography.caption, color: colors.quiet },
   tabs: { flexDirection: "row", marginTop: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   tab: { flex: 1, minHeight: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   tabIndicator: { position: "absolute", bottom: 0, width: 28, height: 2.5, borderRadius: 2, backgroundColor: colors.ink },

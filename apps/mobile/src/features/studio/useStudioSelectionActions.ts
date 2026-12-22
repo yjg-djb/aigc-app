@@ -22,6 +22,8 @@ export function useStudioSelectionActions(options: {
   flash: (message: string) => void;
   flashUndo?: (message: string, snapshot: StudioSelectionSnapshot) => void;
   captureSnapshot?: () => StudioSelectionSnapshot;
+  onItemSelected?: () => void;
+  onStageSwitched?: () => void;
   onWorkApplied?: () => void;
   dismiss: () => void;
   openSelected: () => void;
@@ -71,6 +73,7 @@ export function useStudioSelectionActions(options: {
       selectedWork.current = null;
       sceneState.clear();
       if (currentModel.current === null) tryOn.selectModel(currentModels.current[0]!.id);
+      latestCallbacks.current.onItemSelected?.();
       notifyUndo(copy.switchedToWearable, snapshot);
       return;
     }
@@ -85,6 +88,7 @@ export function useStudioSelectionActions(options: {
       if (outcome === "stale") { flash(copy.replaceStale); return; }
       if (outcome === "inactive") return;
       sceneState.edited();
+      latestCallbacks.current.onItemSelected?.();
       notifyUndo(copy.replacedSlot(slotDisplayLabel(item.slot)), snapshot);
       return;
     }
@@ -99,6 +103,7 @@ export function useStudioSelectionActions(options: {
     if (outcome === "inactive") return;
     if (outcome === "conflict") { flash(copy.replaceStale); return; }
     sceneState.edited();
+    if (outcome === "add") latestCallbacks.current.onItemSelected?.();
     if (result === "add" && switchSnapshot) {
       notifyUndo(copy.switchedToWearable, switchSnapshot);
       return;
@@ -140,6 +145,7 @@ export function useStudioSelectionActions(options: {
       latestCallbacks.current.onWorkApplied?.();
       sceneState.select(task);
       if (!isReplacing) tryOn.selectWork(task.id, profileSubject);
+      latestCallbacks.current.onStageSwitched?.();
       if (pendingSelectionAttempt.current) { pendingSelectionAttempt.current = false; flash(copy.profileRetry); }
       else if (noModel) flash(copy.noModels);
       else if (isReplacing && snapshot) notifyUndo(profileSubject === "vehicle" ? copy.switchedToVehicle : copy.switchedToObject, snapshot);

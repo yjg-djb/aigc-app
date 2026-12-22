@@ -72,13 +72,16 @@ function FollowingSourceList({ source, onSource, header, onOpenStore, onOpenProd
               </Pressable>
             </ScrollView>
           </View> : !following.storesLoading && !following.storesError ? <View style={styles.emptyStores}>
-            <Text style={styles.heading}>{copy.emptyTitle}</Text>
-            {suggestions.length ? <Text style={[styles.label, styles.suggestionsTitle]}>{copy.suggestions}</Text> : null}
+            {suggestions.length ? (
+              <Text style={styles.suggestionsHeader}>{copy.suggestions}</Text>
+            ) : (
+              <Text style={styles.heading}>{copy.emptyTitle}</Text>
+            )}
             {suggestions.map(store => <FollowRow key={store.id} store={store} following={false} onOpen={() => onOpenStore(store)} onSettled={following.refresh} />)}
           </View> : null}
-          <View accessibilityRole="tablist" style={styles.segBar}>{(["stores", "favorites"] as const).map(value =>
-            <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => onSource(value)} style={[styles.segTab, source === value && styles.segTabActive]}>
-              <Text style={source === value ? styles.segTextActive : styles.segText}>{copy.sources[value]}</Text></Pressable>)}</View>
+          <View accessibilityRole="tablist" style={styles.pillBar}>{(["stores", "favorites"] as const).map(value =>
+            <Pressable key={value} accessibilityRole="tab" accessibilityState={{ selected: source === value }} onPress={() => onSource(value)} style={[styles.pillTab, source === value && styles.pillTabActive]}>
+              <Text style={source === value ? styles.pillTextActive : styles.pillText}>{copy.sources[value]}</Text></Pressable>)}</View>
           <MarketRefreshNotice visible={Boolean(following.refreshError && view.status === "ready")} busy={following.refreshing} onRetry={following.retry} />
         </> : null}
       </View>}
@@ -86,6 +89,9 @@ function FollowingSourceList({ source, onSource, header, onOpenStore, onOpenProd
         onAction={requestLogin ?? (session.status === "unverified" ? session.verify : session.signIn)} />
         : view.status === "loading" ? <MarketStateCard title={copy.loading} body="" busy />
         : view.status === "error" ? <MarketStateCard alert title={copy.error} body={copy.errorBody} action={marketMessages.retry} onAction={following.retry} />
+        : source === "stores" && stores.length === 0 && suggestions.length > 0 ? (
+          <Text style={styles.quietEmpty}>关注上方店铺后，最新上架会显示在这里</Text>
+        )
         : <MarketStateCard title={source === "stores" ? copy.storesEmpty : copy.favoritesEmpty} action={copy.browseRecommended} onAction={onFindStores} />}
       renderItem={({ item: row }) => <MarketProductRow single={columns === 1}>{row.map(product => <MarketProductCard key={product.id}
         name={product.name} imageUrl={product.coverUrl} storeName={product.storeName} price={formatMarketPrice(product.basePrice, product.currency)}
@@ -139,18 +145,20 @@ const styles = StyleSheet.create({
   more: { minHeight: touchTargets.minimum, justifyContent: "center", paddingLeft: spacing.sm },
   strip: { gap: spacing.sm, paddingTop: spacing.xxs },
   storeTile: { width: 64, alignItems: "center", gap: spacing.xxs },
-  avatar: { width: 50, height: 50, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 2, borderColor: colors.surface },
-  avatarRing: { borderColor: colors.rose },
+  avatar: { width: 50, height: 50, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", overflow: "hidden", borderWidth: 1.5, borderColor: colors.surface },
+  avatarRing: { borderColor: colors.ink },
   avatarImage: { width: "100%", height: "100%" }, avatarLetter: { ...typography.heading, color: colors.ink },
   findAvatar: { backgroundColor: colors.raisedSurface, borderWidth: 1, borderStyle: "dashed", borderColor: colors.strongLine }, findPlus: { ...typography.title, color: colors.muted },
   storeName: { ...typography.caption, color: colors.ink, fontWeight: "600", maxWidth: 64 },
-  storeNew: { ...typography.caption, color: colors.rose, fontWeight: "700" }, storeQuiet: { ...typography.caption, color: colors.muted },
+  storeNew: { ...typography.caption, color: colors.muted, fontWeight: "600" }, storeQuiet: { ...typography.caption, color: colors.muted },
   emptyStores: { marginTop: spacing.sm, padding: spacing.md, borderRadius: radii.xl, backgroundColor: colors.surface, gap: spacing.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  suggestionsTitle: { marginTop: spacing.sm },
-  segBar: { alignSelf: "flex-start", flexDirection: "row", backgroundColor: colors.subduedFill, borderRadius: 10, padding: 3, marginTop: spacing.sm, marginBottom: spacing.sm },
-  segTab: { minHeight: 32, paddingHorizontal: 14, borderRadius: 7, justifyContent: "center", alignItems: "center" },
-  segTabActive: { backgroundColor: colors.surface },
-  segText: { ...typography.small, color: colors.muted, fontWeight: "600" }, segTextActive: { ...typography.small, color: colors.ink, fontWeight: "800" },
+  suggestionsHeader: { ...typography.small, color: colors.muted, fontWeight: "700" },
+  pillBar: { flexDirection: "row", alignItems: "center", gap: spacing.xs, marginTop: spacing.sm, marginBottom: spacing.sm },
+  pillTab: { minHeight: 34, paddingHorizontal: 14, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, justifyContent: "center", alignItems: "center" },
+  pillTabActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+  pillText: { ...typography.small, color: colors.secondaryInk, fontWeight: "600" },
+  pillTextActive: { ...typography.small, color: colors.inverse, fontWeight: "700" },
+  quietEmpty: { ...typography.small, color: colors.quiet, textAlign: "center", paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
   grid: { gap: productCards.gap },
   empty: { ...typography.body, color: colors.muted, textAlign: "center", padding: spacing.lg },
   loadMore: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.xl, alignSelf: "center", borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },

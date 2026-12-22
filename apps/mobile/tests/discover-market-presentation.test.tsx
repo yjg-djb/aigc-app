@@ -160,7 +160,7 @@ it("keeps standard stock in the market while excluding it from both template pro
 });
 
 it("opens the standalone public search page from the market search entry", () => {
- const view=render(market({status:"content",data}));fireEvent.click(view.getByRole("button",{name:"搜索商品、模板或品牌"}));expect(openSearch).toHaveBeenCalledTimes(1);
+ const view=render(market({status:"content",data}));fireEvent.click(view.getByRole("button",{name:"搜索商品或店铺"}));expect(openSearch).toHaveBeenCalledTimes(1);
 });
 
 

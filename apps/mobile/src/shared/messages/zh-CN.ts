@@ -294,7 +294,7 @@ export const zhCN = {
     },
     market: {
       title: "市场",
-      search: "搜索商品、模板或品牌",
+      search: "搜索商品或店铺",
       featured: "精选创作模板",
       daily: "每日精选",
       categories: ["全部", "可定制", "热门创作", "新品", "品牌模板"],

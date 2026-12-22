@@ -168,12 +168,20 @@ describe("market 关注 tab", () => {
     expect(sheet.getAllByRole("button", { name: "取消关注店铺" })).toHaveLength(2);
   });
 
-  it("suggests stores to follow when the caller follows none", () => {
+  it("suggests stores to follow cleanly without stacking a second empty card when the caller follows none", () => {
     h.following = ready({ stores: [], suggestions: [store(S1, "微光首饰")], products: [] });
     const view = render(<MarketFollowingSection onOpenStore={vi.fn()} onOpenProduct={vi.fn()} onFindStores={vi.fn()} />);
-    expect(view.getByText("还没有关注店铺")).toBeDefined();
+    expect(view.getByText("推荐关注")).toBeDefined();
+    expect(view.queryByText("还没有关注店铺")).toBeNull();
     expect(view.queryByText("关注喜欢的店铺，第一时间看到上新。")).toBeNull();
     expect(view.getByRole("button", { name: "关注店铺" })).toBeDefined();
+    expect(view.getByText("关注上方店铺后，最新上架会显示在这里")).toBeDefined();
+    expect(view.queryByText("暂无上新商品")).toBeNull();
+  });
+
+  it("shows the empty product card when followed stores currently have no new items", () => {
+    h.following = ready({ stores: [store(S1, "微光首饰", 0)], suggestions: [], products: [] });
+    const view = render(<MarketFollowingSection onOpenStore={vi.fn()} onOpenProduct={vi.fn()} onFindStores={vi.fn()} />);
     expect(view.getByText("暂无上新商品")).toBeDefined();
     expect(view.getByRole("button", { name: "去推荐逛逛" })).toBeDefined();
   });

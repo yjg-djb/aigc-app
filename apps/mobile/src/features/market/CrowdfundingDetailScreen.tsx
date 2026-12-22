@@ -30,7 +30,7 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
   const requestLogin = useLoginRedirect();
   const toast = useToast();
   const reducedMotion = useReducedMotion();
-  const [sheet, setSheet] = useState(false), [share, setShare] = useState(false), [headerProgress, setHeaderProgress] = useState(0);
+  const [sheet, setSheet] = useState(false), [share, setShare] = useState(false), [rulesOpen, setRulesOpen] = useState(false), [headerProgress, setHeaderProgress] = useState(0);
   // Tabs stay mounted while hidden (2026-11-09): only the visible one answers the Android back button.
   const backActive = useScreenActivity();
   useEffect(() => {
@@ -91,16 +91,28 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
       }}>
       <View style={styles.hero}>{campaign.coverUrl ? <RemoteImage uri={campaign.coverUrl} label={`${campaign.title}封面`} usage="display" resizeMode="cover" style={StyleSheet.absoluteFill} /> : null}</View>
       <View style={styles.panel}>
-        <View style={styles.tags}><Text style={[styles.tag, styles.tagStatus]}>{campaignBadge(campaign)}</Text><Text style={styles.tag}>{campaign.store.name}</Text></View>
+        <View style={styles.tags}>
+          <Text style={[styles.tag, styles.tagStatus]}>{campaignBadge(campaign)}</Text>
+          <Pressable accessibilityRole="button" onPress={() => onOpenStore(campaign.store)} style={({ pressed }) => pressed && styles.pressed}>
+            <Text style={styles.tag}>{campaign.store.name} ›</Text>
+          </Pressable>
+        </View>
         <Text accessibilityRole="header" style={styles.title}>{campaign.title}</Text>
         <View style={styles.big}><Text style={styles.bigNumber}>{campaign.reservedQuantity}</Text><Text style={styles.meta}>{copy.of(campaign.targetQuantity)}</Text></View>
         <CampaignProgress campaign={campaign} thick />
         <View style={styles.facts}>{facts.map(([label, value]) => <View key={label} style={styles.fact}><Text style={styles.factValue}>{value}</Text><Text style={styles.caption}>{label}</Text></View>)}</View>
         {campaign.status === "priced" && campaign.priorityUntil && campaign.viewerReservation ? <Text style={styles.notice}>{copy.priority(copy.time(campaign.priorityUntil))}</Text> : null}
         {campaign.viewerReservation ? <Text style={styles.notice}>我的预约：{Object.values(campaign.viewerReservation.selection).join(" · ") || "默认规格"} × {campaign.viewerReservation.quantity}</Text> : null}
-        <Text style={styles.section}>{copy.rules}</Text>
-        {copy.steps.map((step, index) => <View key={step.title} style={styles.step}>
-          <View style={[styles.dot, index === 0 && styles.dotDone]} /><Text style={styles.stepText}><Text style={styles.strong}>{step.title}</Text>{"  "}{step.body}</Text></View>)}
+        <View style={styles.rulesCard}>
+          <Pressable accessibilityRole="button" accessibilityState={{ expanded: rulesOpen }} onPress={() => setRulesOpen(value => !value)} style={({ pressed }) => [styles.rulesToggle, pressed && styles.pressed]}>
+            <Text numberOfLines={1} style={styles.rulesSummary}>0元预约 → 满额开产 → 定价 → 发货</Text>
+            <Text style={styles.rulesAction}>{rulesOpen ? "收起 ▴" : `${copy.rules} ▾`}</Text>
+          </Pressable>
+          {rulesOpen ? <View style={styles.rulesBody}>
+            {copy.steps.map((step, index) => <View key={step.title} style={styles.step}>
+              <View style={[styles.dot, index === 0 && styles.dotDone]} /><Text style={styles.stepText}><Text style={styles.strong}>{step.title}</Text>{"  "}{step.body}</Text></View>)}
+          </View> : null}
+        </View>
         <Text style={styles.section}>{copy.intro}</Text>
         <Text style={styles.body}>{campaign.description}</Text>
         {campaign.imageUrls.map(url => <RemoteImage key={url} uri={url} label={campaign.title} usage="display" resizeMode="cover" style={styles.gallery} />)}
@@ -111,7 +123,7 @@ export function CrowdfundingDetailScreen({ campaignId, onBack, onOpenProduct, on
       <Pressable accessibilityRole="button" accessibilityLabel={copy.store} onPress={() => onOpenStore(campaign.store)} style={styles.utility}>
         <OutlineIcon name="store" size={20} color={colors.ink} /><Text style={styles.caption}>{copy.store}</Text></Pressable>
       {primary ? <Pressable accessibilityRole="button" onPress={primary.onPress} style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
-        <Text style={styles.primaryText}>{primary.label}</Text>{live ? <Text style={styles.primaryNote}>选规格 · 现在不付款</Text> : null}</Pressable>
+        <Text style={styles.primaryText}>{live && !campaign.viewerReservation ? `${primary.label}（0元）` : primary.label}</Text></Pressable>
         : <View style={[styles.primary, styles.primaryDisabled]}><Text style={[styles.primaryText, styles.primaryTextDisabled]}>{campaign.viewerReservation ? copy.waiting : copy.ended}</Text></View>}
     </View>
     <ReserveSheet key={campaign.viewerReservation ? JSON.stringify(campaign.viewerReservation) : "new"} visible={sheet} campaign={campaign} saving={detail.saving} error={detail.saveError}
@@ -169,15 +181,20 @@ const styles = StyleSheet.create({
   headerSpacer: { flex: 1 },
   hero: { height: 320, backgroundColor: colors.softFill },
   panel: { marginTop: -spacing.md, borderTopLeftRadius: radii.xl, borderTopRightRadius: radii.xl, backgroundColor: colors.surface, padding: spacing.md },
-  tags: { flexDirection: "row", gap: spacing.xs },
-  tag: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.softFill, borderRadius: radii.xs / 2, overflow: "hidden", paddingHorizontal: spacing.xs, paddingVertical: 1 },
-  tagStatus: { color: colors.brandViolet, backgroundColor: colors.brandTint },
+  tags: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" },
+  tag: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.softFill, borderRadius: radii.pill, overflow: "hidden", paddingHorizontal: 10, paddingVertical: 3 },
+  tagStatus: { color: colors.inverse, backgroundColor: colors.ink, fontWeight: "600" },
   title: { ...typography.title, color: colors.ink, marginTop: spacing.xs },
   big: { flexDirection: "row", alignItems: "baseline", gap: spacing.xs, marginTop: spacing.sm }, bigNumber: { ...typography.display, color: colors.ink },
   facts: { flexDirection: "row", marginTop: spacing.sm, borderRadius: radii.md, backgroundColor: colors.raisedSurface },
   fact: { flex: 1, alignItems: "center", paddingVertical: spacing.sm, gap: 2 }, factValue: { ...typography.label, color: colors.ink, textAlign: "center" },
-  notice: { ...typography.small, color: colors.success, marginTop: spacing.sm },
-  section: { ...typography.heading, color: colors.ink, marginTop: spacing.lg, marginBottom: spacing.xs },
+  notice: { ...typography.small, color: colors.ink, fontWeight: "600", marginTop: spacing.sm },
+  rulesCard: { marginTop: spacing.md, borderRadius: radii.md, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, overflow: "hidden" },
+  rulesToggle: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm + 2, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs },
+  rulesSummary: { ...typography.caption, color: colors.secondaryInk, fontWeight: "600", flex: 1 },
+  rulesAction: { ...typography.caption, color: colors.muted, fontWeight: "600" },
+  rulesBody: { paddingHorizontal: spacing.sm + 2, paddingBottom: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  section: { ...typography.heading, color: colors.ink, marginTop: spacing.md, marginBottom: spacing.xs },
   step: { flexDirection: "row", gap: spacing.sm, paddingVertical: spacing.xs },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 5, borderWidth: 1.5, borderColor: colors.signal, backgroundColor: colors.softFill }, dotDone: { backgroundColor: colors.ink, borderColor: colors.ink },
   stepText: { flex: 1, ...typography.small, color: colors.muted }, strong: { ...typography.label, color: colors.ink },

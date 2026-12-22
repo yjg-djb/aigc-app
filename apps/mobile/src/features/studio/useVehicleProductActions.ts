@@ -20,6 +20,7 @@ export function useVehicleProductActions(options: {
   flash(message: string): void;
   flashUndo?(message: string, snapshot: StudioSelectionSnapshot): void;
   captureSnapshot?(): StudioSelectionSnapshot;
+  onStageSwitched?(): void;
   dismiss(): void;
   openSelected(): void;
   selectItem(item: Item, switchSnapshot?: StudioSelectionSnapshot): void;
@@ -50,6 +51,7 @@ export function useVehicleProductActions(options: {
       now.catalog.clear();
       if (now.tryOn.workId) now.tryOn.clearWork();
       now.scene.clear();
+      now.onStageSwitched?.();
       if (snapshot && now.flashUndo) {
         now.flashUndo(previousWasVehicle ? copy.switchedVehicleItem : copy.switchedToVehicle, snapshot);
       } else {
