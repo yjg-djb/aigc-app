@@ -1,5 +1,5 @@
 """Local Docker network-none transport rehearsal. Creates no images, app builds or host ports."""
-import argparse,hashlib,importlib.util,io,json,subprocess,sys,tarfile,uuid
+import argparse,hashlib,importlib.util,io,json,os,subprocess,sys,tarfile,uuid
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from cryptography import x509
@@ -61,6 +61,8 @@ def main():
     evidence=HERE/('transport-validation-nginx'+args.nginx_version.replace('.','')+'-bootstrap-v1.json')
     WORK.mkdir(parents=True,exist_ok=False)
     spec=importlib.util.spec_from_file_location('render',HERE/'render.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+    # Synthetic address only. Never import a real Keycloak address into the rehearsal.
+    os.environ[mod.REVOKE_UPSTREAM_ENV] = '10.254.254.99:18080'
     text=mod.render('/etc/nginx/ido-entry-rehearsal/public.pem','/etc/nginx/ido-entry-rehearsal/public-key.pem','/etc/nginx/ido-entry-rehearsal/ca.pem')
     (WORK/'entry.conf').write_text(mod.render_bootstrap(),encoding='utf-8',newline='\n')
     (WORK/'nginx.conf').write_text('pid /tmp/nginx.pid;\nerror_log /dev/stderr warn;\nevents { worker_connections 128; }\nhttp { client_body_temp_path /tmp/client-body; proxy_temp_path /tmp/proxy; include /etc/nginx/ido-entry-rehearsal/entry.conf; }\n',encoding='utf-8',newline='\n')

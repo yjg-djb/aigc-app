@@ -48,6 +48,7 @@ class InstallHttpsTests(http.InstallHttpTests):
         self.http_config = Path('/etc/nginx/conf.d/ido-production-api.conf')
         self.boot_op = Path('/var/lib/ido-api-http-bootstrap-20261111-v1')
         self.make_api_certificate('api.fcztcx.com')
+        os.environ['IDO_KEYCLOAK_REVOKE_UPSTREAM'] = '10.254.254.99:18080'
         self.https = load_https()
         self.mod = self.https.b
         self.real_command = self.mod.command
@@ -113,6 +114,19 @@ class InstallHttpsTests(http.InstallHttpTests):
         self.assertEqual(self.mod.http_probe('api.fcztcx.com','/api/health',80,False)['status'],426)
         self.assertEqual(self.mod.http_probe('fcztcx.com','/',443,True)['status'],200)
         self.assertEqual(self.mod.http_probe('staging.fcztcx.com','/mobile-candidate/app-api/api/health/ready',443,True)['status'],200)
+
+    def test_missing_or_invalid_revoke_upstream_stops_before_changes(self):
+        name = self.https.renderer.REVOKE_UPSTREAM_ENV
+        del os.environ[name]
+        with self.assertRaisesRegex(self.https.Refused, '^ENTRY_REVOKE_UPSTREAM_REQUIRED$'):
+            self.https.install()
+        os.environ[name] = '10.1.2.3:80; return 200;'
+        with self.assertRaisesRegex(self.https.Refused, '^ENTRY_REVOKE_UPSTREAM_INVALID$'):
+            self.https.install()
+        self.assertFalse(self.https.OP.exists())
+        self.assertFalse(self.https.CONFIG.exists())
+        self.assertFalse(self.https.HOOK.parent.exists())
+        self.assertEqual(self.reload_count, 0)
 
     def test_activate_https_preserves_http_and_original_default_tls(self):
         receipt = self.https.install()
@@ -197,6 +211,7 @@ class InstallHttpsTests(http.InstallHttpTests):
         spec = importlib.util.spec_from_file_location('https_package_builder',HERE/'package-https.py')
         builder = importlib.util.module_from_spec(spec); spec.loader.exec_module(builder)
         source = builder.standalone('isolated-rehearsal-not-published')
+        self.assertNotIn(os.environ['IDO_KEYCLOAK_REVOKE_UPSTREAM'].encode(), source)
         folder = Path('/tmp/https-standalone')
         folder.mkdir(exist_ok=True)
         path = folder/'run.py'
@@ -207,7 +222,9 @@ class InstallHttpsTests(http.InstallHttpTests):
         self.mod = self.https.b
         self.real_command = self.mod.command
         self.mod.command = self.command
+        os.environ['IDO_KEYCLOAK_REVOKE_UPSTREAM'] = '192.168.42.99:18081'
         self.assertEqual(self.https.install()['status'],'https-entry-installed')
+        self.assertIn('proxy_pass http://192.168.42.99:18081;', self.https.CONFIG.read_text())
         self.assertEqual(self.https.install()['status'],'https-entry-already-verified')
         self.assertEqual(self.reload_count,1)
         self.old_unchanged()

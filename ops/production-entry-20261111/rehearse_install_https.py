@@ -35,7 +35,7 @@ def main():
     base_result.check_returncode()
     base_layers = json.loads(base_result.stdout)[0]["RootFS"]["Layers"]
     assert image["RootFS"]["Layers"][:len(base_layers)] == base_layers, "TEST_IMAGE_BASE_CHANGED"
-    source_names = ("install-http.py", "http-entry.conf.in", "install-https.py", "entry.conf.in", "api-renewal-deploy-hook.sh.in", "test_install_http.py", "test_install_https.py", "rehearse_install_https.py", "package-https.py")
+    source_names = ("install-http.py", "http-entry.conf.in", "install-https.py", "render.py", "entry.conf.in", "api-renewal-deploy-hook.sh.in", "test_install_http.py", "test_install_https.py", "rehearse_install_https.py", "package-https.py")
     before_sources = {name: hashlib.sha256((HERE/name).read_bytes()).hexdigest() for name in source_names}
     command = ["run", "--rm", "--pull=never", "--name", NAME, "--label", LABEL + "=" + RUN,
                "--network=none", "--read-only", "--cap-drop=ALL", "--cap-add=SETUID", "--cap-add=SETGID",

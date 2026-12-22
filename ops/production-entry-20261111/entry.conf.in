@@ -1,6 +1,7 @@
 # HTTPS stage only. Renderer prepends http-entry.conf.in exactly once.
 # Host/certificate/CA and actual service configuration still require deployment binding.
 map $request_uri $ido_production_api_canonical {
+    "~^/auth/realms/ido-production/protocol/openid-connect/revoke$" 1;
     default 0;
     "~^/api/(?!/)(?![^?]*//)(?!(?:[^?]*/)?\\.\\.?(?:/|\\?|$))[A-Za-z0-9_~./-]*(?:\\?.*)?$" 1;
 }
@@ -36,6 +37,19 @@ server {
     }
     if ($ido_production_api_canonical = 0) {
         return 404 '{"error":"ENTRY_PATH_REJECTED"}';
+    }
+    # Consumer Keycloak only. Keep this upstream aligned with the production token handler.
+    location = /auth/realms/ido-production/protocol/openid-connect/revoke {
+        if ($request_method != POST) { return 405; }
+        proxy_pass http://@@REVOKE_UPSTREAM@@;
+        proxy_set_header Host api.fcztcx.com;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Host api.fcztcx.com;
+        proxy_set_header X-Forwarded-Port 443;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Forwarded "";
+        proxy_set_header Connection "";
+        proxy_redirect off;
     }
     # Internal Agent transport and identity/admin web are not new public entry points.
     location = /api/agent-runtime { return 404; }

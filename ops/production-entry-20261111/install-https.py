@@ -14,6 +14,7 @@ import time
 import types
 
 BASE_SOURCE = None
+RENDER_SOURCE = None
 HTTPS_TEMPLATE = None
 HOOK_TEMPLATE = None
 HERE = Path(__file__).resolve().parent
@@ -21,6 +22,10 @@ b = types.ModuleType('ido_https_base')
 b.__file__ = str(HERE / 'install-http.py')
 exec(compile(BASE_SOURCE if BASE_SOURCE is not None else (HERE / 'install-http.py').read_bytes(),
              b.__file__, 'exec'), b.__dict__)
+renderer = types.ModuleType('ido_https_renderer')
+renderer.__file__ = str(HERE / 'render.py')
+exec(compile(RENDER_SOURCE if RENDER_SOURCE is not None else (HERE / 'render.py').read_bytes(),
+             renderer.__file__, 'exec'), renderer.__dict__)
 CONFIG = Path('/etc/nginx/sites-enabled/zz-ido-production-api-https.conf')
 HTTP_CONFIG = Path('/etc/nginx/conf.d/ido-production-api.conf')
 OP = Path('/var/lib/ido-api-https-20261111-v1')
@@ -37,9 +42,11 @@ require, Refused = b.require, b.Refused
 
 def templates():
     raw = HTTPS_TEMPLATE if HTTPS_TEMPLATE is not None else (HERE / 'entry.conf.in').read_bytes()
-    for name, value in {'CERTIFICATE': LINEAGE / 'fullchain.pem', 'PRIVATE_KEY': LINEAGE / 'privkey.pem',
-                        'AUTHORITY': CA}.items():
-        raw = raw.replace(('@@'+name+'@@').encode(), str(value).encode())
+    try:
+        raw = renderer.render_https(raw.decode('utf-8'), str(LINEAGE / 'fullchain.pem'),
+                                    str(LINEAGE / 'privkey.pem'), str(CA)).encode('utf-8')
+    except ValueError as error:
+        raise Refused(str(error)) from None
     hook = HOOK_TEMPLATE if HOOK_TEMPLATE is not None else (HERE / 'api-renewal-deploy-hook.sh.in').read_bytes()
     hook = hook.replace(b'@@EXPECTED_HOST@@', b.HOST.encode())
     require(b'@@' not in raw and b'@@' not in hook, 'UNBOUND_TEMPLATE')

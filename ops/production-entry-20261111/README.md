@@ -23,6 +23,8 @@
 ## 已实现
 
 - `render.py --mode bootstrap` 生成只有HTTP验证入口的配置，不需要任何PEM文件，也不监听443。`--mode full` 将同源 `http-entry.conf.in` 与HTTPS `entry.conf.in` 组合一次；部署时两阶段替换同一路径，不能同时加载bootstrap和full两个配置。生成文件只新建、不覆盖、不读取私钥、不安装服务，配置只允许在 `http {}` 级包含。
+- 仅消费者退出登录的精确路径 `/auth/realms/ido-production/protocol/openid-connect/revoke` 接受 POST。完整配置渲染和 HTTPS 安装或复核都必须从受控部署环境读取 `IDO_KEYCLOAK_REVOKE_UPSTREAM`，与生产登录服务指向同一 Keycloak。格式为 RFC 1918 私网 IPv4 和十进制端口（1–65535），以英文冒号连接。固定使用 HTTP，值中不能带协议、路径、凭据、空白或前导零。缺失或非法时在写入前停止，HTTP bootstrap 无需此变量。
+- 部署时仅向受信任的进程注入真实值。单文件安装命令仅请求 sudo 保留这一个业务变量，若策略拒绝保留则停止并由部署管理员核对。生成的 Nginx 配置包含真实地址，按内部配置保管，勿提交、回传或写入日志。隔离演练使用合成地址，历史验证记录不覆盖此修改。现有 HTTPS 安装器只允许新增或原样复核，已有站点若需更改地址须另行审核配置变更和回滚方案。
 - 新证书lineage固定为 `ido-production-api`：证书只能使用 `/etc/letsencrypt/live/ido-production-api/fullchain.pem`，私钥只能使用同目录 `privkey.pem`，按角色校验且必须成对使用。原 `/etc/nginx/` 受限PEM引用仍兼容隔离fixture和上游CA；上游CA不能误用API证书。renderer不创建目录、不申请证书、不安装续期任务。
 - HTTP 仅允许 `api.fcztcx.com`（可带 `:80`）的 `/.well-known/acme-challenge/<token>` 通过 GET/HEAD 读取 `/var/lib/letsencrypt/ido-production-api` 内的验证文件。token 限 22–256 个 base64url 字符，原始 URI 必须完全规范；查询、编码、目录、穿越、符号链接和写方法均不读取文件。其他 HTTP 请求仍返回426，不转发业务或跳转。
 - `entry.conf.in` 将规范 `/api/*` 转发至同机 `https://127.0.0.1:18443/mobile-candidate/app-api/api/*`。Host/SNI固定为现有 staging，验证既有入口 CA，保留方法、查询、原始请求体、授权及幂等键。客户端伪造的转发地址不可信。
@@ -37,7 +39,7 @@ HTTP 安装器另有 `rehearse_install_http.py` 的真实 Linux 演练，覆盖�
 
 这套安装演练使用固定 Nginx 1.24 官方镜像派生的 Alpine Python/OpenSSL 测试镜像，运行期 network-none、不发布宿主端口；Linux 文件权限、Nginx 配置检查、HTTP/TLS 和 reload 真实执行。systemd 由测试适配器转成同一隔离 Nginx 的真实 reload，状态故障用明确注入验证；它不是 Ubuntu 服务器 systemd、Certbot 签发或真实业务验收。
 
-`test_render.py` 6项测试通过。`rehearse.py` 使用固定摘要的官方 Nginx 1.24.0 Alpine，先在完全没有PEM文件、没有上游监听时启动bootstrap，验证80端口challenge以及443未监听；然后生成合成证书、启动合成上游，将同一配置文件换为full，`nginx -t`通过后重载并运行原传输全套验证。共12组通过，当前证据为 `transport-validation-nginx1240-bootstrap-v1.json`。
+历史版本的 `test_render.py` 曾通过 6 项测试。`rehearse.py` 使用固定摘要的官方 Nginx 1.24.0 Alpine，先在完全没有PEM文件、没有上游监听时启动bootstrap，验证80端口challenge以及443未监听；然后生成合成证书、启动合成上游，将同一配置文件换为full，`nginx -t`通过后重载并运行原传输全套验证。共12组通过，当前证据为 `transport-validation-nginx1240-bootstrap-v1.json`。
 
 传输验证仍覆盖规范/非法路径与Host、原始查询、多种写方法、普通及chunked支付表单逐字节SHA、授权和幂等头、私图不缓存、10MiB素材/Range/HEAD/36秒慢响应、无重试/无重定向、HTTP-01规范token/Host/方法/编码穿越/符号链接正负例，以及错误证书主机/错误CA拒绝。配置转换真实发生在同一运行中的Nginx；不是把两个静态文件分别检查就宣称切换成功。
 
@@ -66,6 +68,8 @@ python3 -I -B -m unittest discover -s ops/production-entry-20261111 -p test_rene
 
 ```sh
 python -I -B ops/production-entry-20261111/render.py --mode bootstrap --output new-api-http-bootstrap.conf
+# 先由受控部署环境提供变量，缺失时停止，不在命令中填写真实地址。
+: "${IDO_KEYCLOAK_REVOKE_UPSTREAM:?IDO_KEYCLOAK_REVOKE_UPSTREAM is required}"
 python -I -B ops/production-entry-20261111/render.py --mode full --certificate /etc/letsencrypt/live/ido-production-api/fullchain.pem --private-key /etc/letsencrypt/live/ido-production-api/privkey.pem --authority /etc/nginx/ido-mobile-candidate/authority.pem --output new-api-entry.conf
 ```
 

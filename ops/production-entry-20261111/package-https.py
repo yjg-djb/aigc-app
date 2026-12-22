@@ -8,7 +8,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DESTINATION = ROOT / 'deliverables/production-api-https-20261111-v1'
 NAME = 'ido-api-https-20261111-v1.py'
-SOURCES = ('install-https.py', 'install-http.py', 'http-entry.conf.in', 'entry.conf.in',
+SOURCES = ('install-https.py', 'install-http.py', 'render.py', 'http-entry.conf.in', 'entry.conf.in',
            'api-renewal-deploy-hook.sh.in', 'package-https.py')
 
 
@@ -21,7 +21,8 @@ def standalone(commit):
     base = (HERE / 'install-http.py').read_text(encoding='utf-8')
     assert base.count('HTTP_TEMPLATE = None') == 1
     base = base.replace('HTTP_TEMPLATE = None', 'HTTP_TEMPLATE = ' + repr((HERE / 'http-entry.conf.in').read_bytes()))
-    values = {'BASE_SOURCE': base.encode(), 'HTTPS_TEMPLATE': (HERE / 'entry.conf.in').read_bytes(),
+    values = {'BASE_SOURCE': base.encode(), 'RENDER_SOURCE': (HERE / 'render.py').read_bytes(),
+              'HTTPS_TEMPLATE': (HERE / 'entry.conf.in').read_bytes(),
               'HOOK_TEMPLATE': (HERE / 'api-renewal-deploy-hook.sh.in').read_bytes()}
     for key, value in values.items():
         marker = key + ' = None'
@@ -42,7 +43,7 @@ def package():
     proof_path = HERE / 'https-install-validation-v1.json'
     proof = json.loads(proof_path.read_bytes())
     assert proof['status'] == 'passed' and proof['skipped'] == 0, 'HTTPS_VALIDATION_REQUIRED'
-    assert {'install-https.py', 'install-http.py', 'http-entry.conf.in', 'entry.conf.in',
+    assert {'install-https.py', 'install-http.py', 'render.py', 'http-entry.conf.in', 'entry.conf.in',
             'api-renewal-deploy-hook.sh.in', 'test_install_https.py', 'rehearse_install_https.py'} <= set(proof['sourceFiles']), 'VALIDATION_SCOPE_CHANGED'
     for name, value in proof['sourceFiles'].items():
         assert digest((HERE/name).read_bytes()) == value, 'VALIDATION_SOURCE_CHANGED: ' + name
@@ -63,7 +64,7 @@ if hashlib.sha256(data).hexdigest() != '{digest(raw)}':
 exec(compile(data, str(p), 'exec'), {{'__name__': '__main__', '__file__': str(p)}})
 """
     compile(program, 'command', 'exec')
-    command = "sudo -n python3 -I -B - <<'IDO_API_HTTPS'\n" + program + 'IDO_API_HTTPS\n'
+    command = "sudo -n --preserve-env=IDO_KEYCLOAK_REVOKE_UPSTREAM python3 -I -B - <<'IDO_API_HTTPS'\n" + program + 'IDO_API_HTTPS\n'
     (DESTINATION / '01-install.txt').write_text(command, encoding='utf-8', newline='\n')
     receipt = {'format': 'ido-api-https-package-v1', 'sourceCommit': commit, 'artifact': NAME,
                'bytes': len(raw), 'sha256': digest(raw), 'commandSha256': digest(command.encode()),
