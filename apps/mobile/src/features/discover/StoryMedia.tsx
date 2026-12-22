@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
-import { useConsumerMedia, type FeedVideoProps } from "../../platform/media/consumerMediaRuntime.tsx";
+import { useConsumerMedia, type FeedVideoErrorReason, type FeedVideoProps } from "../../platform/media/consumerMediaRuntime.tsx";
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { mediaCopy } from "../../shared/messages/media.zh-CN.ts";
@@ -27,15 +27,21 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
  const [paused,setPaused]=useState(()=>playbackMemory.get(identity)?.paused??false);
  const [failed,setFailed]=useState(false),[attempt,setAttempt]=useState(0);
  const [visibleMountToken,setVisibleMountToken]=useState<string|null>(null);
- const [bufferingMountToken,setBufferingMountToken]=useState<string|null>(null);
+ const [bufferingVisible,setBufferingVisible]=useState(false);
  const [lastForeground,setLastForeground]=useState(foreground);
+ const [lastInWindow,setLastInWindow]=useState(inWindow);
  const [lastActive,setLastActive]=useState(active);
  const previousForeground=useRef(foreground);
- const resumeRetryBudget=useRef(0);
- const resumeRetryTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const previousInWindow=useRef(inWindow);
+ const transientRetryBudget=useRef<number>(VIDEO_TRANSIENT_RETRY_DELAYS_MS.length);
+ const retryTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  if(lastForeground!==foreground){
   setLastForeground(foreground);
   if(foreground&&failed){setFailed(false);setAttempt(v=>v+1);}
+ }
+ if(lastInWindow!==inWindow){
+  setLastInWindow(inWindow);
+  if(inWindow&&failed){setFailed(false);setAttempt(v=>v+1);}
  }
  if(lastActive!==active){
   setLastActive(active);
@@ -49,32 +55,44 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
  const mountToken=`${identity}:${attempt}`;
  const videoVisible=mountPlayer&&visibleMountToken===mountToken;
  const waitingForVideo=mountPlayer&&playing&&!videoVisible;
- // Re-entering the three-player window mounts a fresh native player, even for the same URL.
+ // Re-entering the player window mounts a fresh native player, even for the same URL.
  if(!mountPlayer && visibleMountToken!==null)setVisibleMountToken(null);
- if(!waitingForVideo && bufferingMountToken!==null)setBufferingMountToken(null);
+ if(!waitingForVideo && bufferingVisible)setBufferingVisible(false);
  useEffect(()=>{
-   if(!waitingForVideo)return;
-  const timer=setTimeout(()=>setBufferingMountToken(mountToken),BUFFERING_BAR_DELAY_MS);
+  if(!waitingForVideo)return;
+  const timer=setTimeout(()=>setBufferingVisible(true),BUFFERING_BAR_DELAY_MS);
   return()=>clearTimeout(timer);
- },[waitingForVideo,mountToken]);
- const showBufferingBar=waitingForVideo&&bufferingMountToken===mountToken;
- const callbacks=useRef({onProgress,paused,playing,foreground});
+ },[waitingForVideo]);
+ const showBufferingBar=waitingForVideo&&bufferingVisible;
+ const callbacks=useRef({onProgress,paused,playing,foreground,inWindow});
  useLayoutEffect(()=>{
-  callbacks.current={onProgress,paused,playing,foreground};
-  if(!previousForeground.current&&foreground)resumeRetryBudget.current=VIDEO_RESUME_RETRY_DELAYS_MS.length;
+  callbacks.current={onProgress,paused,playing,foreground,inWindow};
+  if((!previousForeground.current&&foreground)||(!previousInWindow.current&&inWindow)){
+   transientRetryBudget.current=VIDEO_TRANSIENT_RETRY_DELAYS_MS.length;
+  }
+  if((!foreground||!inWindow)&&retryTimer.current){
+   clearTimeout(retryTimer.current);
+   retryTimer.current=null;
+  }
   previousForeground.current=foreground;
- },[onProgress,paused,playing,foreground]);
- useEffect(()=>()=>{if(resumeRetryTimer.current){clearTimeout(resumeRetryTimer.current);resumeRetryTimer.current=null;}},[]);
- const handleVideoError=()=>{
-  if(!callbacks.current.foreground)return;
-  if(resumeRetryBudget.current>0){
-   const retryIndex=VIDEO_RESUME_RETRY_DELAYS_MS.length-resumeRetryBudget.current;
-   const delayMs=VIDEO_RESUME_RETRY_DELAYS_MS[retryIndex]??VIDEO_RESUME_RETRY_DELAYS_MS[VIDEO_RESUME_RETRY_DELAYS_MS.length-1]!;
-   resumeRetryBudget.current-=1;
-   if(resumeRetryTimer.current)clearTimeout(resumeRetryTimer.current);
-   resumeRetryTimer.current=setTimeout(()=>{
-    resumeRetryTimer.current=null;
-    if(callbacks.current.foreground){setFailed(false);setAttempt(v=>v+1);}
+  previousInWindow.current=inWindow;
+ },[onProgress,paused,playing,foreground,inWindow]);
+ useEffect(()=>()=>{if(retryTimer.current){clearTimeout(retryTimer.current);retryTimer.current=null;}},[]);
+ const handleVideoError=(reason?:FeedVideoErrorReason)=>{
+  if(!callbacks.current.foreground||!callbacks.current.inWindow)return;
+  if(reason==="timeout"||reason==="seek"){
+   if(retryTimer.current){clearTimeout(retryTimer.current);retryTimer.current=null;}
+   setFailed(true);
+   return;
+  }
+  if(retryTimer.current)return;
+  if(transientRetryBudget.current>0){
+   const retryIndex=VIDEO_TRANSIENT_RETRY_DELAYS_MS.length-transientRetryBudget.current;
+   const delayMs=VIDEO_TRANSIENT_RETRY_DELAYS_MS[retryIndex]??VIDEO_TRANSIENT_RETRY_DELAYS_MS[VIDEO_TRANSIENT_RETRY_DELAYS_MS.length-1]!;
+   transientRetryBudget.current-=1;
+   retryTimer.current=setTimeout(()=>{
+    retryTimer.current=null;
+    if(callbacks.current.foreground&&callbacks.current.inWindow){setFailed(false);setAttempt(v=>v+1);}
    },delayMs);
    return;
   }
@@ -89,7 +107,7 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
   if(!playbackMemory.has(identity)&&playbackMemory.size>=100)playbackMemory.delete(playbackMemory.keys().next().value!);
   playbackMemory.set(identity,{paused:false,position:position.current});
  },[current,identity,playbackMemory]);
- const progress=(next:number,actuallyPlaying:boolean)=>{if(actuallyPlaying)resumeRetryBudget.current=0;if(Number.isFinite(next)&&next>=0)position.current=next;remember(callbacks.current.paused);callbacks.current.onProgress?.(next,actuallyPlaying&&callbacks.current.playing);};
+ const progress=(next:number,actuallyPlaying:boolean)=>{if(actuallyPlaying)transientRetryBudget.current=VIDEO_TRANSIENT_RETRY_DELAYS_MS.length;if(Number.isFinite(next)&&next>=0)position.current=next;remember(callbacks.current.paused);callbacks.current.onProgress?.(next,actuallyPlaying&&callbacks.current.playing);};
  const message=!Video?mediaCopy.video.unavailable:!content.videoUrl?mediaCopy.video.missing:failed?mediaCopy.video.retry:"";
  return <>
   {content.coverUrl?<RemoteImage uri={content.coverUrl} label={content.title} usage="display" resizeMode={content.kind==="product"?"contain":"cover"} dark loader="logo" style={StyleSheet.absoluteFill}/>:<View style={styles.missing}><Text style={styles.muted}>{discoverMessages.coverMissing}</Text></View>}
@@ -99,7 +117,7 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
    accessibilityActions={onFeedback?[{name:"recommendation-feedback",label:discoverMessages.notInterested}]:undefined}
    onAccessibilityAction={event=>{if(event.nativeEvent.actionName==="recommendation-feedback")onFeedback?.();}}
    onLongPress={onFeedback}
-   onPress={()=>{if(!isVideo||!Video||!content.videoUrl)return;if(failed){setFailed(false);setAttempt(v=>v+1);}else{const next=!paused;setPaused(next);remember(next);if(next)onProgress?.(position.current,false);}}}/>:null}
+   onPress={()=>{if(!isVideo||!Video||!content.videoUrl)return;if(failed){if(retryTimer.current){clearTimeout(retryTimer.current);retryTimer.current=null;}transientRetryBudget.current=1;setFailed(false);setAttempt(v=>v+1);}else{const next=!paused;setPaused(next);remember(next);if(next)onProgress?.(position.current,false);}}}/>:null}
   {showBufferingBar?<VideoBufferingBar bottom={bufferBottomOffset} reducedMotion={reducedMotion}/>:null}
   {mountPlayer&&active&&!obscured?<Animated.View testID="story-paused-indicator" pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.playIndicator,{opacity}]}><AppIcon name="play" size={64} color={colors.inverse}/></Animated.View>:null}
   {isVideo&&message?<View pointerEvents="none" style={styles.noticeWrap}><View style={styles.noticePill}>{failed?<OutlineIcon name="repeat" size={14} color={colors.inverse}/>:null}<Text style={styles.noticeText}>{message}</Text></View></View>:null}
@@ -110,7 +128,7 @@ export function StoryMedia({ content, inWindow, active, current, obscured, memor
 export const REVEAL_POSITION_SECONDS = 0.15;
 export const REVEAL_PLAYING_MS = 250;
 export const BUFFERING_BAR_DELAY_MS = 350;
-const VIDEO_RESUME_RETRY_DELAYS_MS = [900, 2200] as const;
+const VIDEO_TRANSIENT_RETRY_DELAYS_MS = [500, 1500] as const;
 /** Resume position is captured once per native mount, so progress cannot replace the source. */
 function MountedVideo({Video,initialPositionSeconds,onProgress,onVisible,playing,...props}:Omit<FeedVideoProps,"style"|"onReady">&{Video:ComponentType<FeedVideoProps>;onVisible?:()=>void}) {
  const [initialPosition]=useState(initialPositionSeconds);

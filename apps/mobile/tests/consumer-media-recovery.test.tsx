@@ -73,11 +73,11 @@ describe("video loading and recovery", () => {
     p.remove.mockImplementation(() => { throw new Error("listener"); });
     expect(control.dispose()).toBe(false);
   });
-  it("does not time out an off-screen preloaded video while paused and enables local disk caching", () => {
+  it("does not time out an off-screen preloaded video while paused and keeps native streaming without expo-video iOS disk cache", () => {
     vi.useFakeTimers();
     const p = player(), error = vi.fn();
     const control = createFeedPlayback(p.port, "https://video.example/next.mp4", false, error);
-    expect(p.port.replaceAsync).toHaveBeenCalledWith({ uri: "https://video.example/next.mp4", useCaching: true });
+    expect(p.port.replaceAsync).toHaveBeenCalledWith({ uri: "https://video.example/next.mp4", useCaching: false });
     vi.advanceTimersByTime(60_000);
     expect(error).not.toHaveBeenCalled();
     control.setPlaying(true);
@@ -85,6 +85,7 @@ describe("video loading and recovery", () => {
     expect(error).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1);
     expect(error).toHaveBeenCalledOnce();
+    expect(error).toHaveBeenCalledWith("timeout");
     control.dispose();
   });
 });

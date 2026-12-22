@@ -12,13 +12,14 @@ export interface VoiceInputAdapter {
   recognize(input: { signal: AbortSignal; onListening: () => void; onProcessing?: () => void }): Promise<string>;
   finish(): void;
 }
+export type FeedVideoErrorReason = "playback" | "timeout" | "seek";
 export type FeedVideoProps = {
   readonly uri: string;
   readonly playing: boolean;
   readonly initialPositionSeconds?: number;
   readonly onProgress?: (positionSeconds: number, playing: boolean) => void;
   readonly style: StyleProp<ViewStyle>;
-  readonly onError: () => void;
+  readonly onError: (reason?: FeedVideoErrorReason) => void;
   readonly onReady: () => void;
 };
 export type ConsumerMediaRuntime = {

@@ -97,7 +97,7 @@ describe("Build 43 home caption title cleanup and background/foreground media re
     expect(view.queryByText("图片未能加载")).toBeNull();
   });
 
-  it("StoryMedia clears prior video failure on foreground resume and silently retries once on transient wake-up drop", () => {
+  it("StoryMedia silently retries transient errors while scrolling or resuming and only surfaces retry after exhausting budget", () => {
     vi.useFakeTimers();
     function FakeVideo(props: FeedVideoProps) {
       captured.videoProps.push(props);
@@ -121,30 +121,41 @@ describe("Build 43 home caption title cleanup and background/foreground media re
       </ScreenFocusContext.Provider>,
     );
 
-    // Simulate a failure right before backgrounding.
-    act(() => captured.videoProps.at(-1)?.onError());
+    // Transient errors during initial scroll/load silently retry twice (500ms, then 1500ms) without flashing failure UI.
+    const initialCount = captured.videoProps.length;
+    act(() => captured.videoProps.at(-1)?.onError("playback"));
+    expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
+    act(() => vi.advanceTimersByTime(500));
+    const afterScrollRetry1 = captured.videoProps.length;
+    expect(afterScrollRetry1).toBeGreaterThan(initialCount);
+
+    act(() => captured.videoProps.at(-1)?.onError("playback"));
+    expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
+    act(() => vi.advanceTimersByTime(1500));
+    expect(captured.videoProps.length).toBeGreaterThan(afterScrollRetry1);
+
+    // Exhausting both silent retries surfaces the centered retry pill.
+    act(() => captured.videoProps.at(-1)?.onError("playback"));
     expect(view.getByText("视频加载失败，点此重试")).toBeDefined();
 
-    // Leave to background then come back: stale failure must clear automatically.
+    // Leave to background then come back: stale failure clears automatically and grants fresh silent retries.
     setAppState("background");
     setAppState("active");
     expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
     const afterResumeCount = captured.videoProps.length;
 
-    // Two progressive silent wake-up retries (900ms, then 2200ms) absorb slow iOS network wake before surfacing error.
-    act(() => captured.videoProps.at(-1)?.onError());
+    act(() => captured.videoProps.at(-1)?.onError("playback"));
     expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
-    act(() => vi.advanceTimersByTime(900));
+    act(() => vi.advanceTimersByTime(500));
     const afterFirstRetry = captured.videoProps.length;
     expect(afterFirstRetry).toBeGreaterThan(afterResumeCount);
 
-    act(() => captured.videoProps.at(-1)?.onError());
+    act(() => captured.videoProps.at(-1)?.onError("playback"));
     expect(view.queryByText("视频加载失败，点此重试")).toBeNull();
-    act(() => vi.advanceTimersByTime(2200));
+    act(() => vi.advanceTimersByTime(1500));
     expect(captured.videoProps.length).toBeGreaterThan(afterFirstRetry);
 
-    // Exhausting both wake retries cleanly surfaces the centered retry pill.
-    act(() => captured.videoProps.at(-1)?.onError());
+    act(() => captured.videoProps.at(-1)?.onError("playback"));
     expect(view.getByText("视频加载失败，点此重试")).toBeDefined();
   });
 

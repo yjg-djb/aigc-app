@@ -24,14 +24,19 @@ export function ExpoFeedVideo({ uri, playing, style, onReady, onError, onProgres
       if(event.status==="readyToPlay"&&!restored){
         restored=true;
         if(initialPositionSeconds>0&&Number.isFinite(initialPositionSeconds)){
-          try{player.currentTime=Math.min(initialPositionSeconds,Math.max(0,player.duration-0.1));}
-          catch{callbacks.current.onError();}
+          try{
+            const target = Number.isFinite(player.duration) && player.duration > 0.2
+              ? Math.min(initialPositionSeconds, Math.max(0, player.duration - 0.1))
+              : initialPositionSeconds;
+            player.currentTime = target;
+          }
+          catch{callbacks.current.onError("seek");}
         }
       }
     });
     const progress=player.addListener("timeUpdate",event=>callbacks.current.onProgress?.(event.currentTime,desired.current&&player.playing&&player.status==="readyToPlay"));
     const playback=player.addListener("playingChange",event=>{if(!event.isPlaying)callbacks.current.onProgress?.(player.currentTime,false);});
-    const instance = createFeedPlayback(player, uri, desired.current, () => callbacks.current.onError());
+    const instance = createFeedPlayback(player, uri, desired.current, reason => callbacks.current.onError(reason));
     control.current = instance;
     return () => {
       control.current = null;
