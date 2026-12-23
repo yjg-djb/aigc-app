@@ -1,5 +1,6 @@
 import { productFavoritesCopy as copy } from "../../shared/messages/productFavorites.zh-CN.ts";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
 import { touchProduct } from "../market/usePublicProductDetail.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
@@ -135,8 +136,9 @@ export function ProfileProductFavorites({
     }
   }
 
-  if (!binding) return <Pressable accessibilityRole="button" onPress={onOpenAccount} style={styles.action}><Text style={styles.body}>{copy.signIn}</Text></Pressable>;
   const current = state.binding === binding ? state : { items: [], busy: true, error: false, cursor: null };
+  const showInitialSkeleton = useDelayedFlag(Boolean(binding) && current.busy && !current.items.length, 220);
+  if (!binding) return <Pressable accessibilityRole="button" onPress={onOpenAccount} style={styles.action}><Text style={styles.body}>{copy.signIn}</Text></Pressable>;
   return <View onLayout={grid.onLayout} style={styles.root}>
     {removeError ? <Text accessibilityRole="alert" style={styles.removeError}>{removeError}</Text> : null}
     {current.items.map(item => {
@@ -162,7 +164,7 @@ export function ProfileProductFavorites({
             onPressIn={() => { if (!item.unavailable) touchProduct({ id: item.id, name: item.name, coverUrl: item.cover ?? null }); }}
             style={({ pressed }) => [item.unavailable && styles.unavailableCard, !item.unavailable && pressed && styles.pressed]}
           >
-            {item.cover ? <RemoteImage uri={item.cover} label={item.name} usage="thumbnail" resizeMode="cover" style={styles.image} /> : <View style={styles.image} />}
+            {item.cover ? <RemoteImage uri={item.cover} label={item.name} usage="thumbnail" resizeMode="contain" style={styles.image} /> : <View style={styles.image} />}
             <View style={styles.details}>
               <Text numberOfLines={1} style={styles.title}>{item.name}</Text>
               {item.price ? <Text numberOfLines={1} style={styles.price}>{item.price}</Text> : null}
@@ -192,7 +194,7 @@ export function ProfileProductFavorites({
         </View>
       );
     })}
-    {current.busy ? (current.items.length ? <ActivityIndicator accessibilityLabel={copy.loading} /> : <CardsSkeleton label={copy.loading} count={4} imageHeight={150} style={{ width: "100%" }} />) : current.error
+    {current.busy ? (current.items.length ? <ActivityIndicator accessibilityLabel={copy.loading} /> : showInitialSkeleton ? <CardsSkeleton label={copy.loading} count={4} imageHeight={150} style={{ width: "100%" }} /> : null) : current.error
       ? <Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={styles.action}><Text style={styles.body}>{copy.listError}</Text></Pressable>
       : !current.items.length
         ? (
@@ -212,7 +214,7 @@ const styles = StyleSheet.create({
   root: { flexDirection: "row", flexWrap: "wrap", gap: productCards.gap, marginHorizontal: productCards.gutter - spacing.md },
   item: { position: "relative", minHeight: touchTargets.minimum, borderRadius: productCards.radius, overflow: "hidden", backgroundColor: colors.surface },
   unavailableCard: { opacity: 0.6 },
-  image: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: colors.softFill },
+  image: { width: "100%", aspectRatio: productCards.imageAspectRatio, backgroundColor: "#EBEBEB" },
   details: { paddingHorizontal: 10, paddingVertical: 8, gap: 3 },
   title: { ...typography.label, lineHeight: 18, color: colors.ink },
   price: { ...typography.small, lineHeight: 18, fontWeight: "700", color: colors.ink },

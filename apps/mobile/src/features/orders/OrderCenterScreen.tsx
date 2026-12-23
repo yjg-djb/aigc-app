@@ -241,7 +241,7 @@ function OrderCard({ order, onOpen }: { readonly order: CommerceOrderSummary; re
         <Text style={[styles.orderState, { color: orderStatusColor(order.status) }]}>{commerceOrderStatusLabel[order.status]}</Text>
       </View>
       <View style={styles.orderMain}>
-        {order.firstItem?.productImage ? <RemoteImage uri={order.firstItem.productImage} label={itemTitle} usage="thumbnail" resizeMode="cover" style={styles.orderImage} /> : <View style={styles.orderImagePlaceholder}><OutlineIcon name="package" size={22} color={colors.muted} /></View>}
+        {order.firstItem?.productImage ? <RemoteImage uri={order.firstItem.productImage} label={itemTitle} usage="thumbnail" resizeMode="contain" style={styles.orderImage} /> : <View style={styles.orderImagePlaceholder}><OutlineIcon name="package" size={22} color={colors.muted} /></View>}
         <View style={styles.orderCopy}>
           <Text numberOfLines={2} style={styles.orderTitle}>{itemTitle}</Text>
           <Text style={styles.orderQty}>{order.itemCount > 1 ? `共 ${order.itemCount} 件商品` : "共 1 件"}</Text>

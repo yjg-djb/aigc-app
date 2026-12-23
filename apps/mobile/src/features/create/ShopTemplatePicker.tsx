@@ -87,7 +87,7 @@ export function ShopTemplatePicker({ catalog, selectedId, onSelect, onClose, onL
           onPress={() => onSelect(item)} style={({ pressed }) => [styles.card, isSelected && styles.selected, pressed && styles.pressed]}>
           <View style={styles.imageWrap}>
             {item.image && typeof item.image === "object" && "uri" in item.image && item.image.uri
-              ? <RemoteImage uri={item.image.uri} label={item.title} usage="thumbnail" resizeMode="cover" style={styles.image} />
+              ? <RemoteImage uri={item.image.uri} label={item.title} usage="thumbnail" resizeMode="contain" style={styles.image} />
               : <View style={styles.imagePlaceholder}><OutlineIcon name="package" size={24} color={colors.muted} /></View>}
             {kindLabel ? <View style={styles.kindBadge}><Text numberOfLines={1} style={styles.kindBadgeText}>{kindLabel}</Text></View> : null}
             {isSelected ? <View style={styles.selectedBadge}><AppIcon name="check" size={12} color={colors.inverse} /></View> : null}
@@ -148,7 +148,7 @@ const styles = StyleSheet.create({
   gridRow: { gap: spacing.sm, alignItems: "stretch" },
   card: { flex: 1, maxWidth: "49%", borderRadius: radii.lg, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: "transparent", overflow: "hidden" },
   selected: { borderColor: colors.ink },
-  imageWrap: { width: "100%", aspectRatio: 1, backgroundColor: colors.softFill, overflow: "hidden", position: "relative" },
+  imageWrap: { width: "100%", aspectRatio: 1, backgroundColor: "#EBEBEB", overflow: "hidden", position: "relative" },
   image: { width: "100%", height: "100%" },
   imagePlaceholder: { flex: 1, alignItems: "center", justifyContent: "center" },
   kindBadge: {

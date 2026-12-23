@@ -79,8 +79,8 @@ function DesignChoice({ client, item, work: knownWork, onSelectWork, onManageWor
     <Pressable accessibilityRole="button" {...savedWorkGestures(manage)} accessibilityLabel={studioProductCopy.view(title)}
       accessibilityState={{ selected, disabled: disabled || !onOpen }} disabled={disabled || !onOpen} onPress={onOpen} style={({ pressed }) => pressed && styles.pressed}>
     <View style={styles.workImageWrap}>
-      {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" resizeMode="cover" style={styles.workImage} />
-        : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="cover" fadeDuration={0} style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} />
+      {product.cover ? <RemoteImage uri={product.cover} label={title} usage="thumbnail" resizeMode="contain" style={styles.workImage} />
+        : image.preview ? <Image onError={image.onImageError} accessibilityLabel={copy.design} source={{ uri: image.preview.dataUri }} resizeMode="contain" fadeDuration={0} style={styles.workImage} /> : <View accessibilityLabel={detail.error ?? (unavailable ? unavailableLabel : image.error ?? copy.imageLoading)} style={styles.imageState}>{image.loading || detail.loading || product.loading ? <ActivityIndicator color={colors.muted} />
           : retryPreview ? <Pressable accessibilityRole="button" accessibilityLabel={`${copy.retryImage} · ${title}`} onPress={event => { event.stopPropagation(); retryPreview(); }} style={styles.previewRetry}><Text style={styles.body}>{copy.retryImage}</Text></Pressable>
             : <Text style={styles.body}>{detail.error ? copy.retryRead : favorite ? copy.catalogImageUnavailable : unavailable ? copy.sourceRemoved : copy.imageLoading}</Text>}</View>}
     </View>
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   work: { borderRadius: productCards.radius, backgroundColor: colors.surface, overflow: "hidden", flex: 1 },
   cardOutline: { ...StyleSheet.absoluteFill, borderRadius: productCards.radius, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   selectedOutline: { borderColor: colors.ink, borderWidth: 2 },
-  workImageWrap: { width: "100%", aspectRatio: 1.32, backgroundColor: colors.softFill }, workImage: { width: "100%", height: "100%" },
+  workImageWrap: { width: "100%", aspectRatio: 1.08, backgroundColor: "#EBEBEB", padding: 4 }, workImage: { width: "100%", height: "100%" },
   imageState: { flex: 1, alignItems: "center", justifyContent: "center" },
   previewRetry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" },
   pressed: { opacity: 0.72 },

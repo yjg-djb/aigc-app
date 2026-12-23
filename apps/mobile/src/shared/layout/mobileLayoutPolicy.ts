@@ -45,7 +45,7 @@ export function resolveMobileLayoutPolicy({ width, height, fontScale }: MobileLa
     : clamp(Math.round((width - 16) * 414 / 374), 304, Math.min(460, Math.round(height * 0.5))));
   const studioHeroHeight = landscapeHeroHeight ?? (needsReadingSpace
     ? clamp(Math.round(height * (isLargeText ? 0.38 : 0.41)), 252, isLargeText ? 320 : 338)
-    : createHeroHeight);
+    : clamp(Math.round((width - 16) * 380 / 374), 280, Math.min(420, Math.round(height * 0.46))));
 
   return {
     isCompactWidth,

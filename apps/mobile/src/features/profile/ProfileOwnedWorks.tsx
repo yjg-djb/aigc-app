@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
 
 import { publicOwnedCover } from "../../shared/content/publicOwnedCover";
 import { cleanPublicContentBody, cleanPublicContentTitle } from "../../shared/content/storyBody.ts";
@@ -26,7 +27,8 @@ export function ProfileOwnedWorks({ state, busy, onOpenPublishing, onRetry, onSi
 }) {
   const viewport = useWindowDimensions();
   const grid = useProductGrid(viewport.fontScale >= 1.6 || viewport.width < 360 ? 1 : 2);
-  if (state.status === "loading") return <CardsSkeleton label={copy.loadingLabel} count={4} imageHeight={150} />;
+  const showLoadingSkeleton = useDelayedFlag(state.status === "loading", 220);
+  if (state.status === "loading") return showLoadingSkeleton ? <CardsSkeleton label={copy.loadingLabel} count={4} imageHeight={150} /> : null;
   if (state.status === "authentication-required" || state.status === "offline" || state.status === "error") {
     const signIn = state.status === "authentication-required";
     const sessionReadFailed = signIn && sessionAuthenticated;

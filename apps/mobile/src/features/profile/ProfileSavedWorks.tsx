@@ -15,6 +15,7 @@ import { colors, productCards, radii, spacing, touchTargets, typography } from "
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { CardsSkeleton } from "../../shared/ui/Skeleton.tsx";
+import { useDelayedFlag } from "../../shared/ui/useDelayedFlag.ts";
 import { ProfileEmptyState } from "./ProfileEmptyState.tsx";
 
 type State = {
@@ -121,6 +122,9 @@ export function ProfileSavedWorks({
     }
   }
 
+  const current = state.binding === binding ? state : { items: [], busy: true, error: false, cursor: null };
+  const showInitialSkeleton = useDelayedFlag(Boolean(binding) && current.busy && !current.items.length, 220);
+
   if (!binding) {
     return (
       <Pressable accessibilityRole="button" onPress={onOpenAccount} style={styles.action}>
@@ -128,8 +132,6 @@ export function ProfileSavedWorks({
       </Pressable>
     );
   }
-
-  const current = state.binding === binding ? state : { items: [], busy: true, error: false, cursor: null };
   return (
     <View onLayout={grid.onLayout} style={styles.root}>
       {removeError ? <Text accessibilityRole="alert" style={styles.removeError}>{removeError}</Text> : null}
@@ -200,7 +202,7 @@ export function ProfileSavedWorks({
       {current.busy
         ? (current.items.length
           ? <View style={styles.action}><ActivityIndicator accessibilityLabel={copy.loading} /></View>
-          : <CardsSkeleton label={copy.loading} count={4} imageHeight={150} style={{ width: "100%" }} />)
+          : showInitialSkeleton ? <CardsSkeleton label={copy.loading} count={4} imageHeight={150} style={{ width: "100%" }} /> : null)
         : current.error
           ? <Pressable accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={styles.action}><Text style={styles.body}>{copy.listError}</Text></Pressable>
           : !current.items.length

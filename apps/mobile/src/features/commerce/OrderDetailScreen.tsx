@@ -533,7 +533,7 @@ function OrderItemRow({ currency, item, pendingReview, onReview }: {
   return (
     <View style={styles.product}>
       {item.productImage ? (
-        <RemoteImage uri={item.productImage} label={item.productName} usage="thumbnail" resizeMode="cover" style={styles.productImage} />
+        <RemoteImage uri={item.productImage} label={item.productName} usage="thumbnail" resizeMode="contain" style={styles.productImage} />
       ) : (
         <View style={styles.productPlaceholder}><OutlineIcon name="package" size={24} color={colors.muted} /></View>
       )}

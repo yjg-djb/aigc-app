@@ -11,10 +11,10 @@ vi.mock("../src/platform/auth/MobileSessionProvider", () => ({ useMobileSession:
 // Evidence photos are never picked in these signed-out tests; replace only the album adapter.
 vi.mock("../src/platform/media/materials/albumPicker", () => ({ pickAlbumFile: async () => null, readAlbumImageBytes: async () => new Uint8Array() }));
 vi.mock("react-native", async original => {
-  const { Animated, AppState } = await original<typeof import("react-native")>();
+  const { Animated, AppState, Dimensions, Easing, Keyboard } = await original<typeof import("react-native")>();
   const View = ({ children, accessibilityRole }: { children?: ReactNode; accessibilityRole?: string }) => createElement("div", { role: accessibilityRole }, children);
   return {
-    Animated, AppState, View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, RefreshControl: () => null,
+    Animated, AppState, Dimensions, Easing, Keyboard, View, ScrollView: View, SafeAreaView: View, KeyboardAvoidingView: View, RefreshControl: () => null,
     Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children),
     Pressable: ({ children, onPress, disabled, accessibilityLabel, accessibilityRole, accessibilityState }: {
       children?: ReactNode; onPress?: () => void; disabled?: boolean; accessibilityLabel?: string; accessibilityRole?: string;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Keyboard, Platform, StatusBar, type KeyboardEvent, type LayoutChangeEvent, type View } from "react-native";
 
 /** iOS drives the keyboard with a private spring curve; this bezier follows it closely. */
-const keyboardEasing = Easing.bezier(0.38, 0.7, 0.125, 1);
+const keyboardEasing = typeof Easing?.bezier === "function" ? Easing.bezier(0.38, 0.7, 0.125, 1) : undefined;
 const ANDROID_LIFT_MS = 160;
 
 type AndroidKeyboard = { height: number; top: number | null };

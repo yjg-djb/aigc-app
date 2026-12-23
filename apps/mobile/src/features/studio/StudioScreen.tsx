@@ -756,7 +756,7 @@ function StudioCanvas({ cartIds, onAddToCart, onCheckout, onMarket, onOpenAccoun
           return (
             <Pressable accessibilityHint={zhCN.boundaries.localInteractionHint} accessibilityLabel={`${selected ? "移出" : "加入"}本地试穿预览：${item.title}`} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => toggleWork(item)} style={[styles.workCard, layoutPolicy.isLargeText && styles.workCardLargeText, selected && styles.workCardActive]}>
               <View style={styles.workImageWrap}>
-                <Image source={item.source} resizeMode="cover" style={styles.workImage} />
+                <Image source={item.source} resizeMode="contain" style={styles.workImage} />
                 <View ref={node => { localCardNodesRef.current[item.id] = node; }} collapsable={false} style={[styles.selectMark, selected && styles.selectMarkActive]}><AppIcon color={selected ? colors.inverse : colors.ink} name={selected ? "check" : "plus"} size={15} /></View>
               </View>
               <View style={styles.workFooter}>
@@ -878,7 +878,7 @@ const styles = StyleSheet.create({
   emptyCartBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: 4 },
   emptyCartButton: { minHeight: touchTargets.minimum, borderRadius: radii.sm, backgroundColor: colors.ink, paddingHorizontal: 17, alignItems: "center", justifyContent: "center", marginTop: 13 },
   emptyCartButtonText: { ...typography.small, color: colors.inverse, fontWeight: "900" },
-  workImageWrap: { width: "100%", aspectRatio: 1.14, backgroundColor: colors.softFill },
+  workImageWrap: { width: "100%", aspectRatio: 1.08, backgroundColor: "#EBEBEB", padding: 4 },
   workImage: { width: "100%", height: "100%" },
   selectMark: { position: "absolute", right: 8, top: 8, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
   selectMarkActive: { backgroundColor: colors.ink, borderColor: colors.ink },

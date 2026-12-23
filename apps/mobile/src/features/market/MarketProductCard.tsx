@@ -26,7 +26,7 @@ export function MarketProductCard({ name, imageUrl, storeName, price, customizab
   return <Pressable accessibilityRole="button" accessibilityLabel={`查看${name}商品详情`} onPress={onOpen}
     onPressIn={productId ? () => touchProduct({ id: productId, name, coverUrl: imageUrl }) : undefined} style={({ pressed }) => [styles.productCard, { width }, pressed && styles.pressed]}>
     <View style={styles.productImageWrap}>
-      {imageUrl ? <RemoteImage uri={imageUrl} label={`${name}商品图片`} usage="thumbnail" resizeMode="cover" style={styles.productImage} /> : <View testID="market-product-placeholder" style={styles.assetPlaceholder}><OutlineIcon name="package" size={28} color={colors.quiet} /></View>}
+      {imageUrl ? <RemoteImage uri={imageUrl} label={`${name}商品图片`} usage="thumbnail" resizeMode="contain" style={styles.productImage} /> : <View testID="market-product-placeholder" style={styles.assetPlaceholder}><OutlineIcon name="package" size={28} color={colors.quiet} /></View>}
       {badge ? <View style={styles.imageBadge}><Text style={styles.imageBadgeText}>{badge}</Text></View> : null}
     </View>
     <View style={styles.productFooter}>
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
   productRow: { flexDirection: "row", alignItems: "stretch", gap: productCards.gap, marginBottom: productCards.gap },
   productRowSingle: { flexDirection: "column" },
   productCard: { borderRadius: productCards.radius, overflow: "hidden", backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  productImageWrap: { aspectRatio: productCards.imageAspectRatio, overflow: "hidden", backgroundColor: colors.softFill },
+  productImageWrap: { aspectRatio: productCards.imageAspectRatio, overflow: "hidden", backgroundColor: "#EBEBEB" },
   productImage: { width: "100%", height: "100%" },
   customTag: { marginLeft: "auto", flexShrink: 0, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.softFill },
   customTagText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "600" },

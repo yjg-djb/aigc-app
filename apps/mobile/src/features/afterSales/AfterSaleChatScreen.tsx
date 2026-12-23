@@ -9,6 +9,7 @@ import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 import { afterSalesLifecycle as copy } from "../../shared/messages/afterSales.ts";
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { useAndroidKeyboardGap } from "../../shared/layout/useKeyboardHeight.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
@@ -62,6 +63,7 @@ export function AfterSaleChatScreen({
   const alive = useRef(true);
   const versionRef = useRef(0);
   const scrollRef = useRef<ScrollView | null>(null);
+  const { ref: keyboardGapRef, onLayout: onKeyboardGapLayout, gap: keyboardGap } = useAndroidKeyboardGap();
 
   useEffect(() => {
     alive.current = true;
@@ -164,7 +166,7 @@ export function AfterSaleChatScreen({
   const headerTitle = item.store_name ? `售后沟通 · ${item.store_name}` : "售后沟通";
 
   return (
-    <View style={styles.screen}>
+    <View ref={keyboardGapRef} collapsable={false} onLayout={onKeyboardGapLayout} style={[styles.screen, keyboardGap > 0 && { paddingBottom: keyboardGap }]}>
       <DetailHeader backLabel="返回" title={headerTitle} onBack={onBack} />
 
       <View testID="after-sale-chat-summary" style={styles.contextCard}>
@@ -184,7 +186,7 @@ export function AfterSaleChatScreen({
 
         <View style={styles.contextBody}>
           {firstItem?.productImage
-            ? <RemoteImage uri={firstItem.productImage} label={productTitle} usage="thumbnail" resizeMode="cover" style={styles.thumb} />
+            ? <RemoteImage uri={firstItem.productImage} label={productTitle} usage="thumbnail" resizeMode="contain" style={styles.thumb} />
             : <View style={styles.thumbPlaceholder}><OutlineIcon name="package" size={22} color={colors.muted} /></View>}
           <View style={styles.contextInfo}>
             <Text numberOfLines={2} style={styles.productTitle}>{productTitle}</Text>
@@ -206,6 +208,7 @@ export function AfterSaleChatScreen({
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.chatContent}
+        keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={reading} onRefresh={() => void load(false)} accessibilityLabel="刷新售后沟通" />}
         showsVerticalScrollIndicator={false}
@@ -280,10 +283,12 @@ export function AfterSaleChatScreen({
             accessibilityLabel="售后沟通输入框"
             value={draft}
             onChangeText={setDraft}
+            onSubmitEditing={() => { if (!sending && draft.trim().length >= 1) void send(); }}
             editable={!sending}
             maxLength={1000}
             placeholder="给商家留言或补充说明…"
             placeholderTextColor={colors.muted}
+            returnKeyType="send"
             style={styles.input}
           />
           <Pressable
