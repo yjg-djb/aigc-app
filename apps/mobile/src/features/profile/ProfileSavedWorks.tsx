@@ -51,6 +51,7 @@ export function ProfileSavedWorks({
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [state, setState] = useState<State>({ binding, items: [], cursor: null, busy: true, error: false });
   const loadNext = useRef<(() => void) | null>(null);
+  const removedIdsRef = useRef<Set<string>>(new Set());
   const activeActionId = active && activeAction && activeAction.binding === binding && activeAction.revision === revision && activeAction.dismissSignal === dismissOverlaySignal
     ? activeAction.id
     : null;
@@ -62,6 +63,7 @@ export function ProfileSavedWorks({
 
   useLayoutEffect(() => {
     if (!binding || !active) return;
+    removedIdsRef.current = new Set();
     let live = true;
     let busy = false;
     let items: PublicContent[] = [];
@@ -73,16 +75,18 @@ export function ProfileSavedWorks({
     async function load() {
       if (busy) return;
       busy = true;
+      items = items.filter(item => !removedIdsRef.current.has(item.id));
       setState({ binding, items, cursor, busy: true, error: false });
       try {
         const read = await repository.listSaved({ cursor, limit: 20 });
         fence();
+        items = items.filter(item => !removedIdsRef.current.has(item.id));
         const known = new Set(items.map(item => item.id));
-        items = [...items, ...read.value.items.filter(item => !known.has(item.id))];
+        items = [...items, ...read.value.items.filter(item => !known.has(item.id) && !removedIdsRef.current.has(item.id))];
         cursor = read.value.nextCursor;
         setState({ binding, items, cursor, busy: false, error: false });
       } catch {
-        if (live && isActive()) setState({ binding, items, cursor, busy: false, error: true });
+        if (live && isActive()) setState({ binding, items: items.filter(item => !removedIdsRef.current.has(item.id)), cursor, busy: false, error: true });
       } finally {
         busy = false;
       }
@@ -103,6 +107,7 @@ export function ProfileSavedWorks({
       const key = createSessionBoundIdempotencyKey(binding, "content-save");
       await repository.setReaction(contentId, "save", false, key);
       if (isActive()) {
+        removedIdsRef.current.add(contentId);
         setState(prev => prev.binding === binding ? { ...prev, items: prev.items.filter(item => item.id !== contentId) } : prev);
         setActiveAction(current => current?.id === contentId ? null : current);
       }

@@ -65,6 +65,7 @@ export function ProfileProductFavorites({
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [state, setState] = useState<{ binding: string | null; items: Item[]; cursor: string | null; busy: boolean; error: boolean }>({ binding, items: [], cursor: null, busy: true, error: false });
   const loadNext = useRef<(() => void) | null>(null);
+  const removedIdsRef = useRef<Set<string>>(new Set());
   const activeActionId = active && activeAction && activeAction.binding === binding && activeAction.revision === revision && activeAction.dismissSignal === dismissOverlaySignal
     ? activeAction.id
     : null;
@@ -76,12 +77,14 @@ export function ProfileProductFavorites({
 
   useLayoutEffect(() => {
     if (!binding || !active) return;
+    removedIdsRef.current = new Set();
     let live = true, busy = false, items: Item[] = [], cursor: string | null = null;
     const fence = () => { if (!live || !isActive()) throw Error("FAVORITES_SCREEN_INACTIVE"); };
     const favorites = createProductFavorites(client, binding, fence);
     const catalog = createPublicCatalogRepository(client, { publicAssetOrigin: mobileApiConfiguration.status === "configured" ? new URL(mobileApiConfiguration.baseUrl).origin : undefined });
     async function load() {
       if (busy) return; busy = true;
+      items = items.filter(item => !removedIdsRef.current.has(item.id));
       setState({ binding, items, cursor, busy: true, error: false });
       try {
         const page = await favorites.list(cursor);
@@ -96,9 +99,12 @@ export function ProfileProductFavorites({
         }));
         fence();
         if (page.nextCursor && page.nextCursor === cursor) throw Error("FAVORITES_CURSOR_STALLED");
-        const known = new Set(items.map(item => item.id)); items = [...items, ...next.filter(item => !known.has(item.id))]; cursor = page.nextCursor;
+        items = items.filter(item => !removedIdsRef.current.has(item.id));
+        const known = new Set(items.map(item => item.id));
+        items = [...items, ...next.filter(item => !known.has(item.id) && !removedIdsRef.current.has(item.id))];
+        cursor = page.nextCursor;
         setState({ binding, items, cursor, busy: false, error: false });
-      } catch { if (live && isActive()) setState({ binding, items, cursor, busy: false, error: true }); }
+      } catch { if (live && isActive()) setState({ binding, items: items.filter(item => !removedIdsRef.current.has(item.id)), cursor, busy: false, error: true }); }
       finally { busy = false; }
     }
     loadNext.current = () => { void load(); }; void load();
@@ -115,6 +121,7 @@ export function ProfileProductFavorites({
       const key = createSessionBoundIdempotencyKey(binding, "product-favorite");
       await favorites.set(productId, false, key);
       if (isActive()) {
+        removedIdsRef.current.add(productId);
         setState(prev => prev.binding === binding ? { ...prev, items: prev.items.filter(item => item.id !== productId) } : prev);
         setActiveAction(current => current?.id === productId ? null : current);
       }

@@ -96,6 +96,7 @@ export function StoreEntityDetail({ entity, onBack, onOpenContent, onOpenProduct
           onSubmit={submitSearch}
           placeholder={copy.searchPlaceholder}
           style={styles.searchBar}
+          submitLabel="搜索"
           surface="muted"
           value={draft}
         />
