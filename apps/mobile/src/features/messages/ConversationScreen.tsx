@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FlatList, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, FlatList, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { createSessionBoundFingerprintIdempotencyKey, createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
-import { useAndroidKeyboardGap } from "../../shared/layout/useKeyboardHeight.ts";
+import { useAndroidKeyboardGap, useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import { messageCenterCopy as copy } from "../../shared/messages/messageCenterCopy.ts";
 import type { ConversationMessage, ConversationPage, MessageTarget } from "../../shared/messages/messageCenterTypes.ts";
@@ -35,6 +35,14 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   // Android: lifts the reply bar clear of the keyboard where the root avoidance falls short (main window).
   const { ref: keyboardGapRef, onLayout: onKeyboardGapLayout, gap: keyboardGap } = useAndroidKeyboardGap();
+  // iOS: drive the reply composer on the native GPU thread in lockstep with UIKit's keyboard animation.
+  const useIosNativeLift = Platform.OS === "ios" && active;
+  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout } = useKeyboardLift(0, useIosNativeLift);
+  useEffect(() => {
+    if (useIosNativeLift && iosKeyboardInset > 0 && atBottom.current) {
+      list.current?.scrollToEnd({ animated: true });
+    }
+  }, [iosKeyboardInset, useIosNativeLift]);
   const markRead = useCallback(async () => {
     const through = pages.current?.throughSequence ?? 0;
     if (!active || !atBottom.current || readFlight.current || through <= readThrough.current) return;
@@ -80,11 +88,12 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
   };
   const detail = activeValue?.detail, messages = activeValue?.page.items ?? [];
   if (!active) return <View style={messageStyles.screen}><DetailHeader title={copy.filters.conversation} backLabel={copy.back} onBack={onBack} /><MessageFeedback error={center.disabledReason} /></View>;
-  return <View ref={keyboardGapRef} collapsable={false} onLayout={onKeyboardGapLayout} style={[messageStyles.screen, keyboardGap > 0 && { paddingBottom: keyboardGap }]}>
+  return <View ref={Platform.OS === "ios" ? iosLiftRootRef : keyboardGapRef} collapsable={false} onLayout={Platform.OS === "ios" ? onIosLiftRootLayout : onKeyboardGapLayout} style={[messageStyles.screen, styles.screenOverflow, keyboardGap > 0 && { paddingBottom: keyboardGap }]}>
     <DetailHeader title={detail?.peer.name ?? copy.filters.conversation} subtitle={detail ? copy.roles[detail.peer.role] : undefined} backLabel={copy.back} onBack={onBack} />
     <MessageFeedback loading={query.loading && !hasContent} error={query.error} onRetry={() => { void query.refresh(); }} />
     <MessageFeedback error={readError} onRetry={() => { void markRead(); }} />
-    <FlatList ref={list} style={styles.thread} contentContainerStyle={styles.messages} data={messages} keyExtractor={item => item.id}
+    <FlatList ref={list} style={styles.thread} contentContainerStyle={[styles.messages, iosKeyboardInset > 0 && { paddingBottom: spacing.lg + iosKeyboardInset }]} data={messages} keyExtractor={item => item.id}
+      keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled"
       maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
       onContentSizeChange={() => { if (atBottom.current) list.current?.scrollToEnd({ animated: false }); }}
       onScroll={event => { const { contentSize, contentOffset, layoutMeasurement } = event.nativeEvent; const next = contentSize.height - contentOffset.y - layoutMeasurement.height < 60; if (next !== atBottom.current) { atBottom.current = next; if (next) setScrollRevision(value => value + 1); } }} scrollEventThrottle={100}
@@ -94,20 +103,23 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
         <View style={[styles.line, item.mine && styles.mine]}><MessageAvatar name={item.mine ? "我" : detail?.peer.name} /><View style={[styles.bubble, item.mine && styles.myBubble]}><Text selectable style={[styles.body, item.mine && styles.myBody]}>{item.body}</Text></View></View>
       </View>} />
     {failure || pending?.status === "unconfirmed" ? <MessageFeedback error={failure ?? copy.sendFailure} onRetry={() => { if (pending) void send(); else void older(); }} /> : null}
-    {detail && !detail.canSend ? <Text style={styles.contextHint}>{copy.unavailable}</Text> : <View style={styles.composer}>
+    {detail && !detail.canSend ? <Text style={styles.contextHint}>{copy.unavailable}</Text> : <Animated.View style={[styles.composer, useIosNativeLift && { transform: [{ translateY: iosKeyboardLift }] }]}>
+      {useIosNativeLift ? <View pointerEvents="none" style={styles.composerBackdrop} /> : null}
       <TextInput accessibilityLabel={copy.replyLabel} placeholder={copy.reply} placeholderTextColor={colors.muted} value={pending?.body ?? draft} onChangeText={setDraft}
         editable={!pending} multiline maxLength={1000} style={styles.input} />
       <MessageButton primary label={sending ? copy.sending : pending ? copy.resend : copy.send} disabled={!active || sending || !(pending?.body ?? draft).trim() || !detail?.canSend} onPress={() => { void send(); }} />
-    </View>}
+    </Animated.View>}
   </View>;
 }
 const styles = StyleSheet.create({
+  screenOverflow: { overflow: "hidden" },
   thread: { flex: 1, backgroundColor: colors.raisedSurface }, messages: { padding: spacing.md, paddingBottom: spacing.lg },
   date: { ...typography.caption, color: colors.muted, textAlign: "center", marginBottom: spacing.md },
   line: { flexDirection: "row", gap: spacing.sm, marginBottom: spacing.md, alignItems: "flex-start" }, mine: { flexDirection: "row-reverse" },
   bubble: { maxWidth: "78%", borderRadius: radii.sm, borderTopLeftRadius: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, backgroundColor: colors.surface },
   myBubble: { backgroundColor: colors.ink, borderTopLeftRadius: radii.sm, borderTopRightRadius: 3 }, body: { ...typography.body, color: colors.ink }, myBody: { color: colors.inverse },
   contextHint: { ...typography.small, color: colors.muted, padding: spacing.md },
-  composer: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, padding: spacing.sm },
+  composer: { zIndex: 10, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row", alignItems: "flex-end", gap: spacing.xs, padding: spacing.sm },
+  composerBackdrop: { position: "absolute", top: "100%", left: 0, right: 0, height: 600, backgroundColor: colors.surface },
   input: { ...typography.input, color: colors.ink, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, borderRadius: radii.xs, flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, includeFontPadding: false, textAlignVertical: "center" },
 });

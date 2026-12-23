@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import type { ShareTarget } from "../../platform/sharing/sharingContract.ts";
 import { useShareFlow, type ShareContact, type ShareFlowOutcome } from "../../platform/sharing/useShareFlow.ts";
 import { useReducedMotion } from "../accessibility/useReducedMotion";
+import { useKeyboardLift } from "../layout/useKeyboardHeight.ts";
 import { resolveMobileLayoutPolicy } from "../layout/mobileLayoutPolicy";
 import { zhCN } from "../messages/zh-CN";
 import { ACTIVE_NAVIGATION_APPEARANCE, type SheetAppearance } from "../theme/sheetAppearance.ts";
@@ -51,7 +52,12 @@ export function ShareSheet({
 }: ShareSheetProps) {
   const dark = appearance === "dark";
   const reducedMotion = useReducedMotion();
-  const layout = resolveMobileLayoutPolicy(useWindowDimensions());
+  const viewport = useWindowDimensions();
+  const layout = resolveMobileLayoutPolicy(viewport);
+  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(0, visible);
+  const sheetMaxHeight = keyboardInset > 0
+    ? Math.max(220, Math.round(viewport.height - keyboardInset - 80))
+    : layout.sheetMaxHeight;
   const flow = useShareFlow({
     visible,
     title,
@@ -203,9 +209,10 @@ export function ShareSheet({
 
   return (
     <AppModal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
-      <View style={styles.root}>
+      <View ref={keyboardRootRef} collapsable={false} onLayout={onKeyboardRootLayout} style={styles.root}>
         <Pressable accessibilityLabel={copy.close} accessibilityRole="button" onPress={onClose} style={[styles.scrim, dark && styles.scrimDark]} />
-        <SheetKeyboardSurface accessibilityViewIsModal style={[styles.sheet, dark && styles.sheetDark, { maxHeight: layout.sheetMaxHeight }]}>
+        <Animated.View style={[styles.sheetLiftWrap, { transform: [{ translateY: keyboardLift }] }]}>
+        <SheetKeyboardSurface enabled={false} accessibilityViewIsModal style={[styles.sheet, dark && styles.sheetDark, { maxHeight: sheetMaxHeight }]}>
           <View style={styles.content}>
             <View style={styles.header}>
               <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, dark && styles.titleDark]}>分享给</Text>
@@ -380,6 +387,8 @@ export function ShareSheet({
             ) : null}
           </View>
         </SheetKeyboardSurface>
+        {keyboardInset > 0 ? <View pointerEvents="none" style={[styles.sheetBackdrop, dark && styles.sheetBackdropDark]} /> : null}
+        </Animated.View>
 
         {/* Full poster preview overlay inside Share Modal */}
         {subMode?.kind === "poster" ? (
@@ -439,6 +448,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: "rgba(0, 0, 0, 0.36)" },
   scrimDark: { backgroundColor: "rgba(0, 0, 0, 0.48)" },
+  sheetLiftWrap: { width: "100%", alignItems: "center" },
   sheet: {
     width: "100%",
     maxWidth: 600,
@@ -448,6 +458,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
   },
   sheetDark: { backgroundColor: "#1A1B1F" },
+  sheetBackdrop: { position: "absolute", top: "100%", width: "100%", maxWidth: 600, alignSelf: "center", height: 600, backgroundColor: "#F3F4F6" },
+  sheetBackdropDark: { backgroundColor: "#1A1B1F" },
   content: { paddingTop: 14, paddingBottom: 24 },
   header: {
     flexDirection: "row",

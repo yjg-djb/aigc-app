@@ -9,7 +9,7 @@ import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN
 import { creationProgressLabel } from "../agents/generationProgress.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, FlatList, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
@@ -224,6 +224,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
   // avoiding root KeyboardAvoidingView paddingBottom + Fabric LayoutAnimation lag.
   const useIosNativeLift = Platform.OS === "ios" && screenFocused && panel === null && !templatePickerOpen && !draftsOpen && !confirmSheetOpen;
   const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout } = useKeyboardLift(0, useIosNativeLift);
+  const { lift: designerKeyboardLift, rootRef: designerKeyboardRootRef, onRootLayout: onDesignerKeyboardRootLayout } = useKeyboardLift(Math.round(viewport.height * 0.22), screenActive && panel === "designer");
   const [localPrompt, setLocalPrompt] = useState("");
   const prompt = localPreview ? localPrompt : designer.draft;
   const setPrompt = localPreview ? setLocalPrompt : designer.setDraft;
@@ -773,7 +774,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
       </Modal>
 
       <Modal animationType={reducedMotion ? "none" : panel === "designer" ? "fade" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={screenActive && panel !== null}>
-        <KeyboardAvoidingView accessibilityViewIsModal behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.modalRoot, panel === "designer" && styles.centeredModalRoot]}>
+        <View ref={designerKeyboardRootRef} collapsable={false} onLayout={onDesignerKeyboardRootLayout} accessibilityViewIsModal style={[styles.modalRoot, panel === "designer" && styles.centeredModalRoot]}>
           <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
           {panel === "attributes" ? selectedTemplate.productId && !localPreview
             ? <ProductAttributePanel
@@ -788,8 +789,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
               />
             : <AttributePanel value={attributes} title={selectedTemplate.title} onChange={(key, value) => setAttributes({ ...attributes, [key]: value })} onClose={() => setPanel(null)} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
-          {panel === "designer" ? <DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /> : null}
-        </KeyboardAvoidingView>
+          {panel === "designer" ? <Animated.View style={{ width: "100%", transform: [{ translateY: designerKeyboardLift }] }}><DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /></Animated.View> : null}
+        </View>
       </Modal>
 
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => { if (saveState === "idle") setConfirmSheetOpen(false); }} transparent visible={screenActive && confirmSheetOpen}>

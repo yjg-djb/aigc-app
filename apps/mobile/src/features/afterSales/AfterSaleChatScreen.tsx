@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { AfterSaleEvidence, AfterSaleMessage, AfterSaleRequest, AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
 import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
@@ -9,7 +9,7 @@ import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 import { afterSalesLifecycle as copy } from "../../shared/messages/afterSales.ts";
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
-import { useAndroidKeyboardGap } from "../../shared/layout/useKeyboardHeight.ts";
+import { useAndroidKeyboardGap, useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
@@ -64,6 +64,13 @@ export function AfterSaleChatScreen({
   const versionRef = useRef(0);
   const scrollRef = useRef<ScrollView | null>(null);
   const { ref: keyboardGapRef, onLayout: onKeyboardGapLayout, gap: keyboardGap } = useAndroidKeyboardGap();
+  const useIosNativeLift = Platform.OS === "ios" && !CLOSED_CHAT_STATUSES.includes(item.status);
+  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout } = useKeyboardLift(0, useIosNativeLift);
+  useEffect(() => {
+    if (useIosNativeLift && iosKeyboardInset > 0) {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }
+  }, [iosKeyboardInset, useIosNativeLift]);
 
   useEffect(() => {
     alive.current = true;
@@ -166,7 +173,12 @@ export function AfterSaleChatScreen({
   const headerTitle = item.store_name ? `售后沟通 · ${item.store_name}` : "售后沟通";
 
   return (
-    <View ref={keyboardGapRef} collapsable={false} onLayout={onKeyboardGapLayout} style={[styles.screen, keyboardGap > 0 && { paddingBottom: keyboardGap }]}>
+    <View
+      ref={Platform.OS === "ios" ? iosLiftRootRef : keyboardGapRef}
+      collapsable={false}
+      onLayout={Platform.OS === "ios" ? onIosLiftRootLayout : onKeyboardGapLayout}
+      style={[styles.screen, keyboardGap > 0 && { paddingBottom: keyboardGap }]}
+    >
       <DetailHeader backLabel="返回" title={headerTitle} onBack={onBack} />
 
       <View testID="after-sale-chat-summary" style={styles.contextCard}>
@@ -207,7 +219,7 @@ export function AfterSaleChatScreen({
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={styles.chatContent}
+        contentContainerStyle={[styles.chatContent, iosKeyboardInset > 0 && { paddingBottom: spacing.lg + iosKeyboardInset }]}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={reading} onRefresh={() => void load(false)} accessibilityLabel="刷新售后沟通" />}
@@ -269,7 +281,8 @@ export function AfterSaleChatScreen({
           <Text style={styles.closedText}>该售后已进入退款处理或已结束，沟通窗口已关闭</Text>
         </View>
       ) : (
-        <View style={styles.composerBar}>
+        <Animated.View style={[styles.composerBar, useIosNativeLift && { transform: [{ translateY: iosKeyboardLift }] }]}>
+          {useIosNativeLift ? <View pointerEvents="none" style={styles.composerBackdrop} /> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="上传图片凭证"
@@ -301,14 +314,14 @@ export function AfterSaleChatScreen({
           >
             <Text style={styles.sendText}>{sending ? "发送中" : "发送"}</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.canvas },
+  screen: { flex: 1, backgroundColor: colors.canvas, overflow: "hidden" },
   contextCard: { margin: spacing.md, marginBottom: spacing.xs, padding: spacing.md, borderRadius: radii.md, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, gap: spacing.sm, ...shadows.card },
   contextTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
   badgeRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap", flex: 1 },
@@ -359,7 +372,8 @@ const styles = StyleSheet.create({
   bubbleText: { ...typography.body, color: colors.ink },
   bubbleTextMine: { color: colors.inverse },
 
-  composerBar: { flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  composerBar: { zIndex: 10, flexDirection: "row", alignItems: "center", gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  composerBackdrop: { position: "absolute", top: "100%", left: 0, right: 0, height: 600, backgroundColor: colors.surface },
   uploadButton: { width: touchTargets.minimum, height: touchTargets.minimum, borderRadius: touchTargets.minimum / 2, backgroundColor: colors.softFill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
   uploadPlus: { fontSize: 22, lineHeight: 24, fontWeight: "700", color: colors.ink },
   input: { flex: 1, minHeight: touchTargets.minimum, borderRadius: radii.sm, backgroundColor: colors.softFill, paddingHorizontal: spacing.md, ...typography.body, color: colors.ink },

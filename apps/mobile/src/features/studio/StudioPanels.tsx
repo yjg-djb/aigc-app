@@ -1,10 +1,11 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { SheetSurface } from "../../shared/ui/AppModal";
 import type { ReactNode } from "react";
-import { Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
+import { useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
@@ -43,12 +44,18 @@ type PickerProps = {
 
 export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onClose, onSelectSubject, onSelectScene, onSelectSource, liveSettings, title = "选择数字人", closeLabel = "关闭人物选择" }: PickerProps) {
   const reducedMotion = useReducedMotion();
-  const layoutPolicy = resolveMobileLayoutPolicy(useWindowDimensions());
+  const viewport = useWindowDimensions();
+  const layoutPolicy = resolveMobileLayoutPolicy(viewport);
+  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(0, visible);
+  const sheetMaxHeight = keyboardInset > 0
+    ? Math.max(240, Math.round(viewport.height - keyboardInset - 80))
+    : layoutPolicy.sheetMaxHeight;
   return (
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
-      <View style={styles.modalRoot}>
+      <View ref={keyboardRootRef} collapsable={false} onLayout={onKeyboardRootLayout} style={styles.modalRoot}>
         <Pressable accessibilityLabel={closeLabel} accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        <SheetSurface accessibilityViewIsModal style={[styles.sheet, { maxHeight: layoutPolicy.sheetMaxHeight }]}>
+        <Animated.View style={{ transform: [{ translateY: keyboardLift }] }}>
+        <SheetSurface accessibilityViewIsModal style={[styles.sheet, { maxHeight: sheetMaxHeight }]}>
           <View style={styles.handle} />
           <View style={[styles.sheetHeader, styles.pickerHeader]}>
             <View style={styles.headingCopy}>
@@ -65,7 +72,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
             ))}
           </View> : null}
 
-          <ScrollView showsVerticalScrollIndicator={false} style={styles.pickerScroll}>
+          <ScrollView keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={styles.pickerScroll}>
             {liveSettings ?? <><View style={styles.subjectGrid}>
                 {studioSubjects.map((subject) => (
                   <Pressable key={subject.id} accessibilityRole="button" accessibilityState={{ selected: subject.id === subjectId }} onPress={() => onSelectSubject(subject.id)} style={[styles.subjectCard, subject.id === subjectId && styles.subjectCardActive]}>
@@ -89,6 +96,8 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
 
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.applyButton}><Text style={styles.applyText}>应用并返回预览</Text></Pressable>
         </SheetSurface>
+        {keyboardInset > 0 ? <View pointerEvents="none" style={styles.sheetBackdrop} /> : null}
+        </Animated.View>
       </View>
     </Modal>
   );
@@ -159,6 +168,7 @@ const styles = StyleSheet.create({
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, ...shadows.navigation },
+  sheetBackdrop: { position: "absolute", top: "100%", left: 0, right: 0, height: 600, backgroundColor: colors.surface },
   productSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, ...shadows.navigation },
   handle: { alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.subduedFill },
   sheetHeader: { marginTop: 10, flexDirection: "row", alignItems: "center", gap: 12 },

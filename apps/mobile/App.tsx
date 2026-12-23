@@ -160,6 +160,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
   const [pendingProtectedLink, setPendingProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
   const [bottomBarHeight, setBottomBarHeight] = useState(60);
+  const [afterSaleChatActive, setAfterSaleChatActive] = useState(false);
   const sessionRef = useRef({ status: session.status, sessionBinding: session.sessionBinding });
   const activeEntryRef = useRef(activeEntry);
   const mounted = useRef(false);
@@ -180,9 +181,12 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const selectedOrderId = activeRouteEntry?.route === "order-detail" || activeRouteEntry?.route === "after-sales" ? activeRouteEntry.orderId : "";
   const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "public-content-detail" || activeRoute === "store-detail";
   const pureSurface = activeRoute === "login";
-  // On iOS Create tab, drive the floating composer on the native GPU thread via useKeyboardLift
-  // instead of root KeyboardAvoidingView paddingBottom + LayoutAnimation (which lags behind the keyboard on RN 0.86 Fabric).
+  // On iOS screens with bottom-docked composers (Create tab, DM/CS chat, after-sale chat),
+  // drive the composer on the native GPU thread via useKeyboardLift instead of root
+  // KeyboardAvoidingView paddingBottom + LayoutAnimation (which lags behind the keyboard on RN 0.86 Fabric).
   const createNativeKeyboard = Platform.OS === "ios" && !activeRoute && activeEntry === "create";
+  const nativeKeyboardManaged = createNativeKeyboard
+    || (Platform.OS === "ios" && (activeRoute === "message-conversation" || (activeRoute === "after-sales" && afterSaleChatActive)));
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -630,7 +634,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           : activeRoute === "content-publishing"
             ? null
             : activeRoute === "after-sales"
-              ? <AfterSalesScreen orderId={selectedOrderId} requestId={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.requestId : undefined} initialChat={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.initialChat : undefined} onBack={popRoute} />
+              ? <AfterSalesScreen orderId={selectedOrderId} requestId={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.requestId : undefined} initialChat={activeRouteEntry?.route === "after-sales" ? activeRouteEntry.initialChat : undefined} onChatActiveChange={setAfterSaleChatActive} onBack={popRoute} />
               : <ContentFlowScreen creatorState={creatorDetailState} route={activeRoute} onBack={popRoute} onCreatorStateChange={setCreatorDetailState} onCheckout={() => startCheckout([])} onOpenContent={openContent} onOpenProduct={(id) => { if (id) openProduct(id); }} onOpenStore={() => undefined} onPush={pushRoute} onNavigate={navigateEntry} />
     : null;
 
@@ -642,7 +646,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         barStyle={immersive ? "light-content" : "dark-content"}
         backgroundColor={immersive ? colors.ink : pureSurface ? colors.surface : colors.canvas}
       />
-      <KeyboardAvoidingView enabled={!createNativeKeyboard} keyboardVerticalOffset={keyboardVerticalOffset} behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
+      <KeyboardAvoidingView enabled={!nativeKeyboardManaged} keyboardVerticalOffset={keyboardVerticalOffset} behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
         <View pointerEvents={activeRoute ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeRoute)} importantForAccessibility={activeRoute ? "no-hide-descendants" : "auto"} style={styles.screen}>
           <RetainedEntry selected={activeEntry === "discover"} focused={activeEntry === "discover" && !activeRoute}>{discoverScreen}</RetainedEntry>
           <RetainedEntry selected={activeEntry === "market"} focused={activeEntry === "market" && !activeRoute}>{marketScreen}</RetainedEntry>

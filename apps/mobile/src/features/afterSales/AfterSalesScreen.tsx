@@ -49,9 +49,9 @@ const copy = consumerPages.afterSales;
 const emptyOrderId = "00000000-0000-4000-8000-000000000000";
 const emptyFulfillments: readonly CommerceOrderFulfillment[] = [];
 
-type Props = { readonly orderId: string; readonly requestId?: string; readonly initialChat?: boolean; readonly onBack: () => void };
+type Props = { readonly orderId: string; readonly requestId?: string; readonly initialChat?: boolean; readonly onChatActiveChange?: (active: boolean) => void; readonly onBack: () => void };
 
-export function AfterSalesScreen({ orderId, requestId, initialChat = false, onBack }: Props) {
+export function AfterSalesScreen({ orderId, requestId, initialChat = false, onChatActiveChange, onBack }: Props) {
   const session = useMobileSession();
   return (
     <AfterSalesSessionScreen
@@ -59,12 +59,13 @@ export function AfterSalesScreen({ orderId, requestId, initialChat = false, onBa
       orderId={orderId}
       requestId={requestId}
       initialChat={initialChat}
+      onChatActiveChange={onChatActiveChange}
       onBack={onBack}
     />
   );
 }
 
-function AfterSalesSessionScreen({ orderId, requestId, initialChat, onBack }: Props) {
+function AfterSalesSessionScreen({ orderId, requestId, initialChat, onChatActiveChange, onBack }: Props) {
   const [selected, setSelected] = useState<{ orderId: string; requestId?: string; chat?: boolean; fulfillmentId?: string }>({
     orderId, requestId, chat: Boolean(requestId && initialChat),
   });
@@ -80,6 +81,7 @@ function AfterSalesSessionScreen({ orderId, requestId, initialChat, onBack }: Pr
       orderId={selected.orderId}
       requestId={selected.requestId}
       initialChat={Boolean(selected.chat)}
+      onChatActiveChange={onChatActiveChange}
       onBack={() => {
         if (!orderId && selected.orderId) setSelected({ orderId: "", requestId: undefined, chat: false });
         else if (!requestId && selected.requestId) setSelected({ orderId: selected.orderId, requestId: undefined, chat: false });
@@ -94,6 +96,7 @@ function AfterSalesOrderScreen({
   orderId,
   requestId,
   initialChat,
+  onChatActiveChange,
   onBack,
   onSelectOrder, orderRead, selectedFulfillment, onSelectFulfillment,
 }: Props & {
@@ -585,6 +588,12 @@ function AfterSalesOrderScreen({
     lastAutoLoadCursorRef.current = nextOrdersCursor;
     orders.loadMore();
   }, [eligibleOrders.length, entryTab, nextOrdersCursor, orders.loadMore, orders.loadMoreFailure, orders.loadingMore, selectedOrderId]);
+
+  const showingChat = Boolean(chatOpen && focusedItem && controller);
+  useEffect(() => {
+    onChatActiveChange?.(showingChat);
+    return () => { onChatActiveChange?.(false); };
+  }, [onChatActiveChange, showingChat]);
 
   if (chatOpen && focusedItem && controller) {
     return (

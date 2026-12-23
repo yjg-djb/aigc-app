@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { useMobileSession } from "../../platform/auth/MobileSessionProvider.tsx";
 import { useScreenRequestGate } from "../../platform/navigation/ScreenFocus.tsx";
@@ -155,8 +155,7 @@ function OrderReviewForm({ target, busy, setBusy, onSubmitted }: {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <ScrollView contentContainerStyle={styles.content} keyboardDismissMode="on-drag" keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.productStrip}>
           {target.productImage
             ? <RemoteImage uri={target.productImage} label={target.productName} usage="thumbnail" resizeMode="cover" style={styles.thumb} />
@@ -232,7 +231,6 @@ function OrderReviewForm({ target, busy, setBusy, onSubmitted }: {
           </Pressable>
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
   );
 }
 
