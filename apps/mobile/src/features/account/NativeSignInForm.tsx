@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
   autoRegisterNote: { ...typography.caption, color: colors.muted, textAlign: "center" },
   hint: { ...typography.small, color: colors.muted },
   error: { ...typography.small, color: colors.rose },
-  primary: { minHeight: 52, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  primary: { minHeight: 52, paddingHorizontal: spacing.lg, borderRadius: radii.sm, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   primaryText: { ...typography.heading, fontSize: 16, color: colors.inverse },
   dimmed: { opacity: 0.55 },
   secondary: { minHeight: 44, alignItems: "center", justifyContent: "center" },

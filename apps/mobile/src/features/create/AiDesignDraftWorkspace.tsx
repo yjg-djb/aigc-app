@@ -83,6 +83,6 @@ const styles = StyleSheet.create({
   small: { ...typography.small, color: colors.muted }, label: { ...typography.label, color: colors.ink }, error: { ...typography.body, color: colors.rose },
   card: { padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.xl }, field: { gap: spacing.xs },
   input: { ...typography.body, color: colors.ink, minHeight: touchTargets.minimum, borderWidth: 1, borderColor: colors.strongLine, borderRadius: radii.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
-  multiline: { minHeight: 144, textAlignVertical: "top" }, action: { minHeight: touchTargets.minimum, padding: spacing.sm, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink, borderRadius: radii.pill },
+  multiline: { minHeight: 144, textAlignVertical: "top" }, action: { minHeight: touchTargets.minimum, padding: spacing.sm, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink, borderRadius: radii.sm },
   actionText: { ...typography.body, color: colors.inverse, fontWeight: "700", textAlign: "center" }, secondary: { backgroundColor: colors.softFill }, secondaryText: { color: colors.ink }, disabled: { opacity: 0.45 }, pressed: { opacity: 0.78 },
 });

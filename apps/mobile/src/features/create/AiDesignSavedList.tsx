@@ -32,6 +32,6 @@ const styles = StyleSheet.create({
   heading: { ...typography.heading, color: colors.ink }, body: { ...typography.body, color: colors.muted }, small: { ...typography.small, color: colors.muted },
   label: { ...typography.label, color: colors.ink }, link: { ...typography.body, color: colors.ink, fontWeight: "700" }, error: { ...typography.body, color: colors.rose },
   item: { minHeight: touchTargets.minimum, padding: spacing.sm, gap: spacing.xs, borderWidth: 1, borderColor: colors.strongLine, borderRadius: radii.sm },
-  button: { minHeight: touchTargets.minimum, padding: spacing.sm, justifyContent: "center", alignItems: "center", backgroundColor: colors.softFill, borderRadius: radii.pill },
+  button: { minHeight: touchTargets.minimum, padding: spacing.sm, justifyContent: "center", alignItems: "center", backgroundColor: colors.softFill, borderRadius: radii.sm },
   buttonText: { ...typography.body, color: colors.ink, textAlign: "center", fontWeight: "700" }, disabled: { opacity: 0.45 }, pressed: { opacity: 0.78 },
 });

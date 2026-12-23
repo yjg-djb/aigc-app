@@ -38,6 +38,6 @@ const styles = StyleSheet.create({
   status: { position: "absolute", top: touchTargets.minimum + spacing.md, left: spacing.md, right: spacing.md, zIndex: 3, backgroundColor: colors.glass, borderRadius: radii.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xxs, flexDirection: "row", alignItems: "center", gap: spacing.xs },
   text: { ...typography.small, color: colors.ink, flexShrink: 1 },
   retry: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
-  cta: { minHeight: 32, justifyContent: "center", paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.ink },
+  cta: { minHeight: 32, justifyContent: "center", paddingHorizontal: spacing.sm, borderRadius: radii.xs, backgroundColor: colors.ink },
   ctaText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
 });

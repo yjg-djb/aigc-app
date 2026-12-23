@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   filterTabActive: { backgroundColor: colors.surface, ...shadows.card },
   filterText: { ...typography.small, color: colors.muted, fontWeight: "700" },
   filterTextActive: { color: colors.ink, fontWeight: "800" },
-  uploadPill: { minHeight: touchTargets.minimum, paddingHorizontal: 14, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.strongLine, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 5 },
+  uploadPill: { minHeight: touchTargets.minimum, paddingHorizontal: 14, borderRadius: radii.sm, borderWidth: 1, borderColor: colors.strongLine, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 5 },
   uploadLabel: { ...typography.small, color: colors.ink, fontWeight: "700" },
   sectionTitle: { ...typography.heading, color: colors.ink },
   label: { ...typography.label, color: colors.ink },

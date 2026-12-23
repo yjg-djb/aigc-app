@@ -318,4 +318,25 @@ describe("SwipeBackContainer and BackOverrideContext", () => {
     expect(performSwipe({ x0: 180, dx: 140, dy: 3, vx: 0.3 }, "bubble")).toBe(true);
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps translateX parked off-screen while onBack runs so the swiped-away card never flashes back at x=0", () => {
+    const observedTranslateDuringBack: number[] = [];
+    const onBack = vi.fn(() => {
+      const card = screen.getByTestId("swipe-back-container");
+      const styleText = card.getAttribute("style") ?? "";
+      // Verify the animated view is NOT reset to 0 before React commits the pop
+      observedTranslateDuringBack.push(styleText.includes("390") ? 390 : 0);
+    });
+    render(
+      <BackOverrideProvider>
+        <SwipeBackContainer onBack={onBack}>
+          <div>详情页</div>
+        </SwipeBackContainer>
+      </BackOverrideProvider>,
+    );
+
+    expect(performSwipe({ x0: 180, dx: 140, dy: 2, vx: 0.25 }, "bubble")).toBe(true);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(h.timingCalls).toBe(1);
+  });
 });

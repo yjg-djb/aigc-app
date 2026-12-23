@@ -201,7 +201,7 @@ function rowsOf<T>(items: readonly T[], columns: number): T[][] {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  header: { minHeight: touchTargets.minimum + spacing.xs, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs, paddingHorizontal: spacing.xs, backgroundColor: colors.surface },
+  header: { minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.xs, paddingHorizontal: spacing.xs, paddingVertical: spacing.xxs, backgroundColor: colors.surface },
   headerActions: { flexDirection: "row", gap: spacing.xs },
   headerButton: { width: touchTargets.minimum, height: touchTargets.minimum, alignItems: "center", justifyContent: "center" },
   searchBar: { flex: 1, minWidth: 0, marginRight: spacing.xs },
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   tag: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.softFill, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1, overflow: "hidden" },
   verifiedTag: { backgroundColor: colors.softFill, borderRadius: 5, paddingHorizontal: 6, paddingVertical: 1 },
   verifiedTagText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "600" },
-  follow: { minWidth: 76, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  follow: { minWidth: 76, minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.xs, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   following: { backgroundColor: colors.softFill },
   notice: { ...typography.small, color: colors.warning, marginTop: spacing.xs },
   title: { ...typography.title, color: colors.ink }, heading: { ...typography.heading, color: colors.ink },
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   tabIndicator: { position: "absolute", bottom: 0, width: 28, height: 2.5, borderRadius: 2, backgroundColor: colors.ink },
   sortRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   sortButton: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.xs },
-  queryChip: { marginLeft: "auto", maxWidth: 152, minHeight: 30, borderRadius: radii.pill, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xxs },
+  queryChip: { marginLeft: "auto", maxWidth: 152, minHeight: 30, borderRadius: 6, backgroundColor: colors.surface, paddingHorizontal: spacing.sm, flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   queryChipText: { flexShrink: 1 },
   aboutWrap: { gap: spacing.sm },
   about: { margin: spacing.md, marginBottom: 0, padding: spacing.md, minHeight: 116, borderRadius: radii.xl, backgroundColor: colors.surface },
@@ -243,6 +243,6 @@ const styles = StyleSheet.create({
   retry: { minHeight: touchTargets.minimum, justifyContent: "center", paddingHorizontal: spacing.md },
   result: { minHeight: 104, borderRadius: radii.md, padding: spacing.sm, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: spacing.sm },
   resultImage: { width: 84, height: 84, borderRadius: radii.sm, backgroundColor: colors.softFill }, resultCopy: { flex: 1, minWidth: 0, gap: spacing.xxs },
-  more: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.xl, alignSelf: "center", borderRadius: radii.pill, backgroundColor: colors.surface, justifyContent: "center" },
+  more: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.xl, alignSelf: "center", borderRadius: radii.sm, backgroundColor: colors.surface, justifyContent: "center" },
   pressed: { opacity: 0.65 },
 });

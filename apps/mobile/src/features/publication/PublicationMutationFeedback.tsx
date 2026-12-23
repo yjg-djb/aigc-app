@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   successRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: spacing.xs },
   successBody: { ...typography.small, color: colors.ink, fontWeight: "600", flex: 1, minWidth: 160 },
   successActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
-  donePill: { minHeight: 34, paddingHorizontal: spacing.sm + 4, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  donePill: { minHeight: 34, paddingHorizontal: spacing.sm + 4, borderRadius: radii.xs, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   donePillText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
   dismissLink: { minHeight: 34, paddingHorizontal: spacing.xs, alignItems: "center", justifyContent: "center" },
   dismissText: { ...typography.caption, color: colors.secondaryInk, fontWeight: "600" },

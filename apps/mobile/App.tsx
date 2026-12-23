@@ -159,6 +159,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const [creatorDetailState, setCreatorDetailState] = useState(initialCreatorDetailState);
   const [navigationNotice, setNavigationNotice] = useState<NavigationStatusMessage | null>(null);
   const [pendingProtectedLink, setPendingProtectedLink] = useState<PendingConsumerProtectedLink | null>(null);
+  const [bottomBarHeight, setBottomBarHeight] = useState(60);
   const sessionRef = useRef({ status: session.status, sessionBinding: session.sessionBinding });
   const activeEntryRef = useRef(activeEntry);
   const mounted = useRef(false);
@@ -690,7 +691,18 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
             {detailScreen}
           </SwipeBackContainer>
         ) : null}
-        {!activeRoute && !keyboardVisible ? <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} /> : null}
+        {!activeRoute && !keyboardVisible ? (
+          <View
+            onLayout={event => {
+              const nextHeight = Math.round(event.nativeEvent.layout.height);
+              if (nextHeight > 0 && nextHeight !== bottomBarHeight) setBottomBarHeight(nextHeight);
+            }}
+          >
+            <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} />
+          </View>
+        ) : activeRoute && !keyboardVisible ? (
+          <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={{ height: bottomBarHeight }} />
+        ) : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}
       </KeyboardAvoidingView>
     </AppSafeArea></ToastProvider></BackOverrideProvider></LoginRedirectContext.Provider>

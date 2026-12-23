@@ -4,7 +4,7 @@ import { useConsumerMedia, type FeedVideoErrorReason, type FeedVideoProps } from
 import { useScreenActivity } from "../../platform/navigation/ScreenFocus.tsx";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion.ts";
 import { mediaCopy } from "../../shared/messages/media.zh-CN.ts";
-import { colors, motion, radii, spacing, typography } from "../../shared/theme/tokens.ts";
+import { colors, motion, spacing, typography } from "../../shared/theme/tokens.ts";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
 import { AppIcon } from "../../shared/ui/AppIcon.tsx";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
@@ -170,7 +170,7 @@ function VideoBufferingBar({bottom,reducedMotion}:{readonly bottom:number;readon
 }
 const styles=StyleSheet.create({
  noticeWrap:{...StyleSheet.absoluteFill,alignItems:"center",justifyContent:"center",paddingHorizontal:spacing.lg},
- noticePill:{flexDirection:"row",alignItems:"center",gap:spacing.xs,paddingHorizontal:spacing.md,paddingVertical:10,borderRadius:radii.pill,backgroundColor:"rgba(16,18,24,0.72)",borderWidth:StyleSheet.hairlineWidth,borderColor:"rgba(255,255,255,0.22)"},
+ noticePill:{flexDirection:"row",alignItems:"center",gap:spacing.xs,paddingHorizontal:spacing.md,paddingVertical:10,borderRadius: 10,backgroundColor:"rgba(16,18,24,0.72)",borderWidth:StyleSheet.hairlineWidth,borderColor:"rgba(255,255,255,0.22)"},
  noticeText:{...typography.small,color:colors.inverse,fontWeight:"600"},
  bufferingTrack:{position:"absolute",left:0,right:0,height:3,zIndex:12,alignItems:"center",justifyContent:"center",backgroundColor:"rgba(255,255,255,0.12)"},
  bufferingGlow:{width:"100%",height:2.5,borderRadius:2,backgroundColor:"rgba(255,255,255,0.94)"},

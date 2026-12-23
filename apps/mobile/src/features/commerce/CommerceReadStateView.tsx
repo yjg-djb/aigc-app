@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   title: { ...typography.heading, color: colors.ink, marginTop: spacing.md, textAlign: "center" },
   body: { ...typography.body, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
   trace: { ...typography.utility, color: colors.muted, marginTop: spacing.xs, textAlign: "center" },
-  action: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  action: { minHeight: touchTargets.minimum, marginTop: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radii.sm, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
   actionText: { ...typography.label, color: colors.inverse },
   pressed: { opacity: 0.68 },
 });

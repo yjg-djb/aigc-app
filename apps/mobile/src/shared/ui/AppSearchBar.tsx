@@ -9,7 +9,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { colors, touchTargets, typography } from "../theme/tokens";
+import { colors, radii, touchTargets, typography } from "../theme/tokens";
 import { OutlineIcon } from "./OutlineIcon";
 
 export type AppSearchBarSurface = "muted" | "white";
@@ -64,7 +64,7 @@ export function AppSearchBar(props: AppSearchBarProps) {
         style={({ pressed }) => [styles.container, surfaceStyle, props.style, pressed && styles.pressed]}
         testID={props.testID}
       >
-        <OutlineIcon color={ICON_AND_PLACEHOLDER_COLOR} name="search" size={15} />
+        <OutlineIcon color={ICON_AND_PLACEHOLDER_COLOR} name="search" size={16} />
         <Text numberOfLines={1} style={styles.placeholderText}>
           {props.placeholder}
         </Text>
@@ -84,7 +84,7 @@ export function AppSearchBar(props: AppSearchBarProps) {
       ]}
       testID={props.testID}
     >
-      <OutlineIcon color={ICON_AND_PLACEHOLDER_COLOR} name="search" size={15} />
+      <OutlineIcon color={ICON_AND_PLACEHOLDER_COLOR} name="search" size={16} />
       <TextInput
         accessibilityHint={props.accessibilityHint}
         accessibilityLabel={props.accessibilityLabel ?? props.placeholder}
@@ -108,7 +108,7 @@ export function AppSearchBar(props: AppSearchBarProps) {
           onPress={props.onClear}
           style={({ pressed }) => [styles.clearButton, pressed && styles.pressed]}
         >
-          <OutlineIcon color={colors.inverse} name="close" size={11} />
+          <OutlineIcon color={colors.inverse} name="close" size={12} />
         </Pressable>
       ) : null}
       {hasInlineSubmit ? (
@@ -132,13 +132,13 @@ export function AppSearchBar(props: AppSearchBarProps) {
 
 const styles = StyleSheet.create({
   container: {
-    height: 36,
-    borderRadius: 10,
+    height: 44,
+    borderRadius: radii.sm,
     flexDirection: "row",
     alignItems: "center",
-    paddingLeft: 10,
-    paddingRight: 10,
-    gap: 6,
+    paddingLeft: 12,
+    paddingRight: 12,
+    gap: 7,
   },
   containerWithSubmit: {
     paddingRight: 0,
@@ -146,20 +146,20 @@ const styles = StyleSheet.create({
   mutedSurface: {
     backgroundColor: "#F3F4F6",
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(0,0,0,0.05)",
+    borderColor: "rgba(0,0,0,0.06)",
   },
   whiteSurface: {
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(0,0,0,0.07)",
+    borderColor: "rgba(0,0,0,0.08)",
   },
   input: {
     flex: 1,
     minWidth: 0,
     alignSelf: "stretch",
     fontFamily: typography.body.fontFamily,
-    fontSize: 13.5,
-    lineHeight: 18,
+    fontSize: 14.5,
+    lineHeight: 20,
     fontWeight: "400",
     paddingVertical: 0,
     includeFontPadding: false,
@@ -170,16 +170,16 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     fontFamily: typography.body.fontFamily,
-    fontSize: 13.5,
-    lineHeight: 18,
+    fontSize: 14.5,
+    lineHeight: 20,
     fontWeight: "400",
     includeFontPadding: false,
     color: ICON_AND_PLACEHOLDER_COLOR,
   },
   clearButton: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     backgroundColor: "#D4D4D8",
     alignItems: "center",
     justifyContent: "center",
@@ -190,21 +190,21 @@ const styles = StyleSheet.create({
   },
   divider: {
     width: StyleSheet.hairlineWidth,
-    height: 14,
+    height: 16,
     backgroundColor: "rgba(0,0,0,0.12)",
     marginLeft: 2,
   },
   submitButton: {
-    height: 36,
-    paddingLeft: 8,
-    paddingRight: 10,
+    height: 44,
+    paddingLeft: 10,
+    paddingRight: 12,
     alignItems: "center",
     justifyContent: "center",
   },
   submitLabel: {
     fontFamily: typography.label.fontFamily,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: "700",
     includeFontPadding: false,
     color: colors.ink,

@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   actionPill: {
     minHeight: 34,
     paddingHorizontal: spacing.md,
-    borderRadius: radii.pill,
+    borderRadius: radii.xs,
     backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",

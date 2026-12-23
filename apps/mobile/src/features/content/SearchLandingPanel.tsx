@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   empty: { ...typography.body, color: colors.muted, paddingVertical: spacing.lg, textAlign: "center" },
   more: { minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", marginTop: spacing.xs },
   heading: { ...typography.heading, color: colors.ink }, suggestions: { gap: spacing.sm, paddingBottom: spacing.sm },
-  suggestion: { minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.surface }, accent: { color: colors.ink, fontWeight: "700" },
+  suggestion: { minHeight: touchTargets.minimum, justifyContent: "center", alignItems: "center", paddingHorizontal: spacing.md, borderRadius: radii.xs, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, backgroundColor: colors.surface }, accent: { color: colors.ink, fontWeight: "700" },
   contentTitle: { paddingTop: spacing.md, paddingBottom: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
   loading: { minHeight: 80, justifyContent: "center", alignItems: "center", gap: spacing.xs },
   cards: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }, card: { width: "48%", paddingBottom: spacing.md },

@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   pill: {
     height: 34,
     paddingHorizontal: 13,
-    borderRadius: radii.pill,
+    borderRadius: radii.xs,
     backgroundColor: colors.ink,
     flexDirection: "row",
     alignItems: "center",

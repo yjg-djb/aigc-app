@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     maxWidth: "88%",
     paddingHorizontal: 16,
     paddingVertical: 10,
-    borderRadius: radii.pill,
+    borderRadius: radii.xs,
     backgroundColor: "rgba(17, 17, 19, 0.92)",
     shadowColor: "#000000",
     shadowOpacity: 0.22,

@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   price: { ...typography.small, lineHeight: 18, fontWeight: "700", color: colors.ink },
   actionOverlay: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(17,19,24,0.56)", alignItems: "center", justifyContent: "center" },
   actionBackdrop: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
-  actionPill: { minHeight: 36, paddingHorizontal: 18, paddingVertical: 8, borderRadius: radii.pill, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 10, elevation: 4 },
+  actionPill: { minHeight: 36, paddingHorizontal: 18, paddingVertical: 8, borderRadius: radii.xs, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center", shadowColor: "#000000", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.16, shadowRadius: 10, elevation: 4 },
   actionPillText: { ...typography.label, color: colors.rose },
   removeError: { width: "100%", ...typography.small, color: colors.rose, paddingHorizontal: spacing.sm },
   pressed: { opacity: 0.72 },

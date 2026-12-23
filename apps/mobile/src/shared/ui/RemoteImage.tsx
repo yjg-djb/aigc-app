@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   errorCardDark: { alignItems: "center", justifyContent: "center", gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radii.lg, backgroundColor: "rgba(16,18,24,0.72)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.18)" },
   label: { ...typography.small, textAlign: "center" },
   retry: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center" },
-  retryPillDark: { minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.pill, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.24)" },
+  retryPillDark: { minHeight: 36, paddingHorizontal: spacing.md, borderRadius: radii.xs, backgroundColor: "rgba(255,255,255,0.16)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255,255,255,0.24)" },
   retryPillText: { fontWeight: "600" },
   pressed: { opacity: 0.72 },
 });

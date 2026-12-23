@@ -101,7 +101,7 @@ function readStyle(element: HTMLElement): Record<string, unknown> {
 }
 
 describe("AppSearchBar", () => {
-  it("renders unified 36pt rounded-rectangle (r=10) geometry with muted and white surface variants", () => {
+  it("renders unified 44pt rounded-rectangle (r=12) geometry with muted and white surface variants", () => {
     const view = render(
       <AppSearchBar
         onChangeText={vi.fn()}
@@ -114,25 +114,25 @@ describe("AppSearchBar", () => {
 
     const container = view.getByTestId("search-bar");
     expect(readStyle(container)).toMatchObject({
-      height: 36,
-      borderRadius: 10,
+      height: 44,
+      borderRadius: 12,
       flexDirection: "row",
       alignItems: "center",
-      paddingLeft: 10,
-      paddingRight: 10,
-      gap: 6,
+      paddingLeft: 12,
+      paddingRight: 12,
+      gap: 7,
       backgroundColor: "#F3F4F6",
-      borderColor: "rgba(0,0,0,0.05)",
+      borderColor: "rgba(0,0,0,0.06)",
     });
 
     const icon = container.querySelector("img") as HTMLElement;
-    expect(readStyle(icon)).toMatchObject({ width: 15, height: 15, tintColor: "#8C8C93" });
+    expect(readStyle(icon)).toMatchObject({ width: 16, height: 16, tintColor: "#8C8C93" });
 
     const input = view.getByRole("textbox", { name: "搜索订单号或商品名称" });
     expect(input.getAttribute("data-placeholder-color")).toBe("#8C8C93");
     expect(readStyle(input)).toMatchObject({
-      fontSize: 13.5,
-      lineHeight: 18,
+      fontSize: 14.5,
+      lineHeight: 20,
       paddingVertical: 0,
       includeFontPadding: false,
       textAlignVertical: "center",
@@ -149,14 +149,14 @@ describe("AppSearchBar", () => {
     );
 
     expect(readStyle(view.getByTestId("search-bar"))).toMatchObject({
-      height: 36,
-      borderRadius: 10,
+      height: 44,
+      borderRadius: 12,
       backgroundColor: "#FFFFFF",
-      borderColor: "rgba(0,0,0,0.07)",
+      borderColor: "rgba(0,0,0,0.08)",
     });
   });
 
-  it("renders Style 1 inline 搜索 button with hairline divider inside the 36pt bar and invokes onSubmit cleanly", () => {
+  it("renders Style 1 inline 搜索 button with hairline divider inside the 44pt bar and invokes onSubmit cleanly", () => {
     const onSubmit = vi.fn();
     const onChangeText = vi.fn();
     const view = render(
@@ -175,9 +175,9 @@ describe("AppSearchBar", () => {
 
     const container = view.getByTestId("inline-search");
     expect(readStyle(container)).toMatchObject({
-      height: 36,
-      borderRadius: 10,
-      paddingLeft: 10,
+      height: 44,
+      borderRadius: 12,
+      paddingLeft: 12,
       paddingRight: 0,
     });
 
@@ -185,23 +185,23 @@ describe("AppSearchBar", () => {
     expect(submitButton.getAttribute("data-hint")).toBe("按当前关键词筛选并关闭键盘");
     expect(JSON.parse(submitButton.getAttribute("data-hitslop") ?? "{}")).toEqual({ top: 4, bottom: 4, right: 4 });
     expect(readStyle(submitButton)).toMatchObject({
-      height: 36,
-      paddingLeft: 8,
-      paddingRight: 10,
+      height: 44,
+      paddingLeft: 10,
+      paddingRight: 12,
       alignItems: "center",
       justifyContent: "center",
     });
 
     const submitText = view.getByText("搜索");
     expect(readStyle(submitText)).toMatchObject({
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 14,
+      lineHeight: 20,
       fontWeight: "700",
     });
 
     const divider = submitButton.previousElementSibling as HTMLElement;
     expect(readStyle(divider)).toMatchObject({
-      height: 14,
+      height: 16,
       backgroundColor: "rgba(0,0,0,0.12)",
       marginLeft: 2,
     });
@@ -215,7 +215,7 @@ describe("AppSearchBar", () => {
     expect(onSubmit).toHaveBeenLastCalledWith();
   });
 
-  it("shows the compact 18pt clear button only when value is non-empty and fires onClear", () => {
+  it("shows the compact 20pt clear button only when value is non-empty and fires onClear", () => {
     const onClear = vi.fn();
     const view = render(
       <AppSearchBar
@@ -241,19 +241,19 @@ describe("AppSearchBar", () => {
 
     const clearButton = view.getByRole("button", { name: "清空店内搜索" });
     expect(readStyle(clearButton)).toMatchObject({
-      width: 18,
-      height: 18,
-      borderRadius: 9,
+      width: 20,
+      height: 20,
+      borderRadius: 10,
       backgroundColor: "#D4D4D8",
     });
     const closeIcon = clearButton.querySelector("img") as HTMLElement;
-    expect(readStyle(closeIcon)).toMatchObject({ width: 11, height: 11, tintColor: "#FFFFFF" });
+    expect(readStyle(closeIcon)).toMatchObject({ width: 12, height: 12, tintColor: "#FFFFFF" });
 
     fireEvent.click(clearButton);
     expect(onClear).toHaveBeenCalledOnce();
   });
 
-  it("supports read-only trigger mode with 36pt r=10 white surface and press hitSlop", () => {
+  it("supports read-only trigger mode with 44pt r=12 white surface and press hitSlop", () => {
     const onPress = vi.fn();
     const view = render(
       <AppSearchBar
@@ -269,15 +269,15 @@ describe("AppSearchBar", () => {
     const trigger = view.getByRole("button", { name: "搜索商品或店铺" });
     expect(view.queryByRole("textbox")).toBeNull();
     expect(readStyle(trigger)).toMatchObject({
-      height: 36,
-      borderRadius: 10,
+      height: 44,
+      borderRadius: 12,
       backgroundColor: "#FFFFFF",
-      borderColor: "rgba(0,0,0,0.07)",
+      borderColor: "rgba(0,0,0,0.08)",
     });
     expect(JSON.parse(trigger.getAttribute("data-hitslop") ?? "{}")).toEqual({ top: 4, bottom: 4 });
     expect(readStyle(view.getByText("搜索商品或店铺"))).toMatchObject({
-      fontSize: 13.5,
-      lineHeight: 18,
+      fontSize: 14.5,
+      lineHeight: 20,
       color: "#8C8C93",
     });
 

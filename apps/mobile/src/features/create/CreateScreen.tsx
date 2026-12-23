@@ -9,7 +9,7 @@ import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN
 import { creationProgressLabel } from "../agents/generationProgress.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
@@ -52,6 +52,7 @@ import {
   type CreateConversationItem,
   type CreateSpecVault,
 } from "./CreateConversation";
+import { CreatePromptComposer } from "./CreatePromptComposer";
 import type { ChatVersionEntry } from "./ChatVersionChip.tsx";
 import { CreateConfirmSheet } from "./CreateConfirmSheet.tsx";
 import {
@@ -274,12 +275,26 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
   const [restCanvas, setRestCanvas] = useState({ width: viewport.width, height: heroHeight });
   const [availableHeight, setAvailableHeight] = useState(viewport.height);
   const [composerHeight, setComposerHeight] = useState(64);
+  const [composerHidden, setComposerHidden] = useState(false);
+  const [composerAnim] = useState(() => new Animated.Value(1));
   const [specDismissSignal, setSpecDismissSignal] = useState(0);
   const previewSize = keyboardVisible ? restCanvas : { width: viewport.width, height: heroHeight };
-  const composerLift = keyboardVisible && availableHeight > 0 ? Math.max(0, heroHeight - availableHeight) : 0;
   const quickStarts = useMemo(() => copy.quickPrompts, []);
   const canDismissComposer = keyboardVisible && panel === null && !avatarPanelOpen && !templatePickerOpen && !confirmSheetOpen;
   const keyboardDismiss = useCreationKeyboardDismiss(canDismissComposer);
+
+  useEffect(() => {
+    const visible = !composerHidden || keyboardVisible || toolsExpanded;
+    if (reducedMotion) {
+      composerAnim.setValue(visible ? 1 : 0);
+      return;
+    }
+    Animated.timing(composerAnim, {
+      toValue: visible ? 1 : 0,
+      duration: visible ? 220 : 180,
+      useNativeDriver: true,
+    }).start();
+  }, [composerAnim, composerHidden, keyboardVisible, reducedMotion, toolsExpanded]);
 
   // Scheme 1: Collect completed creative versions in chronological order (v1, v2...) for inline chat thumbnails.
   const versionEntries = useMemo((): readonly ChatVersionEntry[] => {
@@ -671,7 +686,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
         <CreateConversation toolsExpanded={toolsExpanded} onToolsExpanded={setToolsExpanded}
           inputLocked={!!resumeId && designer.loading}
           composing={keyboardVisible}
-          composerBottomOffset={composerLift}
+          renderComposerExternally
+          onComposerHiddenChange={setComposerHidden}
           specDismissSignal={specDismissSignal}
           onComposerLayout={setComposerHeight}
           onPromptFocus={() => { setRestCanvas({ width: viewport.width, height: heroHeight }); setToolsExpanded(false); }}
@@ -710,7 +726,39 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           onPress={() => setToolsExpanded(false)} style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
         {canDismissComposer ? <Pressable accessibilityRole="button" accessibilityLabel={overlayCopy.dismissKeyboard}
           testID="create-dismiss-keyboard" onPress={keyboardDismiss.dismiss}
-          style={[StyleSheet.absoluteFill, { bottom: composerHeight + composerLift + spacing.xxs }]} /> : null}
+          style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
+        {/* Dock composer directly on CreateScreen's bottom edge so iOS KeyboardAvoidingView moves it synchronously with zero delayed onLayout lift */}
+        <Animated.View
+          testID="create-composer-container"
+          pointerEvents={composerHidden && !keyboardVisible && !toolsExpanded ? "none" : "auto"}
+          style={[
+            styles.floatingComposer,
+            keyboardVisible && styles.floatingComposerComposing,
+            {
+              opacity: composerAnim,
+              transform: [{ translateY: composerAnim.interpolate({ inputRange: [0, 1], outputRange: [68, 0] }) }],
+            },
+          ]}
+        >
+          <CreatePromptComposer
+            toolsExpanded={toolsExpanded}
+            onToolsExpanded={setToolsExpanded}
+            inputLocked={!!resumeId && designer.loading}
+            prompt={prompt}
+            referenceName={referenceName}
+            attachments={<MaterialSelection controller={materials} composer />}
+            generating={localPreview ? generating : boundary.status === "ready" && !designer.error && !live.error && (designer.busy || designer.session?.status === "queued" || designer.session?.status === "running" || waitingForGeneration)}
+            onLayout={setComposerHeight}
+            onFocus={() => { setRestCanvas({ width: viewport.width, height: heroHeight }); setToolsExpanded(false); }}
+            onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
+            onChange={setPrompt}
+            onSubmit={() => submitPrompt()}
+            onReference={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.album(true); }}
+            voiceHold={voiceHold}
+            onIP={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.open("ip"); }}
+            onClearReference={() => setReferenceName("")}
+          />
+        </Animated.View>
       </View>
 
       <VoiceHoldOverlay hold={voiceHold} />
@@ -794,13 +842,30 @@ const styles = StyleSheet.create({
     zIndex: 8,
     paddingHorizontal: 10,
     paddingVertical: 3,
-    borderRadius: radii.pill,
+    borderRadius: 10,
     backgroundColor: colors.darkGlass,
   },
   compareBadgeText: { fontSize: 11, lineHeight: 15, color: colors.inverse, fontWeight: "600" },
+  floatingComposer: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: colors.surface,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
+    zIndex: 25,
+  },
+  floatingComposerComposing: {
+    shadowColor: "#000000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 8,
+  },
   accountPressed: { opacity: 0.68 },
   centeredModalRoot: { justifyContent: "center", paddingHorizontal: 24 },
-  notice: { position: "absolute", top: 6, left: spacing.xl, right: spacing.xl, zIndex: 90, minHeight: touchTargets.minimum, borderRadius: radii.pill, backgroundColor: colors.darkGlass, flexDirection: "row", gap: spacing.xs, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
+  notice: { position: "absolute", top: 6, left: spacing.xl, right: spacing.xl, zIndex: 90, minHeight: touchTargets.minimum, borderRadius: 10, backgroundColor: colors.darkGlass, flexDirection: "row", gap: spacing.xs, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   noticeText: { ...typography.utility, color: colors.inverse, fontWeight: "900", textAlign: "center" },
   modalRoot: { flex: 1, justifyContent: "flex-end" },
   scrim: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },

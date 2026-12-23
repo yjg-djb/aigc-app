@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   secondaryBtn: {
     flex: 1,
     minHeight: 46,
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     backgroundColor: colors.raisedSurface,
     alignItems: "center",
     justifyContent: "center",
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   primaryBtn: {
     flex: 1,
     minHeight: 46,
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     backgroundColor: colors.ink,
     alignItems: "center",
     justifyContent: "center",

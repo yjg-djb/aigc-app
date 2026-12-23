@@ -168,7 +168,7 @@ export function CreatePromptComposer({ toolsExpanded, onToolsExpanded, inputLock
 const styles = StyleSheet.create({
   area: { flexShrink: 0, paddingHorizontal: 14, paddingTop: spacing.xs, paddingBottom: spacing.xs },
   row: { flexDirection: "row", alignItems: "flex-end" },
-  unifiedBox: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-end", borderRadius: 16, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingLeft: 14, paddingRight: 6 },
+  unifiedBox: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-end", borderRadius: radii.sm, backgroundColor: colors.raisedSurface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, paddingLeft: 14, paddingRight: 6 },
   field: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
   inputContainer: { flex: 1, minWidth: 0 },
   // Independent native text measurement avoids the fixed-height iOS TextInput

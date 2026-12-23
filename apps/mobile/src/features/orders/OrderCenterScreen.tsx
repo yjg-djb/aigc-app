@@ -262,7 +262,7 @@ function OrderCard({ order, onOpen }: { readonly order: CommerceOrderSummary; re
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  searchHeader: { minHeight: 52, paddingLeft: spacing.xxs, paddingRight: spacing.md, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "center", gap: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
+  searchHeader: { minHeight: 56, paddingLeft: spacing.xxs, paddingRight: spacing.md, paddingVertical: spacing.xs, flexDirection: "row", alignItems: "center", gap: spacing.xs, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   backButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   searchBar: { flex: 1, minWidth: 0 },
   statusRow: { minHeight: 68, paddingHorizontal: spacing.xxs, flexDirection: "row", alignItems: "stretch", backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },

@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   balanceLabel: { ...typography.small, color: colors.inverseMuted },
   balance: { fontSize: 32, lineHeight: 49, fontWeight: "700", color: colors.inverse },
   balanceFooter: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
-  quota: { ...typography.small, color: colors.ink, backgroundColor: colors.glass, padding: spacing.sm, borderRadius: radii.pill },
+  quota: { ...typography.small, color: colors.ink, backgroundColor: colors.glass, padding: spacing.sm, borderRadius: 6 },
   empty: { minHeight: 178, borderRadius: radii.xl, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, alignItems: "center", justifyContent: "center", gap: spacing.md, padding: spacing.lg },
   pressed: { opacity: 0.65 },
 });

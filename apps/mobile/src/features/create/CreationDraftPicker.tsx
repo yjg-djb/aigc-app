@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   emptyTitle: { ...typography.body, color: colors.muted, fontWeight: "600" },
   emptyMeta: { ...typography.small, color: colors.muted },
   footer: { paddingVertical: spacing.sm, alignItems: "center" },
-  footerButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
+  footerButton: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.lg, borderRadius: radii.sm, backgroundColor: colors.surface, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, alignItems: "center", justifyContent: "center" },
   footerButtonText: { ...typography.small, color: colors.ink, fontWeight: "700" },
   pressed: { opacity: 0.68 },
 });

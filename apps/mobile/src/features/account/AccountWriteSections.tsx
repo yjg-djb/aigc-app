@@ -367,7 +367,7 @@ const styles = StyleSheet.create({
   profileName: { ...typography.body, color: colors.ink, fontWeight: "600", flexShrink: 1 },
   profileBio: { ...typography.small, color: colors.muted, marginTop: 2 },
   editHint: { ...typography.small, color: colors.muted },
-  savedPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.pill, backgroundColor: colors.successSoft },
+  savedPill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.sm, backgroundColor: colors.successSoft },
   savedPillText: { ...typography.utility, color: colors.teal, fontWeight: "700" },
   summaryAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center", gap: 2, overflow: "hidden" },
   avatarHead: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: colors.muted },

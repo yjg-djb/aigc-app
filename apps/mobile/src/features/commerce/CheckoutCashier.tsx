@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { CommerceOrder } from "../../shared/commerce/commerceTypes.ts";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation.ts";
 import { checkoutCopy as copy } from "../../shared/messages/checkout.ts";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
+import { colors, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { OrderPaymentStatusCard } from "./OrderPaymentStatusCard.tsx";
 
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, flexGrow: 1 },
   hero: { alignItems: "center", gap: spacing.xs + 2, paddingTop: spacing.lg, paddingBottom: spacing.xl },
-  countdownPill: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: radii.pill, backgroundColor: "#FEF3C7" },
+  countdownPill: { paddingHorizontal: 14, paddingVertical: 5, borderRadius: 6, backgroundColor: "#FEF3C7" },
   countdownText: { ...typography.caption, fontWeight: "700", color: "#B45309" },
   total: { fontSize: 38, lineHeight: 46, fontWeight: "900", color: colors.ink, letterSpacing: -0.5 },
   summary: { ...typography.small, color: colors.muted, maxWidth: "90%" },

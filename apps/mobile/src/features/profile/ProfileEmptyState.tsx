@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
   },
   action: {
     minHeight: touchTargets.minimum,
-    borderRadius: radii.pill,
+    borderRadius: radii.sm,
     backgroundColor: colors.ink,
     paddingHorizontal: 20,
     alignItems: "center",

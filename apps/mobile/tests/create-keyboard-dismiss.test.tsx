@@ -83,11 +83,18 @@ vi.mock("../src/features/create/CreateConversation", () => ({
     return (
       <>
         <p>{props.designerName}</p>
-        <textarea aria-label="创作描述" value={props.prompt} onFocus={() => emitKeyboard(true)} onChange={e => props.onPromptChange(e.target.value)} />
+        {!props.renderComposerExternally ? (
+          <textarea aria-label="创作描述" value={props.prompt} onFocus={() => emitKeyboard(true)} onChange={e => props.onPromptChange(e.target.value)} />
+        ) : null}
         <button onClick={props.onReference}>参考图</button>
       </>
     );
   },
+}));
+vi.mock("../src/features/create/CreatePromptComposer", () => ({
+  CreatePromptComposer: (props: ComponentProps<typeof import("../src/features/create/CreatePromptComposer").CreatePromptComposer>) => (
+    <textarea aria-label="创作描述" value={props.prompt} onFocus={() => { props.onFocus?.(); emitKeyboard(true); }} onChange={e => props.onChange(e.target.value)} />
+  ),
 }));
 import { CreateScreen } from "../src/features/create/CreateScreen";
 

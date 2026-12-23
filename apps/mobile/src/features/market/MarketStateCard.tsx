@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
   networkStateTitle: { ...typography.heading, color: colors.ink, textAlign: "center", marginTop: spacing.sm },
   networkStateBody: { ...typography.small, color: colors.muted, textAlign: "center", marginTop: spacing.xxs, maxWidth: 280 },
   networkStateMeta: { ...typography.utility, color: colors.muted, textAlign: "center", marginTop: spacing.xs },
-  retryButton: { minHeight: 38, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center", marginTop: spacing.md },
+  retryButton: { minHeight: 38, borderRadius: radii.xs, backgroundColor: colors.ink, paddingHorizontal: spacing.lg, alignItems: "center", justifyContent: "center", marginTop: spacing.md },
   retryButtonText: { ...typography.small, color: colors.inverse, fontWeight: "700" },
   pressed: { opacity: 0.62 },
 });

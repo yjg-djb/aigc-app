@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Animated, Easing, Image, LayoutAnimation, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from "react-native";
 import { ThinkingText } from "./ThinkingText";
 import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { createStudioOverlays as overlayCopy } from "../../shared/messages/createStudioOverlays.zh-CN";
@@ -45,6 +45,8 @@ type Props = {
   toolsExpanded?: boolean; onToolsExpanded?: (value: boolean) => void;
   composing?: boolean;
   composerBottomOffset?: number;
+  renderComposerExternally?: boolean;
+  onComposerHiddenChange?: (hidden: boolean) => void;
   specDismissSignal?: number;
   inputLocked?: boolean;
   onComposerLayout?: (height: number) => void;
@@ -110,20 +112,12 @@ export const createConcepts: readonly CreateConcept[] = [
 
 const SCROLL_REVEAL_DELAY_MS = 480;
 
-function configureSpecLayoutTransition(duration: number) {
-  if (typeof LayoutAnimation?.configureNext !== "function") return;
-  LayoutAnimation.configureNext({
-    duration,
-    create: { type: "easeInEaseOut", property: "opacity" },
-    update: { type: "easeInEaseOut" },
-    delete: { type: "easeInEaseOut", property: "opacity" },
-  });
-}
-
 export function CreateConversation({
   toolsExpanded, onToolsExpanded,
   composing = false,
   composerBottomOffset = 0,
+  renderComposerExternally = false,
+  onComposerHiddenChange,
   specDismissSignal = 0,
   inputLocked = false,
   onComposerLayout,
@@ -160,8 +154,10 @@ export function CreateConversation({
   const [suggestionOffset, setSuggestionOffset] = useState(0);
   const [specExpanded, setSpecExpanded] = useState(false);
   const [specCardMounted, setSpecCardMounted] = useState(false);
-  const [pillVisualExpanded, setPillVisualExpanded] = useState(false);
   const [specCardHeight, setSpecCardHeight] = useState(0);
+  const [headerRowWidth, setHeaderRowWidth] = useState(0);
+  const [collapsedSpecWidth, setCollapsedSpecWidth] = useState(0);
+  const [expandedSpecWidth, setExpandedSpecWidth] = useState(0);
   const [composerHeight, setComposerHeight] = useState(64);
   const [composerHidden, setComposerHidden] = useState(false);
   const reducedMotion = useReducedMotion();
@@ -204,8 +200,13 @@ export function CreateConversation({
   const effectiveComposerHidden = !composing && !toolsExpanded && hasMessages && composerHidden;
 
   useEffect(() => {
+    onComposerHiddenChange?.(effectiveComposerHidden);
+  }, [effectiveComposerHidden, onComposerHiddenChange]);
+
+  useEffect(() => {
     const visible = !effectiveComposerHidden;
     if (visible && revealTimer.current) { clearTimeout(revealTimer.current); revealTimer.current = null; }
+    if (renderComposerExternally) return;
     if (reducedMotion) {
       composerAnim.setValue(visible ? 1 : 0);
       return;
@@ -215,7 +216,7 @@ export function CreateConversation({
       duration: visible ? 220 : 180,
       useNativeDriver: true,
     }).start();
-  }, [composerAnim, effectiveComposerHidden, reducedMotion]);
+  }, [composerAnim, effectiveComposerHidden, reducedMotion, renderComposerExternally]);
 
   useEffect(() => () => {
     if (revealTimer.current) clearTimeout(revealTimer.current);
@@ -268,7 +269,6 @@ export function CreateConversation({
   const showSpecVault = Boolean(specVault && specVault.hasSpecs);
   const isSpecExpanded = specExpanded && showSpecVault && !composing;
   if (isSpecExpanded && !specCardMounted) setSpecCardMounted(true);
-  if (isSpecExpanded && !pillVisualExpanded) setPillVisualExpanded(true);
 
   useEffect(() => {
     if (!prevSpecExpandedRef.current && !isSpecExpanded) return;
@@ -284,7 +284,7 @@ export function CreateConversation({
         }),
         Animated.timing(cardProgress, {
           toValue: 1,
-          duration: reducedMotion ? 0 : 190,
+          duration: reducedMotion ? 0 : 180,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: false,
         }),
@@ -295,15 +295,13 @@ export function CreateConversation({
     let restorePillAnim: Animated.CompositeAnimation | null = null;
     const foldCardAnim = Animated.timing(cardProgress, {
       toValue: 0,
-      duration: reducedMotion ? 0 : 140,
+      duration: reducedMotion ? 0 : 130,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
     });
     foldCardAnim.start(({ finished }) => {
       if (!active || !finished) return;
-      if (!reducedMotion) configureSpecLayoutTransition(180);
       setSpecCardMounted(false);
-      setPillVisualExpanded(false);
       restorePillAnim = Animated.timing(pillProgress, {
         toValue: 0,
         duration: reducedMotion ? 0 : 160,
@@ -329,6 +327,26 @@ export function CreateConversation({
     ? (specVault.productKind?.trim() || extractProductShortKind(specVault.title))
     : "";
   const compactRuleText = specChips.slice(0, 2).join(" · ");
+  const maxSpecWidth = headerRowWidth > 0 ? Math.max(120, Math.floor((headerRowWidth - 32) * 0.64)) : 230;
+  const clampedCollapsedW = collapsedSpecWidth > 0 ? Math.min(collapsedSpecWidth, maxSpecWidth) : 0;
+  const clampedExpandedW = expandedSpecWidth > 0 ? Math.min(expandedSpecWidth, maxSpecWidth) : 0;
+  const hasMeasuredSpecWidths = clampedCollapsedW > 0 && clampedExpandedW > 0;
+  const specAnimatedWidth = hasMeasuredSpecWidths
+    ? pillProgress.interpolate({
+        inputRange: [0, 1],
+        outputRange: [clampedCollapsedW, clampedExpandedW],
+      })
+    : undefined;
+  const collapsedLayerOpacity = pillProgress.interpolate({
+    inputRange: [0, 0.45],
+    outputRange: [1, 0],
+    extrapolate: "clamp",
+  });
+  const expandedLayerOpacity = pillProgress.interpolate({
+    inputRange: [0.55, 1],
+    outputRange: [0, 1],
+    extrapolate: "clamp",
+  });
   const pillBackground = pillProgress.interpolate({
     inputRange: [0, 1],
     outputRange: [colors.raisedSurface, colors.ink],
@@ -343,7 +361,7 @@ export function CreateConversation({
   });
   const cardTranslateY = cardProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [-8, 0],
+    outputRange: [-6, 0],
   });
   const cardMaxHeight = cardProgress.interpolate({
     inputRange: [0, 1],
@@ -366,8 +384,14 @@ export function CreateConversation({
       }}
       style={styles.shell}
     >
-      {/* Always-clean designer row: left identity, right readable expandable product + rules pill */}
-      <View style={styles.topHeaderRow}>
+      {/* Always-clean designer row: left identity, right readable expandable product + rules rounded-rect */}
+      <View
+        onLayout={event => {
+          const w = Math.round(event.nativeEvent.layout.width);
+          if (w > 0 && w !== headerRowWidth) setHeaderRowWidth(w);
+        }}
+        style={styles.topHeaderRow}
+      >
         <View style={styles.welcomeHeader}>
           <Pressable
             accessibilityRole="button"
@@ -398,40 +422,96 @@ export function CreateConversation({
         </View>
 
         {showSpecVault && specVault ? (
-          <Pressable
-            testID="spec-vault-button"
-            accessibilityRole="button"
-            accessibilityLabel="已定规格"
-            accessibilityState={{ expanded: isSpecExpanded }}
-            hitSlop={6}
-            onTouchStart={markTouchInsideSpec}
-            onPress={() => {
-              if (!reducedMotion && !specExpanded) configureSpecLayoutTransition(180);
-              setSpecExpanded(open => !open);
-            }}
-            style={({ pressed }) => [styles.specPillButton, pressed && styles.pressed]}
-          >
-            <Animated.View
-              collapsable={false}
-              onTouchStart={markTouchInsideSpec}
-              style={[
-                styles.specPill,
-                { backgroundColor: pillBackground, borderColor: pillBorder },
-              ]}
+          <>
+            {/* Invisible natural-width probes so expand/collapse interpolates exact container width with zero LayoutAnimation ghosting */}
+            <View
+              pointerEvents="none"
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+              style={styles.specMeasureStage}
             >
-              <Text numberOfLines={1} style={[styles.specPillKind, pillVisualExpanded && styles.specPillKindOpen]}>
-                {pillProductLabel}
-              </Text>
-              {pillVisualExpanded ? (
-                <Text numberOfLines={1} style={[styles.specPillRule, styles.specPillRuleOpen]}> · 收起</Text>
-              ) : compactRuleText ? (
-                <Text numberOfLines={1} style={styles.specPillRule}> · {compactRuleText}</Text>
-              ) : null}
-              <Animated.View style={[styles.specPillChevWrap, { transform: [{ rotate: chevronRotate }] }]}>
-                <Text style={[styles.specPillChev, pillVisualExpanded && styles.specPillRuleOpen]}>▾</Text>
+              <View
+                onLayout={event => {
+                  const w = Math.ceil(event.nativeEvent.layout.width);
+                  if (w > 0 && w !== collapsedSpecWidth) setCollapsedSpecWidth(w);
+                }}
+                style={styles.specMeasureBox}
+              >
+                <Text numberOfLines={1} style={styles.specPillKind}>{pillProductLabel}</Text>
+                {compactRuleText ? <Text numberOfLines={1} style={styles.specPillRule}> · {compactRuleText}</Text> : null}
+                <View style={styles.specPillChevWrap}><Text style={styles.specPillChev}>▾</Text></View>
+              </View>
+              <View
+                onLayout={event => {
+                  const w = Math.ceil(event.nativeEvent.layout.width);
+                  if (w > 0 && w !== expandedSpecWidth) setExpandedSpecWidth(w);
+                }}
+                style={styles.specMeasureBox}
+              >
+                <Text numberOfLines={1} style={styles.specPillKind}>{pillProductLabel}</Text>
+                <Text numberOfLines={1} style={styles.specPillRule}> · 收起</Text>
+                <View style={styles.specPillChevWrap}><Text style={styles.specPillChev}>▾</Text></View>
+              </View>
+            </View>
+            <Pressable
+              testID="spec-vault-button"
+              accessibilityRole="button"
+              accessibilityLabel="已定规格"
+              accessibilityState={{ expanded: isSpecExpanded }}
+              hitSlop={6}
+              onTouchStart={markTouchInsideSpec}
+              onPress={() => {
+                setSpecExpanded(open => !open);
+              }}
+              style={({ pressed }) => [styles.specPillButton, pressed && styles.pressed]}
+            >
+              <Animated.View
+                collapsable={false}
+                onTouchStart={markTouchInsideSpec}
+                style={[
+                  styles.specPill,
+                  { backgroundColor: pillBackground, borderColor: pillBorder },
+                  specAnimatedWidth ? { width: specAnimatedWidth } : null,
+                ]}
+              >
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.specLayer,
+                    hasMeasuredSpecWidths && [styles.specLayerAnchored, { width: clampedCollapsedW }],
+                    { opacity: collapsedLayerOpacity },
+                  ]}
+                >
+                  <Text numberOfLines={1} style={styles.specPillKind}>{pillProductLabel}</Text>
+                  {compactRuleText ? <Text numberOfLines={1} style={styles.specPillRule}> · {compactRuleText}</Text> : null}
+                  <Animated.View style={[styles.specPillChevWrap, { transform: [{ rotate: chevronRotate }] }]}>
+                    <Text style={styles.specPillChev}>▾</Text>
+                  </Animated.View>
+                </Animated.View>
+                {hasMeasuredSpecWidths || isSpecExpanded ? (
+                  <Animated.View
+                    pointerEvents="none"
+                    accessible={false}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                    style={[
+                      styles.specLayer,
+                      styles.specLayerAnchored,
+                      hasMeasuredSpecWidths ? { width: clampedExpandedW } : null,
+                      { opacity: expandedLayerOpacity },
+                    ]}
+                  >
+                    <Text numberOfLines={1} style={[styles.specPillKind, styles.specPillKindOpen]}>{pillProductLabel}</Text>
+                    <Text numberOfLines={1} style={[styles.specPillRule, styles.specPillRuleOpen]}> · 收起</Text>
+                    <Animated.View style={[styles.specPillChevWrap, { transform: [{ rotate: chevronRotate }] }]}>
+                      <Text style={[styles.specPillChev, styles.specPillRuleOpen]}>▾</Text>
+                    </Animated.View>
+                  </Animated.View>
+                ) : null}
               </Animated.View>
-            </Animated.View>
-          </Pressable>
+            </Pressable>
+          </>
         ) : null}
       </View>
 
@@ -572,24 +652,26 @@ export function CreateConversation({
         {generating && items.length > 0 ? <ThinkingText /> : null}
       </ScrollView>
 
-      <Animated.View
-        testID="create-composer-container"
-        pointerEvents={effectiveComposerHidden ? "none" : "auto"}
-        style={[
-          styles.floatingComposer,
-          composing && styles.floatingComposerComposing,
-          {
-            bottom: composerBottomOffset,
-            opacity: composerAnim,
-            transform: [{ translateY: composerAnim.interpolate({ inputRange: [0, 1], outputRange: [68, 0] }) }],
-          },
-        ]}
-      >
-        <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} referenceName={referenceName} attachments={attachments} generating={generating}
-          onLayout={handleComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
-          onSubmit={() => onSubmit()} onReference={onReference} voiceHold={voiceHold} onIP={onIP}
-          onClearReference={onClearReference} />
-      </Animated.View>
+      {!renderComposerExternally ? (
+        <Animated.View
+          testID="create-composer-container"
+          pointerEvents={effectiveComposerHidden ? "none" : "auto"}
+          style={[
+            styles.floatingComposer,
+            composing && styles.floatingComposerComposing,
+            {
+              bottom: composerBottomOffset,
+              opacity: composerAnim,
+              transform: [{ translateY: composerAnim.interpolate({ inputRange: [0, 1], outputRange: [68, 0] }) }],
+            },
+          ]}
+        >
+          <CreatePromptComposer toolsExpanded={toolsExpanded} onToolsExpanded={onToolsExpanded} inputLocked={inputLocked} prompt={prompt} referenceName={referenceName} attachments={attachments} generating={generating}
+            onLayout={handleComposerLayout} onFocus={onPromptFocus} onRequestLogin={onRequestLogin} onChange={onPromptChange}
+            onSubmit={() => onSubmit()} onReference={onReference} voiceHold={voiceHold} onIP={onIP}
+            onClearReference={onClearReference} />
+        </Animated.View>
+      ) : null}
     </View>
   );
 }
@@ -610,17 +692,44 @@ const styles = StyleSheet.create({
   messageAvatar: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.softFill },
   inlineIdentity: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 1, minWidth: 0 },
   inlineIdentityName: { fontSize: 13.5, lineHeight: 19, color: colors.ink, fontWeight: "700", flexShrink: 1 },
+  specMeasureStage: {
+    position: "absolute",
+    top: -9999,
+    left: 0,
+    opacity: 0,
+    flexDirection: "row",
+  },
+  specMeasureBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    height: 30,
+    paddingHorizontal: 10,
+  },
   specPillButton: {
     maxWidth: "66%",
     flexShrink: 1,
   },
   specPill: {
+    position: "relative",
+    flexDirection: "row",
+    alignItems: "center",
+    height: 30,
+    borderRadius: radii.xs,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
+  },
+  specLayer: {
     flexDirection: "row",
     alignItems: "center",
     height: 30,
     paddingHorizontal: 10,
-    borderRadius: radii.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+  },
+  specLayerAnchored: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    right: 0,
+    justifyContent: "flex-end",
   },
   specPillKind: {
     fontSize: 12,
@@ -715,7 +824,7 @@ const styles = StyleSheet.create({
   specEditBtn: {
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: radii.pill,
+    borderRadius: radii.xs,
     backgroundColor: colors.ink,
     flexShrink: 0,
   },
@@ -756,16 +865,16 @@ const styles = StyleSheet.create({
   conceptIndexTextSelected: { color: colors.ink },
   conceptName: { ...typography.small, color: colors.ink, fontWeight: "800", flex: 1 },
   conceptTextSelected: { color: colors.inverse },
-  conceptAction: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.surface, borderRadius: radii.pill, paddingHorizontal: 9, paddingVertical: 3, fontWeight: "700" },
+  conceptAction: { ...typography.caption, color: colors.secondaryInk, backgroundColor: colors.surface, borderRadius: radii.xs, paddingHorizontal: 9, paddingVertical: 3, fontWeight: "700" },
   conceptActionSelected: { color: colors.ink, backgroundColor: colors.surface },
   conceptSummary: { ...typography.caption, color: colors.muted, marginTop: 6 },
   conceptSummarySelected: { color: colors.inverseMuted },
   keywordRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: 6 },
-  keyword: { fontSize: 11, lineHeight: 16, color: colors.muted, backgroundColor: colors.surface, borderRadius: radii.pill, paddingHorizontal: 7, paddingVertical: 2 },
+  keyword: { fontSize: 11, lineHeight: 16, color: colors.muted, backgroundColor: colors.surface, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
   keywordSelected: { color: colors.inverseMuted, backgroundColor: "rgba(255,255,255,0.14)" },
   candidateImage: { width: "100%", height: 168, borderRadius: 16, marginTop: 10 },
   messageActions: { minHeight: touchTargets.minimum, flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 },
-  applyButton: { minHeight: 36, borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", marginLeft: "auto" },
+  applyButton: { minHeight: 36, borderRadius: 10, backgroundColor: colors.ink, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", marginLeft: "auto" },
   applyButtonDone: { backgroundColor: colors.successSoft },
   applyButtonText: { ...typography.caption, color: colors.inverse, fontWeight: "700" },
   applyButtonTextDone: { color: colors.success },

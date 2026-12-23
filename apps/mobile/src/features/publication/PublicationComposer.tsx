@@ -104,11 +104,11 @@ export function PublicationComposer({selected,initialLinkedProducts,busy,payload
           {!selected?<>
             <View style={styles.sources}>
               <Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.album(false)} style={({pressed})=>[styles.sourceTile,styles.sourceTileDashed,pressed&&styles.pressed,locked&&styles.disabled]}>
-                <OutlineIcon name="image" size={20} color={colors.secondaryInk}/>
+                <OutlineIcon name="image" size={24} color={colors.secondaryInk}/>
                 <Text numberOfLines={1} style={styles.sourceTitle}>{copy.album}</Text>
               </Pressable>
               <Pressable accessibilityRole="button" disabled={locked} onPress={()=>void media.open("works")} style={({pressed})=>[styles.sourceTile,pressed&&styles.pressed,locked&&styles.disabled]}>
-                <OutlineIcon name="wand" size={20} color={colors.ink}/>
+                <OutlineIcon name="wand" size={24} color={colors.ink}/>
                 <Text numberOfLines={1} style={styles.sourceTitle}>{copy.works}</Text>
               </Pressable>
             </View>
@@ -171,8 +171,8 @@ const styles=StyleSheet.create({
   optionsCard:{backgroundColor:colors.surface,paddingHorizontal:spacing.md,borderRadius:radii.lg,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
   titleWrap:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:colors.line},
   title:{...typography.heading,color:colors.ink,minHeight:50,paddingVertical:spacing.sm},
-  bodyWrap:{flex:1,minHeight:196,paddingTop:spacing.sm,paddingBottom:spacing.xs,justifyContent:"space-between"},
-  body:{...typography.body,color:colors.ink,flex:1,minHeight:164,paddingVertical:spacing.xxs,lineHeight:23},
+  bodyWrap:{flex:1,minHeight:156,paddingTop:spacing.sm,paddingBottom:spacing.xs,justifyContent:"space-between"},
+  body:{...typography.body,color:colors.ink,flex:1,minHeight:124,paddingVertical:spacing.xxs,lineHeight:23},
   counter:{...typography.caption,color:colors.quiet,textAlign:"right",marginTop:spacing.xs},
   mediaTray:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line,paddingTop:spacing.sm + 2},
   mediaSection:{paddingBottom:spacing.sm},
@@ -181,14 +181,14 @@ const styles=StyleSheet.create({
   fallbackBadge:{position:"absolute",left:6,bottom:6,borderRadius:6,paddingHorizontal:6,paddingVertical:2,backgroundColor:"rgba(17,17,17,0.72)"},
   fallbackBadgeText:{...typography.caption,fontSize:10,lineHeight:14,fontWeight:"700",color:colors.inverse},
   sources:{flexDirection:"row",gap:spacing.sm},
-  sourceTile:{flex:1,minWidth:0,minHeight:74,paddingHorizontal:spacing.sm,paddingVertical:spacing.sm,borderRadius:radii.md,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,alignItems:"center",justifyContent:"center",gap:spacing.xs},
+  sourceTile:{flex:1,minWidth:0,minHeight:108,paddingHorizontal:spacing.sm,paddingVertical:spacing.md,borderRadius:radii.sm,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,alignItems:"center",justifyContent:"center",gap:spacing.xs + 2},
   sourceTileDashed:{borderWidth:1,borderStyle:"dashed",borderColor:colors.strongLine,backgroundColor:colors.canvas},
   sourceTitle:{...typography.small,fontWeight:"700",color:colors.ink,flexShrink:1},
   setting:{minHeight:54,flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:spacing.sm,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
   label:{...typography.label,color:colors.ink},hint:{...typography.small,color:colors.muted,flexShrink:1},error:{...typography.small,color:colors.rose,marginTop:spacing.xs},
   footer:{flexDirection:"row",gap:spacing.sm,paddingHorizontal:spacing.md,paddingTop:spacing.sm,paddingBottom:spacing.md,backgroundColor:colors.surface,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:colors.line},
-  draft:{minWidth:104,minHeight:48,paddingHorizontal:spacing.md,justifyContent:"center",alignItems:"center",borderRadius:radii.pill,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
-  publish:{flex:1,minHeight:48,justifyContent:"center",alignItems:"center",borderRadius:radii.pill,backgroundColor:colors.ink},
+  draft:{minWidth:104,minHeight:48,paddingHorizontal:spacing.md,justifyContent:"center",alignItems:"center",borderRadius:radii.sm,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line},
+  publish:{flex:1,minHeight:48,justifyContent:"center",alignItems:"center",borderRadius:radii.sm,backgroundColor:colors.ink},
   publishText:{...typography.label,color:colors.inverse,fontWeight:"800"},publishPending:{opacity:0.35},pressed:{opacity:0.7},disabled:{opacity:0.4},
   visSheet:{paddingHorizontal:spacing.md,paddingTop:spacing.xs,paddingBottom:spacing.lg,gap:spacing.sm},
   visOption:{minHeight:58,paddingHorizontal:spacing.md,paddingVertical:spacing.sm,borderRadius:radii.md,backgroundColor:colors.raisedSurface,borderWidth:StyleSheet.hairlineWidth,borderColor:colors.line,flexDirection:"row",alignItems:"center",gap:spacing.sm},

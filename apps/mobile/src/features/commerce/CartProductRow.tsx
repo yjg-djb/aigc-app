@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-na
 import type { CommerceCartItem } from "../../shared/commerce/commerceTypes";
 import { formatCommerceMoney } from "../../shared/commerce/commercePresentation";
 import { cartCopy as copy } from "../../shared/messages/cart";
-import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
+import { colors, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { CartSwipeRow } from "./CartSwipeRow";
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   details: { flex: 1, minWidth: 0, alignSelf: "flex-start", gap: 4 },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: spacing.xs },
   titleTarget: { flex: 1, minWidth: 0, justifyContent: "center" },
-  manageRemove: { minHeight: 28, paddingHorizontal: spacing.sm, borderRadius: radii.pill, backgroundColor: colors.roseSoft, alignItems: "center", justifyContent: "center" },
+  manageRemove: { minHeight: 28, paddingHorizontal: spacing.sm, borderRadius: 6, backgroundColor: colors.roseSoft, alignItems: "center", justifyContent: "center" },
   manageRemoveText: { ...typography.small, color: colors.rose, fontWeight: "700" },
   name: { ...typography.label, fontSize: 14, lineHeight: 19, color: colors.ink },
   specPill: { alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, backgroundColor: "#F4F5F7" },

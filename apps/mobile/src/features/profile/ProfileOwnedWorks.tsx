@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   cardDetails: { paddingHorizontal: 10, paddingVertical: 8, gap: 3 },
   cardTitle: { ...typography.label, lineHeight: 18, color: colors.ink },
   cardMeta: { ...typography.caption, lineHeight: 18, color: colors.secondaryInk },
-  status: { position: "absolute", left: 8, top: 8, alignSelf: "flex-start", borderRadius: radii.pill, backgroundColor: colors.glass, paddingHorizontal: spacing.xs, paddingVertical: 2, alignItems: "center", justifyContent: "center" },
+  status: { position: "absolute", left: 8, top: 8, alignSelf: "flex-start", borderRadius: 6, backgroundColor: colors.glass, paddingHorizontal: spacing.xs, paddingVertical: 2, alignItems: "center", justifyContent: "center" },
   statusText: { ...typography.caption, lineHeight: 16, color: colors.secondaryInk, fontWeight: "700" },
   videoBadge: { position: "absolute", top: 8, right: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: "rgba(17,19,24,0.52)", alignItems: "center", justifyContent: "center", paddingLeft: 2 },
   meta: { ...typography.utility, color: colors.muted, marginTop: spacing.xs },

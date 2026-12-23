@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.softFill },
   placeholder: { alignItems: "center", justifyContent: "center" }, placeholderText: { ...typography.small, color: colors.muted },
-  action: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
+  action: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.strongLine, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   actionText: { ...typography.label, color: colors.ink },
   remove: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.sm, justifyContent: "center" }, removeText: { ...typography.small, color: colors.muted },
   disabled: { opacity: 0.45 }, pressed: { opacity: 0.65 },

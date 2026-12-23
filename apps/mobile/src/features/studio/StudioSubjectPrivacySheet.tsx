@@ -81,6 +81,6 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   error: { ...typography.small, color: colors.muted, marginTop: spacing.sm },
   footer: { padding: spacing.md },
-  primary: { minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.pill, backgroundColor: colors.ink, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  primary: { minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.sm, backgroundColor: colors.ink, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   primaryText: { ...typography.body, color: colors.inverse, fontWeight: "700" },
 });

@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   choiceTitle: { ...typography.heading, color: colors.ink },
   choiceBody: { ...typography.small, color: colors.secondaryInk, marginTop: spacing.xxs },
   versionText: { ...typography.utility, color: colors.muted, marginTop: spacing.xxs },
-  choiceMark: { minWidth: 46, minHeight: 30, paddingHorizontal: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
+  choiceMark: { minWidth: 46, minHeight: 30, paddingHorizontal: spacing.xs, borderRadius: 6, backgroundColor: colors.softFill, alignItems: "center", justifyContent: "center" },
   choiceMarkSelected: { backgroundColor: colors.ink },
   choiceMarkText: { ...typography.utility, color: colors.muted, fontWeight: "700" },
   choiceMarkTextSelected: { color: colors.inverse },

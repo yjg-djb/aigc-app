@@ -95,5 +95,5 @@ const styles = StyleSheet.create({
   doneBadgeMark: { color: colors.inverse, fontSize: 22, fontWeight: "800" },
   doneHeading: { ...typography.heading, color: colors.ink },
   doneSubtitle: { ...typography.small, color: colors.secondaryInk, textAlign: "center" },
-  doneButton: { width: "100%", minHeight: 48, borderRadius: radii.pill, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
+  doneButton: { width: "100%", minHeight: 48, borderRadius: radii.sm, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center", marginTop: spacing.xs },
 });

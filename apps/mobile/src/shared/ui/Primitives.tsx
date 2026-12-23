@@ -90,7 +90,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.62 },
   sectionHeading: { minHeight: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sectionTitle: { ...typography.heading, color: colors.ink },
-  sectionAction: { ...typography.label, color: colors.muted, backgroundColor: colors.softFill, borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  sectionAction: { ...typography.label, color: colors.muted, backgroundColor: colors.softFill, borderRadius: radii.xs, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   legacySectionTitle: { marginTop: spacing.xl, marginBottom: spacing.md },
   eyebrow: { ...typography.label, color: colors.muted, marginBottom: 2 },
   reservedAction: { minHeight: 54, borderRadius: radii.md, backgroundColor: colors.softFill, paddingHorizontal: spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },

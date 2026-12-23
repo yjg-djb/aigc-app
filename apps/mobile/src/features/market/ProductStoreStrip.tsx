@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, gap: spacing.xxs },
   name: { ...typography.label, color: colors.ink },
   verified: { ...typography.small, color: colors.muted },
-  enter: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.pill, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.ink, flexDirection: "row", alignItems: "center", gap: spacing.xxs },
+  enter: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, borderRadius: radii.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.ink, flexDirection: "row", alignItems: "center", gap: spacing.xxs },
   enterText: { ...typography.small, color: colors.ink, fontWeight: "700" },
   pressed: { opacity: 0.62 },
 });

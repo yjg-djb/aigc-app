@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   inAppActions: { flexGrow: 1 },
   formHeading: { gap: spacing.xs },
   formTitle: { ...typography.title, color: colors.ink },
-  primary: { minHeight: 52, paddingHorizontal: spacing.lg, borderRadius: radii.pill, backgroundColor: colors.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  primary: { minHeight: 52, paddingHorizontal: spacing.lg, borderRadius: radii.sm, backgroundColor: colors.ink, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
   primaryText: { ...typography.heading, fontSize: 16, color: colors.inverse },
   dimmed: { opacity: 0.55 },
   secondary: { minHeight: 48, paddingVertical: spacing.sm, justifyContent: "center", alignItems: "center" },

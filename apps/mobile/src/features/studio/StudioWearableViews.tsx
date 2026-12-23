@@ -23,7 +23,7 @@ export function StudioWearableViews({ details, selected, disabled, onSelect }: {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: spacing.xs, paddingHorizontal: spacing.xs },
   choice: { minHeight: touchTargets.minimum, paddingHorizontal: spacing.md, justifyContent: "center", alignItems: "center",
-    borderRadius: radii.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
+    borderRadius: radii.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   selected: { backgroundColor: colors.ink, borderColor: colors.ink },
   label: { ...typography.small, color: colors.ink }, selectedLabel: { color: colors.inverse },
 });

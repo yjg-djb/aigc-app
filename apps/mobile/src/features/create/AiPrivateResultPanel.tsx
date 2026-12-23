@@ -25,6 +25,6 @@ const styles = StyleSheet.create({
   card: { padding: spacing.lg, gap: spacing.sm, backgroundColor: colors.surface, borderRadius: radii.xl },
   title: { ...typography.heading, color: colors.ink }, body: { ...typography.body, color: colors.muted }, small: { ...typography.small, color: colors.muted },
   image: { width: "100%", aspectRatio: 1, borderRadius: radii.sm, backgroundColor: colors.softFill },
-  action: { minHeight: touchTargets.minimum, padding: spacing.sm, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink, borderRadius: radii.pill },
+  action: { minHeight: touchTargets.minimum, padding: spacing.sm, alignItems: "center", justifyContent: "center", backgroundColor: colors.ink, borderRadius: radii.sm },
   actionText: { ...typography.body, color: colors.inverse, fontWeight: "700", textAlign: "center" }, secondary: { backgroundColor: colors.softFill }, secondaryText: { color: colors.ink }, disabled: { opacity: 0.45 }, pressed: { opacity: 0.78 },
 });

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, PanResponder, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { useBackOverrideInvoker } from "./BackOverrideContext";
@@ -16,6 +16,7 @@ type SwipeBackBindings = {
   reducedMotion: boolean;
   onBack: () => void;
   invokeBackOverride: () => boolean;
+  schedulePostCommitReset: () => void;
 };
 
 function springBackToRest(value: Animated.Value, reducedMotion: boolean) {
@@ -48,6 +49,7 @@ function createSwipeBackController(translateX: Animated.Value) {
     reducedMotion: false,
     onBack: () => undefined,
     invokeBackOverride: () => false,
+    schedulePostCommitReset: () => undefined,
   };
 
   const stop = () => {
@@ -98,8 +100,8 @@ function createSwipeBackController(translateX: Animated.Value) {
         if (!state.invokeBackOverride()) state.onBack();
       };
       if (state.reducedMotion) {
-        translateX.setValue(0);
         triggerBack();
+        state.schedulePostCommitReset();
         return;
       }
       const remaining = Math.max(0, safeWidth - Math.max(0, dx));
@@ -114,8 +116,10 @@ function createSwipeBackController(translateX: Animated.Value) {
       anim.start(({ finished }) => {
         if (activeAnim === anim) activeAnim = null;
         if (!finished) return;
-        translateX.setValue(0);
+        // Keep the swiped-away card parked off-screen at `safeWidth` while React commits the route pop;
+        // only reset to 0 after commit if this SwipeBackContainer stays mounted for the previous route.
         triggerBack();
+        state.schedulePostCommitReset();
       });
     },
     terminate() {
@@ -145,10 +149,28 @@ export function SwipeBackContainer({
   const invokeBackOverride = useBackOverrideInvoker();
   const [translateX] = useState(() => new Animated.Value(0));
   const [controller] = useState(() => createSwipeBackController(translateX));
+  const [postCommitReset, setPostCommitReset] = useState(0);
+  const pendingResetRef = useRef(false);
 
   useLayoutEffect(() => {
-    controller.bind({ disabled, width, reducedMotion, onBack, invokeBackOverride });
+    controller.bind({
+      disabled,
+      width,
+      reducedMotion,
+      onBack,
+      invokeBackOverride,
+      schedulePostCommitReset: () => {
+        pendingResetRef.current = true;
+        setPostCommitReset(v => v + 1);
+      },
+    });
   }, [controller, disabled, invokeBackOverride, onBack, reducedMotion, width]);
+
+  useLayoutEffect(() => {
+    if (!pendingResetRef.current) return;
+    pendingResetRef.current = false;
+    controller.reset();
+  }, [controller, postCommitReset]);
 
   useEffect(() => {
     if (disabled) controller.reset();

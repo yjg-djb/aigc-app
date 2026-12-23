@@ -406,7 +406,7 @@ const styles = StyleSheet.create({
   followBadge: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.railLike, borderWidth: 1.5, borderColor: colors.inverse, alignItems: "center", justifyContent: "center" },
   authorRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs, flexWrap: "wrap" },
   authorLink: { paddingVertical: 2, justifyContent: "center", alignSelf: "flex-start" }, authorScreen: { flex: 1, backgroundColor: colors.canvas },
-  aiBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.pill, backgroundColor: "rgba(17, 24, 39, 0.56)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255, 255, 255, 0.28)" },
+  aiBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: "rgba(17, 24, 39, 0.56)", borderWidth: StyleSheet.hairlineWidth, borderColor: "rgba(255, 255, 255, 0.28)" },
   aiBadgeText: { fontSize: 11, lineHeight: 15, fontWeight: "600", color: "rgba(255, 255, 255, 0.92)" },
   inverse: { ...typography.heading, color: colors.inverse }, muted: { ...typography.small, color: colors.inverseMuted },
   bottom: { position: "absolute", left: 0, right: 0, bottom: 0, maxHeight: "46%" },

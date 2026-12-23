@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0 },
   label: { ...typography.body, color: colors.ink, fontWeight: "500" },
   detail: { ...typography.small, color: colors.muted, flexShrink: 1, textAlign: "right" },
-  statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radii.pill },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   statusBadgeText: { ...typography.caption, fontWeight: "600" },
   statusNote: { ...typography.small, color: colors.muted, paddingHorizontal: 15, paddingBottom: 10 },
   error: { ...typography.small, color: colors.rose, paddingHorizontal: 15, paddingBottom: 10 },
