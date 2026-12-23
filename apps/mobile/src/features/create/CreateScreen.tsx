@@ -36,7 +36,7 @@ import { CreateViewSwipe } from "./CreateViewSwipe";
 import { CanvasProgress } from "../../shared/ui/CanvasProgress";
 import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
-import { useAndroidKeyboardGap } from "../../shared/layout/useKeyboardHeight.ts";
+import { useAndroidKeyboardGap, useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
 import { CreateCanvasPreview } from "./CreateCanvasPreview";
 import { useCreationKeyboardDismiss } from "./useCreationKeyboardDismiss";
 import { CanvasImage } from "../../shared/ui/CanvasImage.tsx";
@@ -52,7 +52,7 @@ import {
   type CreateConversationItem,
   type CreateSpecVault,
 } from "./CreateConversation";
-import { CreatePromptComposer } from "./CreatePromptComposer";
+import { CreateFloatingComposer } from "./CreateFloatingComposer";
 import type { ChatVersionEntry } from "./ChatVersionChip.tsx";
 import { CreateConfirmSheet } from "./CreateConfirmSheet.tsx";
 import {
@@ -122,6 +122,7 @@ function CreationWorkspace({ binding, ...props }: ScreenProps & { binding: strin
 function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmedProduct, onDisplay, onActivityChange, localPreview, initialTemplate, initialHeroHeight, promptSpecsOnLoad, openDraftsToken, lastDraftsTokenRef, registry, workspaceKey, resumeId, onChoose, initialNotice, designerName, onDesignerName, designerAvatarUri, onDesignerAvatarUri }: ScreenProps & {
   lastDraftsTokenRef: { current: number }; localPreview: boolean; initialHeroHeight?: number; promptSpecsOnLoad: boolean; registry: CreationWorkspaceRegistry; workspaceKey: string; resumeId?: string; initialNotice: string; designerName: string; onDesignerName: (value: string) => void; designerAvatarUri: string | null; onDesignerAvatarUri: (uri: string | null) => void; onChoose: (template: CreateTemplate, draftId?: string, notice?: string, promptSpecs?: boolean, fromHeight?: number) => void;
 }) {
+  const screenFocused = useContext(ScreenFocusContext);
   const screenActive = useScreenActivity();
   const session = useMobileSession();
   const boundary = resolveAiTaskSession(session);
@@ -219,6 +220,10 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
   const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("recommended");
   const [avatarPanelOpen, setAvatarPanelOpen] = useState(false);
   const [toolsExpanded, setToolsExpanded] = useState(false);
+  // iOS: drive the floating composer on the native GPU thread in lockstep with UIKit's keyboard animation,
+  // avoiding root KeyboardAvoidingView paddingBottom + Fabric LayoutAnimation lag.
+  const useIosNativeLift = Platform.OS === "ios" && screenFocused && panel === null && !templatePickerOpen && !draftsOpen && !confirmSheetOpen;
+  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout } = useKeyboardLift(0, useIosNativeLift);
   const [localPrompt, setLocalPrompt] = useState("");
   const prompt = localPreview ? localPrompt : designer.draft;
   const setPrompt = localPreview ? setLocalPrompt : designer.setDraft;
@@ -574,7 +579,12 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
     <View {...keyboardDismiss.panHandlers} onAccessibilityEscape={keyboardDismiss.dismiss} ref={keyboardGapRef} collapsable={false} onLayout={onKeyboardGapLayout}
       style={[styles.screen, keyboardGap > 0 && { paddingBottom: keyboardGap }]}>
       {draftNotice ? <View accessibilityLiveRegion="polite" accessibilityRole="text" style={styles.notice}>{draftNotice === aiCopy.designSaved ? <AppIcon color={colors.inverse} name="check" size={13} /> : null}<Text style={styles.noticeText}>{draftNotice}</Text></View> : null}
-      <View onLayout={event => setAvailableHeight(event.nativeEvent.layout.height)} style={styles.content}>
+      <View
+        ref={iosLiftRootRef}
+        collapsable={false}
+        onLayout={event => { setAvailableHeight(event.nativeEvent.layout.height); onIosLiftRootLayout(event); }}
+        style={styles.content}
+      >
         <CreateCanvasPreview label={canvasCopy.canvasOnly} width={previewSize.width} height={previewSize.height} initialHeight={initialHeroHeight} availableHeight={availableHeight}
           composerHeight={composerHeight} editing={keyboardVisible} onTouchStart={() => setSpecDismissSignal(n => n + 1)} style={styles.hero}>
           {useNativeTemplatePager ? (
@@ -690,7 +700,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           onComposerHiddenChange={setComposerHidden}
           specDismissSignal={specDismissSignal}
           onComposerLayout={setComposerHeight}
-          onPromptFocus={() => { setRestCanvas({ width: viewport.width, height: heroHeight }); setToolsExpanded(false); }}
+          onPromptFocus={() => { setRestCanvas(current => (current.width === viewport.width && current.height === heroHeight ? current : { width: viewport.width, height: heroHeight })); setToolsExpanded(false); }}
           onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
           localPreview={localPreview}
           serviceMessage={!templateReady ? shopTemplateCopy.selectFirst : boundary.status !== "ready" ? shopTemplateCopy.login : live.loading || designer.loading ? shopTemplateCopy.connecting : designer.error ?? live.error ?? shopTemplateCopy.ready}
@@ -726,39 +736,29 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           onPress={() => setToolsExpanded(false)} style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
         {canDismissComposer ? <Pressable accessibilityRole="button" accessibilityLabel={overlayCopy.dismissKeyboard}
           testID="create-dismiss-keyboard" onPress={keyboardDismiss.dismiss}
-          style={[StyleSheet.absoluteFill, { bottom: composerHeight + spacing.xxs }]} /> : null}
-        {/* Dock composer directly on CreateScreen's bottom edge so iOS KeyboardAvoidingView moves it synchronously with zero delayed onLayout lift */}
-        <Animated.View
-          testID="create-composer-container"
-          pointerEvents={composerHidden && !keyboardVisible && !toolsExpanded ? "none" : "auto"}
-          style={[
-            styles.floatingComposer,
-            keyboardVisible && styles.floatingComposerComposing,
-            {
-              opacity: composerAnim,
-              transform: [{ translateY: composerAnim.interpolate({ inputRange: [0, 1], outputRange: [68, 0] }) }],
-            },
-          ]}
-        >
-          <CreatePromptComposer
-            toolsExpanded={toolsExpanded}
-            onToolsExpanded={setToolsExpanded}
-            inputLocked={!!resumeId && designer.loading}
-            prompt={prompt}
-            referenceName={referenceName}
-            attachments={<MaterialSelection controller={materials} composer />}
-            generating={localPreview ? generating : boundary.status === "ready" && !designer.error && !live.error && (designer.busy || designer.session?.status === "queued" || designer.session?.status === "running" || waitingForGeneration)}
-            onLayout={setComposerHeight}
-            onFocus={() => { setRestCanvas({ width: viewport.width, height: heroHeight }); setToolsExpanded(false); }}
-            onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
-            onChange={setPrompt}
-            onSubmit={() => submitPrompt()}
-            onReference={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.album(true); }}
-            voiceHold={voiceHold}
-            onIP={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.open("ip"); }}
-            onClearReference={() => setReferenceName("")}
-          />
-        </Animated.View>
+          style={[StyleSheet.absoluteFill, { bottom: composerHeight + (useIosNativeLift ? iosKeyboardInset : 0) + spacing.xxs }]} /> : null}
+        <CreateFloatingComposer
+          composerAnim={composerAnim}
+          hidden={composerHidden && !keyboardVisible && !toolsExpanded}
+          composing={keyboardVisible}
+          iosKeyboardLift={useIosNativeLift ? iosKeyboardLift : undefined}
+          toolsExpanded={toolsExpanded}
+          onToolsExpanded={setToolsExpanded}
+          inputLocked={!!resumeId && designer.loading}
+          prompt={prompt}
+          referenceName={referenceName}
+          attachments={<MaterialSelection controller={materials} composer />}
+          generating={localPreview ? generating : boundary.status === "ready" && !designer.error && !live.error && (designer.busy || designer.session?.status === "queued" || designer.session?.status === "running" || waitingForGeneration)}
+          onLayout={setComposerHeight}
+          onFocus={() => { setRestCanvas(current => (current.width === viewport.width && current.height === heroHeight ? current : { width: viewport.width, height: heroHeight })); setToolsExpanded(false); }}
+          onRequestLogin={!localPreview && session.status !== "authenticated" ? onOpenAccount : undefined}
+          onChange={setPrompt}
+          onSubmit={() => submitPrompt()}
+          onReference={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.album(true); }}
+          voiceHold={voiceHold}
+          onIP={() => { if (session.status !== "authenticated") { onOpenAccount(); return; } void materials.open("ip"); }}
+          onClearReference={() => setReferenceName("")}
+        />
       </View>
 
       <VoiceHoldOverlay hold={voiceHold} />
@@ -846,23 +846,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.darkGlass,
   },
   compareBadgeText: { fontSize: 11, lineHeight: 15, color: colors.inverse, fontWeight: "600" },
-  floatingComposer: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: colors.surface,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.line,
-    zIndex: 25,
-  },
-  floatingComposerComposing: {
-    shadowColor: "#000000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 8,
-  },
   accountPressed: { opacity: 0.68 },
   centeredModalRoot: { justifyContent: "center", paddingHorizontal: 24 },
   notice: { position: "absolute", top: 6, left: spacing.xl, right: spacing.xl, zIndex: 90, minHeight: touchTargets.minimum, borderRadius: 10, backgroundColor: colors.darkGlass, flexDirection: "row", gap: spacing.xs, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },

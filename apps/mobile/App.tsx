@@ -180,6 +180,9 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
   const selectedOrderId = activeRouteEntry?.route === "order-detail" || activeRouteEntry?.route === "after-sales" ? activeRouteEntry.orderId : "";
   const immersive = (!activeRoute && activeEntry === "discover") || activeRoute === "product-detail" || activeRoute === "content-detail" || activeRoute === "public-content-detail" || activeRoute === "store-detail";
   const pureSurface = activeRoute === "login";
+  // On iOS Create tab, drive the floating composer on the native GPU thread via useKeyboardLift
+  // instead of root KeyboardAvoidingView paddingBottom + LayoutAnimation (which lags behind the keyboard on RN 0.86 Fabric).
+  const createNativeKeyboard = Platform.OS === "ios" && !activeRoute && activeEntry === "create";
 
   useLayoutEffect(() => {
     mounted.current = true;
@@ -639,7 +642,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
         barStyle={immersive ? "light-content" : "dark-content"}
         backgroundColor={immersive ? colors.ink : pureSurface ? colors.surface : colors.canvas}
       />
-      <KeyboardAvoidingView keyboardVerticalOffset={keyboardVerticalOffset} behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
+      <KeyboardAvoidingView enabled={!createNativeKeyboard} keyboardVerticalOffset={keyboardVerticalOffset} behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.root, immersive && styles.immersiveRoot]}>
         <View pointerEvents={activeRoute ? "none" : "auto"} accessibilityElementsHidden={Boolean(activeRoute)} importantForAccessibility={activeRoute ? "no-hide-descendants" : "auto"} style={styles.screen}>
           <RetainedEntry selected={activeEntry === "discover"} focused={activeEntry === "discover" && !activeRoute}>{discoverScreen}</RetainedEntry>
           <RetainedEntry selected={activeEntry === "market"} focused={activeEntry === "market" && !activeRoute}>{marketScreen}</RetainedEntry>
@@ -700,7 +703,7 @@ function ConsumerApp({ loginNavigation, linkReplayGuard, linkStorage, readInitia
           >
             <BottomEntryBar active={activeEntry} badges={mobileApiConfiguration.status === "configured" ? {} : { market: cartCount, profile: 3 }} onSelect={navigateEntry} />
           </View>
-        ) : activeRoute && !keyboardVisible ? (
+        ) : (activeRoute && !keyboardVisible) || (createNativeKeyboard && keyboardVisible) ? (
           <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={{ height: bottomBarHeight }} />
         ) : null}
         {navigationNotice ? <View style={styles.navigationNotice}><NavigationStatusNotice message={navigationNotice} onDismiss={() => setNavigationNotice(null)} /></View> : null}

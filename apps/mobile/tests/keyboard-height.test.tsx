@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, expect, it } from "vitest";
-import { Dimensions, emitKeyboard, keyboardListeners, Platform } from "./native-test-boundary.tsx";
+import { afterEach, expect, it, vi } from "vitest";
+import { Animated, Dimensions, emitKeyboard, keyboardListeners, Platform } from "./native-test-boundary.tsx";
 import { useAndroidKeyboardGap, useKeyboardLift } from "../src/shared/layout/useKeyboardHeight.ts";
 
 type Measured = { current: unknown };
@@ -149,5 +149,40 @@ it("iOS hide stays at rest when a trailing frame change arrives before keyboardD
   expect(lift(hook).lift.current).toBe(0);
   expect(lift(hook).inset).toBe(0);
   act(() => emitKeyboard(false));
+  hook.unmount();
+});
+
+it("iOS deduplicates identical keyboardWillChangeFrame targets without restarting lift animation", () => {
+  const timingSpy = vi.spyOn(Animated, "timing");
+  const hook = renderHook(() => useKeyboardLift(0));
+  lift(hook).rootRef.current = view(59, 691);
+  act(() => lift(hook).onRootLayout(layout(691)));
+  act(() => emitKeyboard(true, 336, 508));
+  expect(lift(hook).lift.current).toBe(-242);
+  expect(timingSpy).toHaveBeenCalledTimes(1);
+  const sameFrame = { endCoordinates: { height: 336, screenY: 508 }, duration: 250 };
+  act(() => { for (const listener of keyboardListeners.get("keyboardWillChangeFrame") ?? []) listener(sameFrame); });
+  expect(timingSpy).toHaveBeenCalledTimes(1);
+  const tallerFrame = { endCoordinates: { height: 380, screenY: 464 }, duration: 250 };
+  act(() => { for (const listener of keyboardListeners.get("keyboardWillChangeFrame") ?? []) listener(tallerFrame); });
+  expect(timingSpy).toHaveBeenCalledTimes(2);
+  expect(lift(hook).lift.current).toBe(-286);
+  act(() => emitKeyboard(false));
+  timingSpy.mockRestore();
+  hook.unmount();
+});
+
+it("disabling useKeyboardLift resets lift and inset and ignores keyboard events until re-enabled", () => {
+  const hook = renderHook(({ enabled }) => useKeyboardLift(0, enabled), { initialProps: { enabled: true } });
+  lift(hook).rootRef.current = view(59, 691);
+  act(() => lift(hook).onRootLayout(layout(691)));
+  act(() => emitKeyboard(true, 336, 508));
+  expect(lift(hook).lift.current).toBe(-242);
+  expect(lift(hook).inset).toBe(242);
+  hook.rerender({ enabled: false });
+  expect(lift(hook).lift.current).toBe(0);
+  expect(lift(hook).inset).toBe(0);
+  act(() => emitKeyboard(true, 336, 508));
+  expect(lift(hook).lift.current).toBe(0);
   hook.unmount();
 });

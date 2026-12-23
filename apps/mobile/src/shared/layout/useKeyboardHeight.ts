@@ -37,7 +37,7 @@ function androidBottomBar() {
  * build 24 the composer stayed half under the keyboard. Attach `rootRef` and `onRootLayout` to the modal root. The
  * lift is the larger of (a) the root's bottom minus the keyboard's top edge, both on screen, and (b) the reported
  * height plus the navigation bar, less what the window already gave back (its shrink). A resized window must not be lifted twice. */
-export function useKeyboardLift(offset = 0) {
+export function useKeyboardLift(offset = 0, enabled = true) {
   const [lift] = useState(() => new Animated.Value(0));
   const [inset, setInset] = useState(0);
   const [androidKeyboard, setAndroidKeyboard] = useState<AndroidKeyboard>({ height: 0, top: null });
@@ -48,9 +48,18 @@ export function useKeyboardLift(offset = 0) {
   const rootBottom = useRef<number | null>(null);
   const measurement = useRef(0);
   const refreshIOS = useRef<(() => void) | null>(null);
+  const lastIOSApplied = useRef<{ visible: boolean; target: number } | null>(null);
   useEffect(() => () => { measurement.current++; }, []);
 
   useEffect(() => {
+    if (!enabled) {
+      keyboardShown.current = false;
+      lastIOSApplied.current = null;
+      lift.setValue(0);
+      setInset(current => (current === 0 ? current : 0));
+      setAndroidKeyboard(current => (current.height === 0 && current.top === null ? current : { height: 0, top: null }));
+      return;
+    }
     if (Platform.OS === "ios") {
       let lastFrame: KeyboardEvent | undefined;
       const apply = (event: KeyboardEvent | undefined, visible: boolean, measured = false) => {
@@ -59,7 +68,11 @@ export function useKeyboardLift(offset = 0) {
         keyboardShown.current = keyboard > 0;
         const top = keyboardTop(event), bottom = rootBottom.current;
         const overlap = top !== null && bottom !== null ? Math.max(0, bottom - top) : keyboard;
-        const target = keyboard > 0 ? overlap - offset : 0;
+        const target = keyboard > 0 ? Math.max(0, overlap - offset) : 0;
+        if (lastIOSApplied.current && lastIOSApplied.current.visible === visible && lastIOSApplied.current.target === target) {
+          return;
+        }
+        lastIOSApplied.current = { visible, target };
         const duration = !measured && event?.duration && event.duration > 0 ? event.duration : 0;
         Animated.timing(lift, { toValue: target === 0 ? 0 : -target, duration, easing: keyboardEasing, useNativeDriver: true }).start();
         setInset(Math.max(0, target));
@@ -73,10 +86,10 @@ export function useKeyboardLift(offset = 0) {
     const show = Keyboard.addListener("keyboardDidShow", event => { keyboardShown.current = true; setAndroidKeyboard({ height: keyboardHeight(event), top: keyboardTop(event) }); });
     const hide = Keyboard.addListener("keyboardDidHide", () => { keyboardShown.current = false; setAndroidKeyboard({ height: 0, top: null }); });
     return () => { show.remove(); hide.remove(); };
-  }, [lift, offset]);
+  }, [enabled, lift, offset]);
 
   useEffect(() => {
-    if (Platform.OS === "ios") return;
+    if (!enabled || Platform.OS === "ios") return;
     let target = 0;
     if (androidKeyboard.height > 0) {
       const shrink = Math.max(0, restingHeight.current - root.height);
@@ -86,7 +99,22 @@ export function useKeyboardLift(offset = 0) {
     }
     Animated.timing(lift, { toValue: target === 0 ? 0 : -target, duration: ANDROID_LIFT_MS, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
     setInset(Math.max(0, target));
-  }, [androidKeyboard, root, lift, offset]);
+  }, [androidKeyboard, enabled, root, lift, offset]);
+
+  const measureRoot = useCallback((heightHint?: number) => {
+    const ticket = ++measurement.current;
+    rootRef.current?.measureInWindow?.((_x, y, _width, height) => {
+      if (ticket !== measurement.current || !Number.isFinite(y) || !Number.isFinite(height) || height <= 0) return;
+      const changed = rootBottom.current !== y + height;
+      rootBottom.current = y + height;
+      if (Platform.OS === "ios") { if (changed) refreshIOS.current?.(); }
+      else setRoot(current => current.bottom === y + height ? current : { height: heightHint ?? current.height, bottom: y + height });
+    });
+  }, []);
+
+  useEffect(() => {
+    if (enabled && Platform.OS === "ios") measureRoot();
+  }, [enabled, measureRoot]);
 
   /** The modal root's height and its bottom on screen; its largest keyboard-free height is the resting height
    * (the APP is portrait only). */
@@ -95,15 +123,8 @@ export function useKeyboardLift(offset = 0) {
     if (!Number.isFinite(next) || next <= 0) return;
     if (!keyboardShown.current) restingHeight.current = Math.max(restingHeight.current, next);
     setRoot(current => current.height === next ? current : { height: next, bottom: current.bottom });
-    const ticket = ++measurement.current;
-    rootRef.current?.measureInWindow?.((_x, y, _width, height) => {
-      if (ticket !== measurement.current || !Number.isFinite(y) || !Number.isFinite(height) || height <= 0) return;
-      const changed = rootBottom.current !== y + height;
-      rootBottom.current = y + height;
-      if (Platform.OS === "ios") { if (changed) refreshIOS.current?.(); }
-      else setRoot(current => current.bottom === y + height ? current : { height: next, bottom: y + height });
-    });
-  }, []);
+    measureRoot(next);
+  }, [measureRoot]);
 
   return { lift, inset, rootRef, onRootLayout };
 }
