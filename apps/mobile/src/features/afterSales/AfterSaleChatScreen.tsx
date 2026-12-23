@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { AfterSaleEvidence, AfterSaleMessage, AfterSaleRequest, AfterSaleType } from "../../../../../clients/after-sales/contract.ts";
 import { pickAlbumFile, readAlbumImageBytes } from "../../platform/media/materials/albumPicker.ts";
@@ -10,6 +10,7 @@ import { afterSalesLifecycle as copy } from "../../shared/messages/afterSales.ts
 import { consumerPages } from "../../shared/messages/consumerPages.ts";
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { useAndroidKeyboardGap, useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
+import { KeyboardSyncView } from "../../shared/layout/KeyboardSyncView.tsx";
 import { DetailHeader } from "../../shared/ui/DetailHeader";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon";
 import { RemoteImage } from "../../shared/ui/RemoteImage.tsx";
@@ -65,7 +66,7 @@ export function AfterSaleChatScreen({
   const scrollRef = useRef<ScrollView | null>(null);
   const { ref: keyboardGapRef, onLayout: onKeyboardGapLayout, gap: keyboardGap } = useAndroidKeyboardGap();
   const useIosNativeLift = Platform.OS === "ios" && !CLOSED_CHAT_STATUSES.includes(item.status);
-  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout } = useKeyboardLift(0, useIosNativeLift);
+  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout, nativeSyncId: iosKeyboardSyncId } = useKeyboardLift(0, useIosNativeLift, 0);
   useEffect(() => {
     if (useIosNativeLift && iosKeyboardInset > 0) {
       scrollRef.current?.scrollToEnd({ animated: true });
@@ -280,9 +281,9 @@ export function AfterSaleChatScreen({
         <View testID="after-sale-chat-closed" style={styles.closedBar}>
           <Text style={styles.closedText}>该售后已进入退款处理或已结束，沟通窗口已关闭</Text>
         </View>
-      ) : (
-        <Animated.View style={[styles.composerBar, useIosNativeLift && { transform: [{ translateY: iosKeyboardLift }] }]}>
-          {useIosNativeLift ? <View pointerEvents="none" style={styles.composerBackdrop} /> : null}
+      ) : useIosNativeLift ? (
+        <KeyboardSyncView nativeSyncId={iosKeyboardSyncId} lift={iosKeyboardLift} style={styles.composerBar}>
+          <View pointerEvents="none" style={styles.composerBackdrop} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="上传图片凭证"
@@ -314,7 +315,41 @@ export function AfterSaleChatScreen({
           >
             <Text style={styles.sendText}>{sending ? "发送中" : "发送"}</Text>
           </Pressable>
-        </Animated.View>
+        </KeyboardSyncView>
+      ) : (
+        <View style={styles.composerBar}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="上传图片凭证"
+            disabled={uploading || sending}
+            onPress={() => void uploadPhoto()}
+            style={({ pressed }) => [styles.uploadButton, (uploading || sending) && styles.disabled, pressed && styles.pressed]}
+          >
+            <Text style={styles.uploadPlus}>{uploading ? "…" : "+"}</Text>
+          </Pressable>
+          <TextInput
+            accessibilityLabel="售后沟通输入框"
+            value={draft}
+            onChangeText={setDraft}
+            onSubmitEditing={() => { if (!sending && draft.trim().length >= 1) void send(); }}
+            editable={!sending}
+            maxLength={1000}
+            placeholder="给商家留言或补充说明…"
+            placeholderTextColor={colors.muted}
+            returnKeyType="send"
+            style={styles.input}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="发送消息"
+            accessibilityState={{ disabled: sending || draft.trim().length < 1 }}
+            disabled={sending || draft.trim().length < 1}
+            onPress={() => void send()}
+            style={({ pressed }) => [styles.sendButton, (sending || draft.trim().length < 1) && styles.disabled, pressed && styles.pressed]}
+          >
+            <Text style={styles.sendText}>{sending ? "发送中" : "发送"}</Text>
+          </Pressable>
+        </View>
       )}
     </View>
   );

@@ -1009,6 +1009,30 @@
         "QR scans to the exact public target",
         "Android clipboard and image export parity"
       ]
+    },
+    {
+      "id": "ios-keyboard-sync",
+      "priority": "P1",
+      "status": "approved",
+      "platforms": [
+        "ios"
+      ],
+      "ownedModulePath": "modules/keyboard-sync",
+      "implementationPolicy": "Owned first-party Expo Module over Apple UIKit keyboard frame notifications (modules/keyboard-sync). Zero third-party SDKs, zero network or privacy permissions. Runs synchronously on the iOS main thread inside UIKit's keyboard CATransaction using UIKeyboardAnimationCurveUserInfoKey (curve << 16) to eliminate React Native Fabric JS-bridge keyboard lift lag across bottom composers and modal sheets.",
+      "officialDocs": [
+        "https://developer.apple.com/documentation/uikit/uiresponder/1621609-keyboardwillchangeframenotificat",
+        "https://developer.apple.com/documentation/uikit/uiview/1622451-animate"
+      ],
+      "fallback": "Automatically falls back to useKeyboardLift native-driver Animated.timing on Android, non-native Expo runtimes, and DOM tests.",
+      "reviewTriggers": [
+        "iOS UIKit keyboard notification or animation curve behavior change",
+        "Expo Modules Core or React Native Fabric major upgrade"
+      ],
+      "requiredEvidence": [
+        "EAS production-ios cloud compilation succeeds with zero Swift warnings/errors",
+        "Create composer, comments sheet, chat screens, and modal sheets rise in 0ms lockstep with iOS keyboard",
+        "Interactive keyboard dismissal, tab switching, and modal close reset view transforms cleanly"
+      ]
     }
   ]
 }

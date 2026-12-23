@@ -1,11 +1,12 @@
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { SheetSurface } from "../../shared/ui/AppModal";
 import type { ReactNode } from "react";
-import { Animated, Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { colors, radii, shadows, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
+import { KeyboardSyncView } from "../../shared/layout/KeyboardSyncView.tsx";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { zhCN } from "../../shared/messages/zh-CN";
 import { createStudioOverlays } from "../../shared/messages/createStudioOverlays.zh-CN";
@@ -46,7 +47,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
   const reducedMotion = useReducedMotion();
   const viewport = useWindowDimensions();
   const layoutPolicy = resolveMobileLayoutPolicy(viewport);
-  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(0, visible);
+  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout, nativeSyncId } = useKeyboardLift(0, visible, 0);
   const sheetMaxHeight = keyboardInset > 0
     ? Math.max(240, Math.round(viewport.height - keyboardInset - 80))
     : layoutPolicy.sheetMaxHeight;
@@ -54,7 +55,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
     <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
       <View ref={keyboardRootRef} collapsable={false} onLayout={onKeyboardRootLayout} style={styles.modalRoot}>
         <Pressable accessibilityLabel={closeLabel} accessibilityRole="button" onPress={onClose} style={styles.scrim} />
-        <Animated.View style={{ transform: [{ translateY: keyboardLift }] }}>
+        <KeyboardSyncView nativeSyncId={nativeSyncId} lift={keyboardLift}>
         <SheetSurface accessibilityViewIsModal style={[styles.sheet, { maxHeight: sheetMaxHeight }]}>
           <View style={styles.handle} />
           <View style={[styles.sheetHeader, styles.pickerHeader]}>
@@ -97,7 +98,7 @@ export function StudioPreviewPicker({ visible, subjectId, scene, sourceMode, onC
           <Pressable accessibilityRole="button" onPress={onClose} style={styles.applyButton}><Text style={styles.applyText}>应用并返回预览</Text></Pressable>
         </SheetSurface>
         {keyboardInset > 0 ? <View pointerEvents="none" style={styles.sheetBackdrop} /> : null}
-        </Animated.View>
+        </KeyboardSyncView>
       </View>
     </Modal>
   );

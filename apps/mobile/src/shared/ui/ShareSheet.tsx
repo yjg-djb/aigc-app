@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 
 import type { ShareTarget } from "../../platform/sharing/sharingContract.ts";
 import { useShareFlow, type ShareContact, type ShareFlowOutcome } from "../../platform/sharing/useShareFlow.ts";
 import { useReducedMotion } from "../accessibility/useReducedMotion";
 import { useKeyboardLift } from "../layout/useKeyboardHeight.ts";
+import { KeyboardSyncView } from "../layout/KeyboardSyncView.tsx";
 import { resolveMobileLayoutPolicy } from "../layout/mobileLayoutPolicy";
 import { zhCN } from "../messages/zh-CN";
 import { ACTIVE_NAVIGATION_APPEARANCE, type SheetAppearance } from "../theme/sheetAppearance.ts";
@@ -54,7 +55,7 @@ export function ShareSheet({
   const reducedMotion = useReducedMotion();
   const viewport = useWindowDimensions();
   const layout = resolveMobileLayoutPolicy(viewport);
-  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(0, visible);
+  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout, nativeSyncId } = useKeyboardLift(0, visible, 0);
   const sheetMaxHeight = keyboardInset > 0
     ? Math.max(220, Math.round(viewport.height - keyboardInset - 80))
     : layout.sheetMaxHeight;
@@ -211,7 +212,7 @@ export function ShareSheet({
     <AppModal animationType={reducedMotion ? "none" : "slide"} onRequestClose={onClose} transparent visible={visible}>
       <View ref={keyboardRootRef} collapsable={false} onLayout={onKeyboardRootLayout} style={styles.root}>
         <Pressable accessibilityLabel={copy.close} accessibilityRole="button" onPress={onClose} style={[styles.scrim, dark && styles.scrimDark]} />
-        <Animated.View style={[styles.sheetLiftWrap, { transform: [{ translateY: keyboardLift }] }]}>
+        <KeyboardSyncView nativeSyncId={nativeSyncId} lift={keyboardLift} style={styles.sheetLiftWrap}>
         <SheetKeyboardSurface enabled={false} accessibilityViewIsModal style={[styles.sheet, dark && styles.sheetDark, { maxHeight: sheetMaxHeight }]}>
           <View style={styles.content}>
             <View style={styles.header}>
@@ -388,7 +389,7 @@ export function ShareSheet({
           </View>
         </SheetKeyboardSurface>
         {keyboardInset > 0 ? <View pointerEvents="none" style={[styles.sheetBackdrop, dark && styles.sheetBackdropDark]} /> : null}
-        </Animated.View>
+        </KeyboardSyncView>
 
         {/* Full poster preview overlay inside Share Modal */}
         {subMode?.kind === "poster" ? (

@@ -5,6 +5,7 @@ import { nativeEvents, emitKeyboard, Keyboard, keyboardListeners, Linking } from
 import type { useMobileSession } from "../src/platform/auth/MobileSessionProvider";
 vi.mock("../src/platform/payments/mainAlipayBridge.ts", () => ({ mainAlipayBridge: null }));
 vi.mock("../src/platform/media/voice/mainVoiceInput.ts", () => ({ mainVoiceInput: null }));
+vi.mock("../src/platform/runtime/registerMainKeyboardSync.ts", () => ({ registerMainKeyboardSync: () => undefined }));
 
 type SessionFixture = ReturnType<typeof useMobileSession>;
 const harness = vi.hoisted(() => {

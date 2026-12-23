@@ -1,15 +1,16 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { Animated, Dimensions, emitKeyboard, keyboardListeners, Platform } from "./native-test-boundary.tsx";
+import { Dimensions, emitKeyboard, keyboardListeners, Platform, Animated } from "./native-test-boundary.tsx";
 import { useAndroidKeyboardGap, useKeyboardLift } from "../src/shared/layout/useKeyboardHeight.ts";
+import { registerNativeKeyboardSync } from "../src/shared/layout/keyboardSyncBridge.ts";
 
 type Measured = { current: unknown };
-type Lift = { lift: { current: number }; inset: number; rootRef: Measured; onRootLayout: (event: { nativeEvent: { layout: { height: number } } }) => void };
+type Lift = { lift: { current: number }; inset: number; rootRef: Measured; onRootLayout: (event: { nativeEvent: { layout: { height: number } } }) => void; nativeSyncId: string | null };
 const lift = (hook: { result: { current: unknown } }) => hook.result.current as unknown as Lift;
 const layout = (height: number) => ({ nativeEvent: { layout: { height } } });
 /** A native view whose window frame is (0, y, 390, height). */
 const view = (y: number, height: number) => ({ measureInWindow: (callback: (x: number, y: number, width: number, height: number) => void) => callback(0, y, 390, height) });
-afterEach(() => { Platform.OS = "ios"; Dimensions.metrics.window = { width: 390, height: 844 }; });
+afterEach(() => { Platform.OS = "ios"; Dimensions.metrics.window = { width: 390, height: 844 }; registerNativeKeyboardSync(null); });
 
 it("iOS: the composer rises from the keyboard event itself, by the keyboard height less the sheet's own padding (iOS 31, 2026-11-09)", () => {
   const hook = renderHook(() => useKeyboardLift(16));
@@ -184,5 +185,31 @@ it("disabling useKeyboardLift resets lift and inset and ignores keyboard events 
   expect(lift(hook).inset).toBe(0);
   act(() => emitKeyboard(true, 336, 508));
   expect(lift(hook).lift.current).toBe(0);
+  hook.unmount();
+});
+
+it("iOS delegates transform animation to the native IdoKeyboardSync bridge when registered and still tracks inset", () => {
+  const register = vi.fn();
+  const unregister = vi.fn();
+  const timingSpy = vi.spyOn(Animated, "timing");
+  registerNativeKeyboardSync({ register, unregister });
+
+  const hook = renderHook(({ enabled }) => useKeyboardLift(6, enabled, 10), { initialProps: { enabled: true } });
+  const syncId = lift(hook).nativeSyncId;
+  expect(syncId).toMatch(/^ido-kb-sync-\d+$/);
+  expect(register).toHaveBeenCalledExactlyOnceWith(syncId, 10);
+
+  lift(hook).rootRef.current = view(47, 763);
+  act(() => lift(hook).onRootLayout(layout(763)));
+  act(() => emitKeyboard(true, 336, 508));
+  expect(timingSpy).not.toHaveBeenCalled();
+  expect(lift(hook).inset).toBe(296);
+
+  hook.rerender({ enabled: false });
+  expect(unregister).toHaveBeenCalledExactlyOnceWith(syncId);
+  expect(lift(hook).nativeSyncId).toBeNull();
+  expect(lift(hook).inset).toBe(0);
+
+  timingSpy.mockRestore();
   hook.unmount();
 });

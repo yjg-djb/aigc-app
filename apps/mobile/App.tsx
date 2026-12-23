@@ -75,6 +75,7 @@ import { colors } from "./src/shared/theme/tokens";
 import { BottomEntryBar } from "./src/shared/ui/BottomEntryBar";
 import { NavigationStatusNotice, type NavigationStatusMessage } from "./src/shared/ui/NavigationStatusNotice";
 import { privateImageFetch } from "./src/platform/network/privateImageFetch.ts";
+import { registerMainKeyboardSync } from "./src/platform/runtime/registerMainKeyboardSync.ts";
 import { registerPrivateImageTransport } from "./src/shared/api/mobileApi.ts";
 
 import { MarketBrowseCacheProvider } from "./src/shared/catalog/MarketBrowseCacheProvider.tsx";
@@ -83,6 +84,7 @@ import { MainVideoProvider } from "./src/platform/media/video/MainVideoProvider.
 import { StartupPrivacyGate } from "./src/features/legal/StartupPrivacyGate.tsx";
 
 registerPrivateImageTransport(privateImageFetch);
+registerMainKeyboardSync();
 
 export default function App() {
   return <StartupPrivacyGate><MainVideoProvider><MobileSessionProvider><ConsumerSessionNavigation /></MobileSessionProvider></MainVideoProvider></StartupPrivacyGate>;

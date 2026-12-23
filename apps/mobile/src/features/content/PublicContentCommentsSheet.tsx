@@ -13,6 +13,7 @@ import type { ContentReportCategory } from "../../shared/content/publicContentRe
 import type { PublicContent, PublicContentComment } from "../../shared/content/publicContentTypes.ts";
 import { commentsMediaLayout } from "./commentsMediaLayout.ts";
 import { useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
+import { KeyboardSyncView } from "../../shared/layout/KeyboardSyncView.tsx";
 import { ACTIVE_NAVIGATION_APPEARANCE } from "../../shared/theme/sheetAppearance.ts";
 import { colors, motion, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens.ts";
 import { OutlineIcon } from "../../shared/ui/OutlineIcon.tsx";
@@ -63,7 +64,7 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
   // Match the creation composer's keyboard gap: screen bottom padding + composer padding.
   // Keep the comment field's own size and the keyboard-hidden sheet layout unchanged.
   const composerKeyboardGap = spacing.xxs + spacing.xs;
-  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(spacing.md - composerKeyboardGap);
+  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout, nativeSyncId } = useKeyboardLift(spacing.md - composerKeyboardGap, visible, composerKeyboardGap);
   const comments = usePublicContentComments(content.id, visible, onContentChange);
   const draftScope=`${content.id}:${comments.sessionStatus}:${comments.sessionBinding??"anonymous"}`;
   // Closing invalidates reads/writes immediately, but the native exit animation still displays this sheet.
@@ -277,13 +278,13 @@ export function PublicContentCommentsSheet({ content, visible, onClose, onConten
           {/* Rises with the keyboard on the native driver (no layout pass, so it keeps pace with the keyboard). The list
               keeps its frame; its content gains the same bottom padding so the last comments scroll clear of the composer,
               and the backdrop below the composer keeps the list from showing between it and the keyboard. */}
-          <Animated.View style={[styles.composer, { transform: [{ translateY: keyboardLift }] }]}>
+          <KeyboardSyncView nativeSyncId={nativeSyncId} lift={keyboardLift} style={styles.composer}>
             <View pointerEvents="none" style={styles.composerBackdrop} />
             <TextInput accessibilityLabel="评论内容" editable={authenticated && !busy && !retryPendingComment} maxLength={1_000} multiline onChangeText={setDraft} placeholder={authenticated ? "说点什么…" : "登录后评论"} placeholderTextColor={colors.quiet} style={styles.input} value={draft} />
             {authenticated
               ? <Pressable accessibilityRole="button" accessibilityState={{ disabled: !draft.trim() || busy }} disabled={!draft.trim() || busy} onPress={() => void submit()} accessibilityLabel={comments.mutation.busy ? "提交中" : retryPendingComment ? "重试发送评论" : "提交评论"} style={[styles.sendTarget, (!draft.trim() || busy) && styles.sendDisabled]}><View style={styles.sendSurface}>{comments.mutation.busy ? <ActivityIndicator color={colors.inverse} /> : <OutlineIcon name="send" size={20} color={colors.inverse} />}</View></Pressable>
               : <Pressable accessibilityRole="button" disabled={comments.sessionBusy} onPress={() => { onClose(); void comments.authenticate(); }} style={[styles.send, comments.sessionBusy && styles.sendDisabled]}><Text style={styles.sendText}>登录</Text></Pressable>}
-          </Animated.View>
+          </KeyboardSyncView>
         </View>
         </SheetKeyboardSurface>
         </Animated.View>

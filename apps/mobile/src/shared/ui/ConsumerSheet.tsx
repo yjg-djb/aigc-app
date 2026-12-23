@@ -1,9 +1,10 @@
 import { AppModal as Modal } from "./AppModal";
 import { SheetSurface } from "./AppModal";
 import type { PropsWithChildren } from "react";
-import { Animated, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useReducedMotion } from "../accessibility/useReducedMotion";
 import { useKeyboardLift } from "../layout/useKeyboardHeight.ts";
+import { KeyboardSyncView } from "../layout/KeyboardSyncView.tsx";
 import { resolveMobileLayoutPolicy } from "../layout/mobileLayoutPolicy";
 import { colors, radii, spacing, touchTargets, typography } from "../theme/tokens";
 import { AppIcon } from "./AppIcon";
@@ -15,7 +16,7 @@ export function ConsumerSheet({ visible, onClose, title, children, expanded = fa
   const viewport = useWindowDimensions();
   const layout = resolveMobileLayoutPolicy(viewport);
   const reduced = useReducedMotion();
-  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout } = useKeyboardLift(0, visible);
+  const { lift: keyboardLift, inset: keyboardInset, rootRef: keyboardRootRef, onRootLayout: onKeyboardRootLayout, nativeSyncId } = useKeyboardLift(0, visible, 0);
   const keyboardBudget = Math.max(220, Math.round(viewport.height - keyboardInset - 80));
   const preferredPercent = expanded ? layout.sheetMaxHeight : layout.compactSheetMaxHeight;
   const sheetSizeStyle = fit
@@ -24,7 +25,7 @@ export function ConsumerSheet({ visible, onClose, title, children, expanded = fa
   return <Modal transparent visible={visible} animationType={reduced ? "none" : "slide"} onRequestClose={onClose}>
     <View ref={keyboardRootRef} collapsable={false} onLayout={onKeyboardRootLayout} style={styles.root}>
       <Pressable accessibilityRole="button" accessibilityLabel={`关闭${title}`} style={styles.scrim} onPress={onClose} />
-      <Animated.View style={[styles.sheetLiftWrap, { transform: [{ translateY: keyboardLift }] }]}>
+      <KeyboardSyncView nativeSyncId={nativeSyncId} lift={keyboardLift} style={styles.sheetLiftWrap}>
         <SheetSurface accessibilityViewIsModal style={[styles.sheet, sheetSizeStyle]}>
           <View style={styles.handle} />
           <View style={styles.header}>
@@ -34,7 +35,7 @@ export function ConsumerSheet({ visible, onClose, title, children, expanded = fa
           <View testID="consumer-sheet-body" style={fit ? styles.fitBody : styles.body}>{children}</View>
         </SheetSurface>
         {keyboardInset > 0 ? <View pointerEvents="none" style={styles.sheetBackdrop} /> : null}
-      </Animated.View>
+      </KeyboardSyncView>
     </View>
   </Modal>;
 }

@@ -9,7 +9,7 @@ import { designerSessionCopy } from "../../shared/messages/designerSession.zh-CN
 import { creationProgressLabel } from "../agents/generationProgress.ts";
 import { AppModal as Modal } from "../../shared/ui/AppModal";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Animated, FlatList, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Animated, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
@@ -37,6 +37,7 @@ import { CanvasProgress } from "../../shared/ui/CanvasProgress";
 import { canvasExperienceCopy as experience } from "../../shared/messages/canvasExperience";
 import { useKeyboardVisible } from "../../shared/layout/useKeyboardVisible";
 import { useAndroidKeyboardGap, useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
+import { KeyboardSyncView } from "../../shared/layout/KeyboardSyncView.tsx";
 import { CreateCanvasPreview } from "./CreateCanvasPreview";
 import { useCreationKeyboardDismiss } from "./useCreationKeyboardDismiss";
 import { CanvasImage } from "../../shared/ui/CanvasImage.tsx";
@@ -223,8 +224,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
   // iOS: drive the floating composer on the native GPU thread in lockstep with UIKit's keyboard animation,
   // avoiding root KeyboardAvoidingView paddingBottom + Fabric LayoutAnimation lag.
   const useIosNativeLift = Platform.OS === "ios" && screenFocused && panel === null && !templatePickerOpen && !draftsOpen && !confirmSheetOpen;
-  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout } = useKeyboardLift(0, useIosNativeLift);
-  const { lift: designerKeyboardLift, rootRef: designerKeyboardRootRef, onRootLayout: onDesignerKeyboardRootLayout } = useKeyboardLift(Math.round(viewport.height * 0.22), screenActive && panel === "designer");
+  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout, nativeSyncId: iosKeyboardSyncId } = useKeyboardLift(0, useIosNativeLift, 0);
+  const { lift: designerKeyboardLift, rootRef: designerKeyboardRootRef, onRootLayout: onDesignerKeyboardRootLayout, nativeSyncId: designerKeyboardSyncId } = useKeyboardLift(Math.round(viewport.height * 0.22), screenActive && panel === "designer", 24);
   const [localPrompt, setLocalPrompt] = useState("");
   const prompt = localPreview ? localPrompt : designer.draft;
   const setPrompt = localPreview ? setLocalPrompt : designer.setDraft;
@@ -743,6 +744,7 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
           hidden={composerHidden && !keyboardVisible && !toolsExpanded}
           composing={keyboardVisible}
           iosKeyboardLift={useIosNativeLift ? iosKeyboardLift : undefined}
+          iosKeyboardSyncId={useIosNativeLift ? iosKeyboardSyncId : null}
           toolsExpanded={toolsExpanded}
           onToolsExpanded={setToolsExpanded}
           inputLocked={!!resumeId && designer.loading}
@@ -774,7 +776,8 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
       </Modal>
 
       <Modal animationType={reducedMotion ? "none" : panel === "designer" ? "fade" : "slide"} onRequestClose={() => setPanel(null)} transparent visible={screenActive && panel !== null}>
-        <View ref={designerKeyboardRootRef} collapsable={false} onLayout={onDesignerKeyboardRootLayout} accessibilityViewIsModal style={[styles.modalRoot, panel === "designer" && styles.centeredModalRoot]}>
+        <KeyboardAvoidingView accessibilityViewIsModal enabled={false} behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.modalRoot}>
+          <View ref={designerKeyboardRootRef} collapsable={false} onLayout={onDesignerKeyboardRootLayout} style={[styles.modalRoot, panel === "designer" && styles.centeredModalRoot]}>
           <Pressable accessibilityLabel="关闭创作面板" accessibilityRole="button" onPress={() => setPanel(null)} style={styles.scrim} />
           {panel === "attributes" ? selectedTemplate.productId && !localPreview
             ? <ProductAttributePanel
@@ -789,8 +792,9 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
               />
             : <AttributePanel value={attributes} title={selectedTemplate.title} onChange={(key, value) => setAttributes({ ...attributes, [key]: value })} onClose={() => setPanel(null)} /> : null}
           {panel === "reference" ? <ReferencePanel error={referenceError} onError={() => setReferenceError(true)} onRetry={() => setReferenceError(false)} onUse={(name) => { setReferenceName(name); setPanel(null); }} /> : null}
-          {panel === "designer" ? <Animated.View style={{ width: "100%", transform: [{ translateY: designerKeyboardLift }] }}><DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /></Animated.View> : null}
-        </View>
+          {panel === "designer" ? <KeyboardSyncView nativeSyncId={designerKeyboardSyncId} lift={designerKeyboardLift} style={styles.designerLiftWrap}><DesignerPanel name={designerName} onSave={onDesignerName} onClose={() => setPanel(null)} /></KeyboardSyncView> : null}
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal animationType={reducedMotion ? "none" : "slide"} onRequestClose={() => { if (saveState === "idle") setConfirmSheetOpen(false); }} transparent visible={screenActive && confirmSheetOpen}>
@@ -849,6 +853,7 @@ const styles = StyleSheet.create({
   compareBadgeText: { fontSize: 11, lineHeight: 15, color: colors.inverse, fontWeight: "600" },
   accountPressed: { opacity: 0.68 },
   centeredModalRoot: { justifyContent: "center", paddingHorizontal: 24 },
+  designerLiftWrap: { width: "100%" },
   notice: { position: "absolute", top: 6, left: spacing.xl, right: spacing.xl, zIndex: 90, minHeight: touchTargets.minimum, borderRadius: 10, backgroundColor: colors.darkGlass, flexDirection: "row", gap: spacing.xs, alignItems: "center", justifyContent: "center", paddingHorizontal: 10 },
   noticeText: { ...typography.utility, color: colors.inverse, fontWeight: "900", textAlign: "center" },
   modalRoot: { flex: 1, justifyContent: "flex-end" },

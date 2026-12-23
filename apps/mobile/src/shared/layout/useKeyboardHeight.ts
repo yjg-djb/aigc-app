@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Easing, Keyboard, Platform, StatusBar, type KeyboardEvent, type LayoutChangeEvent, type View } from "react-native";
+import { getNativeKeyboardSync } from "./keyboardSyncBridge.ts";
 
-/** iOS drives the keyboard with a private spring curve; this bezier follows it closely. */
-const keyboardEasing = typeof Easing?.bezier === "function" ? Easing.bezier(0.38, 0.7, 0.125, 1) : undefined;
+/** High-initial-velocity approximation of iOS keyboard Curve 7 for non-native fallbacks. */
+const keyboardEasing = typeof Easing?.bezier === "function" ? Easing.bezier(0.10, 0.76, 0.55, 0.96) : undefined;
 const ANDROID_LIFT_MS = 160;
+let nextKeyboardSyncId = 0;
 
 type AndroidKeyboard = { height: number; top: number | null };
 
@@ -37,11 +39,12 @@ function androidBottomBar() {
  * build 24 the composer stayed half under the keyboard. Attach `rootRef` and `onRootLayout` to the modal root. The
  * lift is the larger of (a) the root's bottom minus the keyboard's top edge, both on screen, and (b) the reported
  * height plus the navigation bar, less what the window already gave back (its shrink). A resized window must not be lifted twice. */
-export function useKeyboardLift(offset = 0, enabled = true) {
+export function useKeyboardLift(offset = 0, enabled = true, nativeExtraGap = 0) {
   const [lift] = useState(() => new Animated.Value(0));
   const [inset, setInset] = useState(0);
   const [androidKeyboard, setAndroidKeyboard] = useState<AndroidKeyboard>({ height: 0, top: null });
   const [root, setRoot] = useState({ height: 0, bottom: 0 });
+  const [syncId] = useState(() => `ido-kb-sync-${++nextKeyboardSyncId}`);
   const rootRef = useRef<View>(null);
   const restingHeight = useRef(0);
   const keyboardShown = useRef(false);
@@ -49,7 +52,17 @@ export function useKeyboardLift(offset = 0, enabled = true) {
   const measurement = useRef(0);
   const refreshIOS = useRef<(() => void) | null>(null);
   const lastIOSApplied = useRef<{ visible: boolean; target: number } | null>(null);
+  const nativeBridge = enabled && Platform.OS === "ios" ? getNativeKeyboardSync() : null;
+  const nativeSyncId = nativeBridge ? syncId : null;
   useEffect(() => () => { measurement.current++; }, []);
+
+  useEffect(() => {
+    if (!nativeBridge || !nativeSyncId) return;
+    nativeBridge.register(nativeSyncId, nativeExtraGap);
+    return () => {
+      nativeBridge.unregister(nativeSyncId);
+    };
+  }, [nativeBridge, nativeExtraGap, nativeSyncId]);
 
   useEffect(() => {
     if (!enabled) {
@@ -73,8 +86,10 @@ export function useKeyboardLift(offset = 0, enabled = true) {
           return;
         }
         lastIOSApplied.current = { visible, target };
-        const duration = !measured && event?.duration && event.duration > 0 ? event.duration : 0;
-        Animated.timing(lift, { toValue: target === 0 ? 0 : -target, duration, easing: keyboardEasing, useNativeDriver: true }).start();
+        if (!nativeBridge) {
+          const duration = !measured && event?.duration && event.duration > 0 ? event.duration : 0;
+          Animated.timing(lift, { toValue: target === 0 ? 0 : -target, duration, easing: keyboardEasing, useNativeDriver: true }).start();
+        }
         setInset(Math.max(0, target));
       };
       refreshIOS.current = () => { if (keyboardShown.current) apply(lastFrame, true, true); };
@@ -86,7 +101,7 @@ export function useKeyboardLift(offset = 0, enabled = true) {
     const show = Keyboard.addListener("keyboardDidShow", event => { keyboardShown.current = true; setAndroidKeyboard({ height: keyboardHeight(event), top: keyboardTop(event) }); });
     const hide = Keyboard.addListener("keyboardDidHide", () => { keyboardShown.current = false; setAndroidKeyboard({ height: 0, top: null }); });
     return () => { show.remove(); hide.remove(); };
-  }, [enabled, lift, offset]);
+  }, [enabled, lift, nativeBridge, offset]);
 
   useEffect(() => {
     if (!enabled || Platform.OS === "ios") return;
@@ -126,7 +141,7 @@ export function useKeyboardLift(offset = 0, enabled = true) {
     measureRoot(next);
   }, [measureRoot]);
 
-  return { lift, inset, rootRef, onRootLayout };
+  return { lift, inset, rootRef, onRootLayout, nativeSyncId };
 }
 
 /** Android, main window: the root KeyboardAvoidingView compares its own frame (which starts below the status bar)

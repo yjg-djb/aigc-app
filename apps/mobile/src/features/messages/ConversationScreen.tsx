@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, FlatList, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { FlatList, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { createSessionBoundFingerprintIdempotencyKey, createSessionBoundIdempotencyKey } from "../../platform/network/idempotencyKey.ts";
 import { isMobileApiError } from "../../platform/network/apiError.ts";
 import { DetailHeader } from "../../shared/ui/DetailHeader.tsx";
 import { useAndroidKeyboardGap, useKeyboardLift } from "../../shared/layout/useKeyboardHeight.ts";
+import { KeyboardSyncView } from "../../shared/layout/KeyboardSyncView.tsx";
 import { colors, radii, spacing, typography } from "../../shared/theme/tokens.ts";
 import { messageCenterCopy as copy } from "../../shared/messages/messageCenterCopy.ts";
 import type { ConversationMessage, ConversationPage, MessageTarget } from "../../shared/messages/messageCenterTypes.ts";
@@ -35,9 +36,9 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   // Android: lifts the reply bar clear of the keyboard where the root avoidance falls short (main window).
   const { ref: keyboardGapRef, onLayout: onKeyboardGapLayout, gap: keyboardGap } = useAndroidKeyboardGap();
-  // iOS: drive the reply composer on the native GPU thread in lockstep with UIKit's keyboard animation.
+  // iOS: drive the reply composer on the native main thread in lockstep with UIKit's keyboard animation.
   const useIosNativeLift = Platform.OS === "ios" && active;
-  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout } = useKeyboardLift(0, useIosNativeLift);
+  const { lift: iosKeyboardLift, inset: iosKeyboardInset, rootRef: iosLiftRootRef, onRootLayout: onIosLiftRootLayout, nativeSyncId: iosKeyboardSyncId } = useKeyboardLift(0, useIosNativeLift, 0);
   useEffect(() => {
     if (useIosNativeLift && iosKeyboardInset > 0 && atBottom.current) {
       list.current?.scrollToEnd({ animated: true });
@@ -103,12 +104,16 @@ export function ConversationScreen({ id, onBack, onOpenTarget }: { readonly id: 
         <View style={[styles.line, item.mine && styles.mine]}><MessageAvatar name={item.mine ? "我" : detail?.peer.name} /><View style={[styles.bubble, item.mine && styles.myBubble]}><Text selectable style={[styles.body, item.mine && styles.myBody]}>{item.body}</Text></View></View>
       </View>} />
     {failure || pending?.status === "unconfirmed" ? <MessageFeedback error={failure ?? copy.sendFailure} onRetry={() => { if (pending) void send(); else void older(); }} /> : null}
-    {detail && !detail.canSend ? <Text style={styles.contextHint}>{copy.unavailable}</Text> : <Animated.View style={[styles.composer, useIosNativeLift && { transform: [{ translateY: iosKeyboardLift }] }]}>
-      {useIosNativeLift ? <View pointerEvents="none" style={styles.composerBackdrop} /> : null}
+    {detail && !detail.canSend ? <Text style={styles.contextHint}>{copy.unavailable}</Text> : useIosNativeLift ? <KeyboardSyncView nativeSyncId={iosKeyboardSyncId} lift={iosKeyboardLift} style={styles.composer}>
+      <View pointerEvents="none" style={styles.composerBackdrop} />
       <TextInput accessibilityLabel={copy.replyLabel} placeholder={copy.reply} placeholderTextColor={colors.muted} value={pending?.body ?? draft} onChangeText={setDraft}
         editable={!pending} multiline maxLength={1000} style={styles.input} />
       <MessageButton primary label={sending ? copy.sending : pending ? copy.resend : copy.send} disabled={!active || sending || !(pending?.body ?? draft).trim() || !detail?.canSend} onPress={() => { void send(); }} />
-    </Animated.View>}
+    </KeyboardSyncView> : <View style={styles.composer}>
+      <TextInput accessibilityLabel={copy.replyLabel} placeholder={copy.reply} placeholderTextColor={colors.muted} value={pending?.body ?? draft} onChangeText={setDraft}
+        editable={!pending} multiline maxLength={1000} style={styles.input} />
+      <MessageButton primary label={sending ? copy.sending : pending ? copy.resend : copy.send} disabled={!active || sending || !(pending?.body ?? draft).trim() || !detail?.canSend} onPress={() => { void send(); }} />
+    </View>}
   </View>;
 }
 const styles = StyleSheet.create({
