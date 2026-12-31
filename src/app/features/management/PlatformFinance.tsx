@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useInRouterContext, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, Download, FileSpreadsheet, Plus, RefreshCw, Scale, Upload } from "lucide-react";
 
 import { apiRequest } from "../../services/httpClient";
@@ -110,16 +111,60 @@ export function resolvePlatformFinanceTab(search: string): PlatformFinanceTab {
   return "batches";
 }
 
-export function PlatformFinance({
-  canManage,
-  permissions,
-}: {
+interface PlatformFinanceProps {
   canManage: boolean;
   permissions?: readonly string[] | null;
-}) {
-  const [tab, setTab] = useState<PlatformFinanceTab>(() =>
-    typeof window === "undefined" ? "batches" : resolvePlatformFinanceTab(window.location.search),
-  );
+}
+
+export function PlatformFinance(props: PlatformFinanceProps) {
+  const inRouter = useInRouterContext();
+  return inRouter
+    ? <PlatformFinanceInRouter {...props} />
+    : <PlatformFinanceInner {...props} locationSearch={typeof window === "undefined" ? "" : window.location.search} />;
+}
+
+function PlatformFinanceInRouter(props: PlatformFinanceProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const syncTab = useCallback((next: PlatformFinanceTab) => {
+    const params = new URLSearchParams(location.search);
+    if (next === "batches") params.delete("tab");
+    else params.set("tab", next);
+    params.delete("channel");
+    const searchStr = params.toString();
+    navigate({ pathname: location.pathname, search: searchStr ? `?${searchStr}` : "", hash: location.hash }, { replace: true });
+  }, [location.hash, location.pathname, location.search, navigate]);
+  return <PlatformFinanceInner {...props} locationSearch={location.search} onSyncTab={syncTab} />;
+}
+
+function PlatformFinanceInner({
+  canManage,
+  permissions,
+  locationSearch,
+  onSyncTab,
+}: PlatformFinanceProps & { locationSearch: string; onSyncTab?: (next: PlatformFinanceTab) => void }) {
+  const [tab, setTab] = useState<PlatformFinanceTab>(() => resolvePlatformFinanceTab(locationSearch));
+  const [prevSearch, setPrevSearch] = useState(locationSearch);
+  if (prevSearch !== locationSearch) {
+    setPrevSearch(locationSearch);
+    setTab(resolvePlatformFinanceTab(locationSearch));
+  }
+
+  const switchTab = (next: PlatformFinanceTab) => {
+    setTab(next);
+    if (onSyncTab) {
+      onSyncTab(next);
+    } else if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        if (next === "batches") url.searchParams.delete("tab");
+        else url.searchParams.set("tab", next);
+        url.searchParams.delete("channel");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      } catch { /* ignore history sync failure */ }
+    }
+  };
+
   return (
     <section data-console-layout="flush" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
@@ -135,7 +180,7 @@ export function PlatformFinance({
               key={id}
               type="button"
               aria-pressed={tab === id}
-              onClick={() => setTab(id)}
+              onClick={() => switchTab(id)}
               className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3.5 text-[13px] transition ${tab === id ? "bg-slate-900 font-semibold text-white shadow-sm" : "font-medium text-slate-600 hover:text-slate-900"}`}
             >
               <Icon size={13} aria-hidden="true" />
@@ -308,7 +353,7 @@ function BatchQueue({ status, onStatusChange, canManage }: { status: string; onS
                       {item.store_name && <p className="font-mono text-[11px] text-slate-400">{item.store_id.slice(0, 8)}</p>}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3">
-                      <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[item.status] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
+                      <span className={`inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[item.status] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
                         {managementLabel(item.status)}
                       </span>
                     </td>
@@ -569,7 +614,7 @@ function StatementItems({ statement, canManage }: { statement: Statement; canMan
                 <tr key={item.id} className="hover:bg-slate-50/60">
                   <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900">{item.provider_reference || "渠道记录缺失"}</td>
                   <td className="px-3 py-3 text-xs">
-                    <span className={`inline-block rounded-full border px-2.5 py-0.5 font-semibold ${item.difference_type === "matched" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+                    <span className={`inline-block rounded-md border px-2.5 py-0.5 font-semibold ${item.difference_type === "matched" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
                       {managementLabel(item.difference_type)}
                     </span>
                   </td>
@@ -679,7 +724,7 @@ function AdjustmentQueue({ status, onStatusChange, canManage }: { status: string
               {items.map(item => (
                 <tr key={item.id} className="hover:bg-slate-50/60">
                   <td className="whitespace-nowrap px-4 py-3">
-                    <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[item.status] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
+                    <span className={`inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[item.status] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
                       {managementLabel(item.status)}
                     </span>
                   </td>

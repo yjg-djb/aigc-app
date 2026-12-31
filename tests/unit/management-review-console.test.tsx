@@ -25,7 +25,7 @@ describe("platform product review console layout",()=>{
     expect(screen.getByRole("button",{name:/队列中的另一件/u})).toBeInTheDocument(); // Queue stays on screen.
     await user.click(within(panel).getByRole("button",{name:"审核并上架"}));
     await waitFor(()=>expect(catalog.reviewProduct).toHaveBeenCalledWith(first.id,"approve","",first.current_review_version_id,expect.stringMatching(/^[0-9a-f-]{36}$/u)));
-    expect(await screen.findByText(/商品审核回执已确认/u)).toHaveAttribute("role","status");
+    expect(await screen.findByText(/商品已审核通过/u)).toHaveAttribute("role","status");
     await waitFor(()=>expect(screen.queryByRole("complementary",{name:"商品审核详情"})).toBeNull());
   });
 

@@ -64,7 +64,7 @@ export function PublicationSettings({ canConfigure }: { canConfigure: boolean })
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-sm font-bold text-slate-900">作品发布规则</h3>
         {settings && (
-          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+          <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
             配置版本 v{settings.version}
           </span>
         )}

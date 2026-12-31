@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Plus, RefreshCw } from "lucide-react";
+import { InfoTip } from "../../components/InfoTip";
 import { apiRequest } from "../../services/httpClient";
 import { platformRoleLabel } from "./managementLabels";
 import { useManagementPage } from "./useManagementPage";
@@ -133,9 +134,15 @@ function Register({ domain, onSaved }: { domain: Domain; onSaved: () => void }) 
         void submit(new FormData(e.currentTarget));
       }}
     >
-      <h3 className="text-base font-bold text-slate-900">登记{domain === "store" ? "店铺" : "平台"}账号</h3>
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-base font-bold text-slate-900">登记{domain === "store" ? "店铺" : "平台"}账号</h3>
+        <InfoTip
+          label="管理账号登记说明"
+          text="请先在独立登录系统中创建对应管理员账号，再在此录入该账号的身份编号（Subject）。此处不创建密码，也不会将已有 APP 用户转换成管理账号。"
+        />
+      </div>
       <p className="mt-1.5 text-xs leading-5 text-slate-500">
-        请先在对应的独立身份服务中创建登录账号，再登记其编号。此处不会创建密码，也不会将已有 APP 用户转换成管理账号。
+        登记后即可按岗位授权使用对应后台。
       </p>
       {error && <p role="alert" className="my-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</p>}
       <fieldset disabled={busy} className="mt-4 space-y-3.5">
@@ -197,10 +204,10 @@ function AccountCard({ account, domain, canManage, onSaved }: { account: Account
         <div>
           <h3 className="text-base font-bold text-slate-900">{account.display_name}</h3>
           <p className="mt-1 break-all font-mono text-xs text-slate-500">
-            ID: {account.id} · Subject: {account.identity_subject}
+            账号编号：{account.id} · 登录标识：{account.identity_subject}
           </p>
         </div>
-        <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${account.status === "active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-600"}`}>
+        <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${account.status === "active" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-600"}`}>
           {account.status === "active" ? "启用" : "已停用"}
         </span>
       </div>
@@ -235,7 +242,7 @@ function AccountCard({ account, domain, canManage, onSaved }: { account: Account
           >
             <label className="flex min-w-[240px] flex-1 flex-col gap-1 text-xs font-semibold text-slate-700">
               账号状态变更原因
-              <input value={reason} onChange={e => setReason(e.target.value)} maxLength={500} placeholder="至少 4 个字符，记录审计依据" className={inputClass} />
+              <input value={reason} onChange={e => setReason(e.target.value)} maxLength={500} placeholder="至少 4 个字符，将记入操作日志" className={inputClass} />
             </label>
             <button
               type="submit"

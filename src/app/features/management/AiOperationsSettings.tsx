@@ -143,8 +143,8 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
         <>
           <div className="rounded-xl border border-slate-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-slate-900">服务端当前配置：{status.settings.enabled ? "允许新调用" : "已暂停新调用"}</h3>
-              <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${status.settings.enabled ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
+              <h3 className="text-base font-bold text-slate-900">当前服务状态：{status.settings.enabled ? "允许新调用" : "已暂停新调用"}</h3>
+              <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${status.settings.enabled ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
                 配置版本 v{status.settings.version}
               </span>
             </div>
@@ -251,7 +251,7 @@ export function AiOperationsSettings({ canManage }: { canManage: boolean }) {
                     maxLength={500}
                     rows={2}
                     value={reason}
-                    placeholder="填写至少 4 个字符的变更说明，将写入审计记录"
+                    placeholder="填写至少 4 个字符的变更说明，将记入操作日志"
                     onChange={event => setReason(event.target.value)}
                     className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm font-normal text-slate-900 outline-none focus:border-slate-500 focus:bg-white"
                   />

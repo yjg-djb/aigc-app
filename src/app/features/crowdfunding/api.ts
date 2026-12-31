@@ -40,9 +40,17 @@ export const campaignAction = (id: string, action: "submit" | "withdraw" | "end"
   apiRequest<StoreCampaign>(`/api/merchant/crowdfunding/${encodeURIComponent(id)}/${action}`, json("POST", { expected_version: version }));
 export const priceCampaign = (id: string, productId: string, version: number) =>
   apiRequest<StoreCampaign>(`/api/merchant/crowdfunding/${encodeURIComponent(id)}/price`, json("POST", { product_id: productId, expected_version: version }));
-export const listReviewQueue = () => apiRequest<{ items: StoreCampaign[] }>("/api/admin/crowdfunding/reviews");
+export type AdminCrowdfundingFilter = "reviewing" | "live" | "ended" | "all";
+export const listReviewQueue = (status: AdminCrowdfundingFilter = "reviewing") =>
+  apiRequest<{ items: StoreCampaign[] }>(
+    status === "reviewing"
+      ? "/api/admin/crowdfunding/reviews"
+      : `/api/admin/crowdfunding/reviews?status=${encodeURIComponent(status)}`,
+  );
 export const reviewCampaign = (id: string, action: "approve" | "reject", note: string, version: number) =>
   apiRequest<StoreCampaign>(`/api/admin/crowdfunding/${encodeURIComponent(id)}/review`, json("POST", { action, note, expected_version: version }));
+export const cancelCampaign = (id: string, reason: string, version: number) =>
+  apiRequest<StoreCampaign>(`/api/admin/crowdfunding/${encodeURIComponent(id)}/cancel`, json("POST", { reason, expected_version: version }));
 export const readCommunitySettings = () => apiRequest<CommunitySettingsRecord>("/api/admin/community-settings");
 export const saveCommunitySettings = (settings: CommunitySettings, version: number, reason: string) =>
   apiRequest<CommunitySettingsRecord>("/api/admin/community-settings", json("PUT", { settings, expected_version: version, reason }));

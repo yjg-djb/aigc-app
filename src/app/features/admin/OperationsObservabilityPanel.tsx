@@ -30,6 +30,24 @@ const SLO_STATUS_LABELS: Record<string, string> = {
   unknown: "待采样",
 };
 
+const ALERT_JOB_STATUS_LABELS: Record<string, string> = {
+  pending: "待发送",
+  retry: "待重试",
+  sent: "已送达",
+  delivered: "已送达",
+  dead_letter: "投递失败",
+  failed: "投递失败",
+};
+
+const ALERT_SEVERITY_LABELS: Record<string, string> = {
+  critical: "严重",
+  high: "高",
+  warning: "警告",
+  medium: "中",
+  info: "提示",
+  low: "低",
+};
+
 function entries(value: unknown): [string, number][] {
   return value && typeof value === "object"
     ? Object.entries(value as Record<string, unknown>).filter((entry): entry is [string, number] => typeof entry[1] === "number")
@@ -52,7 +70,7 @@ export function OperationsObservabilityPanel() {
       setFunnel(nextFunnel);
       setAlerts(nextAlerts);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "可观测性数据读取失败");
+      setNotice(error instanceof Error ? error.message : "运行监控数据读取失败");
     } finally {
       setLoading(false);
     }
@@ -94,7 +112,7 @@ export function OperationsObservabilityPanel() {
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-slate-900">服务运行指标</h3>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${sloStatus === "healthy" ? "bg-emerald-50 text-emerald-700" : sloStatus === "breached" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>
+              <span className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${sloStatus === "healthy" ? "bg-emerald-50 text-emerald-700" : sloStatus === "breached" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>
                 {SLO_STATUS_LABELS[sloStatus] || sloStatus}
               </span>
             </div>
@@ -180,10 +198,12 @@ export function OperationsObservabilityPanel() {
                   <div>
                     <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
                       <span>{String(item.objectiveCode)}</span>
-                      <span className="rounded bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700">{String(item.status)}</span>
+                      <span className="rounded-md bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700" title={String(item.status)}>
+                        {ALERT_JOB_STATUS_LABELS[String(item.status)] || String(item.status)}
+                      </span>
                     </div>
                     <p className="mt-1 text-xs text-slate-500">
-                      级别：{String(item.severity)} · 尝试 {String(item.attemptCount)}/{String(item.maxAttempts)}
+                      级别：{ALERT_SEVERITY_LABELS[String(item.severity)] || String(item.severity)} · 尝试 {String(item.attemptCount)}/{String(item.maxAttempts)}
                     </p>
                   </div>
                   {Boolean(capabilities.canRequeue) && ["dead_letter", "retry"].includes(String(item.status)) && (

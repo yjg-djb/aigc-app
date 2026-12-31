@@ -1,5 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, ArrowLeft, ChevronDown, ChevronRight, History, KeyRound, Loader2, RefreshCw, Scale, ShieldCheck, Users } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useInRouterContext, useLocation, useNavigate } from "react-router";
+import { Activity, ArrowLeft, ChevronDown, ChevronRight, ExternalLink, History, KeyRound, Loader2, RefreshCw, Scale, ShieldCheck, Users } from "lucide-react";
 import {
   changePlatformRole,
   changeTakeoverPlan,
@@ -33,7 +34,7 @@ const sections: [Section, string, typeof ShieldCheck][] = [
   ["alipay-refunds", "支付宝退款", RefreshCw],
   ["wechatpay-refunds", "微信退款", RefreshCw],
   ["private-recovery", "AI 产物复核", Activity],
-  ["audit", "不可变审计", History],
+  ["audit", "操作审计", History],
 ];
 
 const QUEUE_LABELS: Record<string, string> = {
@@ -47,10 +48,27 @@ const QUEUE_LABELS: Record<string, string> = {
   creator_certifications: "待审创作者认证",
   orders: "未完结订单",
   after_sales: "进行中售后",
-  platform_after_sales: "待平台售后",
+  platform_after_sales: "待平台介入售后",
   content: "内容安全案件",
   ai: "AI 人工任务",
   finance: "待审财务/调账",
+};
+
+const QUEUE_ROUTES: Record<string, string> = {
+  stores: "/manage/platform/stores",
+  store_renewals: "/manage/platform/stores?status=active&qualification=renewal_pending",
+  products: "/manage/platform/products",
+  crowdfunding: "/manage/platform/crowdfunding",
+  publications: "/manage/platform/publications",
+  order_reviews: "/manage/platform/content?tab=reviews",
+  real_name_verifications: "/manage/platform/users?tab=real-name",
+  creator_certifications: "/manage/platform/users?tab=creator",
+  orders: "/manage/platform/orders",
+  after_sales: "/manage/platform/after-sales?bucket=pending",
+  platform_after_sales: "/manage/platform/after-sales?bucket=pending",
+  content: "/manage/platform/content",
+  ai: "/manage/platform/ai-tasks",
+  finance: "/manage/platform/finance",
 };
 
 const POLICY_GROUP_LABELS: Record<string, string> = {
@@ -68,6 +86,70 @@ const POLICY_STATUS_LABELS: Record<string, string> = {
   revoked: "已撤销",
 };
 
+const TAKEOVER_STATUS_LABELS: Record<string, string> = {
+  armed: "待激活",
+  active: "已生效",
+  used: "已使用",
+  revoked: "已撤销",
+  expired: "已过期",
+  pending: "待处理",
+};
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  "admin_role.assign": "分配平台角色",
+  "admin_role.revoke": "撤销平台角色",
+  "takeover.arm": "创建应急接管计划",
+  "takeover.activate": "激活应急接管",
+  "takeover.revoke": "撤销应急接管计划",
+  "policy.create": "新增治理规则",
+  "policy.transition": "变更规则状态",
+  "content.review_policy": "更新作品发布审核策略",
+  "content_publication.review_approve": "作品审核通过",
+  "content_publication.review_reject": "作品审核驳回",
+  "content_publication.appeal_approve": "作品申诉通过",
+  "content_publication.appeal_reject": "作品申诉驳回",
+  "content_moderation.start_review": "内容举报开始复核",
+  "content_moderation.hide": "内容违规隐藏",
+  "content_moderation.dismiss": "驳回内容举报",
+  "content_moderation.restore": "恢复被隐藏内容",
+  "content_moderation.appeal_reject": "驳回内容申诉",
+  "user.suspend": "停用用户账号",
+  "user.restore": "恢复用户账号",
+  "user.quota": "调整用户 AI 额度",
+};
+
+const RESOURCE_TYPE_LABELS: Record<string, string> = {
+  user_account: "用户账号",
+  content_creation: "作品内容",
+  content_comment: "用户评论",
+  content_settings: "发布规则",
+  store: "店铺",
+  product: "商品",
+  order: "订单",
+  after_sale: "售后单",
+  policy_resource: "治理策略",
+  platform_role: "平台角色",
+};
+
+function SafeLink({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
+  const inRouter = useInRouterContext();
+  return inRouter ? <Link to={to} className={className}>{children}</Link> : <a href={to} className={className}>{children}</a>;
+}
+
+function resolveAdminCenterSection(search: string): Section {
+  const params = new URLSearchParams(search);
+  const tab = params.get("tab")?.trim().toLowerCase() ?? "";
+  const channel = params.get("channel")?.trim().toLowerCase() ?? "";
+  if (tab === "wechatpay-refunds" || tab === "wechat-refunds" || (tab === "refunds" && (channel.includes("wechat") || channel === "wx"))) {
+    return "wechatpay-refunds";
+  }
+  if (tab === "refunds" || tab === "alipay-refunds") return "alipay-refunds";
+  if (["overview", "roles", "takeover", "policies", "operations", "private-recovery", "audit"].includes(tab)) {
+    return tab as Section;
+  }
+  return "overview";
+}
+
 function activationToken(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
@@ -75,27 +157,84 @@ function activationToken(): string {
 }
 
 function Metric({ label, value }: { label: string; value: number }) {
+  const target = QUEUE_ROUTES[label];
+  const content = (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-slate-500">{QUEUE_LABELS[label] || label}</p>
+        {target && <ChevronRight size={14} aria-hidden="true" className="text-slate-400" />}
+      </div>
+      <strong className="mt-1.5 block text-2xl font-bold tabular-nums text-slate-900">{value}</strong>
+    </>
+  );
+  if (target) {
+    return (
+      <SafeLink to={target} className="block rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:shadow-sm">
+        {content}
+      </SafeLink>
+    );
+  }
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs font-medium text-slate-500">{QUEUE_LABELS[label] || label}</p>
-      <strong className="mt-1.5 block text-2xl font-bold tabular-nums text-slate-900">{value}</strong>
+      {content}
     </div>
   );
 }
 
-export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: () => void; layout?: "panel" | "console" }) {
+interface PlatformAdminCenterProps {
+  onBack: () => void;
+  layout?: "panel" | "console";
+}
+
+export function PlatformAdminCenterPage(props: PlatformAdminCenterProps) {
+  const inRouter = useInRouterContext();
+  return inRouter
+    ? <PlatformAdminCenterInRouter {...props} />
+    : <PlatformAdminCenterInner {...props} locationSearch={typeof window === "undefined" ? "" : window.location.search} />;
+}
+
+function PlatformAdminCenterInRouter(props: PlatformAdminCenterProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const syncSection = useCallback((next: Section) => {
+    const params = new URLSearchParams(location.search);
+    if (next === "overview") params.delete("tab");
+    else params.set("tab", next);
+    params.delete("channel");
+    const searchStr = params.toString();
+    navigate({ pathname: location.pathname, search: searchStr ? `?${searchStr}` : "", hash: location.hash }, { replace: true });
+  }, [location.hash, location.pathname, location.search, navigate]);
+  return <PlatformAdminCenterInner {...props} locationSearch={location.search} onSyncSection={syncSection} />;
+}
+
+function PlatformAdminCenterInner({
+  onBack,
+  layout = "panel",
+  locationSearch,
+  onSyncSection,
+}: PlatformAdminCenterProps & { locationSearch: string; onSyncSection?: (next: Section) => void }) {
   const isConsole = layout === "console";
-  const [section, setSection] = useState<Section>(() => {
-    if (typeof window === "undefined") return "overview";
-    const params = new URLSearchParams(window.location.search);
-    const tab = params.get("tab")?.trim().toLowerCase() ?? "";
-    const channel = params.get("channel")?.trim().toLowerCase() ?? "";
-    if (tab === "wechatpay-refunds" || tab === "wechat-refunds" || (tab === "refunds" && (channel.includes("wechat") || channel === "wx"))) {
-      return "wechatpay-refunds";
+  const [section, setSection] = useState<Section>(() => resolveAdminCenterSection(locationSearch));
+  const [prevSearch, setPrevSearch] = useState(locationSearch);
+  if (prevSearch !== locationSearch) {
+    setPrevSearch(locationSearch);
+    setSection(resolveAdminCenterSection(locationSearch));
+  }
+
+  const switchSection = (next: Section) => {
+    setSection(next);
+    if (onSyncSection) {
+      onSyncSection(next);
+    } else if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        if (next === "overview") url.searchParams.delete("tab");
+        else url.searchParams.set("tab", next);
+        url.searchParams.delete("channel");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      } catch { /* ignore history sync failure */ }
     }
-    if (tab === "refunds" || tab === "alipay-refunds") return "alipay-refunds";
-    return "overview";
-  });
+  };
   const [access, setAccess] = useState<PlatformAccess | null>(null);
   const [overview, setOverview] = useState<PlatformOverview | null>(null);
   const [roles, setRoles] = useState<RoleAssignment[]>([]);
@@ -221,7 +360,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
         action: "assign",
         user_id: targetUser,
         role: targetRole,
-        reason: "Platform role assigned through governed console",
+        reason: "通过平台治理台分配岗位角色",
         expires_at: null,
       }),
     );
@@ -233,7 +372,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
         action: "arm",
         candidate_user_id: targetUser,
         activation_token: token,
-        reason: "Emergency continuity plan created through governed console",
+        reason: "通过平台治理台创建应急接管计划",
         expires_at: new Date(Date.now() + 86_400_000).toISOString(),
       });
       setNotice(`一次性接管凭证（仅显示一次）：${result.activation_token ?? token}`);
@@ -247,7 +386,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
         match_mode: "contains",
         scopes: ["product", "content", "ai"],
         decision: ruleDecision,
-        reason: ruleReason.trim().length >= 4 ? ruleReason.trim() : "Sensitive policy rule created through governed console",
+        reason: ruleReason.trim().length >= 4 ? ruleReason.trim() : "通过平台治理台新增敏感词规则",
       });
       setRuleTerm("");
       setRuleReason("");
@@ -303,7 +442,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
                   type="button"
                   key={id}
                   aria-pressed={section === id}
-                  onClick={() => setSection(id)}
+                  onClick={() => switchSection(id)}
                   className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${
                     section === id ? "bg-slate-900 font-semibold text-white shadow-sm" : "font-medium text-slate-600 hover:text-slate-900"
                   }`}
@@ -333,7 +472,13 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
                 {queues.map(([label, value]) => <Metric key={label} label={label} value={value} />)}
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-600">
-                <p><strong className="text-slate-800">当前角色：</strong>{access?.roles.map(platformRoleLabel).join("、") || "无"}</p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p><strong className="text-slate-800">当前角色：</strong>{access?.roles.map(platformRoleLabel).join("、") || "无"}</p>
+                  <SafeLink to="/manage/platform" className="inline-flex items-center gap-1 font-semibold text-slate-700 hover:text-slate-950 hover:underline">
+                    前往平台运营看板
+                    <ExternalLink size={11} aria-hidden="true" />
+                  </SafeLink>
+                </div>
                 <p>
                   <strong className="text-slate-800">权限来源：</strong>{access?.source === "postgres" ? "平台权限库" : (access?.source || "平台权限")}
                   {" · "}
@@ -408,7 +553,9 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
                     <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-4">
                       <div className="flex justify-between text-xs font-bold text-slate-900">
                         <span>{item.display_name || item.candidate_user_id}</span>
-                        <span>{item.status}</span>
+                        <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-semibold text-slate-700" title={item.status}>
+                          {TAKEOVER_STATUS_LABELS[item.status] || POLICY_STATUS_LABELS[item.status] || item.status}
+                        </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-500">凭证尾号 {item.token_last4} · 有效期至 {new Date(item.expires_at).toLocaleString("zh-CN")}</p>
                     </article>
@@ -469,7 +616,7 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
                             <button
                               type="button"
                               disabled={busy}
-                              onClick={() => void mutate(() => transitionPolicy("rules", item.id, "disabled", "Rule disabled through governed console"))}
+                              onClick={() => void mutate(() => transitionPolicy("rules", item.id, "disabled", "通过平台治理台停用敏感词规则"))}
                               className="h-8 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
                               停用
@@ -526,8 +673,8 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
                       <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <strong className="font-mono text-slate-900">{item.action}</strong>
-                            <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">{item.permission}</span>
+                            <strong className="text-slate-900" title={item.action}>{AUDIT_ACTION_LABELS[item.action] || item.action}</strong>
+                            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">{item.permission}</span>
                           </div>
                           <div className="flex items-center gap-2">
                             <time className="text-xs tabular-nums text-slate-400">{new Date(item.created_at).toLocaleString("zh-CN")}</time>
@@ -544,7 +691,10 @@ export function PlatformAdminCenterPage({ onBack, layout = "panel" }: { onBack: 
                           </div>
                         </div>
                         <p className="mt-1.5 text-xs text-slate-600">
-                          <span className="font-mono text-slate-500">{item.resource_type}:{item.resource_id || "-"}</span>
+                          <span className="text-slate-500" title={item.resource_type}>
+                            {RESOURCE_TYPE_LABELS[item.resource_type] || item.resource_type}
+                            {item.resource_id ? <span className="ml-1 font-mono">{item.resource_id}</span> : ""}
+                          </span>
                           {item.reason && ` · ${item.reason}`}
                         </p>
                         {expanded && (

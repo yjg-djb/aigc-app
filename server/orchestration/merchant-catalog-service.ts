@@ -77,14 +77,36 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       return { items:page.items,has_more:Boolean(page.nextCursor),next_cursor:page.nextCursor };
     },
     async getStoreApplicationDetail(principal: IdentityPrincipal,storeId: string) {
-      await admin(principal,"platform.merchant.read");const item=await repository.findStore(requireMerchantUuid(storeId,"店铺"));
-      if (!item) throw merchantCatalogError("店铺申请不存在",404,"STORE_NOT_FOUND");return item;
+      await admin(principal,"platform.merchant.read");const id=requireMerchantUuid(storeId,"店铺"),item=await repository.findStore(id);
+      if (!item) throw merchantCatalogError("店铺申请不存在",404,"STORE_NOT_FOUND");
+      const profile=typeof repository.getManufacturingProfile==="function" ? await repository.getManufacturingProfile(id) : null;
+      return {
+        ...item,
+        manufacturing_profile:profile ? {
+          status:profile.status,
+          process:profile.process,
+          materials:profile.materials,
+          equipment:profile.equipment,
+          limitations:profile.limitations,
+          quality_checks:profile.quality_checks,
+        } : null,
+      };
     },
     async getStoreApplicationHistory(principal: IdentityPrincipal,storeId: string,query: {readonly cursor?:unknown;readonly limit?:unknown}) {
       await admin(principal,"platform.merchant.read");const id=requireMerchantUuid(storeId,"店铺"),page=await repository.listStoreHistory(principal.accountId,id,normalizeStoreGovernanceHistoryQuery(query,principal.accountId,id));return { items:page.items,has_more:Boolean(page.nextCursor),next_cursor:page.nextCursor };
     },
     async updateStoreQualification(principal: IdentityPrincipal,storeId: string,body: unknown,headerKey: unknown) {
-      await admin(principal,"platform.merchant.govern");const input=record(body);
+      const access=await admin(principal,"platform.merchant.read");
+      const hasGovern=access.permissions.includes("*") || access.permissions.includes("platform.merchant.govern");
+      const hasReview=access.permissions.includes("platform.merchant.review");
+      if (!hasGovern && !hasReview) assertPermission(access,"platform.merchant.govern");
+      const normalizedStoreId=requireMerchantUuid(storeId,"店铺");
+      if (!hasGovern) {
+        const target=await repository.findStore(normalizedStoreId);
+        if (!target) throw merchantCatalogError("店铺不存在",404,"STORE_NOT_FOUND");
+        if (target.status!=="pending") assertPermission(access,"platform.merchant.govern");
+      }
+      const input=record(body);
       const qualificationType=String(input.qualification_type || "").trim();const qualificationNumber=String(input.qualification_number || "").trim();
       const reason=String(input.reason || "").trim();const expiresAt=new Date(String(input.qualification_expires_at || ""));
       if (qualificationType.length<2 || qualificationType.length>80 || qualificationNumber.length<4 || qualificationNumber.length>120 || reason.length<4 || reason.length>500 || !Number.isFinite(expiresAt.getTime()) || expiresAt.getTime()<=Date.now()) {
@@ -93,7 +115,7 @@ export function createMerchantCatalogService(repository: MerchantCatalogReposito
       const key=governanceKey(input,headerKey);
       const expectedRevision=input.expected_revision;
       if (expectedRevision!==undefined && (typeof expectedRevision!=="string" || !/^[a-f0-9]{64}$/u.test(expectedRevision))) throw merchantCatalogError("请重新打开店铺详情后再操作。",400,"STORE_GOVERNANCE_REVISION_REQUIRED");
-      const result=await repository.updateStoreQualification({ storeId:requireMerchantUuid(storeId,"店铺"),actorId:principal.accountId,qualificationType,qualificationNumber,expiresAt:expiresAt.toISOString(),reason,idempotencyKey:key,sourceEventKey:`store-qualification:${principal.accountId}:${key}`,...(typeof expectedRevision==="string"?{expectedRevision}:{}) });
+      const result=await repository.updateStoreQualification({ storeId:normalizedStoreId,actorId:principal.accountId,qualificationType,qualificationNumber,expiresAt:expiresAt.toISOString(),reason,idempotencyKey:key,sourceEventKey:`store-qualification:${principal.accountId}:${key}`,...(typeof expectedRevision==="string"?{expectedRevision}:{}) });
       return { item:result.item,key:result.idempotencyKey,replayed:result.replayed };
     },
     async transitionStore(principal: IdentityPrincipal,storeId: string,body: unknown,headerKey: unknown) {

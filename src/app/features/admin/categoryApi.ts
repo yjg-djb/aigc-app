@@ -1,12 +1,25 @@
 import { apiRequest } from "../../services/httpClient";
 
+export interface CategoryManufacturingRequirements {
+  readonly allowed_processes: readonly string[];
+  readonly allowed_materials: readonly string[];
+  readonly required_limitations: readonly string[];
+  readonly required_quality_checks: readonly string[];
+}
+
 export interface ManagedCategory {
   readonly id: string; readonly name: string; readonly slug: string; readonly allows_products: boolean; readonly status: "active" | "disabled";
-  readonly sort_order: number; readonly product_count: number; readonly live_product_count: number; readonly updated_at: string;
+  readonly sort_order: number; readonly manufacturing_requirements?: CategoryManufacturingRequirements;
+  readonly product_count: number; readonly live_product_count: number; readonly updated_at: string;
 }
-export interface CategoryCreate { readonly name: string; readonly slug?: string; readonly allows_products: boolean; readonly sort_order: number; readonly reason: string; }
+export interface CategoryCreate {
+  readonly name: string; readonly slug?: string; readonly allows_products: boolean; readonly sort_order: number;
+  readonly manufacturing_requirements?: CategoryManufacturingRequirements;
+  readonly reason: string;
+}
 export interface CategoryChange {
   readonly name?: string; readonly allows_products?: boolean; readonly status?: "active" | "disabled"; readonly sort_order?: number;
+  readonly manufacturing_requirements?: CategoryManufacturingRequirements;
   readonly reason: string; readonly confirm_hides_live_products?: boolean;
 }
 

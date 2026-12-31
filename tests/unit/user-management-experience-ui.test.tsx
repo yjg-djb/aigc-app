@@ -20,7 +20,7 @@ it("shows authoritative shared allowance and disables the unrelated legacy daily
   expect(screen.getByText("本周期剩余：28 次")).toBeTruthy();
   expect(screen.getByText(/下次恢复：/)).toBeTruthy();
   expect((screen.getByLabelText("旧积分模式每日逻辑任务上限") as HTMLInputElement).disabled).toBe(true);
-  expect(screen.getByRole("link", { name: "前往创作与展示规则" }).getAttribute("href")).toBe("/manage/platform/ai-experience");
+  expect(screen.getByRole("link", { name: "前往每日免费 AI 额度设置" }).getAttribute("href")).toBe("/manage/platform/ai-operations#daily-quota");
   expect(screen.getByText("活动任务：1 / 1")).toBeTruthy();
 });
 it("submits the preserved legacy value when a disabled input is absent from FormData", async () => {

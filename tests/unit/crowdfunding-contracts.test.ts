@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_COMMUNITY_SETTINGS, normalizeCommunitySettings, normalizeSettingsChange } from "../../server/context/community-settings.ts";
-import { checkAgainstRules, decodeCampaignCursor, encodeCampaignCursor, normalizeCampaignDraft, normalizeReservation, normalizeReview } from "../../server/context/crowdfunding.ts";
+import { checkAgainstRules, decodeCampaignCursor, encodeCampaignCursor, normalizeAdminQueueFilter, normalizeCampaignDraft, normalizePlatformCancel, normalizeReservation, normalizeReview } from "../../server/context/crowdfunding.ts";
 import { createCrowdfundingRoutes } from "../../server/api/routes/crowdfunding-routes.ts";
+import { managementOperation } from "../../server/candidates/management-store-operations.ts";
 
 const base = { title: "珊瑚橙滑雪服", description: "小批量染色需要至少一百件才能开缸。", category: "滑雪服", cover_url: `/api/store-product-photos/81000000-0000-4000-8000-000000000001/${"a".repeat(64)}.webp`, image_urls: [],
   target_quantity: 100, price_min: 1099, price_max: 1299, duration_days: 14, ship_days: 45, per_user_limit: 5, options: [{ name: "尺码", values: ["M", "L"] }] };
@@ -63,6 +64,13 @@ describe("campaign input", () => {
       expect(() => normalizeReservation(body, options, 5)).toThrow();
     }
     expect(() => normalizeReview({ action: "reject", note: " ", expected_version: 2 })).toThrow(expect.objectContaining({ code: "CROWDFUNDING_REVIEW_NOTE_REQUIRED" }));
+    expect(normalizeAdminQueueFilter(null)).toBe("reviewing");
+    expect(normalizeAdminQueueFilter("live")).toBe("live");
+    expect(normalizeAdminQueueFilter("ended")).toBe("ended");
+    expect(normalizeAdminQueueFilter("all")).toBe("all");
+    expect(() => normalizeAdminQueueFilter("draft")).toThrow(expect.objectContaining({ code: "CROWDFUNDING_FILTER_INVALID" }));
+    expect(normalizePlatformCancel({ reason: "核实侵权违规下架", expected_version: 4 })).toEqual({ reason: "核实侵权违规下架", expectedVersion: 4 });
+    expect(() => normalizePlatformCancel({ reason: "x", expected_version: 4 })).toThrow(expect.objectContaining({ code: "CROWDFUNDING_CANCEL_REASON_REQUIRED" }));
     const cursor = encodeCampaignCursor("2026-11-04T00:00:00Z", viewer, "live", viewer);
     expect(decodeCampaignCursor(cursor, "live", viewer)).toEqual({ at: "2026-11-04T00:00:00Z", id: viewer });
     for (const [kind, who] of [["ending", viewer], ["live", other], ["live", null]] as const) expect(() => decodeCampaignCursor(cursor, kind, who)).toThrow();
@@ -82,10 +90,11 @@ describe("crowdfunding routes", () => {
     expect(authenticate).not.toHaveBeenCalled();
     for (const [method, path] of [["PUT", `/api/crowdfunding/${viewer}/reservation`], ["GET", "/api/me/crowdfunding-reservations"], ["POST", "/api/merchant/crowdfunding"],
       ["POST", `/api/merchant/crowdfunding/${viewer}/submit`], ["POST", `/api/merchant/crowdfunding/${viewer}/price`], ["PATCH", `/api/merchant/crowdfunding/${viewer}`],
-      ["GET", "/api/admin/crowdfunding/reviews"], ["POST", `/api/admin/crowdfunding/${viewer}/review`], ["PUT", "/api/admin/community-settings"]] as const) expect(await go(method, path)).toBe(true);
-    expect(calls).toEqual(["listPublic", "getPublic", "reserve", "myReservations", "createDraft", "submit", "price", "updateDraft", "reviewQueue", "review", "saveSettings"]);
-    expect(authenticate).toHaveBeenCalledTimes(9);
+      ["GET", "/api/admin/crowdfunding/reviews"], ["GET", "/api/admin/crowdfunding/reviews?status=live"], ["POST", `/api/admin/crowdfunding/${viewer}/review`], ["POST", `/api/admin/crowdfunding/${viewer}/cancel`], ["PUT", "/api/admin/community-settings"]] as const) expect(await go(method, path)).toBe(true);
+    expect(calls).toEqual(["listPublic", "getPublic", "reserve", "myReservations", "createDraft", "submit", "price", "updateDraft", "reviewQueue", "reviewQueue", "review", "cancel", "saveSettings"]);
+    expect(authenticate).toHaveBeenCalledTimes(11);
     expect(res.setHeader).toHaveBeenCalledWith("X-Idempotency-Replayed", "true");
     expect(await go("DELETE", `/api/crowdfunding/${viewer}`)).toBe(false);
+    expect(managementOperation("POST", `/api/admin/crowdfunding/${viewer}/cancel`)).toBe("platform.market.manage");
   });
 });

@@ -95,7 +95,7 @@ function makeProductReviewItem(overrides: Partial<ProductReviewQueueItem> = {}):
       { id: "v-1", sku: "RING-001-S", name: "银色 / 12号", price: 299, stock: 20, attributes: { 颜色: "银色", 尺码: "12号" } },
     ],
     customization_schema: {
-      allowed_processes: ["激光刻字", "激光雕刻", "拉丝工艺"],
+      allowed_processes: ["激光刻字", "镭射刻字", "拉丝工艺"],
     },
     catalog_attributes: {
       display_mode: "wearable_hand",
@@ -110,7 +110,7 @@ function makeProductReviewItem(overrides: Partial<ProductReviewQueueItem> = {}):
         { label: "刻字内容", options: ["支持8字内"] },
       ],
       manufacturing_rules: {
-        allowed_processes: ["激光刻字", "激光雕刻"],
+        allowed_processes: ["激光刻字", "镭射刻字"],
         required_materials: ["925纯银"],
         forbidden_changes: [],
         quality_checks: ["表面平整度检查"],
@@ -280,11 +280,11 @@ describe("Batch 1: Product review queue repository DTO enrichment", () => {
 
 describe("Batch 1: 360° Product Review inspection & UI", () => {
   it("maps catalog_attributes into plain Chinese APP display modes", () => {
-    expect(describeAppDisplayMode({ catalog_attributes: { product_type: "戒指" } })).toMatchObject({ label: "人物穿戴 · 手部试戴", configured: true });
-    expect(describeAppDisplayMode({ catalog_attributes: { product_type: "项链" } })).toMatchObject({ label: "人物穿戴 · 颈部试戴", configured: true });
+    expect(describeAppDisplayMode({ catalog_attributes: { product_type: "戒指" } })).toMatchObject({ label: "人物穿戴 · 手部", configured: true });
+    expect(describeAppDisplayMode({ catalog_attributes: { product_type: "项链" } })).toMatchObject({ label: "人物穿戴 · 颈部", configured: true });
     expect(describeAppDisplayMode({ catalog_attributes: { display_mode: "object", product_type: "单物展示" } })).toMatchObject({ label: "单物展示", configured: true });
     expect(describeAppDisplayMode({ catalog_attributes: { product_type: "车身改色膜" } })).toMatchObject({ label: "车身展示", configured: true });
-    expect(describeAppDisplayMode({ catalog_attributes: {} })).toMatchObject({ label: "未选择", configured: false });
+    expect(describeAppDisplayMode({ catalog_attributes: {} })).toMatchObject({ label: "不参与展示", configured: true });
   });
 
   it("flags duplicate/synonym crafts and spec/editable overlaps, supports 1-click reason fill, formats 9999-12-31 as 长期有效, and caps reason at 50 chars", () => {
@@ -305,7 +305,7 @@ describe("Batch 1: 360° Product Review inspection & UI", () => {
       />,
     );
 
-    expect(screen.getByText("人物穿戴 · 手部试戴")).toBeInTheDocument();
+    expect(screen.getByText("人物穿戴 · 手部")).toBeInTheDocument();
     expect(screen.getByText("IDO 银饰")).toBeInTheDocument();
     expect(screen.getByText("星辰联名系列")).toBeInTheDocument();
     expect(screen.getAllByText(/长期有效/).length).toBeGreaterThanOrEqual(2);

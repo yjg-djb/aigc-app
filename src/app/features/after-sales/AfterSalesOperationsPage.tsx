@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from "react";
+import { useInRouterContext, useLocation } from "react-router";
 import { ArrowLeft, ClipboardList, Coins, PackageSearch } from "lucide-react";
 import { requestMfa } from "../../services/identity";
 import { AfterSalesQueueSection, type RefundChannel } from "./AfterSalesQueueSection";
@@ -13,24 +14,7 @@ import { useOperationsConnection, type OperationsConnection } from "./useOperati
 
 type View = "queue" | "inventory" | "allocation";
 
-/** onSignIn is given inside the management console: there, back returns to the dashboard and a failed identity check offers signing in again. */
-export function AfterSalesOperationsPage({
-  role,
-  onBack,
-  onSignIn,
-  onRequestMfa,
-  onOpenInbox,
-  storeReturnAddress,
-  canManage = true,
-  canFinanceManage = true,
-  canReadAfterSales = true,
-  canReadFinance = true,
-  canReadInventory = true,
-  permissions,
-  onOpenRefundChannel,
-  onOpenAlipayRefunds,
-  layout = "panel",
-}: {
+interface AfterSalesOperationsPageProps {
   role: "merchant" | "platform";
   onBack: () => void;
   onSignIn?: () => void;
@@ -46,7 +30,39 @@ export function AfterSalesOperationsPage({
   onOpenRefundChannel?: (channel: RefundChannel, item: AfterSaleRequest) => void;
   onOpenAlipayRefunds?: () => void;
   layout?: "panel" | "console";
-}) {
+}
+
+function AfterSalesOperationsWithRouter(props: AfterSalesOperationsPageProps) {
+  const { search } = useLocation();
+  return <AfterSalesOperationsInner {...props} locationSearch={search} />;
+}
+
+/** onSignIn is given inside the management console: there, back returns to the dashboard and a failed identity check offers signing in again. */
+export function AfterSalesOperationsPage(props: AfterSalesOperationsPageProps) {
+  const inRouter = useInRouterContext();
+  if (inRouter) return <AfterSalesOperationsWithRouter {...props} />;
+  const fallbackSearch = typeof window !== "undefined" ? window.location.search : "";
+  return <AfterSalesOperationsInner {...props} locationSearch={fallbackSearch} />;
+}
+
+function AfterSalesOperationsInner({
+  role,
+  onBack,
+  onSignIn,
+  onRequestMfa,
+  onOpenInbox,
+  storeReturnAddress,
+  canManage = true,
+  canFinanceManage = true,
+  canReadAfterSales = true,
+  canReadFinance = true,
+  canReadInventory = true,
+  permissions,
+  onOpenRefundChannel,
+  onOpenAlipayRefunds,
+  layout = "panel",
+  locationSearch,
+}: AfterSalesOperationsPageProps & { locationSearch: string }) {
   const identity = useOperationsConnection(role, permissions);
   if (!identity.connection) {
     return (
@@ -95,6 +111,7 @@ export function AfterSalesOperationsPage({
       onOpenRefundChannel={onOpenRefundChannel}
       onOpenAlipayRefunds={onOpenAlipayRefunds}
       layout={layout}
+      locationSearch={locationSearch}
       connection={identity.connection}
     />
   );
@@ -115,6 +132,7 @@ function AfterSalesOperationsWorkspace({
   onOpenRefundChannel,
   onOpenAlipayRefunds,
   layout,
+  locationSearch,
   connection,
 }: {
   role: "merchant" | "platform";
@@ -131,12 +149,24 @@ function AfterSalesOperationsWorkspace({
   onOpenRefundChannel?: (channel: RefundChannel, item: AfterSaleRequest) => void;
   onOpenAlipayRefunds?: () => void;
   layout: "panel" | "console";
+  locationSearch: string;
   connection: OperationsConnection;
 }) {
   const state = useAfterSalesOperations(role, connection, { canReadAfterSales, canReadInventory });
   const [view, setView] = useState<View>(() => (role === "platform" && !canReadAfterSales && canReadFinance ? "allocation" : "queue"));
   const [allocationRefundId, setAllocationRefundId] = useState("");
+  const [syncedSearch, setSyncedSearch] = useState(locationSearch);
   const isConsole = layout === "console";
+
+  if (locationSearch !== syncedSearch) {
+    setSyncedSearch(locationSearch);
+    if (canReadAfterSales && locationSearch) {
+      const params = new URLSearchParams(locationSearch);
+      if (params.has("bucket") || params.has("order") || params.has("afterSale")) {
+        setView("queue");
+      }
+    }
+  }
 
   return (
     <div data-console-layout={isConsole ? "flush" : undefined} className={isConsole ? "space-y-4" : "h-full overflow-y-auto bg-slate-50 p-5"}>
@@ -191,7 +221,7 @@ function AfterSalesOperationsWorkspace({
               <PackageSearch size={14} aria-hidden="true" />
               库存对账
               {state.summary && state.summary.reconciliationEffects > 0 ? (
-                <span className="rounded-full bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-amber-950" aria-label={`${state.summary.reconciliationEffects} 条库存技术异常`}>
+                <span className="rounded-md bg-amber-300 px-2 py-0.5 text-[11px] font-bold text-amber-950" aria-label={`${state.summary.reconciliationEffects} 条库存技术异常`}>
                   {state.summary.reconciliationEffects}
                 </span>
               ) : null}
@@ -246,6 +276,7 @@ function AfterSalesOperationsWorkspace({
           canFinanceManage={canFinanceManage}
           onOpenRefundChannel={onOpenRefundChannel}
           onOpenAlipayRefunds={onOpenAlipayRefunds}
+          locationSearch={locationSearch}
         />
       )}
     </div>

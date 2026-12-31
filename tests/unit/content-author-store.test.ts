@@ -13,6 +13,8 @@ describe("public creation author store", () => {
     const forged = { publisherType: "store", publisherProfileId: profile, publisherStoreId: store };
     expect((publicCreation({ id: "c", user_id: profile, payload: forged }).author as { store_id: unknown }).store_id).toBeNull();
     expect((publicCreation({ id: "c", user_id: profile, payload: forged, author_store_id: store }).author as { store_id: unknown }).store_id).toBe(store);
+    expect(publicCreation({ id: "c", user_id: profile, payload: {} }).author).toMatchObject({ name: "具象创作者" });
+    expect(publicCreation({ id: "c", user_id: profile, payload: {}, author_badge: "认证创作者" }).author).toMatchObject({ badge: "认证创作者" });
   });
   it("binds the store through the system import event of a login-less store identity", () => {
     const sql = presentationStoreSql("p");

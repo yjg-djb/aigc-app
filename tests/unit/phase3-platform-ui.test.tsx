@@ -122,7 +122,7 @@ describe("Phase 3 Platform Console UI & real workflows", () => {
         onReview={() => undefined}
       />,
     );
-    expect(screen.getByText(/规则 2 在售商品变更复审/)).toBeInTheDocument();
+    expect(screen.getByText(/在售商品变更复审/)).toBeInTheDocument();
     expect(screen.getByText("¥150.00")).toBeInTheDocument();
     expect(screen.getByText("+32.7%")).toBeInTheDocument();
   });

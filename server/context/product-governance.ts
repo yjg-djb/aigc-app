@@ -31,12 +31,23 @@ export interface ProductReviewVariantSummary {
   readonly attributes?: Readonly<Record<string, string>>;
   readonly sale_paused?: boolean;
 }
+export interface ProductReviewManufacturingProfileSummary {
+  readonly status: "draft" | "active";
+  readonly process: readonly string[];
+  readonly materials: readonly string[];
+}
+export interface ProductReviewManufacturingBindingSummary {
+  readonly status: "ready" | "blocked";
+  readonly issues: readonly { readonly code: string; readonly message: string }[];
+}
 export interface ProductReviewQueueItem {
   readonly commerce_review: ProductReviewCommerce;
   readonly id:string;readonly store_id:string;readonly store_name:string;readonly sku:string|null;readonly name:string;readonly category:string;
   readonly description:string|null;readonly cover_url:string|null;readonly live_cover_url?:string|null;readonly gallery?:readonly string[];readonly base_price:number;readonly customizable:boolean;readonly status:ProductReviewQueueStatus;
   readonly submitted_at:string|null;readonly reviewed_at:string|null;readonly review_reason:string|null;readonly current_review_version_id:string|null;readonly updated_at:string;
   readonly variants?: readonly ProductReviewVariantSummary[];
+  readonly manufacturing_profile?: ProductReviewManufacturingProfileSummary | null;
+  readonly manufacturing_binding?: ProductReviewManufacturingBindingSummary;
   /** A reviewed change to a product that stays on sale in its approved version until this decision. */
   readonly change_request:boolean;
   readonly change_diff?: readonly ProductReviewChangeDiffItem[];
@@ -602,8 +613,23 @@ export function buildProductReviewChangeDiff(
   }
   if (live.customization_schema !== undefined || proposed.customization_schema !== undefined) {
     const prevSchema = live.customization_schema ?? {}, nextSchema = proposed.customization_schema ?? {};
-    if (JSON.stringify(canonical(prevSchema)) !== JSON.stringify(canonical(nextSchema))) {
-      diffs.push({ field: "customization_schema", label: "定制规则配置", before: `${Object.keys(prevSchema).length} 项配置`, after: `${Object.keys(nextSchema).length} 项配置` });
+    const prevCommerce = Object.hasOwn(prevSchema, "commerce_rules") ? prevSchema.commerce_rules : null;
+    const nextCommerce = Object.hasOwn(nextSchema, "commerce_rules") ? nextSchema.commerce_rules : null;
+    if (JSON.stringify(canonical(prevCommerce)) !== JSON.stringify(canonical(nextCommerce))) {
+      let before = summarizeCommerceRulesForDiff(prevCommerce);
+      let after = summarizeCommerceRulesForDiff(nextCommerce);
+      if (before === after) {
+        before = summarizeCommerceRulesForDiff(prevCommerce, true);
+        after = summarizeCommerceRulesForDiff(nextCommerce, true);
+      }
+      diffs.push({ field: "commerce_rules", label: "定制计价规则", before, after });
+    }
+    const { commerce_rules: _prevCommerceRules, ...prevRest } = prevSchema;
+    const { commerce_rules: _nextCommerceRules, ...nextRest } = nextSchema;
+    void _prevCommerceRules;
+    void _nextCommerceRules;
+    if (JSON.stringify(canonical(prevRest)) !== JSON.stringify(canonical(nextRest))) {
+      diffs.push({ field: "customization_schema", label: "定制规则配置", before: `${Object.keys(prevRest).length} 项配置`, after: `${Object.keys(nextRest).length} 项配置` });
     }
   }
   if (live.catalog_attributes !== undefined || proposed.catalog_attributes !== undefined) {
@@ -636,6 +662,59 @@ export function buildProductReviewChangeDiff(
     }
   }
   return diffs;
+}
+
+function formatMinorYuan(minor: number): string {
+  return `¥${(minor / 100).toFixed(2)}`;
+}
+
+function summarizeCommerceRulesForDiff(value: unknown, includeScope = false): string {
+  if (value == null) return "未配置";
+  try {
+    const rules = parseDesignerCommerceRules(value);
+    const rp = rules.realtime_pricing;
+    let summary = "";
+    if (rules.mode === "included") {
+      summary = "售价已含定制费";
+    } else if (rules.mode === "fixed") {
+      summary = `固定定制费 ${formatMinorYuan(rules.fee_minor)}`;
+    } else if (rules.mode === "realtime") {
+      const fallback = rp?.fallback_mode === "fixed"
+        ? `固定 ${formatMinorYuan(rp.fallback_fee_minor)}`
+        : "售价已含";
+      summary = `实时定制计价（对买家生效，兜底：${fallback}）`;
+    } else {
+      summary = "暂不支持定制购买";
+    }
+    if (rp) {
+      const details: string[] = [];
+      if (rules.mode !== "realtime" && !rp.customer_visible) {
+        details.push("后台影子试算中");
+      }
+      const craftEntries = Object.entries(rp.craft_fees_minor);
+      if (craftEntries.length > 0) {
+        const preview = craftEntries.slice(0, 3).map(([k, fee]) => `${k} ${formatMinorYuan(fee)}`).join("、");
+        details.push(`工艺费：${preview}${craftEntries.length > 3 ? ` 等 ${craftEntries.length} 项` : ""}`);
+      }
+      if (rp.area_tiers_minor) {
+        details.push(
+          `面积阶梯 ${formatMinorYuan(rp.area_tiers_minor.small)}/${formatMinorYuan(rp.area_tiers_minor.medium)}/${formatMinorYuan(rp.area_tiers_minor.large)}`,
+        );
+      }
+      if (rp.lettering) {
+        details.push(`刻字含 ${rp.lettering.included_chars} 字、超出 ${formatMinorYuan(rp.lettering.extra_char_minor)}/字`);
+      }
+      if (details.length > 0) {
+        summary = `${summary}（${details.join("；")}）`;
+      }
+    }
+    if (includeScope && rules.scope) {
+      summary = `${summary} · 范围：${rules.scope.slice(0, 40)}`;
+    }
+    return summary;
+  } catch {
+    return "计价规则格式异常";
+  }
 }
 
 /** Sale-pause flags stored in manufacturing_spec never alter compliance or AI template compatibility. */

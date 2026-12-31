@@ -144,6 +144,24 @@ export function normalizeReview(body: unknown): { readonly action: "approve" | "
   return { action, note, expectedVersion: requireExpectedVersion(body) };
 }
 
+export type AdminCampaignFilter = "reviewing" | "live" | "ended" | "all";
+export function normalizeAdminQueueFilter(value: unknown): AdminCampaignFilter {
+  const filter = value == null || value === "" ? "reviewing" : value;
+  if (filter !== "reviewing" && filter !== "live" && filter !== "ended" && filter !== "all") {
+    throw crowdfundingError("众筹状态筛选无效", 400, "CROWDFUNDING_FILTER_INVALID");
+  }
+  return filter;
+}
+
+export function normalizePlatformCancel(body: unknown): { readonly reason: string; readonly expectedVersion: number } {
+  const source = record(body, "下架");
+  const reason = typeof source.reason === "string" ? source.reason.normalize("NFKC").trim() : "";
+  if (reason.length < 2 || reason.length > 300) {
+    throw crowdfundingError("下架需填写 2 至 300 字的原因，店铺可见", 400, "CROWDFUNDING_CANCEL_REASON_REQUIRED");
+  }
+  return { reason, expectedVersion: requireExpectedVersion(body) };
+}
+
 export function normalizeCampaignLimit(value: unknown): number {
   const raw = value == null || value === "" ? "20" : String(value);
   if (!/^[0-9]+$/u.test(raw) || Number(raw) < 1 || Number(raw) > 50) throw crowdfundingError("分页数量需为 1 至 50 的整数", 400, "CROWDFUNDING_LIMIT_INVALID");
@@ -183,8 +201,9 @@ export interface CrowdfundingRepository {
   price(storeId: string, id: string, productId: string, expectedVersion: number, actorId: string): Promise<Readonly<Record<string, unknown>>>;
   listStoreCampaigns(storeId: string): Promise<readonly Readonly<Record<string, unknown>>[]>;
   storeCampaign(storeId: string, id: string): Promise<Readonly<Record<string, unknown>> | null>;
-  listReviewQueue(): Promise<readonly Readonly<Record<string, unknown>>[]>;
+  listReviewQueue(filter?: AdminCampaignFilter): Promise<readonly Readonly<Record<string, unknown>>[]>;
   review(actorId: string, id: string, action: "approve" | "reject", note: string, expectedVersion: number, settings: CommunitySettings): Promise<Readonly<Record<string, unknown>>>;
+  platformCancel(actorId: string, id: string, reason: string, expectedVersion: number): Promise<Readonly<Record<string, unknown>>>;
   listPublic(viewerId: string | null, filter: PublicCampaignFilter, cursor: CampaignCursor | null, limit: number): Promise<{ readonly items: readonly Readonly<Record<string, unknown>>[]; readonly next: CampaignCursor | null }>;
   publicCampaign(viewerId: string | null, id: string): Promise<Readonly<Record<string, unknown>> | null>;
   reserve(userId: string, id: string, input: ReservationInput, principal?: import("./account.ts").IdentityPrincipal): Promise<Readonly<Record<string, unknown>>>;

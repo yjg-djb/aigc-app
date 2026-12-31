@@ -1,4 +1,5 @@
 import { governanceError, requireGovernanceUuid } from "./platform-governance.ts";
+export const PUBLICATION_WITHDRAWN_STATUSES = ["withdrawn", "deleted"] as const;
 export interface SupervisionQuery { query: string; cursor: string | null; limit: number; status: string }
 export interface SupervisionMutation { key: string; reason: string; version: number; action: "suspend" | "restore" | "quota"; dailyLimit: number; activeLimit: number; creditDelta: number; expiresAt: string | null }
 export interface PlatformSupervisionRepository {

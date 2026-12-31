@@ -1,12 +1,41 @@
 import { AlertTriangle, Clock3, FileWarning, Loader2, MessageSquare, RefreshCw, ShieldAlert } from "lucide-react";
 
+import { InfoTip } from "../../components/InfoTip";
 import { PublicationMedia } from "../management/PublicationMedia";
 import type { ContentCaseItem, ContentCaseQueue, ContentCaseResourceFilter, ContentModerationAction, ContentModerationEvent } from "./types";
 
 const QUEUE_LABELS: Record<ContentCaseQueue, string> = { reported: "待处理", reviewing: "复核中", appealed: "申诉中", hidden: "已隐藏", resolved: "已结案", all: "全部" };
 const TYPE_LABELS: Record<ContentCaseResourceFilter, string> = { all: "全部内容", creation: "作品", comment: "评论" };
 const ACTION_LABELS: Record<ContentModerationAction, string> = { start_review: "开始复核", hide: "隐藏内容", dismiss: "驳回举报", restore: "恢复内容", appeal_reject: "驳回申诉" };
-const CATEGORY_LABELS: Record<string, string> = { illegal: "违法违规", abuse: "辱骂攻击", infringement: "侵权投诉", spam: "垃圾广告", privacy: "隐私泄露", misleading: "虚假误导", other: "其他原因" };
+const EVENT_ACTION_LABELS: Record<string, string> = {
+  report_submit: "用户提交举报",
+  appeal_submit: "作者提交申诉",
+  start_review: "开始复核",
+  hide: "隐藏内容",
+  dismiss: "驳回举报",
+  restore: "恢复内容",
+  appeal_reject: "驳回申诉",
+};
+const ACTOR_ROLE_LABELS: Record<string, string> = {
+  consumer: "用户",
+  platform: "平台审核",
+  system: "系统",
+  merchant: "商家",
+};
+const CATEGORY_LABELS: Record<string, string> = {
+  illegal: "违法违规",
+  nudity: "色情低俗",
+  harassment: "骚扰辱骂",
+  hate: "仇恨歧视",
+  violence: "暴力血腥",
+  fraud: "虚假欺诈",
+  abuse: "辱骂攻击",
+  infringement: "侵权投诉",
+  spam: "垃圾广告",
+  privacy: "隐私泄露",
+  misleading: "虚假误导",
+  other: "其他原因",
+};
 const CASE_STATUS_LABELS: Record<string, string> = { pending: "待处理", under_review: "复核中", resolved: "已结案", dismissed: "已驳回举报" };
 const MOD_STATUS_LABELS: Record<string, string> = { active: "正常展示", reviewing: "复核中", hidden: "已隐藏" };
 
@@ -146,7 +175,7 @@ export function ContentSafetyCaseList({
                     </p>
                     <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-5 text-slate-900">{item.content_title || "未命名内容"}</h3>
                   </div>
-                  <span className={`flex-shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.tone}`}>{badge.label}</span>
+                  <span className={`flex-shrink-0 rounded-md border px-2.5 py-0.5 text-xs font-semibold ${badge.tone}`}>{badge.label}</span>
                 </div>
                 <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-600">{item.details || "举报人未补充说明"}</p>
                 <p className="mt-1.5 text-xs text-slate-400">
@@ -229,7 +258,7 @@ export function ContentSafetyCaseDetail({
             <h2 className="mt-1 text-base font-bold leading-6 text-slate-900">{item.content_title || "未命名内容"}</h2>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.tone}`}>{badge.label}</span>
+            <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${badge.tone}`}>{badge.label}</span>
             <AlertTriangle aria-hidden="true" size={18} className="flex-shrink-0 text-amber-500" />
           </div>
         </div>
@@ -238,7 +267,7 @@ export function ContentSafetyCaseDetail({
           <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
             <p className="text-xs font-semibold text-slate-700">被举报作品媒体预览</p>
             {item.cover_asset_ref && <PublicationMedia key={`cover:${item.id}:${item.cover_asset_ref}`} reference={item.cover_asset_ref} kind="image" />}
-            {item.video_asset_ref && <PublicationMedia key={`video:${item.id}:${item.video_asset_ref}`} reference={item.video_asset_ref} kind="video" />}
+            {item.video_asset_ref && <PublicationMedia key={`video:${item.id}:${item.video_asset_ref}`} reference={item.video_asset_ref} kind="video" poster={item.cover_asset_ref} />}
           </div>
         )}
         <div className="mt-3 space-y-1.5 text-xs leading-5 text-slate-600">
@@ -261,9 +290,9 @@ export function ContentSafetyCaseDetail({
       <section className="rounded-xl border border-slate-200 bg-white p-5" aria-busy={busy}>
         <h3 className="text-sm font-bold text-slate-900">治理决定</h3>
         {!canModerate ? (
-          <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">当前角色仅可读取内容安全证据。</p>
+          <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">当前角色仅可查看内容安全证据。</p>
         ) : actions.length === 0 ? (
-          <p className="mt-2 text-xs text-slate-500">当前案件没有可执行的状态转换，请以事件记录为准。</p>
+          <p className="mt-2 text-xs text-slate-500">当前案件已处理完成，可在下方查看处理记录。</p>
         ) : (
           <>
             <label className="mt-3 flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
@@ -276,7 +305,10 @@ export function ContentSafetyCaseDetail({
                 className="h-24 w-full resize-none rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm leading-5 text-slate-900 outline-none focus:border-slate-500 focus:bg-white"
               />
             </label>
-            <p id="content-safety-reason-hint" className="mt-1.5 text-xs text-slate-500">原因将写入不可变治理事件；提交结果不明时，同一意图重试会复用幂等键。</p>
+            <p id="content-safety-reason-hint" className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
+              <span>请简明填写处理依据，记录将永久存档备查。</span>
+              <InfoTip label="处理留档说明" text="处理原因会随案件决定存档留痕；如遇网络波动，直接重试不会导致重复处理。" />
+            </p>
             <div className="mt-3 grid grid-cols-2 gap-2.5">
               {actions.map(action => (
                 <button
@@ -301,12 +333,12 @@ export function ContentSafetyCaseDetail({
       <section aria-label="内容治理事件" aria-busy={eventsLoading || eventsLoadingMore} className="rounded-xl border border-slate-200 bg-white p-5">
         <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900">
           <Clock3 aria-hidden="true" size={15} />
-          权威事件记录
+          处理记录
         </h3>
         {eventsLoading ? (
           <div role="status" className="flex items-center justify-center gap-2 py-10 text-xs font-medium text-slate-400">
             <Loader2 aria-hidden="true" size={15} className="animate-spin" />
-            正在读取事件记录
+            正在读取处理记录
           </div>
         ) : eventError ? (
           <div role="alert" className="py-6 text-center text-xs font-semibold text-rose-700">
@@ -316,19 +348,25 @@ export function ContentSafetyCaseDetail({
             </button>
           </div>
         ) : events.length === 0 ? (
-          <p className="py-8 text-center text-xs text-slate-400">暂无治理事件</p>
+          <p className="py-8 text-center text-xs text-slate-400">暂无处理记录</p>
         ) : (
           <ol className="mt-3 space-y-2.5">
-            {events.map(event => (
-              <li key={event.id} className="rounded-lg border border-slate-100 bg-slate-50/80 p-3 text-xs leading-5 text-slate-600">
-                <div className="flex justify-between gap-2">
-                  <strong className="font-mono text-slate-900">{event.action}</strong>
-                  <time className="text-slate-400">{formatDate(event.created_at)}</time>
-                </div>
-                <p className="mt-0.5">{event.from_status || "--"} → {event.to_status} · {event.actor_role}</p>
-                {event.reason && <p className="mt-1 text-slate-700">{event.reason}</p>}
-              </li>
-            ))}
+            {events.map(event => {
+              const fromLabel = event.from_status ? (MOD_STATUS_LABELS[event.from_status] || event.from_status) : "--";
+              const toLabel = MOD_STATUS_LABELS[event.to_status] || event.to_status;
+              const roleLabel = ACTOR_ROLE_LABELS[event.actor_role] || event.actor_role;
+              const reasonText = event.reason ? (CATEGORY_LABELS[event.reason] || event.reason) : null;
+              return (
+                <li key={event.id} className="rounded-lg border border-slate-100 bg-slate-50/80 p-3 text-xs leading-5 text-slate-600">
+                  <div className="flex justify-between gap-2">
+                    <strong className="text-slate-900" title={event.action}>{EVENT_ACTION_LABELS[event.action] || event.action}</strong>
+                    <time className="text-slate-400">{formatDate(event.created_at)}</time>
+                  </div>
+                  <p className="mt-0.5">{fromLabel} → {toLabel} · {roleLabel}</p>
+                  {reasonText && <p className="mt-1 text-slate-700">{reasonText}</p>}
+                </li>
+              );
+            })}
           </ol>
         )}
         {!eventsLoading && !eventError && events.length > 0 && (

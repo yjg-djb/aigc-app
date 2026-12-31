@@ -648,7 +648,7 @@ describe("Deliverable 2: 3-mode customization pricing & shadow realtime pricing 
       totalMinor: 44800,
     });
 
-    // Product review projection stays compatible with legacy 3-mode review DTO.
+    // Product review projection exposes realtime mode & pricing breakdown directly for reviewers.
     const reviewProduct = {
       id: "c2000000-0000-4000-8000-000000000002",
       store_id: "c1000000-0000-4000-8000-000000000001",
@@ -669,9 +669,25 @@ describe("Deliverable 2: 3-mode customization pricing & shadow realtime pricing 
     expect(reviewProjection).toEqual({
       review_version_id: reviewProduct.current_review_version_id,
       status: "configured",
-      mode: "fixed",
+      mode: "realtime",
       fee_minor: 2000,
       scope: "按工艺与面积实时计价",
+      realtime_pricing: {
+        enabled: true,
+        customer_visible: true,
+        fallback_mode: "fixed",
+        fallback_fee_minor: 2000,
+        craft_fees_minor: {
+          激光雕刻图案: 1500,
+          电脑刺绣: 2500,
+          "UV 打印": 1200,
+        },
+        area_tiers_minor: {
+          small: 500,
+          medium: 1500,
+          large: 3000,
+        },
+      },
     });
   });
 

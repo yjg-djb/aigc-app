@@ -44,6 +44,33 @@ export async function withOnSaleRelatedProducts<T extends Row>(executor: QueryEx
   const onSale = new Set((await executor.query<{ id: string }>(publiclyOnSale(), [ids])).rows.map(row => String(row.id)));
   return rows.map(row => Array.isArray(row.related_product_ids) ? { ...row, related_product_ids: row.related_product_ids.map(String).filter(id => onSale.has(id)) } : row);
 }
+async function withAuthorCreatorBadges<T extends Row>(executor: QueryExecutor, rows: readonly T[]): Promise<T[]> {
+  const userIds = [...new Set(rows.map(row => row.user_id).filter((id): id is string => typeof id === "string" && Boolean(id)))];
+  if (!userIds.length) return [...rows];
+  const fn = (await executor.query<{ ok: boolean }>(
+    "select to_regprocedure('ido_trust.public_creator_badge(uuid)') is not null and has_function_privilege(current_user,'ido_trust.public_creator_badge(uuid)','EXECUTE') ok",
+  )).rows[0]?.ok;
+  let certifiedIds: Set<string>;
+  if (fn) {
+    const res = await executor.query<{ user_id: string }>(
+      "select u::text user_id from unnest($1::uuid[]) u where (ido_trust.public_creator_badge(u)->>'certified')='true'",
+      [userIds],
+    );
+    certifiedIds = new Set(res.rows.map(r => String(r.user_id)));
+  } else {
+    const table = (await executor.query<{ ok: boolean }>(
+      "select to_regclass('public.creator_certifications') is not null and has_table_privilege(current_user,'public.creator_certifications','SELECT') ok",
+    )).rows[0]?.ok;
+    if (!table) return [...rows];
+    const res = await executor.query<{ user_id: string }>(
+      "select distinct user_id::text user_id from public.creator_certifications where user_id=any($1::uuid[]) and status='approved'",
+      [userIds],
+    );
+    certifiedIds = new Set(res.rows.map(r => String(r.user_id)));
+  }
+  if (!certifiedIds.size) return [...rows];
+  return rows.map(row => (certifiedIds.has(String(row.user_id)) ? { ...row, author_badge: "认证创作者" } : row));
+}
 import { enqueueVisibleComment } from "./content-comment-notifications.ts";
 import { dispatchNotificationOutbox } from "./notification-outbox-dispatcher.ts";
 import { authorStore } from "../../context/content-author-store.ts";
@@ -56,7 +83,7 @@ function object(value:unknown):Record<string,unknown>{return value&&typeof value
 function iso(value:unknown):string|null{return value?(value instanceof Date?value:new Date(String(value))).toISOString():null;}
 function numeric(value:unknown):number{return Number(value??0);}
 function mutation(item:Readonly<Record<string,unknown>>,replayed:boolean,status:200|201):ContentMutationResult{return{item,replayed,status};}
-export function publicCreation(row:Row):Readonly<Record<string,unknown>>{return{id:String(row.id),kind:String(row.content_kind||"product"),title:String(row.public_title||row.title||"未命名作品"),body:String(row.public_body||""),cover_url:row.cover_asset_ref||null,video_url:row.video_asset_ref||null,author:{id:String(row.user_id),name:String(row.author_name||"IDO 创作者"),avatar_url:row.author_avatar_url||null,store_id:authorStore(row.author_store_id)},related_product_ids:row.related_product_ids||[],publication_version:numeric(row.publication_version),published_at:iso(row.published_at),like_count:numeric(row.like_count),save_count:numeric(row.save_count),comment_count:numeric(row.comment_count),share_count:numeric(row.share_count),viewer_liked:Boolean(row.viewer_liked),viewer_saved:Boolean(row.viewer_saved),viewer_following:Boolean(row.viewer_following)};}
+export function publicCreation(row:Row):Readonly<Record<string,unknown>>{return{id:String(row.id),kind:String(row.content_kind||"product"),title:String(row.public_title||row.title||"未命名作品"),body:String(row.public_body||""),cover_url:row.cover_asset_ref||null,video_url:row.video_asset_ref||null,author:{id:String(row.user_id),name:String(row.author_name||"具象创作者"),avatar_url:row.author_avatar_url||null,store_id:authorStore(row.author_store_id),...(row.author_badge?{badge:String(row.author_badge)}:{})},related_product_ids:row.related_product_ids||[],publication_version:numeric(row.publication_version),published_at:iso(row.published_at),like_count:numeric(row.like_count),save_count:numeric(row.save_count),comment_count:numeric(row.comment_count),share_count:numeric(row.share_count),viewer_liked:Boolean(row.viewer_liked),viewer_saved:Boolean(row.viewer_saved),viewer_following:Boolean(row.viewer_following)};}
 function privateCreation(row:Row):Readonly<Record<string,unknown>>{const payload=object(row.payload),item=object(payload.item);return{id:String(row.id),product_id:row.product_id?String(row.product_id):null,title:String(row.public_title||row.title||payload.title||item.title||""),body:String(row.public_body||payload.story||item.story||item.desc||""),kind:String(row.content_kind||"product"),creation_status:String(row.status||"draft"),publication_status:String(row.publication_status||"draft"),moderation_status:String(row.moderation_status||"active"),visibility:String(row.visibility||"private"),policy_decision:String(row.publication_policy_decision||"allow"),review_note:row.publication_review_note||null,publication_version:numeric(row.publication_version),cover_asset_ref:row.cover_asset_ref||null,video_asset_ref:row.video_asset_ref||null,related_product_ids:Array.isArray(row.related_product_ids)?row.related_product_ids.map(String):[],published_at:iso(row.published_at),created_at:iso(row.created_at),updated_at:iso(row.updated_at),payload};}
 function creationSummary(row:Row):Readonly<Record<string,unknown>>{const payload=object(row.payload),item=object(payload.item);return{id:String(row.id),product_id:row.product_id?String(row.product_id):null,title:String(row.title||payload.title||item.title||""),kind:String(row.content_kind||"product"),creation_status:String(row.status||"draft"),publication_status:String(row.publication_status||"draft"),publication_version:numeric(row.publication_version),created_at:iso(row.created_at),updated_at:iso(row.updated_at),payload};}
 function favoriteState(productId:string,row:Row|null):Readonly<Record<string,unknown>>{return{product_id:productId,active:Boolean(row),created_at:row?iso(row.created_at):null};}
@@ -433,7 +460,7 @@ export function createPostgresContentRepository(database:Database,options:{publi
       rows=(await tx.query<Row>(`with saved_page as (select c.*,r.created_at saved_at,to_char(r.created_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') cursor_at,p.display_name author_name,p.avatar_url author_avatar_url,${presentationStoreSql("p")} author_store_id,exists(select 1 from content_reactions lk where lk.creation_id=c.id and lk.user_id=$1::uuid and lk.reaction_kind='like') viewer_liked,true viewer_saved,exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid) viewer_following from content_reactions r join creation_projects c on c.id=r.creation_id left join profiles p on p.id=c.user_id where r.user_id=$1::uuid and r.reaction_kind='save' and c.publication_status='published' and c.moderation_status='active' and c.visibility='public' ${cursorSql} order by r.created_at desc,r.creation_id desc limit $2), saves as (select saved.creation_id,count(*) save_count from content_reactions saved join saved_page on saved_page.id=saved.creation_id where saved.reaction_kind='save' group by saved.creation_id) select saved_page.*,coalesce(saves.save_count,0) save_count from saved_page left join saves on saves.creation_id=saved_page.id order by saved_page.saved_at desc,saved_page.id desc`,params)).rows;
     }
     const has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);
-    return{items:(await withOnSaleRelatedProducts(tx,page)).map(publicCreation),nextCursor:has&&last?encodeOwnedCollectionCursor("saved_creation",last.cursor_at??last.saved_at,last.id,userId):null};
+    return{items:(await withAuthorCreatorBadges(tx,await withOnSaleRelatedProducts(tx,page))).map(publicCreation),nextCursor:has&&last?encodeOwnedCollectionCursor("saved_creation",last.cursor_at??last.saved_at,last.id,userId):null};
   });},
   getProductFavorite(userId,productId){return database.run(async tx=>{await setAccount(tx,userId);const row=first(await tx.query<Row>("select product_id,created_at from product_favorites where user_id=$1::uuid and product_id=$2::uuid",[userId,productId]));return favoriteState(productId,row);});},
   setProductFavorite(userId,productId,active,key,fingerprint){return database.run(async tx=>{await setAccount(tx,userId);const eventKey=`content-favorite:${userId}:${key}`;await lock(tx,eventKey);const replay=first(await tx.query<Row>("select request_fingerprint,response_payload from content_favorite_mutation_receipts where user_id=$1::uuid and idempotency_key=$2::uuid",[userId,key]));if(replay){if(replay.request_fingerprint!==fingerprint)throw contentError("幂等键已用于其他收藏意图",409,"CONTENT_FAVORITE_IDEMPOTENCY_CONFLICT");return mutation(object(replay.response_payload),true,active?201:200);}let row:Row|null=null;if(active){if(!first(await tx.query<Row>(activeProductLookupSql(),[productId])))throw contentError("商品不存在或已不可用",409,"CONTENT_FAVORITE_PRODUCT_INVALID");row=first(await tx.query<Row>("insert into product_favorites(user_id,product_id) values($1::uuid,$2::uuid) on conflict(user_id,product_id) do update set created_at=product_favorites.created_at returning product_id,created_at",[userId,productId]));if(!row)throw contentError("收藏失败",409,"CONTENT_FAVORITE_WRITE_FAILED");}else{await tx.query("delete from product_favorites where user_id=$1::uuid and product_id=$2::uuid",[userId,productId]);}const response=favoriteState(productId,row);await tx.query("insert into content_favorite_mutation_receipts(user_id,idempotency_key,product_id,active,request_fingerprint,response_payload) values($1::uuid,$2::uuid,$3::uuid,$4,$5,$6::jsonb)",[userId,key,productId,active,fingerprint,JSON.stringify(response)]);return mutation(response,false,active?201:200);});},
@@ -447,7 +474,7 @@ export function createPostgresContentRepository(database:Database,options:{publi
       rows=(await tx.query<Row>(`with feed_page as (select c.*,c.published_at::text cursor_at,p.display_name author_name,p.avatar_url author_avatar_url,${presentationStoreSql("p")} author_store_id,exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$1::uuid and r.reaction_kind='like') viewer_liked,exists(select 1 from content_reactions r where r.creation_id=c.id and r.user_id=$1::uuid and r.reaction_kind='save') viewer_saved,exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid) viewer_following from creation_projects c left join profiles p on p.id=c.user_id where c.publication_status='published' and c.moderation_status='active' and c.visibility='public' and ($3::boolean=false or exists(select 1 from content_follows f where f.creator_id=c.user_id and f.follower_id=$1::uuid)) ${blocksSql} ${cursorSql} order by c.published_at desc,c.id desc limit $2), saves as (select saved.creation_id,count(*) save_count from content_reactions saved join feed_page on feed_page.id=saved.creation_id where saved.reaction_kind='save' group by saved.creation_id) select feed_page.*,coalesce(saves.save_count,0) save_count from feed_page left join saves on saves.creation_id=feed_page.id order by feed_page.published_at desc,feed_page.id desc`,params)).rows;
     }
     const has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);
-    return{items:(await withOnSaleRelatedProducts(tx,page)).map(publicCreation),nextCursor:has&&last?encodeCursor(last.cursor_at??last.published_at,last.id):null};
+    return{items:(await withAuthorCreatorBadges(tx,await withOnSaleRelatedProducts(tx,page))).map(publicCreation),nextCursor:has&&last?encodeCursor(last.cursor_at??last.published_at,last.id):null};
   });},
   listViewerBlocks(userId){return database.run(async tx=>{
     await setAccount(tx,userId);
@@ -518,7 +545,7 @@ export function createPostgresContentRepository(database:Database,options:{publi
     } else {
       row = projected[0];
     }
-    return row ? publicCreation((await withOnSaleRelatedProducts(tx, [row]))[0]!) : null;
+    return row ? publicCreation((await withAuthorCreatorBadges(tx, await withOnSaleRelatedProducts(tx, [row])))[0]!) : null;
   });},
   listPublications(userId,cursor,limit){return database.run(async tx=>{await setAccount(tx,userId);const params:unknown[]=[userId,limit+1],cursorSql=cursor?"and (c.updated_at,c.id)<($3::timestamptz,$4::uuid)":"";if(cursor)params.push(cursor.at,cursor.id);const rows=(await tx.query<Row>(`select c.*,c.updated_at::text cursor_at from ${process.env.WEB_CONSUMER_IDENTITY_SYNC==="restricted-v1" ? "ido_consumer_writes.own_creations" : "creation_projects"} c where c.user_id=$1::uuid ${cursorSql} order by c.updated_at desc,c.id desc limit $2`,params)).rows,has=rows.length>limit,page=rows.slice(0,limit),last=page.at(-1);return{items:page.map(privateCreation),nextCursor:has&&last?encodeOwnedPublicationCursor(last.cursor_at??last.updated_at,last.id,userId):null};});},
   publish(userId,id,input,key,fingerprint,decision){

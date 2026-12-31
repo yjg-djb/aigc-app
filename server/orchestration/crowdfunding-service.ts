@@ -1,8 +1,8 @@
 import type { IdentityPrincipal } from "../context/account.ts";
 import { normalizeSettingsChange } from "../context/community-settings.ts";
 import {
-  campaignImageAddress, checkAgainstRules, crowdfundingError, decodeCampaignCursor, encodeCampaignCursor, normalizeCampaignDraft, normalizeCampaignLimit, normalizeFinalPrice,
-  normalizePublicFilter, normalizeReservation, normalizeReview, requireCampaignId, requireExpectedVersion,
+  campaignImageAddress, checkAgainstRules, crowdfundingError, decodeCampaignCursor, encodeCampaignCursor, normalizeAdminQueueFilter, normalizeCampaignDraft, normalizeCampaignLimit, normalizeFinalPrice,
+  normalizePlatformCancel, normalizePublicFilter, normalizeReservation, normalizeReview, requireCampaignId, requireExpectedVersion,
   type CampaignDraft, type CampaignOption, type CrowdfundingRepository,
 } from "../context/crowdfunding.ts";
 import type { PlatformAuthorizer } from "./platform-authorizer.ts";
@@ -90,10 +90,11 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
       return repository.price(owner.id, id, input.productId, input.expectedVersion, principal.accountId);
     },
 
-    async reviewQueue(principal: IdentityPrincipal) {
+    async reviewQueue(principal: IdentityPrincipal, rawStatus?: unknown) {
       await platform(principal, "platform.market.read");
+      const filter = normalizeAdminQueueFilter(rawStatus);
       const settings = (await repository.readSettings()).settings;
-      return { items: (await repository.listReviewQueue()).map(item => {
+      return { items: (await repository.listReviewQueue(filter)).map(item => {
         let rulesMet = true, rulesMessage = "";
         try { checkAgainstRules(draftOf(item, options.publicPhotoBaseUrl), settings.crowdfunding); } catch (error) { rulesMet = false; rulesMessage = (error as Error).message; }
         const checks = (item.checks ?? {}) as Row;
@@ -105,6 +106,11 @@ export function createCrowdfundingService(repository: CrowdfundingRepository, en
       await platform(principal, "platform.market.manage");
       const input = normalizeReview(body), settings = (await repository.readSettings()).settings;
       return repository.review(principal.accountId, requireCampaignId(rawId), input.action, input.note, input.expectedVersion, settings);
+    },
+    async cancel(principal: IdentityPrincipal, rawId: string, body: unknown) {
+      await platform(principal, "platform.market.manage");
+      const input = normalizePlatformCancel(body);
+      return repository.platformCancel(principal.accountId, requireCampaignId(rawId), input.reason, input.expectedVersion);
     },
 
     async listPublic(principal: IdentityPrincipal | null, query: { readonly filter: unknown; readonly cursor: unknown; readonly limit: unknown }) {

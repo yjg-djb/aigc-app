@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useInRouterContext, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, Search } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 import type { ExperienceAvailability } from "../../../../shared/ai-experience-policy";
@@ -59,28 +60,84 @@ const button = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-sl
 const primaryButton = "inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-40";
 const inputClass = "h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 outline-none focus:border-slate-500 focus:bg-white disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500";
 
-export function UserManagement({
-  canManage,
-  canQuota,
-  canReadTrust = false,
-  canReviewTrust = false,
-}: {
+type UserWorkspaceTab = "users" | "real-name" | "creator";
+
+function resolveUserWorkspaceTab(search: string, canReadTrust: boolean): UserWorkspaceTab {
+  if (!canReadTrust) return "users";
+  const tab = new URLSearchParams(search).get("tab");
+  return tab === "real-name" || tab === "creator" ? tab : "users";
+}
+
+function resolveUserQuery(search: string): string {
+  const params = new URLSearchParams(search);
+  return (params.get("q") ?? params.get("query") ?? "").trim();
+}
+
+interface UserManagementProps {
   canManage: boolean;
   canQuota: boolean;
   canReadTrust?: boolean;
   canReviewTrust?: boolean;
-}) {
-  const [workspaceTab, setWorkspaceTab] = useState<"users" | "real-name" | "creator">(() => {
-    if (!canReadTrust || typeof window === "undefined") return "users";
-    const tab = new URLSearchParams(window.location.search).get("tab");
-    if (tab === "real-name" || tab === "creator") return tab;
-    return "users";
-  });
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
+}
+
+export function UserManagement(props: UserManagementProps) {
+  const inRouter = useInRouterContext();
+  return inRouter
+    ? <UserManagementInRouter {...props} />
+    : <UserManagementInner {...props} locationSearch={typeof window === "undefined" ? "" : window.location.search} />;
+}
+
+function UserManagementInRouter(props: UserManagementProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const syncTab = useCallback((next: UserWorkspaceTab) => {
+    const params = new URLSearchParams(location.search);
+    if (next === "users") params.delete("tab");
+    else params.set("tab", next);
+    const searchStr = params.toString();
+    navigate({ pathname: location.pathname, search: searchStr ? `?${searchStr}` : "", hash: location.hash }, { replace: true });
+  }, [location.hash, location.pathname, location.search, navigate]);
+  return <UserManagementInner {...props} locationSearch={location.search} onSyncTab={syncTab} />;
+}
+
+function UserManagementInner({
+  canManage,
+  canQuota,
+  canReadTrust = false,
+  canReviewTrust = false,
+  locationSearch,
+  onSyncTab,
+}: UserManagementProps & { locationSearch: string; onSyncTab?: (next: UserWorkspaceTab) => void }) {
+  const [workspaceTab, setWorkspaceTab] = useState<UserWorkspaceTab>(() => resolveUserWorkspaceTab(locationSearch, canReadTrust));
+  const [search, setSearch] = useState(() => resolveUserQuery(locationSearch));
+  const [query, setQuery] = useState(() => resolveUserQuery(locationSearch));
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "suspended" | "deleting">("all");
   const [revision, setRevision] = useState(0);
+  const [prevSearch, setPrevSearch] = useState(locationSearch);
+
+  if (prevSearch !== locationSearch) {
+    setPrevSearch(locationSearch);
+    setWorkspaceTab(resolveUserWorkspaceTab(locationSearch, canReadTrust));
+    const urlQuery = resolveUserQuery(locationSearch);
+    setSearch(urlQuery);
+    setQuery(urlQuery);
+  }
+
   const activeTab = canReadTrust ? workspaceTab : "users";
+
+  const switchTab = (next: UserWorkspaceTab) => {
+    setWorkspaceTab(next);
+    if (onSyncTab) {
+      onSyncTab(next);
+    } else if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        if (next === "users") url.searchParams.delete("tab");
+        else url.searchParams.set("tab", next);
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      } catch { /* ignore history sync failure */ }
+    }
+  };
 
   return (
     <section data-console-layout="flush" className="space-y-4">
@@ -96,7 +153,7 @@ export function UserManagement({
               type="button"
               role="tab"
               aria-selected={activeTab === key}
-              onClick={() => setWorkspaceTab(key)}
+              onClick={() => switchTab(key)}
               className={`h-8 rounded-lg px-3.5 text-xs font-semibold transition ${activeTab === key ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`}
             >
               {label}
@@ -271,7 +328,7 @@ function Users({
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3">
-                      <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${accountTone(user.account_status)}`}>
+                      <span className={`inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold ${accountTone(user.account_status)}`}>
                         {accountStatus(user.account_status)}
                       </span>
                     </td>
@@ -318,6 +375,7 @@ function UserDetail({
   canReadTrust: boolean;
   canReviewTrust: boolean;
 }) {
+  const inRouter = useInRouterContext();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -349,7 +407,7 @@ function UserDetail({
       setDetail(await apiRequest<Detail>(`/api/admin/users/${id}`));
       setIntent(null);
       setReason("");
-      setNotice("操作已保存并重新读取权威账号数据");
+      setNotice("操作已保存，账号数据已刷新");
     } catch (e) {
       setError(e instanceof Error ? e.message : "操作失败");
       if (e && typeof e === "object" && "code" in e && e.code === "SUPERVISION_LEGACY_DAILY_LIMIT_INACTIVE") {
@@ -385,7 +443,7 @@ function UserDetail({
                   注销状态：{detail.deletion ? `${accountStatus(detail.deletion.status)}（预计 ${new Date(detail.deletion.scheduled_for).toLocaleString("zh-CN")}）` : "未申请"}
                 </p>
               </div>
-              <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${accountTone(detail.user.account_status)}`}>
+              <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${accountTone(detail.user.account_status)}`}>
                 {accountStatus(detail.user.account_status)}
               </span>
             </div>
@@ -393,7 +451,7 @@ function UserDetail({
             <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
               <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
                 本次操作原因（至少 4 个字符）
-                <input value={reason} onChange={event => setReason(event.target.value)} maxLength={500} placeholder="将写入不可变平台审计记录" className={inputClass} />
+                <input value={reason} onChange={event => setReason(event.target.value)} maxLength={500} placeholder="操作原因将记入平台操作日志" className={inputClass} />
               </label>
               {canManage && detail.quota_controls?.account_status_controls !== false && ["active", "suspended"].includes(detail.user.account_status) && (
                 <button
@@ -422,99 +480,201 @@ function UserDetail({
                       {detail.experience.bonusRemaining > 0 && <p>购买赠送剩余：{detail.experience.bonusRemaining} 次</p>}
                     </div>
                     <p className="mt-3 text-xs leading-5 text-slate-600">
-                      免费次数不受付费积分有效期影响。<a href="/manage/platform/ai-experience" className="font-semibold text-slate-900 underline underline-offset-2">前往创作与展示规则</a> 查看或调整全平台免费次数；修改权限以管理角色为准。
+                      免费次数不受付费积分有效期影响。
+                      {inRouter ? (
+                        <Link to="/manage/platform/ai-operations#daily-quota" className="font-semibold text-slate-900 underline underline-offset-2">
+                          前往每日免费 AI 额度设置
+                        </Link>
+                      ) : (
+                        <a href="/manage/platform/ai-operations#daily-quota" className="font-semibold text-slate-900 underline underline-offset-2">
+                          前往每日免费 AI 额度设置
+                        </a>
+                      )}
+                      {" "}查看或调整全平台免费次数；修改权限以管理角色为准。
                     </p>
                   </div>
                 )}
 
-                <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
-                  <p>{detail.experience ? "旧积分模式今日逻辑任务（当前不限制免费次数）" : "今日逻辑任务"}：{detail.quota.daily_used} / {detail.quota.daily_limit}</p>
-                  <p>活动任务：{detail.quota.active_count} / {detail.experience?.activeLimit ?? detail.quota.active_limit}</p>
-                  <p>可用付费积分：{detail.quota.available_credits}</p>
-                  <p>预留积分：{detail.quota.reserved_credits}</p>
-                  <p>累计扣费积分：{detail.quota.lifetime_charged_credits}</p>
-                  <p>付费积分有效期：{new Date(detail.quota.cycle_ends_at).toLocaleString("zh-CN")}</p>
-                  {detail.quota.plan_key && <p>套餐标识：<span className="font-mono text-xs">{detail.quota.plan_key}</span></p>}
-                </div>
-
-                {canQuota && (
-                  <form
-                    key={`${detail.quota.quota_version}:${detail.experience?.version ?? "legacy"}`}
-                    className="border-t border-slate-100 pt-4"
-                    onSubmit={event => {
-                      event.preventDefault();
-                      const fields = new FormData(event.currentTarget);
-                      void mutate({
-                        action: "quota",
-                        expected_version: detail.quota!.quota_version,
-                        daily_limit: detail.experience ? detail.quota!.daily_limit : Number(fields.get("daily_limit")),
-                        active_limit: Number(fields.get("active_limit")),
-                        ...(detail.quota_controls?.paid_adjustments === false
-                          ? {}
-                          : {
-                              credit_delta: Number(fields.get("credit_delta")),
-                              expires_at: new Date(String(fields.get("expires_at"))).toISOString(),
-                            }),
-                      });
-                    }}
-                  >
-                    <fieldset disabled={busy} className="space-y-4">
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                          旧积分模式每日逻辑任务上限
-                          <input
-                            name="daily_limit"
-                            type="number"
-                            defaultValue={detail.quota.daily_limit}
-                            min={0}
-                            max={10000}
-                            step={1}
-                            required
-                            disabled={Boolean(detail.experience)}
-                            aria-describedby={detail.experience ? "legacy-daily-limit-help" : undefined}
-                            className={inputClass}
-                          />
-                        </label>
-                        {(
-                          [
-                            ["active_limit", "账号同时活动任务上限", detail.quota.active_limit, 0, 10],
-                            ["credit_delta", "可用付费积分增减（0 表示不调整余额）", 0, -100000, 100000],
-                          ] as const
-                        )
-                          .filter(([name]) => name !== "credit_delta" || detail.quota_controls?.paid_adjustments !== false)
-                          .map(([name, label, value, min, max]) => (
-                            <label key={name} className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                              {label}
-                              <input name={String(name)} type="number" defaultValue={Number(value)} min={Number(min)} max={Number(max)} step={1} required className={inputClass} />
-                            </label>
-                          ))}
-                        {detail.quota_controls?.paid_adjustments !== false && (
-                          <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
-                            新的付费积分有效期（本地时间）
-                            <input
-                              name="expires_at"
-                              type="datetime-local"
-                              required
-                              defaultValue={new Date(new Date(detail.quota.cycle_ends_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
-                              className={inputClass}
-                            />
-                          </label>
-                        )}
+                {detail.experience ? (
+                  <details className="rounded-xl border border-slate-200 bg-white">
+                    <summary className="cursor-pointer select-none px-4 py-3 text-xs font-semibold text-slate-600 hover:text-slate-900">
+                      旧积分模式与历史并发限额（已由每日免费额度替代，点击展开查看或调整）
+                    </summary>
+                    <div className="space-y-4 border-t border-slate-100 p-4">
+                      <div className="grid gap-3 text-sm sm:grid-cols-2">
+                        <p>旧积分模式今日逻辑任务（当前不限制免费次数）：{detail.quota.daily_used} / {detail.quota.daily_limit}</p>
+                        <p>活动任务：{detail.quota.active_count} / {detail.experience.activeLimit}</p>
+                        <p>可用付费积分：{detail.quota.available_credits}</p>
+                        <p>预留积分：{detail.quota.reserved_credits}</p>
+                        <p>累计扣费积分：{detail.quota.lifetime_charged_credits}</p>
+                        <p>付费积分有效期：{new Date(detail.quota.cycle_ends_at).toLocaleString("zh-CN")}</p>
+                        {detail.quota.plan_key && <p>套餐标识：<span className="font-mono text-xs">{detail.quota.plan_key}</span></p>}
                       </div>
-                      {detail.experience && (
-                        <p id="legacy-daily-limit-help" className="text-xs leading-5 text-slate-600">
-                          已启用免费次数规则，此旧上限仅保留历史设置，不能在这里更改每日免费次数。
-                        </p>
+
+                      {canQuota && (
+                        <form
+                          key={`${detail.quota.quota_version}:${detail.experience.version}`}
+                          className="border-t border-slate-100 pt-4"
+                          onSubmit={event => {
+                            event.preventDefault();
+                            const fields = new FormData(event.currentTarget);
+                            void mutate({
+                              action: "quota",
+                              expected_version: detail.quota!.quota_version,
+                              daily_limit: detail.quota!.daily_limit,
+                              active_limit: Number(fields.get("active_limit")),
+                              ...(detail.quota_controls?.paid_adjustments === false
+                                ? {}
+                                : {
+                                    credit_delta: Number(fields.get("credit_delta")),
+                                    expires_at: new Date(String(fields.get("expires_at"))).toISOString(),
+                                  }),
+                            });
+                          }}
+                        >
+                          <fieldset disabled={busy} className="space-y-4">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                              <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                                旧积分模式每日逻辑任务上限
+                                <input
+                                  name="daily_limit"
+                                  type="number"
+                                  defaultValue={detail.quota.daily_limit}
+                                  min={0}
+                                  max={10000}
+                                  step={1}
+                                  required
+                                  disabled
+                                  aria-describedby="legacy-daily-limit-help"
+                                  className={inputClass}
+                                />
+                              </label>
+                              {(
+                                [
+                                  ["active_limit", "账号同时活动任务上限", detail.quota.active_limit, 0, 10],
+                                  ["credit_delta", "可用付费积分增减（0 表示不调整余额）", 0, -100000, 100000],
+                                ] as const
+                              )
+                                .filter(([name]) => name !== "credit_delta" || detail.quota_controls?.paid_adjustments !== false)
+                                .map(([name, label, value, min, max]) => (
+                                  <label key={name} className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                                    {label}
+                                    <input name={String(name)} type="number" defaultValue={Number(value)} min={Number(min)} max={Number(max)} step={1} required className={inputClass} />
+                                  </label>
+                                ))}
+                              {detail.quota_controls?.paid_adjustments !== false && (
+                                <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                                  新的付费积分有效期（本地时间）
+                                  <input
+                                    name="expires_at"
+                                    type="datetime-local"
+                                    required
+                                    defaultValue={new Date(new Date(detail.quota.cycle_ends_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
+                                    className={inputClass}
+                                  />
+                                </label>
+                              )}
+                            </div>
+                            <p id="legacy-daily-limit-help" className="text-xs leading-5 text-slate-600">
+                              已启用每日免费额度规则，此旧上限仅保留历史设置，不能在这里更改每日免费次数。
+                            </p>
+                            <p className="text-xs leading-5 text-slate-500">
+                              账号活动任务上限与平台并发限制取较小值，设为 0 将暂停新生成。
+                              {detail.quota_controls?.paid_adjustments === false
+                                ? "此处仅可调整任务限额，付费积分余额与有效期供查询。"
+                                : "积分增减和有效期仅影响付费积分，不修改免费次数、已预留积分或累计扣费，不取消已运行任务。"}
+                            </p>
+                            <button type="submit" className={primaryButton} disabled={busy || reason.trim().length < 4}>保存额度规则</button>
+                          </fieldset>
+                        </form>
                       )}
-                      <p className="text-xs leading-5 text-slate-500">
-                        账号活动任务上限与平台并发限制取较小值，设为 0 将暂停新生成。
-                        {detail.quota_controls?.paid_adjustments === false
-                          ? "此处仅可调整任务限额，付费积分余额与有效期供查询。"
-                          : "积分增减和有效期仅影响付费积分，不修改免费次数、已预留积分或累计扣费，不取消已运行任务。"}
-                      </p>
-                      <button type="submit" className={primaryButton} disabled={busy || reason.trim().length < 4}>保存额度规则</button>
-                    </fieldset>
-                  </form>
+                    </div>
+                  </details>
+                ) : (
+                  <>
+                    <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 text-sm sm:grid-cols-2">
+                      <p>今日逻辑任务：{detail.quota.daily_used} / {detail.quota.daily_limit}</p>
+                      <p>活动任务：{detail.quota.active_count} / {detail.quota.active_limit}</p>
+                      <p>可用付费积分：{detail.quota.available_credits}</p>
+                      <p>预留积分：{detail.quota.reserved_credits}</p>
+                      <p>累计扣费积分：{detail.quota.lifetime_charged_credits}</p>
+                      <p>付费积分有效期：{new Date(detail.quota.cycle_ends_at).toLocaleString("zh-CN")}</p>
+                      {detail.quota.plan_key && <p>套餐标识：<span className="font-mono text-xs">{detail.quota.plan_key}</span></p>}
+                    </div>
+
+                    {canQuota && (
+                      <form
+                        key={`${detail.quota.quota_version}:legacy`}
+                        className="border-t border-slate-100 pt-4"
+                        onSubmit={event => {
+                          event.preventDefault();
+                          const fields = new FormData(event.currentTarget);
+                          void mutate({
+                            action: "quota",
+                            expected_version: detail.quota!.quota_version,
+                            daily_limit: Number(fields.get("daily_limit")),
+                            active_limit: Number(fields.get("active_limit")),
+                            ...(detail.quota_controls?.paid_adjustments === false
+                              ? {}
+                              : {
+                                  credit_delta: Number(fields.get("credit_delta")),
+                                  expires_at: new Date(String(fields.get("expires_at"))).toISOString(),
+                                }),
+                          });
+                        }}
+                      >
+                        <fieldset disabled={busy} className="space-y-4">
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                              旧积分模式每日逻辑任务上限
+                              <input
+                                name="daily_limit"
+                                type="number"
+                                defaultValue={detail.quota.daily_limit}
+                                min={0}
+                                max={10000}
+                                step={1}
+                                required
+                                className={inputClass}
+                              />
+                            </label>
+                            {(
+                              [
+                                ["active_limit", "账号同时活动任务上限", detail.quota.active_limit, 0, 10],
+                                ["credit_delta", "可用付费积分增减（0 表示不调整余额）", 0, -100000, 100000],
+                              ] as const
+                            )
+                              .filter(([name]) => name !== "credit_delta" || detail.quota_controls?.paid_adjustments !== false)
+                              .map(([name, label, value, min, max]) => (
+                                <label key={name} className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                                  {label}
+                                  <input name={String(name)} type="number" defaultValue={Number(value)} min={Number(min)} max={Number(max)} step={1} required className={inputClass} />
+                                </label>
+                              ))}
+                            {detail.quota_controls?.paid_adjustments !== false && (
+                              <label className="flex flex-col gap-1.5 text-xs font-semibold text-slate-700">
+                                新的付费积分有效期（本地时间）
+                                <input
+                                  name="expires_at"
+                                  type="datetime-local"
+                                  required
+                                  defaultValue={new Date(new Date(detail.quota.cycle_ends_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)}
+                                  className={inputClass}
+                                />
+                              </label>
+                            )}
+                          </div>
+                          <p className="text-xs leading-5 text-slate-500">
+                            账号活动任务上限与平台并发限制取较小值，设为 0 将暂停新生成。
+                            {detail.quota_controls?.paid_adjustments === false
+                              ? "此处仅可调整任务限额，付费积分余额与有效期供查询。"
+                              : "积分增减和有效期仅影响付费积分，不修改免费次数、已预留积分或累计扣费，不取消已运行任务。"}
+                          </p>
+                          <button type="submit" className={primaryButton} disabled={busy || reason.trim().length < 4}>保存额度规则</button>
+                        </fieldset>
+                      </form>
+                    )}
+                  </>
                 )}
               </>
             ) : (

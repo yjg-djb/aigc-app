@@ -3,7 +3,7 @@ import { lockCrowdfundingPurchaseProducts } from "./crowdfunding-purchase-eligib
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import { DEFAULT_COMMUNITY_SETTINGS, communityError, normalizeCommunitySettings, type CommunitySettings, type CommunitySettingsRecord, type CreatorRules } from "../../context/community-settings.ts";
 import { storeAccountPredicate } from "./management-store-scope.ts";
-import { crowdfundingError, type CampaignCursor, type CampaignDraft, type CrowdfundingRepository, type PublicCampaignFilter, type ReservationInput } from "../../context/crowdfunding.ts";
+import { crowdfundingError, type AdminCampaignFilter, type CampaignCursor, type CampaignDraft, type CrowdfundingRepository, type PublicCampaignFilter, type ReservationInput } from "../../context/crowdfunding.ts";
 
 type Row = Readonly<Record<string, unknown>>;
 const campaign = (c = "campaign", s = "store") => `jsonb_build_object('id',${c}.id,'status',${c}.status,'origin',${c}.origin,'title',${c}.title,
@@ -153,14 +153,26 @@ export function createPostgresCrowdfundingRepository(database: Database, indepen
       return (await database.query<{ item: Row }>(`select ${campaign()}||${storeExtras()} item from public.crowdfunding_campaigns campaign join public.stores store on store.id=campaign.store_id
         where campaign.store_id=$1 and campaign.id=$2`, [storeId, id])).rows[0]?.item ?? null;
     },
-    async listReviewQueue() {
+    async listReviewQueue(filter: AdminCampaignFilter = "reviewing") {
       // Automatic checks the reviewer sees beside the human ones (store open, category accepts products, live count).
+      const statusClause = filter === "reviewing"
+        ? "campaign.status='reviewing'"
+        : filter === "live"
+          ? "campaign.status in ('live','succeeded')"
+          : filter === "ended"
+            ? "campaign.status in ('priced','failed','cancelled','rejected')"
+            : "campaign.status<>'draft'";
+      const orderClause = filter === "reviewing"
+        ? "campaign.updated_at,campaign.id"
+        : filter === "live"
+          ? "campaign.ends_at asc nulls last,campaign.id desc"
+          : "campaign.updated_at desc,campaign.id desc";
       return (await database.query<{ item: Row }>(`select ${campaign()}||${storeExtras()}||jsonb_build_object('checks',jsonb_build_object(
           'store_open',${openStore},
           'category_open',exists(select 1 from public.product_categories category where category.name=campaign.category and category.status='active' and category.allows_products),
           'store_live',(select count(*) from public.crowdfunding_campaigns other where other.store_id=campaign.store_id and other.status='live'))) item
         from public.crowdfunding_campaigns campaign join public.stores store on store.id=campaign.store_id
-        where campaign.status='reviewing' order by campaign.updated_at,campaign.id limit 100`)).rows.map(row => row.item);
+        where ${statusClause} order by ${orderClause} limit 100`)).rows.map(row => row.item);
     },
     review(actorId, id, action, note, expectedVersion, settings) {
       return database.run(async tx => {
@@ -183,6 +195,27 @@ export function createPostgresCrowdfundingRepository(database: Database, indepen
           await tx.query(`update public.crowdfunding_campaigns set review_note=nullif($2,''),reviewed_by=$3,reviewed_at=now() where id=$1`, [id, note, actorId]);
           await goLive(tx, row, settings, actorId, "platform", "reviewing");
         }
+        return storeView(tx, id);
+      });
+    },
+    platformCancel(actorId, id, reason, expectedVersion) {
+      return database.run(async tx => {
+        const row = (await tx.query<{ status: string; version: number } & Row>(
+          `select * from public.crowdfunding_campaigns where id=$1 for update`,
+          [id],
+        )).rows[0];
+        if (!row) throw crowdfundingError("众筹不存在", 404, "CROWDFUNDING_NOT_FOUND");
+        if (row.version !== expectedVersion) throw crowdfundingError("众筹已被更新，请刷新后重试", 409, "CROWDFUNDING_VERSION_CONFLICT");
+        if (!["live", "succeeded"].includes(row.status)) throw crowdfundingError("只能下架进行中或待定价的众筹", 409, "CROWDFUNDING_STATE_INVALID");
+        await tx.query(
+          `update public.crowdfunding_campaigns
+           set status='cancelled',review_note=$2,reviewed_by=$3,reviewed_at=now(),
+               ends_at=least(coalesce(ends_at,statement_timestamp()),statement_timestamp()),
+               pricing_deadline=null,version=version+1,updated_at=now()
+           where id=$1`,
+          [id, reason, actorId],
+        );
+        await event(tx, id, actorId, "platform", "platform_cancel", row.status, "cancelled", reason);
         return storeView(tx, id);
       });
     },

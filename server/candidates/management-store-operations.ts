@@ -33,6 +33,7 @@ export function managementOperation(method:string, path:string):string|null {
   if((method==="POST" && (path==="/api/merchant/crowdfunding" || /^\/api\/merchant\/crowdfunding\/[^/]+\/(?:submit|withdraw|end|price)$/u.test(path)))
     || (method==="PATCH" && /^\/api\/merchant\/crowdfunding\/[^/]+$/u.test(path)))return "store.crowdfunding.edit";
   if(method==="POST" && /^\/api\/admin\/crowdfunding\/[^/]+\/review$/u.test(path))return "platform.crowdfunding.review";
+  if(method==="POST" && /^\/api\/admin\/crowdfunding\/[^/]+\/cancel$/u.test(path))return "platform.market.manage";
   if(method==="GET" && /^\/api\/admin\/users(?:\/[^/]+)?$/u.test(path))return "platform.users.read";
   if(method==="PATCH" && /^\/api\/admin\/users\/[^/]+$/u.test(path))return "platform.tasks.limit";
   if(method==="GET" && /^\/api\/merchant\/crowdfunding(?:\/[^/]+)?$/u.test(path))return "store.crowdfunding.read";

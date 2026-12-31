@@ -62,7 +62,7 @@ with ${storeCreatorLinksSql}, active_links as (
 ${productPolicyAuthorityPredicate}
 ${productHasSellableVariantPredicate}
 ), identity as (
-  select profile.id,coalesce(nullif(profile.display_name,''),'IDO 创作者') title,coalesce(profile.bio,'') subtitle,profile.avatar_url image_url,'创作者' badge
+  select profile.id,coalesce(nullif(profile.display_name,''),'具象创作者') title,coalesce(profile.bio,'') subtitle,profile.avatar_url image_url,'创作者' badge
   from profiles profile where $1='creator' and profile.id=$2::uuid
     and (exists(select 1 from works) or exists(select 1 from entity_stores))
   union all
@@ -108,6 +108,32 @@ export function publicCreatorStatement(): string {
   return entitySql.replace(/\$(\d+)/gu, (_match, index: string) => binding[Number(index)]!).trim();
 }
 
+async function hasApprovedCreatorCertification(database: Database, userId: string): Promise<boolean> {
+  try {
+    const fn = (await database.query<{ ok: boolean }>(
+      "select to_regprocedure('ido_trust.public_creator_badge(uuid)') is not null and has_function_privilege(current_user,'ido_trust.public_creator_badge(uuid)','EXECUTE') ok",
+    )).rows[0]?.ok;
+    if (fn) {
+      const badge = (await database.query<{ info: { certified?: boolean } | null }>(
+        "select ido_trust.public_creator_badge($1::uuid) info",
+        [userId],
+      )).rows[0]?.info;
+      return badge?.certified === true;
+    }
+    const table = (await database.query<{ ok: boolean }>(
+      "select to_regclass('public.creator_certifications') is not null and has_table_privilege(current_user,'public.creator_certifications','SELECT') ok",
+    )).rows[0]?.ok;
+    if (!table) return false;
+    const row = (await database.query<{ certified: boolean }>(
+      "select exists(select 1 from public.creator_certifications where user_id=$1::uuid and status='approved') certified",
+      [userId],
+    )).rows[0];
+    return row?.certified === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function readPublicContentEntity(database: Database, viewerId: string | null, type: PublicContentEntityType, id: string, query: PublicContentEntityQuery): Promise<PublicContentEntityPage | null> {
   // Counts and page contents share one PostgreSQL statement snapshot.
   const pageArgs = [query.tab, query.cursor?.at ?? null, query.cursor?.id ?? null, query.limit + 1, query.sort, query.q, query.offset];
@@ -121,9 +147,18 @@ export async function readPublicContentEntity(database: Database, viewerId: stri
     : await database.query<EntityRow>(entitySql, [type, id, viewerId,...pageArgs]);
   const row = result.rows[0];
   if (!row) return null;
+  let profile = row.profile;
+  if (type === "creator") {
+    const certified = await hasApprovedCreatorCertification(database, id);
+    profile = {
+      ...profile,
+      ...(profile.title === "IDO 创作者" ? { title: "具象创作者" } : {}),
+      ...(certified ? { badge: "认证创作者" } : {}),
+    };
+  }
   const page = row.items.slice(0, query.limit), last = page.at(-1), more = row.items.length > query.limit && last;
   const ordered = query.sort !== "newest" || query.q !== null;
-  return { profile: row.profile, items: page.map(value => value.item), next_cursor: !more ? null : ordered
+  return { profile, items: page.map(value => value.item), next_cursor: !more ? null : ordered
     ? encodePublicContentEntityOffsetCursor(query.offset + query.limit, viewerId, type, id, query.sort, query.q)
     : encodePublicContentEntityCursor(last.at, String(last.item.id), viewerId, type, id, query.tab) };
 }

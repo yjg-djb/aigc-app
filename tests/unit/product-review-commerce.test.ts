@@ -28,6 +28,72 @@ it("uses only snapshot fields and classifies broken schemas",()=>{
 });
 it.each([undefined, null, {}, {review_version_id:source.id,status:"configured",mode:"fixed",fee_minor:NaN,scope:"范围"},
  {review_version_id:source.id,status:"unconfigured",mode:null,fee_minor:0,scope:null},
- {review_version_id:"other",status:"configured",mode:"fixed",fee_minor:29,scope:"范围"}].map(value=>({value})))("client rejects absent or inconsistent evidence %j",({value})=>{
+ {review_version_id:"other",status:"configured",mode:"fixed",fee_minor:29,scope:"范围"},
+ {review_version_id:source.id,status:"configured",mode:"realtime",fee_minor:0,scope:"实时计价"},
+ {review_version_id:source.id,status:"configured",mode:"fixed",fee_minor:500,scope:"影子异常",realtime_pricing:{enabled:true,customer_visible:true,fallback_mode:"fixed",fallback_fee_minor:500,craft_fees_minor:{}}}].map(value=>({value})))("client rejects absent or inconsistent evidence %j",({value})=>{
  expect(readProductReviewCommerce(value,source.id)).toBeNull();
+});
+
+it("projects realtime and shadow calibration pricing summaries cleanly and round-trips through client validation", () => {
+ const liveRealtime = {
+  version: 1,
+  mode: "realtime",
+  fee_minor: 1500,
+  scope: "按工艺与面积实时计价",
+  realtime_pricing: {
+   enabled: true,
+   customer_visible: true,
+   fallback_mode: "fixed",
+   fallback_fee_minor: 1500,
+   craft_fees_minor: { 激光雕刻: 1200, 电脑刺绣: 2500 },
+   area_tiers_minor: { small: 300, medium: 800, large: 1800 },
+  },
+ };
+ const projectedLive = buildProductReviewCommerce(product, { ...source, rules: liveRealtime });
+ expect(projectedLive).toEqual({
+  review_version_id: product.current_review_version_id,
+  status: "configured",
+  mode: "realtime",
+  fee_minor: 1500,
+  scope: "按工艺与面积实时计价",
+  realtime_pricing: {
+   enabled: true,
+   customer_visible: true,
+   fallback_mode: "fixed",
+   fallback_fee_minor: 1500,
+   craft_fees_minor: { 激光雕刻: 1200, 电脑刺绣: 2500 },
+   area_tiers_minor: { small: 300, medium: 800, large: 1800 },
+  },
+ });
+ expect(readProductReviewCommerce(projectedLive, product.current_review_version_id)).toEqual(projectedLive);
+
+ const shadowIncluded = {
+  version: 1,
+  mode: "included",
+  fee_minor: 0,
+  scope: "售价已含基础定制费，后台试算校准",
+  realtime_pricing: {
+   enabled: true,
+   customer_visible: false,
+   fallback_mode: "included",
+   fallback_fee_minor: 0,
+   craft_fees_minor: { 激光刻字: 800 },
+   lettering: { included_chars: 6, extra_char_minor: 200 },
+  },
+ };
+ const projectedShadow = buildProductReviewCommerce(product, { ...source, rules: shadowIncluded });
+ expect(projectedShadow).toMatchObject({
+  status: "configured",
+  mode: "included",
+  fee_minor: 0,
+  realtime_pricing: {
+   enabled: true,
+   customer_visible: false,
+   fallback_mode: "included",
+   fallback_fee_minor: 0,
+   craft_fees_minor: { 激光刻字: 800 },
+   lettering: { included_chars: 6, extra_char_minor: 200 },
+  },
+ });
+ expect(readProductReviewCommerce(projectedShadow, product.current_review_version_id)).toEqual(projectedShadow);
 });

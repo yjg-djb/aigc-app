@@ -248,7 +248,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
               <ShieldCheck size={16} className="text-slate-700" aria-hidden="true" />
               <h3 className="text-base font-bold text-slate-900">用户每日免费 AI 额度与无单风控（每天 00:00 自动重置）</h3>
             </div>
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+            <span className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
               规则版本 v{settings.version}
             </span>
           </div>
@@ -354,7 +354,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
                     minLength={4}
                     maxLength={500}
                     value={reason}
-                    placeholder="填写至少 4 个字符的调整说明，将写入不可变审计日志"
+                    placeholder="填写至少 4 个字符的调整说明，将记入操作日志"
                     onChange={e => setReason(e.target.value)}
                     className={inputClass}
                   />
@@ -383,7 +383,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
             <Crown size={16} className="text-amber-600" aria-hidden="true" />
             <h3 className="text-base font-bold text-slate-900">真实买家提额提醒 &amp; 只生图未下单风控待办</h3>
             {alerts.counts.open_total > 0 && (
-              <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">
+              <span className="rounded-md bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">
                 {alerts.counts.open_total} 待处理
               </span>
             )}
@@ -444,16 +444,16 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         {isBuyerAlert ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-sky-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-sky-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                             <Crown size={11} aria-hidden="true" /> 真实买家提额
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
                             <AlertTriangle size={11} aria-hidden="true" /> 只生图未下单风控
                           </span>
                         )}
                         <span className="text-sm font-bold text-slate-900">{item.display_name || item.user_id.slice(0, 8)}</span>
-                        <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                        <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                           {tierBadges[item.tier] || item.tier}
                         </span>
                         <span className="text-[11px] text-slate-500">日期：{item.alert_day}</span>
@@ -464,7 +464,7 @@ export function TrustAiQuotaPanel({ canManage }: { canManage: boolean }) {
                       </p>
                     </div>
                     {item.status !== "open" && item.handle_action && (
-                      <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                      <span className="rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
                         {actionLabels[item.handle_action]}
                       </span>
                     )}

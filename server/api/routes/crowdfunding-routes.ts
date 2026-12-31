@@ -15,8 +15,9 @@ export interface CrowdfundingRouteService<P> {
   withdraw(principal: P, id: string, body: unknown): Promise<unknown>;
   endEarly(principal: P, id: string, body: unknown): Promise<unknown>;
   price(principal: P, id: string, body: unknown): Promise<unknown>;
-  reviewQueue(principal: P): Promise<unknown>;
+  reviewQueue(principal: P, status?: unknown): Promise<unknown>;
   review(principal: P, id: string, body: unknown): Promise<unknown>;
+  cancel(principal: P, id: string, body: unknown): Promise<unknown>;
   readSettings(principal: P): Promise<unknown>;
   saveSettings(principal: P, body: unknown): Promise<unknown>;
 }
@@ -64,9 +65,15 @@ export function createCrowdfundingRoutes<P>({ service, authenticate, optionalAut
     if (storeItem && method === "GET") { send(res, 200, await service.getStore(await authenticate(req), decode(storeItem[1]))); return true; }
     if (storeItem && method === "PATCH") { send(res, 200, await service.updateDraft(await authenticate(req), decode(storeItem[1]), await readJsonBody(req))); return true; }
 
-    if (path === "/api/admin/crowdfunding/reviews" && method === "GET") { send(res, 200, await service.reviewQueue(await authenticate(req))); return true; }
+    if (path === "/api/admin/crowdfunding/reviews" && method === "GET") {
+      const status = url.searchParams.get("status");
+      send(res, 200, await (status ? service.reviewQueue(await authenticate(req), status) : service.reviewQueue(await authenticate(req))));
+      return true;
+    }
     const review = path.match(/^\/api\/admin\/crowdfunding\/([^/]+)\/review$/u);
     if (review && method === "POST") { send(res, 200, await service.review(await authenticate(req), decode(review[1]), await readJsonBody(req))); return true; }
+    const cancel = path.match(/^\/api\/admin\/crowdfunding\/([^/]+)\/cancel$/u);
+    if (cancel && method === "POST") { send(res, 200, await service.cancel(await authenticate(req), decode(cancel[1]), await readJsonBody(req))); return true; }
     if (path === "/api/admin/community-settings") {
       if (method === "GET") { send(res, 200, await service.readSettings(await authenticate(req))); return true; }
       if (method === "PUT") { send(res, 200, await service.saveSettings(await authenticate(req), await readJsonBody(req))); return true; }

@@ -81,18 +81,29 @@ export function AfterSalesOperationForm({
   reauthRequired?: boolean;
 }) {
   const [note, setNote] = useState(""), [approvedAmount, setApprovedAmount] = useState(""), [carrier, setCarrier] = useState(""), [trackingNo, setTrackingNo] = useState("");
-  const needsReturnAddress = action === "accept" && row.request_type === "return_refund";
+  const isReplacementType = row.request_type === "exchange" || row.request_type === "reship";
+  const alreadyReturned = Boolean(row.inspection_note || row.return_tracking_no);
+  const needsReturnAddress = row.request_type === "return_refund" && (action === "accept" || (role === "platform" && action === "approve" && !alreadyReturned));
+  const requireExplicitReturnAddress = action === "accept" && row.request_type === "return_refund";
   const [retAddr, setRetAddr] = useState<OperationReturnAddress>(() => initialAddress(row, defaultReturnAddress));
   const [editingReturnAddress, setEditingReturnAddress] = useState(() => needsReturnAddress && (!retAddr.recipient.trim() || !retAddr.phone.trim() || retAddr.detail.trim().length < 3));
   const errorRef = useRef<HTMLParagraphElement>(null);
   const hasStoredDefault = Boolean(retAddr.recipient.trim() && retAddr.phone.trim() && retAddr.detail.trim().length >= 3);
   return <form aria-label="售后处理确认" onSubmit={async event => {
     event.preventDefault();
-    const shouldAttachReturn = needsReturnAddress && (editingReturnAddress || Boolean(retAddr.recipient.trim() || retAddr.phone.trim() || retAddr.detail.trim()));
+    const hasAnyAddressInput = Boolean(
+      retAddr.recipient.trim()
+      || retAddr.phone.trim()
+      || (retAddr.province ?? "").trim()
+      || (retAddr.city ?? "").trim()
+      || (retAddr.district ?? "").trim()
+      || retAddr.detail.trim(),
+    );
+    const shouldAttachReturn = needsReturnAddress && hasAnyAddressInput;
     await controller.submit({
       action,
       note,
-      approvedAmount,
+      approvedAmount: isReplacementType ? "" : approvedAmount,
       carrier,
       trackingNo,
       ...(shouldAttachReturn ? { returnAddress: retAddr } : {}),
@@ -105,7 +116,13 @@ export function AfterSalesOperationForm({
     {needsReturnAddress && (
       <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold text-slate-800">退货收件地址（同意退货必填）</span>
+          <span className="text-xs font-bold text-slate-800">
+            {requireExplicitReturnAddress
+              ? "退货收件地址（同意退货必填）"
+              : hasStoredDefault
+                ? "退货收件地址（核对或修改后下发给买家）"
+                : "退货收件地址（当前工单暂无退货地址，建议填写；留空将尝试沿用店铺默认地址）"}
+          </span>
           {hasStoredDefault && (
             <button type="button" onClick={() => setEditingReturnAddress(v => !v)} className="text-xs font-semibold text-indigo-700 hover:underline">
               {editingReturnAddress ? "收起编辑" : "临时修改本次地址"}
@@ -118,18 +135,24 @@ export function AfterSalesOperationForm({
           </p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="block text-xs font-semibold text-slate-700">收件人<input required maxLength={40} disabled={locked} value={retAddr.recipient} onChange={e => setRetAddr(cur => ({ ...cur, recipient: e.target.value }))} className={inputClass} /></label>
-            <label className="block text-xs font-semibold text-slate-700">联系电话<input required maxLength={30} disabled={locked} value={retAddr.phone} onChange={e => setRetAddr(cur => ({ ...cur, phone: e.target.value }))} className={inputClass} /></label>
+            <label className="block text-xs font-semibold text-slate-700">收件人<input required={requireExplicitReturnAddress} maxLength={40} disabled={locked} value={retAddr.recipient} onChange={e => setRetAddr(cur => ({ ...cur, recipient: e.target.value }))} className={inputClass} /></label>
+            <label className="block text-xs font-semibold text-slate-700">联系电话<input required={requireExplicitReturnAddress} maxLength={30} disabled={locked} value={retAddr.phone} onChange={e => setRetAddr(cur => ({ ...cur, phone: e.target.value }))} className={inputClass} /></label>
             <label className="block text-xs font-semibold text-slate-700">省/直辖市<input maxLength={30} disabled={locked} value={retAddr.province ?? ""} onChange={e => setRetAddr(cur => ({ ...cur, province: e.target.value }))} className={inputClass} /></label>
             <label className="block text-xs font-semibold text-slate-700">市<input maxLength={30} disabled={locked} value={retAddr.city ?? ""} onChange={e => setRetAddr(cur => ({ ...cur, city: e.target.value }))} className={inputClass} /></label>
             <label className="block text-xs font-semibold text-slate-700 sm:col-span-2">区/县<input maxLength={30} disabled={locked} value={retAddr.district ?? ""} onChange={e => setRetAddr(cur => ({ ...cur, district: e.target.value }))} className={inputClass} /></label>
-            <label className="block text-xs font-semibold text-slate-700 sm:col-span-2">详细退货地址<input required minLength={3} maxLength={200} disabled={locked} value={retAddr.detail} onChange={e => setRetAddr(cur => ({ ...cur, detail: e.target.value }))} placeholder="如：南山区科技园某大厦 B 座 1201" className={inputClass} /></label>
+            <label className="block text-xs font-semibold text-slate-700 sm:col-span-2">详细退货地址<input required={requireExplicitReturnAddress} minLength={requireExplicitReturnAddress ? 3 : undefined} maxLength={200} disabled={locked} value={retAddr.detail} onChange={e => setRetAddr(cur => ({ ...cur, detail: e.target.value }))} placeholder="如：南山区科技园某大厦 B 座 1201" className={inputClass} /></label>
           </div>
         )}
       </div>
     )}
     <label className="block text-sm font-semibold text-slate-800">处理说明<textarea required minLength={4} maxLength={1000} disabled={locked} value={note} onChange={event => setNote(event.target.value)} aria-describedby="after-sale-note-help after-sale-operation-error" className={`${inputClass} min-h-24 resize-y`}/><span id="after-sale-note-help" className="mt-1 block text-xs font-normal text-slate-500">说明 4 至 1000 字；填写实际核对结果。</span></label>
-    {action === "approve" && <label className="block text-sm font-semibold text-slate-800">核准金额（元）<input required disabled={locked} value={approvedAmount} inputMode="decimal" maxLength={18} onChange={event => setApprovedAmount(event.target.value)} aria-describedby="after-sale-amount-help after-sale-operation-error" className={inputClass}/><span id="after-sale-amount-help" className="mt-1 block text-xs font-normal text-slate-500">请明确填写，最多两位小数；不得超过申请金额 ¥{row.requested_amount.toFixed(2)}。批准售后不代表退款到账。</span></label>}
+    {action === "approve" && isReplacementType && (
+      <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
+        <strong>换货 / 补发不产生退款金额：</strong>
+        批准后工单将进入「待{row.request_type === "reship" ? "补发" : "换货"}发出」，无需填写核准退款金额。
+      </div>
+    )}
+    {action === "approve" && !isReplacementType && <label className="block text-sm font-semibold text-slate-800">核准金额（元）<input required disabled={locked} value={approvedAmount} inputMode="decimal" maxLength={18} onChange={event => setApprovedAmount(event.target.value)} aria-describedby="after-sale-amount-help after-sale-operation-error" className={inputClass}/><span id="after-sale-amount-help" className="mt-1 block text-xs font-normal text-slate-500">请明确填写，最多两位小数；不得超过申请金额 ¥{row.requested_amount.toFixed(2)}。批准售后不代表退款到账。</span></label>}
     {action === "ship_replacement" && <div className="grid gap-3 sm:grid-cols-2"><label className="block text-sm font-semibold text-slate-800">物流公司<input required maxLength={100} disabled={locked} value={carrier} onChange={event => setCarrier(event.target.value)} aria-describedby="after-sale-operation-error" className={inputClass}/></label><label className="block text-sm font-semibold text-slate-800">运单号<input required minLength={5} maxLength={120} disabled={locked} value={trackingNo} onChange={event => setTrackingNo(event.target.value)} aria-describedby="after-sale-operation-error" className={inputClass}/></label></div>}
     {(action === "prepare_refund" || action === "retry_refund") && <p className="rounded-xl bg-amber-50 p-3 text-sm leading-6 text-amber-950">本操作提交退款任务。渠道处理与到账结果需继续读取服务端状态，不能凭任务受理认定退款成功。</p>}
     {reauthRequired && (

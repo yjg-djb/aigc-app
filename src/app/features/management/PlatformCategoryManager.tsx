@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { FolderTree, Loader2, Plus, RefreshCw, Search } from "lucide-react";
-import { createManagedCategory, listManagedCategories, updateManagedCategory, type CategoryChange, type ManagedCategory } from "../admin/categoryApi";
+import { InfoTip } from "../../components/InfoTip";
+import {
+  createManagedCategory,
+  listManagedCategories,
+  updateManagedCategory,
+  type CategoryChange,
+  type CategoryManufacturingRequirements,
+  type ManagedCategory,
+} from "../admin/categoryApi";
+import { ChipField } from "../merchant/ManufacturingFields";
+import { CRAFT_PRESET_GROUPS, MANUFACTURING_PRESETS } from "../merchant/manufacturingPresets";
 import { ApiRequestError } from "../../services/httpClient";
 import { ManagementSplitView } from "./ManagementSplitView";
 
@@ -10,6 +20,35 @@ const primary = "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg 
 const secondary = "inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40";
 const key = () => crypto.randomUUID();
 const message = (error: unknown) => error instanceof Error ? error.message : "操作失败，请稍后重试";
+
+const EMPTY_REQS: CategoryManufacturingRequirements = {
+  allowed_processes: [],
+  allowed_materials: [],
+  required_limitations: [],
+  required_quality_checks: [],
+};
+
+function normalizeReqs(value?: CategoryManufacturingRequirements | null): CategoryManufacturingRequirements {
+  return {
+    allowed_processes: [...(value?.allowed_processes ?? [])],
+    allowed_materials: [...(value?.allowed_materials ?? [])],
+    required_limitations: [...(value?.required_limitations ?? [])],
+    required_quality_checks: [...(value?.required_quality_checks ?? [])],
+  };
+}
+
+function hasAnyReqs(value: CategoryManufacturingRequirements): boolean {
+  return (
+    value.allowed_processes.length > 0
+    || value.allowed_materials.length > 0
+    || value.required_limitations.length > 0
+    || value.required_quality_checks.length > 0
+  );
+}
+
+function reqsEqual(a: CategoryManufacturingRequirements, b: CategoryManufacturingRequirements): boolean {
+  return JSON.stringify(normalizeReqs(a)) === JSON.stringify(normalizeReqs(b));
+}
 
 function ReasonField({ value, onChange, id }: { value: string; onChange: (value: string) => void; id: string }) {
   const short = value.trim().length < 4;
@@ -24,9 +63,81 @@ function ReasonField({ value, onChange, id }: { value: string; onChange: (value:
         className="w-full resize-none rounded-lg border border-slate-200 p-3 text-[14px] outline-none focus:border-slate-400"
       />
       <span id={`${id}-hint`} className={`text-[12px] ${short ? "text-amber-700" : "text-slate-500"}`}>
-        {short ? "至少 4 个字，会写入审计记录" : "会写入审计记录"}
+        {short ? "至少 4 个字，用于操作留痕" : "已填写操作说明"}
       </span>
     </label>
+  );
+}
+
+function CategoryAiFallbackSection({
+  value,
+  onChange,
+  canManage,
+}: {
+  value: CategoryManufacturingRequirements;
+  onChange: (next: CategoryManufacturingRequirements) => void;
+  canManage: boolean;
+}) {
+  return (
+    <div className="space-y-3 border-t border-slate-100 pt-4">
+      <div className="flex items-center gap-1.5">
+        <h3 className="text-[13px] font-semibold text-slate-900">品类默认 AI 兜底能力</h3>
+        <InfoTip
+          label="品类默认 AI 兜底能力"
+          text="当店铺尚未配置商品定制模板与店铺制造档案时，AI 创作将回退参考这里的默认工艺与材料，作为兜底约束。"
+        />
+      </div>
+      {canManage ? (
+        <div className="space-y-3">
+          <ChipField
+            label="默认支持工艺"
+            hint="作为店铺未配置商品/店铺工艺时的 AI 兜底工艺"
+            value={value.allowed_processes}
+            onChange={allowed_processes => onChange({ ...value, allowed_processes })}
+            presetGroups={CRAFT_PRESET_GROUPS}
+            craftMode
+          />
+          <ChipField
+            label="默认可用材料"
+            hint="作为店铺未配置商品/店铺材料时的 AI 兜底材料"
+            value={value.allowed_materials}
+            onChange={allowed_materials => onChange({ ...value, allowed_materials })}
+            presets={MANUFACTURING_PRESETS.materials}
+          />
+        </div>
+      ) : (
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-600">
+          <div>
+            <p className="font-semibold text-slate-800">默认支持工艺</p>
+            {value.allowed_processes.length > 0 ? (
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {value.allowed_processes.map(proc => (
+                  <span key={proc} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-800">
+                    {proc}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-0.5 text-slate-400">未配置</p>
+            )}
+          </div>
+          <div>
+            <p className="font-semibold text-slate-800">默认可用材料</p>
+            {value.allowed_materials.length > 0 ? (
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {value.allowed_materials.map(mat => (
+                  <span key={mat} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                    {mat}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-0.5 text-slate-400">未配置</p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -41,8 +152,8 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
   const [busy, setBusy] = useState(false);
   const [filterText, setFilterText] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "disabled">("all");
-  const [draft, setDraft] = useState({ name: "", sort_order: "0", allows_products: true, reason: "" });
-  const [edit, setEdit] = useState({ name: "", sort_order: "0", allows_products: true, status: "active" as "active" | "disabled", reason: "" });
+  const [draft, setDraft] = useState({ name: "", sort_order: "0", allows_products: true, manufacturing_requirements: EMPTY_REQS, reason: "" });
+  const [edit, setEdit] = useState({ name: "", sort_order: "0", allows_products: true, status: "active" as "active" | "disabled", manufacturing_requirements: EMPTY_REQS, reason: "" });
   const [pendingHide, setPendingHide] = useState<number | null>(null);
   const selected = items.find(item => item.id === selectedId) ?? null;
 
@@ -64,7 +175,14 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
     setSelectedId(item.id);
     setPendingHide(null);
     setNotice(null);
-    setEdit({ name: item.name, sort_order: String(item.sort_order), allows_products: item.allows_products, status: item.status, reason: "" });
+    setEdit({
+      name: item.name,
+      sort_order: String(item.sort_order),
+      allows_products: item.allows_products,
+      status: item.status,
+      manufacturing_requirements: normalizeReqs(item.manufacturing_requirements),
+      reason: "",
+    });
   };
   const replace = (next: ManagedCategory) => setItems(current => (current.some(item => item.id === next.id) ? current.map(item => (item.id === next.id ? next : item)) : [...current, next]));
 
@@ -72,12 +190,29 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
     setBusy(true);
     setNotice(null);
     try {
-      const created = await createManagedCategory({ name: draft.name, allows_products: draft.allows_products, sort_order: Number(draft.sort_order) || 0, reason: draft.reason }, key());
+      const reqs = normalizeReqs(draft.manufacturing_requirements);
+      const created = await createManagedCategory(
+        {
+          name: draft.name,
+          allows_products: draft.allows_products,
+          sort_order: Number(draft.sort_order) || 0,
+          ...(hasAnyReqs(reqs) ? { manufacturing_requirements: reqs } : {}),
+          reason: draft.reason,
+        },
+        key(),
+      );
       replace(created);
-      setDraft({ name: "", sort_order: "0", allows_products: true, reason: "" });
+      setDraft({ name: "", sort_order: "0", allows_products: true, manufacturing_requirements: EMPTY_REQS, reason: "" });
       setCreating(false);
       setSelectedId(created.id);
-      setEdit({ name: created.name, sort_order: String(created.sort_order), allows_products: created.allows_products, status: created.status, reason: "" });
+      setEdit({
+        name: created.name,
+        sort_order: String(created.sort_order),
+        allows_products: created.allows_products,
+        status: created.status,
+        manufacturing_requirements: normalizeReqs(created.manufacturing_requirements),
+        reason: "",
+      });
       setNotice({ kind: "status", message: `已新增分类“${created.name}”，店铺即可选择` });
     } catch (cause) {
       setNotice({ kind: "error", message: message(cause) });
@@ -88,11 +223,15 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
 
   const save = async (confirmHide: boolean) => {
     if (!selected) return;
+    const currentReqs = normalizeReqs(selected.manufacturing_requirements);
+    const nextReqs = normalizeReqs(edit.manufacturing_requirements);
+    const reqsChanged = !reqsEqual(currentReqs, nextReqs);
     const change: CategoryChange = {
       ...(edit.name.trim() !== selected.name ? { name: edit.name } : {}),
       ...(Number(edit.sort_order) !== selected.sort_order ? { sort_order: Number(edit.sort_order) || 0 } : {}),
       ...(edit.allows_products !== selected.allows_products ? { allows_products: edit.allows_products } : {}),
       ...(edit.status !== selected.status ? { status: edit.status } : {}),
+      ...(reqsChanged ? { manufacturing_requirements: nextReqs } : {}),
       reason: edit.reason,
       ...(confirmHide ? { confirm_hides_live_products: true } : {}),
     };
@@ -106,7 +245,11 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
       const updated = await updateManagedCategory(selected, change, key());
       replace(updated);
       setPendingHide(null);
-      setEdit(value => ({ ...value, reason: "" }));
+      setEdit(value => ({
+        ...value,
+        manufacturing_requirements: normalizeReqs(updated.manufacturing_requirements),
+        reason: "",
+      }));
       setNotice({ kind: "status", message: "分类已保存" });
     } catch (cause) {
       if (cause instanceof ApiRequestError && cause.code === "CATEGORY_HIDES_LIVE_PRODUCTS") setPendingHide(selected.live_product_count);
@@ -120,7 +263,7 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
   const keyword = filterText.trim().toLowerCase();
   const visibleItems = items.filter(item => {
     if (statusFilter !== "all" && item.status !== statusFilter) return false;
-    if (keyword && !item.name.toLowerCase().includes(keyword) && !item.slug.toLowerCase().includes(keyword)) return false;
+    if (keyword && !item.name.toLowerCase().includes(keyword)) return false;
     return true;
   });
 
@@ -209,26 +352,34 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {visibleItems.map(item => (
-                  <tr key={item.id} aria-selected={item.id === selectedId} className={item.id === selectedId ? "bg-slate-900/[0.04]" : "hover:bg-slate-50/60"}>
-                    <td className="px-5 py-3">
-                      <p className="font-semibold text-slate-900" title={`系统标识：${item.slug}`}>{item.name}</p>
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${item.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-                        {item.status === "active" ? "启用" : "已停用"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{item.allows_products ? "允许" : "不允许"}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-700">{item.live_product_count} / {item.product_count}</td>
-                    <td className="px-4 py-3 text-right tabular-nums text-slate-600">{item.sort_order}</td>
-                    <td className="px-5 py-3 text-right">
-                      <button type="button" onClick={() => open(item)} className="h-8 rounded-md px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-100">
-                        {canManage ? "编辑" : "查看"}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                {visibleItems.map(item => {
+                  const fallbackCrafts = item.manufacturing_requirements?.allowed_processes ?? [];
+                  return (
+                    <tr key={item.id} aria-selected={item.id === selectedId} className={item.id === selectedId ? "bg-slate-900/[0.04]" : "hover:bg-slate-50/60"}>
+                      <td className="px-5 py-3">
+                        <p className="font-semibold text-slate-900">{item.name}</p>
+                        {fallbackCrafts.length > 0 && (
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            AI 兜底工艺：{fallbackCrafts.slice(0, 3).join("、")}{fallbackCrafts.length > 3 ? ` 等 ${fallbackCrafts.length} 项` : ""}
+                          </p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex rounded-md px-2.5 py-0.5 text-[12px] font-semibold ${item.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
+                          {item.status === "active" ? "启用" : "已停用"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{item.allows_products ? "允许" : "不允许"}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{item.live_product_count} / {item.product_count}</td>
+                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">{item.sort_order}</td>
+                      <td className="px-5 py-3 text-right">
+                        <button type="button" onClick={() => open(item)} className="h-8 rounded-md px-3 text-[13px] font-semibold text-slate-700 hover:bg-slate-100">
+                          {canManage ? "编辑" : "查看"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -252,6 +403,11 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
         <input type="checkbox" checked={draft.allows_products} onChange={event => setDraft({ ...draft, allows_products: event.target.checked })} />
         允许店铺在此分类上架商品
       </label>
+      <CategoryAiFallbackSection
+        value={draft.manufacturing_requirements}
+        onChange={manufacturing_requirements => setDraft({ ...draft, manufacturing_requirements })}
+        canManage
+      />
       <ReasonField id="category-create-reason" value={draft.reason} onChange={reason => setDraft({ ...draft, reason })} />
       <button type="button" disabled={busy || !draft.name.trim() || draft.reason.trim().length < 4} onClick={() => void create()} className={`${primary} w-full`}>
         {busy ? "正在保存…" : "新增分类"}
@@ -261,9 +417,6 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
 
   const editPanel = selected ? (
     <section className={`${card} space-y-4 p-5`}>
-      <div className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-        系统标识：<span className="break-all font-mono text-slate-700">{selected.slug}</span>
-      </div>
       <label className="flex flex-col gap-1 text-[13px] font-medium text-slate-700">
         分类名称
         <input aria-label="分类名称" maxLength={40} disabled={!canManage || selected.product_count > 0} value={edit.name} onChange={event => setEdit({ ...edit, name: event.target.value })} className={input} />
@@ -281,6 +434,11 @@ export function PlatformCategoryManager({ canManage }: { canManage: boolean }) {
         <input type="checkbox" disabled={!canManage} checked={edit.status === "active"} onChange={event => setEdit({ ...edit, status: event.target.checked ? "active" : "disabled" })} />
         启用此分类
       </label>
+      <CategoryAiFallbackSection
+        value={edit.manufacturing_requirements}
+        onChange={manufacturing_requirements => setEdit({ ...edit, manufacturing_requirements })}
+        canManage={canManage}
+      />
       {canManage && <ReasonField id="category-edit-reason" value={edit.reason} onChange={reason => setEdit({ ...edit, reason })} />}
       {pendingHide !== null && (
         <div role="alert" className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-[14px] leading-6 text-amber-950">

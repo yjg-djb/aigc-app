@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useInRouterContext, useLocation, useNavigate } from "react-router";
 import { ArrowLeft, MessageSquareText, ShieldAlert } from "lucide-react";
 
 import { listContentSafetyCases, listContentSafetyEvents, moderateContentSafetyCase } from "./api";
@@ -17,13 +18,45 @@ function dedupe<T extends { id: string }>(current: T[], incoming: T[]): T[] {
   return [...map.values()];
 }
 
-function initialWorkspaceTab(): ContentWorkspaceTab {
-  if (typeof window === "undefined") return "cases";
-  return new URLSearchParams(window.location.search).get("tab") === "reviews" ? "reviews" : "cases";
+function resolveWorkspaceTab(search: string): ContentWorkspaceTab {
+  return new URLSearchParams(search).get("tab") === "reviews" ? "reviews" : "cases";
 }
 
 export function ContentSafetyPanel({ canModerate }: { canModerate: boolean }) {
-  const [workspaceTab, setWorkspaceTab] = useState<ContentWorkspaceTab>(initialWorkspaceTab);
+  const inRouter = useInRouterContext();
+  return inRouter
+    ? <ContentSafetyPanelInRouter canModerate={canModerate} />
+    : <ContentSafetyPanelInner canModerate={canModerate} locationSearch={typeof window === "undefined" ? "" : window.location.search} />;
+}
+
+function ContentSafetyPanelInRouter({ canModerate }: { canModerate: boolean }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const syncUrlTab = useCallback((next: ContentWorkspaceTab) => {
+    const params = new URLSearchParams(location.search);
+    if (next === "reviews") params.set("tab", "reviews");
+    else params.delete("tab");
+    const searchStr = params.toString();
+    navigate({ pathname: location.pathname, search: searchStr ? `?${searchStr}` : "", hash: location.hash }, { replace: true });
+  }, [location.hash, location.pathname, location.search, navigate]);
+  return <ContentSafetyPanelInner canModerate={canModerate} locationSearch={location.search} onSyncUrlTab={syncUrlTab} />;
+}
+
+function ContentSafetyPanelInner({
+  canModerate,
+  locationSearch,
+  onSyncUrlTab,
+}: {
+  canModerate: boolean;
+  locationSearch: string;
+  onSyncUrlTab?: (next: ContentWorkspaceTab) => void;
+}) {
+  const [workspaceTab, setWorkspaceTab] = useState<ContentWorkspaceTab>(() => resolveWorkspaceTab(locationSearch));
+  const [prevSearch, setPrevSearch] = useState(locationSearch);
+  if (prevSearch !== locationSearch) {
+    setPrevSearch(locationSearch);
+    setWorkspaceTab(resolveWorkspaceTab(locationSearch));
+  }
   const [queue, setQueue] = useState<ContentCaseQueue>("reported");
   const [resourceType, setResourceType] = useState<ContentCaseResourceFilter>("all");
   const [items, setItems] = useState<ContentCaseItem[]>([]);
@@ -151,7 +184,7 @@ export function ContentSafetyPanel({ canModerate }: { canModerate: boolean }) {
       return true;
     } catch (refreshError) {
       if (nextCaseRevision === caseRevision.current && nextEventRevision === eventRevision.current) {
-        setNotice({ kind: "error", message: `治理回执已确认，但权威重读失败：${refreshError instanceof Error ? refreshError.message : "请稍后手动刷新"}` });
+        setNotice({ kind: "error", message: `处理结果已保存，但刷新列表失败：${refreshError instanceof Error ? refreshError.message : "请稍后手动刷新"}` });
       }
       return false;
     } finally {
@@ -162,7 +195,7 @@ export function ContentSafetyPanel({ canModerate }: { canModerate: boolean }) {
 
   const moderate = async (action: ContentModerationAction) => {
     if (!selected || !canModerate || busy || reason.trim().length < 4) return;
-    if (action !== "start_review" && !window.confirm("确认提交这项内容治理决定吗？该决定会写入不可变事件记录。")) return;
+    if (action !== "start_review" && !window.confirm("确认提交这项内容治理决定吗？提交后将存档记录且无法撤销。")) return;
     const normalizedReason = reason.trim();
     const reportId = ["start_review", "hide", "dismiss"].includes(action) ? selected.id : null;
     const appealId = ["restore", "appeal_reject"].includes(action) ? selected.pending_appeal_id : null;
@@ -177,10 +210,10 @@ export function ContentSafetyPanel({ canModerate }: { canModerate: boolean }) {
       const refreshed = await refreshAfterReceipt(selected);
       if (refreshed) {
         setReason("");
-        setNotice({ kind: "status", message: "治理回执已确认，权威案件队列与事件记录已重读" });
+        setNotice({ kind: "status", message: "处理结果已保存，案件列表与处理记录已刷新" });
       }
     } catch (mutationError) {
-      setNotice({ kind: "error", message: mutationError instanceof Error ? mutationError.message : "治理提交失败；同一意图重试将保留原幂等键" });
+      setNotice({ kind: "error", message: mutationError instanceof Error ? mutationError.message : "提交失败，请重试（相同操作重复提交不会重复执行）" });
     } finally {
       setBusy(false);
     }
@@ -188,6 +221,10 @@ export function ContentSafetyPanel({ canModerate }: { canModerate: boolean }) {
 
   const switchWorkspaceTab = (next: "cases" | "reviews") => {
     setWorkspaceTab(next);
+    if (onSyncUrlTab) {
+      onSyncUrlTab(next);
+      return;
+    }
     if (typeof window !== "undefined") {
       try {
         const url = new URL(window.location.href);

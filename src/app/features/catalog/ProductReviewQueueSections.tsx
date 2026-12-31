@@ -1,7 +1,11 @@
-import { AlertTriangle, CheckCircle2, Clock3, Image as ImageIcon, Loader2, PackageCheck, ShieldCheck, Sparkles, Store, XCircle, Zap } from "lucide-react";
+import type { ReactNode } from "react";
+import { Link, useInRouterContext } from "react-router";
+import { AlertTriangle, CheckCircle2, Clock3, Image as ImageIcon, Info, Loader2, PackageCheck, ShieldCheck, Sparkles, Store, XCircle, Zap } from "lucide-react";
 import { CatalogImage } from "../../components/CatalogImage";
+import { InfoTip } from "../../components/InfoTip";
 import { formatQualificationExpiryDisplay, isLongTermExpiryDisplay, qualificationStateLabel, storeQualification } from "../management/storeQualification";
 import { managementLabel } from "../management/managementLabels";
+import { displayVariantKeyLabel } from "../merchant/appInputLimits";
 import { ProductReviewCommerceSection } from "./ProductReviewCommerceSection";
 import {
   applyQuickRejectionTag,
@@ -12,6 +16,11 @@ import {
   REVIEW_REASON_MAX_LENGTH,
 } from "./productReviewInspection";
 import type { ProductReviewQueueItem, ProductReviewQueuePage, ProductReviewStatus } from "./types";
+
+function SafeNavLink({ to, className, children }: { to: string; className: string; children: ReactNode }) {
+  const inRouter = useInRouterContext();
+  return inRouter ? <Link to={to} className={className}>{children}</Link> : <a href={to} className={className}>{children}</a>;
+}
 
 const STATUS_LABELS: Record<ProductReviewStatus, string> = {
   pending_review: "待审核",
@@ -35,6 +44,23 @@ const POLICY_STATUS_LABELS: Record<string, string> = {
   expired: "已过期",
 };
 
+const ZONE_KIND_LABELS: Record<string, string> = {
+  area: "表面图案区域",
+  band: "环形刻字",
+  plate: "平面刻字",
+};
+
+const ZONE_VIEW_LABELS: Record<string, string> = {
+  front: "正面",
+  back: "背面",
+  left: "左侧",
+  right: "右侧",
+  top: "顶面",
+  bottom: "底面",
+  inner: "内侧",
+  outer: "外侧",
+};
+
 function formatDate(value?: string | null) {
   if (!value) return "--";
   return new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
@@ -46,23 +72,52 @@ function statusClass(status: ProductReviewStatus) {
   return "bg-amber-50 text-amber-700";
 }
 
-function formatDesignZoneSummary(zone: Record<string, unknown>, idx: number): { title: string; detail: string } {
-  const option = typeof zone.option === "string" && zone.option.trim() ? zone.option.trim() : `可编辑区域 ${idx + 1}`;
+function formatDesignZoneSummary(zone: Record<string, unknown>, idx: number): {
+  title: string;
+  kindLabel: string;
+  viewLabel: string | null;
+  detail: string;
+  photoUrl: string | null;
+} {
+  const option = typeof zone.option === "string" && zone.option.trim()
+    ? zone.option.trim()
+    : typeof zone.name === "string" && zone.name.trim()
+      ? zone.name.trim()
+      : `可编辑区域 ${idx + 1}`;
+  const kindRaw = typeof zone.kind === "string" ? zone.kind.trim().toLowerCase() : "";
+  const kindLabel = ZONE_KIND_LABELS[kindRaw] || "可编辑区域";
   const geometry = zone.geometry && typeof zone.geometry === "object" && !Array.isArray(zone.geometry)
     ? zone.geometry as Record<string, unknown>
     : zone;
+  const viewRaw = typeof zone.view === "string" ? zone.view.trim().toLowerCase() : typeof geometry.view === "string" ? geometry.view.trim().toLowerCase() : "";
+  const sideRaw = typeof zone.side === "string" ? zone.side.trim().toLowerCase() : typeof geometry.side === "string" ? geometry.side.trim().toLowerCase() : "";
+  const viewParts = [
+    viewRaw ? (ZONE_VIEW_LABELS[viewRaw] || viewRaw) : "",
+    sideRaw ? (ZONE_VIEW_LABELS[sideRaw] || sideRaw) : "",
+  ].filter(Boolean);
+  const viewLabel = viewParts.length > 0 ? [...new Set(viewParts)].join(" · ") : null;
+
   const parts: string[] = [];
   if (typeof geometry.max_width_cm === "number" && typeof geometry.max_height_cm === "number") {
     parts.push(`尺寸上限 ${geometry.max_width_cm}×${geometry.max_height_cm} 厘米`);
+  } else if (typeof geometry.width_mm === "number" && typeof geometry.height_mm === "number") {
+    parts.push(`尺寸 ${geometry.width_mm}×${geometry.height_mm} 毫米`);
   }
   if (typeof geometry.max_characters === "number") {
     parts.push(`最多 ${geometry.max_characters} 字`);
+  }
+  if (typeof geometry.letter_height_mm === "number") {
+    parts.push(`字高 ${geometry.letter_height_mm} 毫米`);
   }
   if (Array.isArray(zone.processes)) {
     const procs = zone.processes.map(p => String(p ?? "").trim()).filter(Boolean);
     if (procs.length > 0) parts.push(`工艺：${procs.join("、")}`);
   }
-  return { title: option, detail: parts.join(" · ") || "已配置区域限制" };
+  const photo = zone.photo && typeof zone.photo === "object" && !Array.isArray(zone.photo)
+    ? zone.photo as Record<string, unknown>
+    : null;
+  const photoUrl = photo && typeof photo.url === "string" && photo.url.trim() ? photo.url.trim() : null;
+  return { title: option, kindLabel, viewLabel, detail: parts.join(" · ") || "已配置区域限制", photoUrl };
 }
 
 export function ProductReviewStatusTabs({ status, counts, onChange }: { status: ProductReviewStatus; counts?: ProductReviewQueuePage["counts"]; onChange: (status: ProductReviewStatus) => void }) {
@@ -253,11 +308,11 @@ export function ProductReviewQueueList({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="truncate text-[14px] font-bold text-slate-900">{item.name}</h2>
-                    <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusClass(item.status)}`}>
+                    <span className={`flex-shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${statusClass(item.status)}`}>
                       {STATUS_LABELS[item.status]}
                     </span>
                     {item.change_request && (
-                      <span className="flex-shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                      <span className="flex-shrink-0 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
                         上架商品修改
                       </span>
                     )}
@@ -327,7 +382,9 @@ export function ProductReviewDetail({
   const gallery = (item.gallery || []).filter(Boolean).slice(0, 6);
   const coverChanged = Boolean(item.change_request && item.live_cover_url && item.live_cover_url !== item.cover_url);
   const displayMode = describeAppDisplayMode(item);
-  const warnings = detectProductReviewWarnings(item);
+  const allWarnings = detectProductReviewWarnings(item);
+  const warnings = allWarnings.filter(w => w.severity !== "info");
+  const infoNotices = allWarnings.filter(w => w.severity === "info");
   const processes = extractReviewProcesses(item);
   const template = item.product_template ?? null;
   const requiredMaterials = template?.manufacturing_rules?.required_materials ?? [];
@@ -397,11 +454,11 @@ export function ProductReviewDetail({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 className="text-base font-bold leading-6 text-slate-950">{item.name}</h2>
             <div className="flex items-center gap-1.5">
-              <span className={`flex-shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusClass(item.status)}`}>
+              <span className={`flex-shrink-0 rounded-md px-2.5 py-0.5 text-[11px] font-semibold ${statusClass(item.status)}`}>
                 {STATUS_LABELS[item.status]}
               </span>
               {item.change_request && (
-                <span className="flex-shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                <span className="flex-shrink-0 rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700">
                   上架商品修改
                 </span>
               )}
@@ -440,25 +497,36 @@ export function ProductReviewDetail({
         </section>
       )}
 
+      {infoNotices.length > 0 && (
+        <section aria-label="审核提示" role="note" className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+          {infoNotices.map(notice => (
+            <p key={notice.code} className="flex items-start gap-2 leading-5">
+              <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0 text-slate-500" />
+              <span>{notice.detail}</span>
+            </p>
+          ))}
+        </section>
+      )}
+
       {item.change_request && (
         <div role="note" className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-950">
           <p className="flex items-center gap-1.5 font-bold">
             <Zap size={14} aria-hidden="true" className="text-amber-600" />
-            规则 2 在售商品变更复审（原版本继续在售）
+            在售商品变更复审（原版本继续在售）
           </p>
           <p className="leading-5 text-amber-900">审核期间 APP 继续销售原审核通过版本；通过后立即替换为本次内容，驳回则保持原版本继续在售。</p>
           {item.change_diff && item.change_diff.length > 0 && (
             <div className="mt-2 divide-y divide-amber-200/70 rounded-lg border border-amber-200 bg-white/90 px-3 py-1">
               {item.change_diff.map(diff => (
-                <div key={diff.field} className="grid grid-cols-[68px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 py-2 text-[11px]">
+                <div key={diff.field} className="grid grid-cols-[76px_minmax(0,1fr)_minmax(0,1fr)] items-start gap-2 py-2 text-[11px]">
                   <span className="font-semibold text-slate-600">{diff.label}</span>
-                  <span className="truncate text-slate-400 line-through" title={diff.before}>
+                  <span className="break-words text-slate-400 line-through" title={diff.before}>
                     {diff.before}
                   </span>
-                  <span className="truncate font-bold text-amber-900" title={diff.after}>
+                  <span className="break-words font-bold text-amber-900" title={diff.after}>
                     {diff.after}
                     {diff.price_delta_pct !== undefined && (
-                      <span className="ml-1 rounded bg-amber-100 px-1 py-0.5 text-[10px]">
+                      <span className="ml-1 inline-block rounded bg-amber-100 px-1 py-0.5 text-[10px]">
                         {diff.price_delta_pct > 0 ? `+${diff.price_delta_pct}%` : `${diff.price_delta_pct}%`}
                       </span>
                     )}
@@ -477,7 +545,12 @@ export function ProductReviewDetail({
           <p className="flex items-center gap-1.5">
             <Store aria-hidden="true" size={13} className="text-slate-400" />
             <strong className="text-slate-800">来源店铺：</strong>
-            {item.store_name}
+            <SafeNavLink
+              to={`/manage/platform/stores?q=${encodeURIComponent(item.store_name)}`}
+              className="font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 hover:text-slate-700 hover:decoration-slate-600"
+            >
+              {item.store_name}
+            </SafeNavLink>
           </p>
           <p>
             <strong className="text-slate-800">商品分类：</strong>
@@ -531,23 +604,32 @@ export function ProductReviewDetail({
                   {item.variants.map((v, idx) => {
                     const attrText = v.attributes
                       ? Object.entries(v.attributes)
-                          .map(([k, val]) => `${k}:${val}`)
+                          .map(([k, val]) => `${displayVariantKeyLabel(k)}：${val}`)
                           .join(" / ")
                       : "";
                     return (
                       <tr key={v.id || `${v.name}:${idx}`}>
                         <td className="py-2 pr-2">
-                          <p className="font-semibold text-slate-800">{v.name || "默认规格"}</p>
-                          {attrText && <p className="text-[10px] text-slate-400">{attrText}</p>}
+                          <div className="flex items-center gap-2">
+                            {v.image_url && (
+                              <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+                                <CatalogImage src={v.image_url} alt={v.name || "规格图"} className="h-full w-full object-cover" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-800">{v.name || "默认规格"}</p>
+                              {attrText && <p className="text-[10px] text-slate-500">{attrText}</p>}
+                            </div>
+                          </div>
                         </td>
                         <td className="py-2 pr-2 font-mono text-slate-500">{v.sku || "--"}</td>
                         <td className="py-2 pr-2 text-right font-semibold tabular-nums text-slate-900">¥{Number(v.price).toLocaleString("zh-CN")}</td>
                         <td className="py-2 pr-2 text-right tabular-nums text-slate-600">{v.stock !== undefined ? v.stock : "--"}</td>
                         <td className="py-2 text-right">
                           {v.sale_paused ? (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">已停售</span>
+                            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">已停售</span>
                           ) : (
-                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">在售</span>
+                            <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">在售</span>
                           )}
                         </td>
                       </tr>
@@ -565,8 +647,12 @@ export function ProductReviewDetail({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-slate-900">APP 展示方式</h3>
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-              displayMode.configured ? "bg-slate-900 text-white" : "border border-amber-200 bg-amber-50 text-amber-800"
+            className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold ${
+              displayMode.configured
+                ? displayMode.mode === "none"
+                  ? "bg-slate-100 text-slate-700"
+                  : "bg-slate-900 text-white"
+                : "border border-amber-200 bg-amber-50 text-amber-800"
             }`}
           >
             {displayMode.label}
@@ -583,10 +669,43 @@ export function ProductReviewDetail({
               <Sparkles size={14} aria-hidden="true" className="text-slate-500" />
               定制工艺与可编辑范围
             </h3>
-            <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${template?.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
-              {template ? `模板：${TEMPLATE_STATUS_LABELS[template.status] || template.status}` : "未配置定制模板"}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {item.manufacturing_binding && (
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                    item.manufacturing_binding.status === "ready"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-rose-50 text-rose-700"
+                  }`}
+                >
+                  {item.manufacturing_binding.status === "ready" ? "AI 绑定正常" : "AI 绑定受阻"}
+                </span>
+              )}
+              <span className={`rounded-md px-2.5 py-0.5 text-[11px] font-semibold ${template?.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                {template ? `模板：${TEMPLATE_STATUS_LABELS[template.status] || template.status}` : "未配置定制模板"}
+              </span>
+            </div>
           </div>
+
+          {item.manufacturing_binding && item.manufacturing_binding.status === "blocked" && item.manufacturing_binding.issues.length > 0 && (
+            <div role="note" className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-900">
+              <p className="font-semibold">AI 制造约束绑定存在阻断项：</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                {item.manufacturing_binding.issues.map(issue => (
+                  <li key={issue.code}>{issue.message}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {item.manufacturing_profile !== undefined && (
+            <p className="text-[11px] text-slate-500">
+              <strong className="text-slate-700">店铺制造档案：</strong>
+              {item.manufacturing_profile
+                ? `${item.manufacturing_profile.status === "active" ? "已启用" : "草稿"}${item.manufacturing_profile.process.length ? ` · 工艺：${item.manufacturing_profile.process.join("、")}` : ""}`
+                : "未配置（将回退至品类默认能力）"}
+            </p>
+          )}
 
           <div>
             <p className="font-semibold text-slate-800">支持工艺</p>
@@ -628,25 +747,54 @@ export function ProductReviewDetail({
             <div>
               <p className="font-semibold text-slate-800">不可更改项</p>
               <p className="mt-1 text-slate-600">
-                {[...fixedAttributes.map(attr => `${attr.label}=${attr.value}`), ...forbiddenChanges].join("；")}
+                {[...fixedAttributes.map(attr => `${attr.label}：${attr.value}`), ...forbiddenChanges].join("；")}
               </p>
             </div>
           )}
 
-          {designZones.length > 0 && (
+          {(item.customizable || designZones.length > 0) && (
             <div>
-              <p className="font-semibold text-slate-800">可编辑位置与尺寸限制</p>
-              <ul className="mt-1.5 space-y-1">
-                {designZones.map((zone, idx) => {
-                  const summary = formatDesignZoneSummary(zone, idx);
-                  return (
-                    <li key={`${summary.title}:${idx}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5">
-                      <span className="font-semibold text-slate-800">{summary.title}</span>
-                      <span className="text-[11px] text-slate-500">{summary.detail}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="flex items-center gap-1.5">
+                <p className="font-semibold text-slate-800">安全区与尺寸限制</p>
+                <InfoTip
+                  label="安全区说明"
+                  text="已配置安全区时，AI 会在商家框定的实际区域与尺寸范围内精准合成；未配置时 AI 走整图生成。"
+                />
+              </div>
+              {designZones.length > 0 ? (
+                <ul className="mt-1.5 space-y-1.5">
+                  {designZones.map((zone, idx) => {
+                    const summary = formatDesignZoneSummary(zone, idx);
+                    return (
+                      <li key={`${summary.title}:${idx}`} className="flex items-center gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50/70 px-2.5 py-2">
+                        {summary.photoUrl && (
+                          <div className="h-10 w-10 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white">
+                            <CatalogImage src={summary.photoUrl} alt={`${summary.title} 区域底图`} className="h-full w-full object-cover" />
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-slate-800">{summary.title}</span>
+                            <span className="rounded-md bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                              {summary.kindLabel}
+                            </span>
+                            {summary.viewLabel && (
+                              <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] text-slate-600 ring-1 ring-slate-200">
+                                {summary.viewLabel}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-slate-500">{summary.detail}</p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-1.5 rounded-lg border border-dashed border-slate-200 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-600">
+                  未设置安全区 · AI 走整图生成
+                </p>
+              )}
             </div>
           )}
         </section>
@@ -656,10 +804,20 @@ export function ProductReviewDetail({
 
       {/* Brand / IP authorization & store qualification */}
       <section aria-label="品牌授权与店铺资质" className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4 text-xs leading-6 text-slate-600">
-        <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-          <ShieldCheck size={14} aria-hidden="true" className="text-slate-500" />
-          品牌授权与店铺资质
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+            <ShieldCheck size={14} aria-hidden="true" className="text-slate-500" />
+            品牌授权与店铺资质
+          </h3>
+          {(item.brand_id || item.ip_license_id) && (
+            <SafeNavLink
+              to="/manage/platform/rights"
+              className="text-[11px] font-semibold text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
+            >
+              管理品牌与 IP 授权 →
+            </SafeNavLink>
+          )}
+        </div>
         <div className="space-y-1.5">
           <p>
             <strong className="text-slate-800">店铺资质：</strong>
@@ -671,7 +829,7 @@ export function ProductReviewDetail({
                   {storeIsLongTerm ? "长期有效" : `有效期至 ${storeExpiryText}`}
                 </span>
                 {qualInfo && !storeIsLongTerm && (
-                  <span className="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                  <span className="ml-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                     {qualificationStateLabel[qualInfo.state]}
                   </span>
                 )}
@@ -684,9 +842,14 @@ export function ProductReviewDetail({
             <strong className="text-slate-800">品牌绑定：</strong>
             {item.brand_id ? (
               <>
-                <span className="font-semibold text-slate-900">{item.brand_info?.name || "已绑定品牌"}</span>
+                <SafeNavLink
+                  to="/manage/platform/rights"
+                  className="font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 hover:text-slate-700"
+                >
+                  {item.brand_info?.name || "已绑定品牌"}
+                </SafeNavLink>
                 {item.brand_info?.status && (
-                  <span className="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                  <span className="ml-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                     {POLICY_STATUS_LABELS[item.brand_info.status] || item.brand_info.status}
                   </span>
                 )}
@@ -700,9 +863,14 @@ export function ProductReviewDetail({
             <strong className="text-slate-800">IP 授权：</strong>
             {item.ip_license_id ? (
               <>
-                <span className="font-semibold text-slate-900">{item.ip_license_info?.ip_name || "已绑定 IP 授权"}</span>
+                <SafeNavLink
+                  to="/manage/platform/rights"
+                  className="font-semibold text-slate-900 underline decoration-slate-300 underline-offset-2 hover:text-slate-700"
+                >
+                  {item.ip_license_info?.ip_name || "已绑定 IP 授权"}
+                </SafeNavLink>
                 {item.ip_license_info?.status && (
-                  <span className="ml-1.5 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                  <span className="ml-1.5 rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
                     {POLICY_STATUS_LABELS[item.ip_license_info.status] || item.ip_license_info.status}
                   </span>
                 )}
@@ -742,7 +910,7 @@ export function ProductReviewDetail({
                         disabled={busy || !canReview}
                         aria-pressed={active}
                         onClick={() => onReasonChange(applyQuickRejectionTag(reason, tag))}
-                        className={`h-7 rounded-full px-2.5 text-[11px] font-medium transition disabled:opacity-40 ${
+                        className={`h-7 rounded-md px-2.5 text-[11px] font-medium transition disabled:opacity-40 ${
                           active ? "bg-slate-900 text-white" : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                         }`}
                       >

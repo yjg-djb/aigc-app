@@ -1,4 +1,6 @@
 export { AfterSalesQueueSection } from "./AfterSalesQueueSection";
+import type { ReactNode } from "react";
+import { Link, useInRouterContext } from "react-router";
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, Loader2, RefreshCw, Search, X } from "lucide-react";
 import { RefundInventoryCompensationPanel } from "./RefundInventoryCompensationPanel";
 import { RefundInventoryRemediationBadge, RefundInventoryRemediationOverview } from "./RefundInventoryRemediationOverview";
@@ -7,6 +9,26 @@ import type { RefundInventoryEffect, RefundInventoryEffectDetail, RefundInventor
 
 type State = ReturnType<typeof useAfterSalesOperations>;
 const OUTCOME_LABELS: Readonly<Record<RefundInventoryOutcome, string>> = { all: "全部", reconciliation: "技术异常", restored: "已回库", no_action: "无需回库" };
+const REFUND_STATUS_LABELS: Readonly<Record<string, string>> = {
+  pending: "待处理",
+  processing: "退款处理中",
+  succeeded: "退款成功",
+  failed: "退款失败",
+  cancelled: "已取消",
+};
+const FULFILLMENT_STATUS_LABELS: Readonly<Record<string, string>> = {
+  pending_payment: "待付款",
+  paid: "已付款",
+  processing: "生产中",
+  shipped: "已发货",
+  completed: "已完成",
+  cancelled: "已取消",
+  refunded: "已退款",
+};
+function SafeNavLink({ to, className, children }: { to: string; className: string; children: ReactNode }) {
+  const inRouter = useInRouterContext();
+  return inRouter ? <Link to={to} className={className}>{children}</Link> : <a href={to} className={className}>{children}</a>;
+}
 const REASON_LABELS: Readonly<Record<string, string>> = {
   inventory_restored: "库存已按权威范围恢复",
   refund_only_goods_retained: "仅退款，商品未退回",
@@ -64,10 +86,19 @@ function EffectCard({ item, selected, busy, locked, onOpen }: { item: RefundInve
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="break-all font-mono text-sm font-bold text-slate-900">{item.requestNo}</p>
-          <p className="mt-1 break-all text-xs text-slate-500">订单 {item.orderNo} · {item.storeName}</p>
+          <p className="mt-1 break-all text-xs text-slate-500">
+            订单{" "}
+            <SafeNavLink to={`/manage/platform/orders?q=${encodeURIComponent(item.orderNo)}`} className="font-mono text-slate-700 hover:text-indigo-700 hover:underline">
+              {item.orderNo}
+            </SafeNavLink>
+            {" · "}
+            <SafeNavLink to={`/manage/platform/stores?q=${encodeURIComponent(item.storeName)}`} className="text-slate-700 hover:text-indigo-700 hover:underline">
+              {item.storeName}
+            </SafeNavLink>
+          </p>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${alert ? "bg-amber-200 text-amber-950" : item.outcome === "restored" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>
+          <span className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${alert ? "bg-amber-200 text-amber-950" : item.outcome === "restored" ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}>
             {OUTCOME_LABELS[item.outcome]}
           </span>
           <RefundInventoryRemediationBadge item={item} />
@@ -117,6 +148,8 @@ function InventoryDetail({ state, onAllocate }: { state: State; onAllocate?: (re
   if (state.detailError && !state.detail) return <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">{state.detailError}</p>;
   if (!state.detail) return null;
   const item = state.detail;
+  const refundStatusText = REFUND_STATUS_LABELS[item.refundStatus] ?? item.refundStatus;
+  const fulfillmentStatusText = FULFILLMENT_STATUS_LABELS[item.fulfillmentStatus] ?? item.fulfillmentStatus;
   return (
     <section aria-labelledby="refund-inventory-detail-heading" className="rounded-xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm">
       <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3.5">
@@ -129,12 +162,12 @@ function InventoryDetail({ state, onAllocate }: { state: State; onAllocate?: (re
         </button>
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-3 rounded-lg bg-slate-50 p-3.5 text-xs">
-        <div><dt className="text-slate-500">退款状态</dt><dd className="mt-1 break-all font-bold text-slate-900">{item.refundStatus} · {item.currency} {item.refundAmount.toFixed(2)}</dd></div>
-        <div><dt className="text-slate-500">履约状态</dt><dd className="mt-1 break-all font-bold text-slate-900">{item.fulfillmentStatus}</dd></div>
+        <div><dt className="text-slate-500">退款状态</dt><dd className="mt-1 break-all font-bold text-slate-900">{refundStatusText} · {item.currency} {item.refundAmount.toFixed(2)}</dd></div>
+        <div><dt className="text-slate-500">履约状态</dt><dd className="mt-1 break-all font-bold text-slate-900">{fulfillmentStatusText}</dd></div>
         <div><dt className="text-slate-500">库存动作</dt><dd className="mt-1 break-all font-bold text-slate-900">{INVENTORY_ACTION_LABELS[item.inventoryAction] ?? item.inventoryAction}</dd></div>
         <div><dt className="text-slate-500">库存流水</dt><dd className="mt-1 font-bold text-slate-900">{item.movementCount} 条</dd></div>
       </dl>
-      <p className="mt-3 break-all text-xs leading-5 text-slate-500">Provider 事件：<span className="font-mono text-slate-700">{item.providerEventId}</span></p>
+      <p className="mt-3 break-all text-xs leading-5 text-slate-500">渠道事件编号：<span className="font-mono text-slate-700">{item.providerEventId}</span></p>
       <InventoryAuthorityItems item={item} />
       <div className="mt-4 flex flex-wrap gap-2">
         {onAllocate && item.refundStatus === "succeeded" && (

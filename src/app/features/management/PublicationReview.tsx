@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Search, Settings2 } from "lucide-react";
+import { Link, useInRouterContext } from "react-router";
+import { Package, RefreshCw, Search, Settings2 } from "lucide-react";
 
 import { apiRequest } from "../../services/httpClient";
 import { PublicationMedia } from "./PublicationMedia";
@@ -13,6 +14,10 @@ interface Item {
   appeal_created_at?: string | null;
   author_name?: string | null;
   updated_at?: string | null;
+  publication_review_note?: string | null;
+  publication_reviewed_at?: string | null;
+  content_kind?: string | null;
+  related_product_ids?: string[] | null;
   id: string;
   user_id: string;
   public_title: string;
@@ -44,7 +49,7 @@ const publicationLabels: Record<string, string> = {
   rejected: "已驳回",
   withdrawn: "已撤回",
   draft: "草稿",
-  deleted: "已删除",
+  deleted: "已撤回",
 };
 
 const publicationTones: Record<string, string> = {
@@ -52,6 +57,14 @@ const publicationTones: Record<string, string> = {
   published: "border-emerald-200 bg-emerald-50 text-emerald-700",
   rejected: "border-rose-200 bg-rose-50 text-rose-700",
   withdrawn: "border-slate-200 bg-slate-100 text-slate-600",
+  deleted: "border-slate-200 bg-slate-100 text-slate-600",
+};
+
+const contentKindLabels: Record<string, string> = {
+  design: "创意作品",
+  product: "商品定制",
+  scene: "场景展示",
+  video: "视频作品",
 };
 
 const moderationLabels: Record<string, string> = {
@@ -59,6 +72,7 @@ const moderationLabels: Record<string, string> = {
   hidden: "已隐藏",
   removed: "已下架",
   under_review: "复核中",
+  reviewing: "复核中",
 };
 
 // An approval needs a recorded reason too; this is the default when the moderator writes none.
@@ -147,6 +161,7 @@ export function PublicationReview({ canModerate, canConfigure }: { canModerate: 
 }
 
 function Queue({ status, query, canModerate }: { status: string; query: string; canModerate: boolean }) {
+  const inRouter = useInRouterContext();
   const [page, setPage] = useState<Page | null>(null);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [rejecting, setRejecting] = useState<string | null>(null);
@@ -232,20 +247,36 @@ function Queue({ status, query, canModerate }: { status: string; query: string; 
         <div className="space-y-4">
           {page?.items.map(item => {
             const idoCode = item.user_id.replaceAll("-", "").slice(0, 8).toUpperCase();
+            const linkedProducts = Array.isArray(item.related_product_ids) ? item.related_product_ids.filter(Boolean) : [];
+            const showReviewNote = Boolean(
+              item.publication_review_note
+                && (item.publication_status === "rejected" || Boolean(item.appeal_id)),
+            );
+            const authorHref = `/manage/platform/users?q=${encodeURIComponent(idoCode)}`;
             return (
               <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h3 className="text-base font-bold text-slate-900">{item.public_title || "未填写标题"}</h3>
                     <p className="mt-1 text-xs text-slate-500">
-                      作者：{item.author_name ? `${item.author_name}（IDO ${idoCode}）` : `IDO 号 ${idoCode}`}
+                      作者：
+                      {inRouter ? (
+                        <Link to={authorHref} className="font-medium text-slate-700 hover:text-slate-900 hover:underline">
+                          {item.author_name ? `${item.author_name}（IDO ${idoCode}）` : `IDO 号 ${idoCode}`}
+                        </Link>
+                      ) : (
+                        <a href={authorHref} className="font-medium text-slate-700 hover:text-slate-900 hover:underline">
+                          {item.author_name ? `${item.author_name}（IDO ${idoCode}）` : `IDO 号 ${idoCode}`}
+                        </a>
+                      )}
+                      {item.content_kind && ` · 类型：${contentKindLabels[item.content_kind] || item.content_kind}`}
                       {" · "}内容安全：{moderationLabels[item.moderation_status] || item.moderation_status}
                       {item.updated_at && ` · 更新于 ${formatDate(item.updated_at)}`}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {item.appeal_id && <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">申诉复核</span>}
-                    <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${publicationTones[item.publication_status] || "border-slate-200 bg-slate-100 text-slate-700"}`}>
+                    {item.appeal_id && <span className="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">申诉复核</span>}
+                    <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${publicationTones[item.publication_status] || "border-slate-200 bg-slate-100 text-slate-700"}`}>
                       {publicationLabels[item.publication_status] || item.publication_status}
                     </span>
                   </div>
@@ -254,8 +285,28 @@ function Queue({ status, query, canModerate }: { status: string; query: string; 
                 {item.public_body && <p className="my-3 whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-sm leading-6 text-slate-700">{item.public_body}</p>}
                 <div className="mt-3 flex flex-wrap gap-3">
                   {item.cover_asset_ref && <PublicationMedia key={item.cover_asset_ref} reference={item.cover_asset_ref} kind="image" />}
-                  {item.video_asset_ref && <PublicationMedia key={item.video_asset_ref} reference={item.video_asset_ref} kind="video" />}
+                  {item.video_asset_ref && <PublicationMedia key={item.video_asset_ref} reference={item.video_asset_ref} kind="video" poster={item.cover_asset_ref} />}
                 </div>
+                {linkedProducts.length > 0 && (
+                  <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-700">
+                    <span className="inline-flex items-center gap-1 font-semibold text-slate-800">
+                      <Package size={12} aria-hidden="true" />
+                      关联商品（{linkedProducts.length} 件）：
+                    </span>
+                    {linkedProducts.map(productId => (
+                      <span key={productId} className="rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-600" title={productId}>
+                        {productId.slice(0, 8)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {showReviewNote && (
+                  <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900">
+                    <strong>{item.appeal_id ? "原驳回原因：" : "驳回原因："}</strong>
+                    {item.publication_review_note}
+                    {item.publication_reviewed_at && <span className="ml-2 text-rose-600">（{formatDate(item.publication_reviewed_at)}）</span>}
+                  </div>
+                )}
                 {item.appeal_reason && (
                   <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2.5 text-xs text-indigo-900">
                     <strong>申诉原因：</strong>{item.appeal_reason}

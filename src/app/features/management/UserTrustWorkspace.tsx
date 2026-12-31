@@ -152,7 +152,7 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
       });
       intentRef.current = null;
       setConfirmApproveId(null);
-      setNotice(decision === "approve" ? "已通过该用户的 L2 实名认证，月度免费 AI 额度自动升级。" : "已驳回该实名认证申请，用户可在 APP 修改后重新提交。");
+      setNotice(decision === "approve" ? "已通过该用户的 L2 实名认证，每日免费 AI 额度自动升级。" : "已驳回该实名认证申请，用户可在 APP 修改后重新提交。");
       await load(status);
     } catch (e) {
       setError(e instanceof Error ? e.message : "审核提交失败");
@@ -216,7 +216,7 @@ export function RealNameReviewQueue({ canManage }: { canManage: boolean }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-bold text-slate-900">{item.display_name || "未设置昵称"}</h3>
                     <span className="font-mono text-xs text-slate-400">IDO {idoNumber(item.user_id)}</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusTone(item.status)}`}>
+                    <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${statusTone(item.status)}`}>
                       {statusLabel[item.status] || item.status}
                     </span>
                   </div>
@@ -434,10 +434,10 @@ export function CreatorCertReviewQueue({ canManage }: { canManage: boolean }) {
                     <Award size={15} className="text-indigo-600" aria-hidden="true" />
                     <h3 className="text-sm font-bold text-slate-900">{item.display_name || "未设置昵称"}</h3>
                     <span className="font-mono text-xs text-slate-400">IDO {idoNumber(item.user_id)}</span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusTone(item.status)}`}>
+                    <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${statusTone(item.status)}`}>
                       {statusLabel[item.status] || item.status}
                     </span>
-                    <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${item.real_name_verified ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
+                    <span className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${item.real_name_verified ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-rose-200 bg-rose-50 text-rose-700"}`}>
                       {item.real_name_verified ? "已通过 L2 实名" : "未实名（不可通过）"}
                     </span>
                   </div>
@@ -631,7 +631,7 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
       const fresh = await getAdminUserTrust(id);
       if (fresh) applySummary(fresh);
       setAuditReason("");
-      setNotice("风控限制已更新并写入平台不可变审计记录。");
+      setNotice("风控限制已更新并记录操作日志。");
     } catch (e) {
       setError(e instanceof Error ? e.message : "风控设置保存失败");
     } finally {
@@ -650,7 +650,7 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
         </h3>
         <div className="flex flex-wrap gap-1.5">
           {trust.ai_quota && (
-            <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+            <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${
               trust.ai_quota.tier === "vip"
                 ? "border-amber-200 bg-amber-50 text-amber-800"
                 : trust.ai_quota.tier === "buyer"
@@ -662,10 +662,10 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
               AI 等级：{trust.ai_quota.tier_label}（{trust.ai_quota.daily_used}/{trust.ai_quota.daily_limit} 次/天）
             </span>
           )}
-          <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${trust.identity.level === "L2" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-600"}`}>
+          <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${trust.identity.level === "L2" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-600"}`}>
             {trust.identity.level === "L2" ? "L2 已实名" : "L1 未实名"}
           </span>
-          <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusTone(trust.creator.status)}`}>
+          <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${statusTone(trust.creator.status)}`}>
             创作者：{statusLabel[trust.creator.status] || trust.creator.status}
           </span>
         </div>
@@ -794,7 +794,7 @@ export function UserDetailTrustSection({ id, canManage }: { id: string; canManag
               disabled={busy}
               maxLength={300}
               onChange={e => setAuditReason(e.target.value)}
-              placeholder="将写入不可变平台审计记录"
+              placeholder="调整原因将记入平台操作日志"
               className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-normal outline-none focus:border-slate-400 focus:bg-white"
             />
           </label>

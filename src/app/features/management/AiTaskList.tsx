@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useEffect, useState, type MouseEventHandler, type ReactNode } from "react";
+import { Link, useInRouterContext, useLocation } from "react-router";
 import { AlertCircle, ExternalLink, RefreshCw, Sparkles } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 import { ManagementSplitView } from "./ManagementSplitView";
+
+function SafeLink({ to, className, children, onClick }: { to: string; className?: string; children: ReactNode; onClick?: MouseEventHandler<HTMLAnchorElement> }) {
+  const inRouter = useInRouterContext();
+  return inRouter ? <Link to={to} className={className} onClick={onClick}>{children}</Link> : <a href={to} className={className} onClick={onClick}>{children}</a>;
+}
 
 interface Generation {
   generationId: string;
@@ -83,9 +88,26 @@ function idoCode(userRef?: string): string {
   return userRef ? userRef.replaceAll("-", "").slice(0, 8).toUpperCase() : "";
 }
 
+function resolveGenerationParam(search: string): string {
+  return (new URLSearchParams(search).get("generation") ?? "").trim();
+}
+
 export function AiTaskList() {
+  const inRouter = useInRouterContext();
+  return inRouter
+    ? <AiTaskListInRouter />
+    : <AiTaskListInner locationSearch={typeof window === "undefined" ? "" : window.location.search} />;
+}
+
+function AiTaskListInRouter() {
+  const { search } = useLocation();
+  return <AiTaskListInner locationSearch={search} />;
+}
+
+function AiTaskListInner({ locationSearch }: { locationSearch: string }) {
   const [status, setStatus] = useState("all");
   const [revision, setRevision] = useState(0);
+  const targetGeneration = resolveGenerationParam(locationSearch);
 
   return (
     <section data-console-layout="flush" className="space-y-4">
@@ -113,16 +135,22 @@ export function AiTaskList() {
         </button>
       </div>
       <p className="text-xs text-slate-500">用户在 APP 发起的创作、试穿与展示任务（按时间倒序）。失败任务自动进入「AI 人工处理」；积分为预估，不代表实际扣费。</p>
-      <TaskPage key={`${status}:${revision}`} status={status} />
+      <TaskPage key={`${status}:${revision}`} status={status} targetGeneration={targetGeneration} />
     </section>
   );
 }
 
-function TaskPage({ status }: { status: string }) {
+function TaskPage({ status, targetGeneration }: { status: string; targetGeneration: string }) {
   const [page, setPage] = useState<Page | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(targetGeneration || null);
+  const [prevTarget, setPrevTarget] = useState(targetGeneration);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  if (prevTarget !== targetGeneration) {
+    setPrevTarget(targetGeneration);
+    if (targetGeneration) setSelectedId(targetGeneration);
+  }
 
   useEffect(() => {
     let active = true;
@@ -196,9 +224,18 @@ function TaskPage({ status }: { status: string }) {
                         </p>
                       )}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 align-top text-xs">
-                      <p className="font-medium text-slate-800">{item.userName || "未设置昵称"}</p>
-                      {item.userRef && <p className="font-mono text-slate-400">IDO {idoCode(item.userRef)}</p>}
+                    <td className="whitespace-nowrap px-3 py-3 align-top text-xs" onClick={e => e.stopPropagation()}>
+                      {item.userRef ? (
+                        <SafeLink
+                          to={`/manage/platform/users?q=${encodeURIComponent(idoCode(item.userRef))}`}
+                          className="group inline-block text-left"
+                        >
+                          <p className="font-medium text-slate-800 group-hover:text-slate-950 group-hover:underline">{item.userName || "未设置昵称"}</p>
+                          <p className="font-mono text-slate-400 group-hover:text-slate-600">IDO {idoCode(item.userRef)}</p>
+                        </SafeLink>
+                      ) : (
+                        <p className="font-medium text-slate-800">{item.userName || "未设置昵称"}</p>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 align-top text-xs text-slate-600">
                       <p className="max-w-[140px] truncate font-mono text-[11px]">{item.model || item.provider || "--"}</p>
@@ -208,7 +245,7 @@ function TaskPage({ status }: { status: string }) {
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 align-top">
-                      <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBadge[item.status] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
+                      <span className={`inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold ${statusBadge[item.status] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
                         {statuses[item.status] || item.status}
                       </span>
                     </td>
@@ -221,9 +258,12 @@ function TaskPage({ status }: { status: string }) {
                           详情
                         </button>
                         {item.status === "failed" && (
-                          <Link to="/manage/platform/ai-tasks" className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                          <SafeLink
+                            to={`/manage/platform/ai-tasks?generation=${encodeURIComponent(item.generationId)}`}
+                            className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                          >
                             去人工处理
-                          </Link>
+                          </SafeLink>
                         )}
                       </div>
                     </td>
@@ -251,12 +291,27 @@ function TaskPage({ status }: { status: string }) {
           <span className="inline-flex items-center gap-1 rounded bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-700">{modeLabel(selected)}</span>
           <h3 className="mt-1.5 text-base font-bold text-slate-900">{selected.subjectTitle || `${modeLabel(selected)}任务`}</h3>
         </div>
-        <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${statusBadge[selected.status] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
+        <span className={`shrink-0 rounded-md border px-2.5 py-0.5 text-xs font-semibold ${statusBadge[selected.status] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
           {statuses[selected.status] || selected.status}
         </span>
       </div>
       <dl className="space-y-2 text-xs">
-        <div className="flex justify-between gap-2"><dt className="text-slate-500">发起用户</dt><dd className="font-semibold text-slate-900">{selected.userName || "未设置昵称"} {selected.userRef ? `(IDO ${idoCode(selected.userRef)})` : ""}</dd></div>
+        <div className="flex justify-between gap-2">
+          <dt className="text-slate-500">发起用户</dt>
+          <dd className="font-semibold text-slate-900">
+            {selected.userRef ? (
+              <SafeLink
+                to={`/manage/platform/users?q=${encodeURIComponent(idoCode(selected.userRef))}`}
+                className="inline-flex items-center gap-1 hover:underline"
+              >
+                {selected.userName || "未设置昵称"} (IDO {idoCode(selected.userRef)})
+                <ExternalLink size={11} aria-hidden="true" />
+              </SafeLink>
+            ) : (
+              selected.userName || "未设置昵称"
+            )}
+          </dd>
+        </div>
         <div className="flex justify-between gap-2"><dt className="text-slate-500">任务类别</dt><dd className="text-slate-800">{[selected.subjectType, kinds[selected.kind] || selected.kind].filter(Boolean).join(" · ")}</dd></div>
         {selected.provider && <div className="flex justify-between gap-2"><dt className="text-slate-500">服务 / 模型</dt><dd className="font-mono text-slate-800">{selected.provider} / {selected.model}</dd></div>}
         {selected.attemptCount !== undefined && <div className="flex justify-between gap-2"><dt className="text-slate-500">执行尝试</dt><dd className="tabular-nums text-slate-800">{selected.attemptCount} / {selected.maxAttempts ?? 1}</dd></div>}
@@ -269,9 +324,12 @@ function TaskPage({ status }: { status: string }) {
         <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
           <p className="font-semibold">{(selected.errorCode && failures[selected.errorCode]) || "生成失败"}</p>
           {selected.errorCode && <p className="mt-1 font-mono text-[11px] text-rose-600">错误码：{selected.errorCode}</p>}
-          <Link to="/manage/platform/ai-tasks" className="mt-2 inline-flex items-center gap-1 font-semibold text-rose-900 underline underline-offset-2">
+          <SafeLink
+            to={`/manage/platform/ai-tasks?generation=${encodeURIComponent(selected.generationId)}`}
+            className="mt-2 inline-flex items-center gap-1 font-semibold text-rose-900 underline underline-offset-2"
+          >
             前往 AI 人工处理队列 <ExternalLink size={11} aria-hidden="true" />
-          </Link>
+          </SafeLink>
         </div>
       )}
       <div className="rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-500">

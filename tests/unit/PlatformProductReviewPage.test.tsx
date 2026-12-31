@@ -14,8 +14,8 @@ describe("PlatformProductReviewPage",()=>{
   beforeEach(()=>{for(const mock of Object.values(catalog))mock.mockReset();vi.restoreAllMocks();vi.spyOn(window,"confirm").mockReturnValue(true);});
 
   it.each([
-    ["configured", "fixed", 29, "每件另收定制费", "¥0.29"],
-    ["configured", "included", 0, "商品价格已包含定制费", "¥0.00"],
+    ["configured", "fixed", 29, "固定定制费 ¥0.29", "¥0.29"],
+    ["configured", "included", 0, "售价已含定制费", "¥0.00"],
     ["configured", "disabled", 0, "暂不支持定制购买", null],
     ["unconfigured", null, null, "本次提交未配置定制计价", null],
     ["invalid", null, null, "本次提交的计价规则异常", null],
@@ -53,7 +53,7 @@ describe("PlatformProductReviewPage",()=>{
     await user.click(screen.getByRole("button",{name:"重试加载下一页"}));expect(await screen.findByText("第二页审核商品")).toBeInTheDocument();expect(screen.getAllByText("第一页审核商品")).toHaveLength(1);
     await user.click(screen.getByRole("checkbox",{name:"选择第一页审核商品"}));await user.click(screen.getByRole("checkbox",{name:"选择第二页审核商品"}));expect(screen.getByText("已选择 2/50 件；可跨已加载页面选择")).toBeInTheDocument();
     await user.click(screen.getByRole("button",{name:"批量通过 2"}));expect(await screen.findByRole("alert")).toHaveTextContent("Trace ID: review-batch");
-    await user.click(screen.getByRole("button",{name:"批量通过 2"}));expect(await screen.findByText("批量审核回执已确认：成功 2 件，失败 0 件，权威队列已重读")).toBeInTheDocument();
+    await user.click(screen.getByRole("button",{name:"批量通过 2"}));expect(await screen.findByText("批量审核已完成：成功 2 件，失败 0 件，列表已刷新")).toBeInTheDocument();
     expect(catalog.reviewProductsBatch).toHaveBeenCalledTimes(2);expect(catalog.reviewProductsBatch.mock.calls[0]?.[3]).toBe(catalog.reviewProductsBatch.mock.calls[1]?.[3]);expect(catalog.reviewProductsBatch.mock.calls[0]?.[0]).toHaveLength(2);
   });
 

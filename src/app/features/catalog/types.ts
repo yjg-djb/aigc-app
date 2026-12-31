@@ -58,6 +58,8 @@ export type ProductReviewQueueItem = {
   customization_schema?:Record<string,unknown>;
   catalog_attributes?:Record<string,unknown>;
   product_template?:ProductReviewTemplateSummary|null;
+  manufacturing_profile?:{ status:"draft"|"active"; process:string[]; materials:string[] }|null;
+  manufacturing_binding?:{ status:"ready"|"blocked"; issues:Array<{ code:string; message:string }> };
   brand_info?:{ id:string; name:string|null; status:string|null; owner_entity_name:string|null }|null;
   ip_license_info?:{ id:string; ip_name:string|null; status:string|null; licensor_name:string|null; license_reference:string|null; expires_at:string|null }|null;
   store_qualification?:{ status:string|null; qualification_type:string|null; qualification_expires_at:string|null };

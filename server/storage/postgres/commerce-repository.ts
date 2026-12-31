@@ -50,10 +50,178 @@ function merchantFulfillmentQueueItem(row:Row):MerchantFulfillmentQueueItem{
 function notificationQueueItem(row:Row):NotificationQueueItem{return{id:String(row.id),type:String(row.type),title:String(row.title),body:String(row.body),is_read:Boolean(row.is_read),created_at:iso(row.created_at)};}
 function notificationPreferences(row:Row|null):NotificationPreferencesRecord{return{follow_enabled:Boolean(row?.follow_enabled??true),interaction_enabled:Boolean(row?.interaction_enabled??true),include_message_preview:Boolean(row?.include_message_preview??true),version:number(row?.version??1),updated_at:row?.updated_at?iso(row.updated_at):null};}
 function orderItem(row:Row):Readonly<Record<string,unknown>>{return{...row,unit_price:number(row.unit_price),quantity:number(row.quantity),line_total:number(row.line_total),customization:object(row.customization),created_at:iso(row.created_at),inventory_restored_at:row.inventory_restored_at?iso(row.inventory_restored_at):null};}
+const DESIGNER_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const DESIGNER_HASH=/^[a-f0-9]{64}$/iu;
+function safeJsonObject(value:unknown):Record<string,unknown>|null{if(value&&typeof value==="object"&&!Array.isArray(value))return value as Record<string,unknown>;if(typeof value!=="string"||!value.trim())return null;try{const parsed=JSON.parse(value);return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed as Record<string,unknown>:null;}catch{return null;}}
+function sanitizeBriefText(value:unknown):string|null{if(typeof value!=="string")return null;const trimmed=Array.from(value,ch=>{const code=ch.codePointAt(0)??0;return code<32||code===127?" ":ch;}).join("").trim();if(!trimmed||trimmed.length>160)return null;if(DESIGNER_UUID.test(trimmed)||DESIGNER_HASH.test(trimmed)||trimmed.startsWith("{")||trimmed.startsWith("["))return null;return trimmed;}
+function extractTaggedBrief(items:unknown,tag:string):string|null{if(!Array.isArray(items))return null;const pattern=new RegExp(`^\\s*${tag}\\s*[:：]\\s*(.+)$`,"u");for(const entry of items){const match=typeof entry==="string"?entry.match(pattern):null;const clean=sanitizeBriefText(match?.[1]);if(clean)return clean;}return null;}
+function cleanBriefList(items:unknown):string[]{if(!Array.isArray(items))return[];const unique=new Set<string>();for(const entry of items){const clean=sanitizeBriefText(entry);if(clean)unique.add(clean);if(unique.size>=6)break;}return[...unique];}
+export function buildOrderItemCustomizationSummary(input:{readonly deliverySnapshot?:unknown;readonly versionSource?:unknown;readonly generationSnapshot?:unknown;readonly hasConfirmedDesign?:boolean}):Readonly<Record<string,unknown>>|null{
+  const delivery=safeJsonObject(input.deliverySnapshot);
+  const source=safeJsonObject(delivery?.source)??safeJsonObject(input.versionSource);
+  const quote=safeJsonObject(delivery?.quote);
+  const generation=safeJsonObject(input.generationSnapshot);
+  const command=safeJsonObject(generation?.command);
+  const commandInput=safeJsonObject(command?.input);
+  const designerOrigin=safeJsonObject(commandInput?.designer_origin);
+  const originBrief=safeJsonObject(designerOrigin?.brief);
+  const creativeAgent=safeJsonObject(commandInput?.creative_agent);
+  const creative=safeJsonObject(creativeAgent?.creative);
+  const creativePrefs=safeJsonObject(creative?.preferences);
+  const image=safeJsonObject(creativeAgent?.image);
+  const composition=safeJsonObject(image?.composition);
+  const compositionZone=safeJsonObject(composition?.zone);
+  const compositionLettering=safeJsonObject(composition?.lettering);
+  const compositionText=safeJsonObject(composition?.text);
+  const reviewedBrief=safeJsonObject(source?.briefJson);
+  const reviewedPrefs=safeJsonObject(reviewedBrief?.preferences);
+  const reviewedElements=reviewedBrief?.design_elements??reviewedBrief?.designElements??reviewedPrefs?.elements;
+  const resolvedProcess=
+    sanitizeBriefText(designerOrigin?.resolved_process)
+    ??extractTaggedBrief(originBrief?.designElements,"工艺")
+    ??sanitizeBriefText(composition?.process)
+    ??extractTaggedBrief(reviewedElements,"工艺")
+    ??sanitizeBriefText(reviewedBrief?.customization_process)
+    ??sanitizeBriefText(reviewedBrief?.process)
+    ??null;
+  const motif=
+    extractTaggedBrief(originBrief?.designElements,"图案")
+    ??extractTaggedBrief(reviewedElements,"图案")
+    ??sanitizeBriefText(reviewedBrief?.motif)
+    ??sanitizeBriefText(originBrief?.theme)
+    ??sanitizeBriefText(reviewedBrief?.theme);
+  const lettering=
+    sanitizeBriefText(compositionLettering?.text)
+    ??sanitizeBriefText(compositionText?.text)
+    ??extractTaggedBrief(originBrief?.personalization,"刻字")
+    ??extractTaggedBrief(originBrief?.designElements,"文字")
+    ??extractTaggedBrief(reviewedBrief?.personalization,"刻字")
+    ??extractTaggedBrief(reviewedElements,"文字")
+    ??sanitizeBriefText(reviewedBrief?.lettering);
+  const font=
+    sanitizeBriefText(compositionLettering?.font)
+    ??sanitizeBriefText(compositionText?.font)
+    ??extractTaggedBrief(originBrief?.designElements,"刻字字体")
+    ??extractTaggedBrief(originBrief?.designElements,"字体")
+    ??extractTaggedBrief(reviewedElements,"刻字字体")
+    ??extractTaggedBrief(reviewedElements,"字体")
+    ??sanitizeBriefText(reviewedBrief?.font);
+  const position=
+    extractTaggedBrief(originBrief?.designElements,"位置")
+    ??extractTaggedBrief(reviewedElements,"位置")
+    ??sanitizeBriefText(compositionZone?.label??compositionZone?.name)
+    ??sanitizeBriefText(reviewedBrief?.position);
+  const style=
+    extractTaggedBrief(originBrief?.designElements,"风格")
+    ??sanitizeBriefText(originBrief?.style)
+    ??cleanBriefList(creativePrefs?.styles)[0]
+    ??sanitizeBriefText(reviewedBrief?.style)
+    ??cleanBriefList(reviewedPrefs?.styles)[0]
+    ??null;
+  const colorList=cleanBriefList(originBrief?.colors).length>0
+    ?cleanBriefList(originBrief?.colors)
+    :cleanBriefList(creativePrefs?.colors).length>0
+      ?cleanBriefList(creativePrefs?.colors)
+      :cleanBriefList(reviewedBrief?.colors).length>0
+        ?cleanBriefList(reviewedBrief?.colors)
+        :cleanBriefList(reviewedPrefs?.colors);
+  const colors=colorList.length>0?colorList.join("、"):null;
+  const briefSummaryEntries:Record<string,string>={
+    ...(motif?{motif}:{}),
+    ...(lettering?{lettering}:{}),
+    ...(font?{font}:{}),
+    ...(position?{position}:{}),
+    ...(style?{style}:{}),
+    ...(colors?{colors}:{}),
+  };
+  const briefSummary=Object.keys(briefSummaryEntries).length>0?briefSummaryEntries:null;
+  let pricingBreakdown:Readonly<Record<string,unknown>>|null=null;
+  if(quote&&typeof quote.basePriceMinor==="number"&&Number.isSafeInteger(quote.basePriceMinor)&&quote.basePriceMinor>=0
+    &&typeof quote.customizationFeeMinor==="number"&&Number.isSafeInteger(quote.customizationFeeMinor)&&quote.customizationFeeMinor>=0){
+    const quoteRules=safeJsonObject(quote.rules);
+    const mode=sanitizeBriefText(quoteRules?.mode)??"included";
+    const rawRealtime=Array.isArray(quote.realtimeBreakdown)?quote.realtimeBreakdown:Array.isArray(quote.realtime_breakdown)?quote.realtime_breakdown:[];
+    const realtimeBreakdown=rawRealtime
+      .map(entry=>{const row=safeJsonObject(entry);const label=sanitizeBriefText(row?.label);const rawAmount=row?.amountMinor??row?.amount_minor;return label&&typeof rawAmount==="number"&&Number.isSafeInteger(rawAmount)&&rawAmount>=0?{label,amount_minor:rawAmount}:null;})
+      .filter((entry):entry is {label:string;amount_minor:number}=>entry!==null);
+    pricingBreakdown={
+      base_price_minor:quote.basePriceMinor,
+      customization_fee_minor:quote.customizationFeeMinor,
+      mode,
+      ...(realtimeBreakdown.length>0?{realtime_breakdown:realtimeBreakdown}:{}),
+    };
+  }
+  const hasConfirmedDesign=input.hasConfirmedDesign===true||Boolean(delivery);
+  if(!hasConfirmedDesign&&!resolvedProcess&&!briefSummary&&!pricingBreakdown)return null;
+  return{
+    ...(resolvedProcess?{resolved_process:resolvedProcess}:{}),
+    ...(briefSummary?{brief_summary:briefSummary}:{}),
+    ...(pricingBreakdown?{pricing_breakdown:pricingBreakdown}:{}),
+    has_confirmed_design:hasConfirmedDesign,
+  };
+}
+async function enrichDesignerOrderItems(tx:QueryExecutor,items:readonly Readonly<Record<string,unknown>>[]):Promise<readonly Readonly<Record<string,unknown>>[]>{
+  const designerItems=items.filter(item=>{const dp=object(item.customization).designer_purchase;return Boolean(dp&&typeof dp==="object"&&!Array.isArray(dp));});
+  if(designerItems.length===0)return items;
+  const schema=first(await tx.query<{has_deliveries:boolean;has_versions:boolean;has_generations:boolean}>(`select
+    case when to_regclass('designer_order_deliveries') is not null then has_table_privilege(to_regclass('designer_order_deliveries'),'SELECT') else false end as has_deliveries,
+    case when to_regclass('designer_purchase_versions') is not null then has_table_privilege(to_regclass('designer_purchase_versions'),'SELECT') else false end as has_versions,
+    case when to_regclass('ai_designer_generations') is not null then has_table_privilege(to_regclass('ai_designer_generations'),'SELECT') else false end as has_generations`));
+  if(!schema||(!schema.has_deliveries&&!schema.has_versions))return items;
+  const itemIds=designerItems.map(item=>String(item.id)).filter(id=>DESIGNER_UUID.test(id));
+  const deliveriesByItem=new Map<string,{designVersionId:string;snapshot:Record<string,unknown>|null}>();
+  if(schema.has_deliveries&&itemIds.length>0){
+    const deliveryRows=(await tx.query<{order_item_id:string;design_version_id:string;snapshot_json:string}>("select order_item_id,design_version_id,snapshot_json from designer_order_deliveries where order_item_id=any($1::uuid[])",[itemIds])).rows;
+    for(const row of deliveryRows)deliveriesByItem.set(String(row.order_item_id),{designVersionId:String(row.design_version_id),snapshot:safeJsonObject(row.snapshot_json)});
+  }
+  const missingVersionIds=new Set<string>();
+  for(const item of designerItems){
+    const id=String(item.id);
+    if(deliveriesByItem.has(id))continue;
+    const dp=object(object(item.customization).designer_purchase);
+    const versionId=typeof dp.designVersionId==="string"?dp.designVersionId.trim():typeof dp.design_version_id==="string"?dp.design_version_id.trim():"";
+    if(DESIGNER_UUID.test(versionId))missingVersionIds.add(versionId);
+  }
+  const versionsById=new Map<string,{generationId:string;source:Record<string,unknown>|null}>();
+  if(schema.has_versions&&missingVersionIds.size>0){
+    const versionRows=(await tx.query<{id:string;generation_id:string;source_json:string}>("select id,generation_id,source_json from designer_purchase_versions where id=any($1::uuid[])",[[...missingVersionIds]])).rows;
+    for(const row of versionRows)versionsById.set(String(row.id),{generationId:String(row.generation_id),source:safeJsonObject(row.source_json)});
+  }
+  const generationIds=new Set<string>();
+  for(const entry of deliveriesByItem.values()){
+    const source=safeJsonObject(entry.snapshot?.source);
+    const genId=typeof source?.generationId==="string"?source.generationId.trim():"";
+    if(DESIGNER_UUID.test(genId))generationIds.add(genId);
+  }
+  for(const entry of versionsById.values()){if(DESIGNER_UUID.test(entry.generationId))generationIds.add(entry.generationId);}
+  const generationsById=new Map<string,unknown>();
+  if(schema.has_generations&&generationIds.size>0){
+    const generationRows=(await tx.query<{id:string;snapshot:unknown}>("select id,snapshot from ai_designer_generations where id=any($1::uuid[])",[[...generationIds]])).rows;
+    for(const row of generationRows)generationsById.set(String(row.id),row.snapshot);
+  }
+  return items.map(item=>{
+    const dp=object(item.customization).designer_purchase;
+    if(!dp||typeof dp!=="object"||Array.isArray(dp))return item;
+    const itemId=String(item.id);
+    const delivery=deliveriesByItem.get(itemId);
+    const dpObj=dp as Record<string,unknown>;
+    const versionId=delivery?.designVersionId??(typeof dpObj.designVersionId==="string"?dpObj.designVersionId.trim():typeof dpObj.design_version_id==="string"?dpObj.design_version_id.trim():"");
+    const version=versionsById.get(versionId);
+    const deliverySource=safeJsonObject(delivery?.snapshot?.source);
+    const generationId=typeof deliverySource?.generationId==="string"?deliverySource.generationId:version?.generationId??"";
+    const summary=buildOrderItemCustomizationSummary({
+      deliverySnapshot:delivery?.snapshot??null,
+      versionSource:version?.source??null,
+      generationSnapshot:generationId?generationsById.get(generationId)??null:null,
+      hasConfirmedDesign:Boolean(delivery),
+    });
+    return summary?{...item,customization_summary:summary}:item;
+  });
+}
 function hydrateOrder(row:Row,items:readonly Readonly<Record<string,unknown>>[],fulfillments:readonly FulfillmentRecord[]):OrderRecord{const source=Object.fromEntries(Object.entries(row).filter(([key])=>key!=="cursor_at"));return{...source,id:String(row.id),order_no:String(row.order_no),status:row.status as OrderStatus,payment_status:row.payment_status as OrderRecord["payment_status"],subtotal:number(row.subtotal),shipping_fee:number(row.shipping_fee),discount:number(row.discount),total:number(row.total),created_at:iso(row.created_at),updated_at:iso(row.updated_at),payment_due_at:row.payment_due_at?iso(row.payment_due_at):null,expired_at:row.expired_at?iso(row.expired_at):null,addresses:row.address_snapshot?object(row.address_snapshot):null,order_items:items,order_fulfillments:fulfillments};}
 function orderSummary(row:Row):OrderSummaryRecord{return{id:String(row.id),order_no:String(row.order_no),status:row.status as OrderStatus,payment_status:row.payment_status as OrderSummaryRecord["payment_status"],total:number(row.total),currency:String(row.currency),item_count:number(row.item_count),first_item:row.first_product_name?{product_name:String(row.first_product_name),product_image:nullable(row.first_product_image)}:null,created_at:iso(row.created_at),updated_at:iso(row.updated_at)};}
 async function loadOrders(tx:QueryExecutor,rows:readonly Row[]):Promise<readonly OrderRecord[]>{if(!rows.length)return[];const ids=rows.map(row=>String(row.id)),itemsByOrder=new Map<string,Readonly<Record<string,unknown>>[]>(),fulfillmentsByOrder=new Map<string,FulfillmentRecord[]>();// The variant name is today's (lines snapshot only the SKU); a deleted variant leaves it null.
-  const itemRows=(await tx.query<Row>("select i.*,v.name variant_name from order_items i left join product_variants v on v.id=i.variant_id where i.order_id=any($1::uuid[]) order by i.order_id,i.created_at,i.id",[ids])).rows;for(const row of itemRows){const id=String(row.order_id),items=itemsByOrder.get(id)??[];items.push(orderItem(row));itemsByOrder.set(id,items);}const fulfillmentRows=(await tx.query<Row>("select * from order_fulfillments where order_id=any($1::uuid[]) order by order_id,created_at,id",[ids])).rows;for(const row of fulfillmentRows){const id=String(row.order_id),items=fulfillmentsByOrder.get(id)??[];items.push(fulfillment(row));fulfillmentsByOrder.set(id,items);}return rows.map(row=>hydrateOrder(row,itemsByOrder.get(String(row.id))??[],fulfillmentsByOrder.get(String(row.id))??[]));}
+  const itemRows=(await tx.query<Row>("select i.*,v.name variant_name from order_items i left join product_variants v on v.id=i.variant_id where i.order_id=any($1::uuid[]) order by i.order_id,i.created_at,i.id",[ids])).rows;const enrichedItems=await enrichDesignerOrderItems(tx,itemRows.map(orderItem));for(const item of enrichedItems){const id=String(item.order_id),items=itemsByOrder.get(id)??[];items.push(item);itemsByOrder.set(id,items);}const fulfillmentRows=(await tx.query<Row>("select * from order_fulfillments where order_id=any($1::uuid[]) order by order_id,created_at,id",[ids])).rows;for(const row of fulfillmentRows){const id=String(row.order_id),items=fulfillmentsByOrder.get(id)??[];items.push(fulfillment(row));fulfillmentsByOrder.set(id,items);}return rows.map(row=>hydrateOrder(row,itemsByOrder.get(String(row.id))??[],fulfillmentsByOrder.get(String(row.id))??[]));}
 async function loadOrder(tx:QueryExecutor,id:string,userId?:string):Promise<OrderRecord|null>{const row=first(await tx.query<Row>(`select * from orders where id=$1::uuid${userId?" and user_id=$2::uuid":""}`,[id,...(userId?[userId]:[])]));if(!row)return null;return(await loadOrders(tx,[row]))[0]??null;}
 function asCheckoutError(error: unknown): unknown {
   const errors: Record<string,[string,number,string]> = {
@@ -161,7 +329,7 @@ async function expireSubmissionIntents(tx:QueryExecutor,userId:string,sessionBin
 async function recordSubmissionEvent(tx:QueryExecutor,userId:string,key:string,eventType:OrderSubmissionIntentRecord["status"],orderId:string|null=null,failureCode:string|null=null):Promise<void>{await tx.query("insert into checkout_order_submission_intent_events(user_id,idempotency_key,event_type,order_id,failure_code) values($1::uuid,$2::uuid,$3,$4::uuid,$5) on conflict(user_id,idempotency_key,event_type) do nothing",[userId,key,eventType,orderId,failureCode]);}
 
 export function createPostgresCommerceRepository(database:Database, independentAccounts = false):CommerceRepository{
-async function loadMerchantFulfillment(tx:QueryExecutor,actorId:string,id:string):Promise<FulfillmentRecord|null>{const row=first(await tx.query<Row>(`select f.id,f.order_id,f.store_id,f.store_name,f.status,f.subtotal,f.tracking_carrier,f.tracking_no,f.merchant_note,f.processing_at,f.shipped_at,f.completed_at,f.cancelled_at,f.refunded_at,f.created_at,f.updated_at,jsonb_build_object('id',o.id,'order_no',o.order_no,'note',o.note,'currency',o.currency,'payment_status',o.payment_status,'created_at',o.created_at,'addresses',o.address_snapshot) orders from order_fulfillments f join orders o on o.id=f.order_id join stores s on s.id=f.store_id where f.id=$1::uuid and ${storeAccountPredicate(independentAccounts,"s.id","s.owner_id","$2::uuid")} and s.status='active'`,[id,actorId]));if(!row)return null;const items=(await tx.query<Row>("select i.*,v.name variant_name from order_items i left join product_variants v on v.id=i.variant_id where i.fulfillment_id=$1::uuid order by i.created_at,i.id",[id])).rows.map(orderItem);return{...fulfillment(row),orders:object(row.orders),order_items:items};}
+async function loadMerchantFulfillment(tx:QueryExecutor,actorId:string,id:string):Promise<FulfillmentRecord|null>{const row=first(await tx.query<Row>(`select f.id,f.order_id,f.store_id,f.store_name,f.status,f.subtotal,f.tracking_carrier,f.tracking_no,f.merchant_note,f.processing_at,f.shipped_at,f.completed_at,f.cancelled_at,f.refunded_at,f.created_at,f.updated_at,jsonb_build_object('id',o.id,'order_no',o.order_no,'note',o.note,'currency',o.currency,'payment_status',o.payment_status,'created_at',o.created_at,'addresses',o.address_snapshot) orders from order_fulfillments f join orders o on o.id=f.order_id join stores s on s.id=f.store_id where f.id=$1::uuid and ${storeAccountPredicate(independentAccounts,"s.id","s.owner_id","$2::uuid")} and s.status='active'`,[id,actorId]));if(!row)return null;const items=await enrichDesignerOrderItems(tx,(await tx.query<Row>("select i.*,v.name variant_name from order_items i left join product_variants v on v.id=i.variant_id where i.fulfillment_id=$1::uuid order by i.created_at,i.id",[id])).rows.map(orderItem));return{...fulfillment(row),orders:object(row.orders),order_items:items};}
 return{
   ensurePrincipal(principal){return database.run(tx=>ensureActor(tx,principal));},
   listAddresses(userId){return database.run(async tx=>{await setAccount(tx,userId);const rows=(await tx.query<Row>(`select ${addressProjection} from addresses where user_id=$1::uuid order by is_default desc,updated_at desc,id desc limit ${COMMERCE_ADDRESS_LIMIT+1}`,[userId])).rows;if(rows.length>COMMERCE_ADDRESS_LIMIT)throw commerceError("收货地址集合超过服务端安全上限",500,"ADDRESS_COLLECTION_INTEGRITY_VIOLATION");return rows.map(address);});},

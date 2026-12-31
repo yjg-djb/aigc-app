@@ -122,6 +122,34 @@ export function decideMerchantRefundRoute(input: {
   return { nextStatus: "approved_pending_refund", directRefund: true, routeReason: "merchant_direct_auto_refund" };
 }
 
+function normalizePublicRefundProvider(value: unknown): "alipay" | "wechatpay" | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  if (!normalized) return null;
+  if (normalized.includes("wechat") || normalized === "wx" || normalized === "wxpay" || normalized.includes("微信")) {
+    return "wechatpay";
+  }
+  if (normalized.includes("alipay") || normalized.includes("支付宝")) {
+    return "alipay";
+  }
+  return null;
+}
+
+function resolvePublicRefundProvider(item: AfterSaleProjectionRow): "alipay" | "wechatpay" | null {
+  const refunds = Array.isArray(item.payment_refunds) ? item.payment_refunds : [];
+  const candidates: unknown[] = [
+    item.refund_provider,
+    ...refunds.map(entry => (entry && typeof entry === "object" && !Array.isArray(entry) ? (entry as Record<string, unknown>).provider : null)),
+    item.payment_provider,
+    item.payment_channel,
+  ];
+  for (const candidate of candidates) {
+    const resolved = normalizePublicRefundProvider(candidate);
+    if (resolved) return resolved;
+  }
+  return null;
+}
+
 export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Record<string,unknown>>{
   // PostgreSQL returns bigint as text. The shared web and mobile contract requires a safe JSON integer.
   const version=Number(item.version);
@@ -135,6 +163,7 @@ export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Rec
   const directRefundEligible = isSettled === undefined || !isRefundType || isTerminal
     ? undefined
     : policy.enabled && !isSettled && amountFen !== null && amountFen > 0 && amountFen <= policy.maxFen;
+  const refundProvider = resolvePublicRefundProvider(item);
   // Keep the consumer projection explicit. It includes the dates needed to render
   // the lifecycle without exposing actor IDs, provider IDs, event payloads, or
   // internal platform notes.
@@ -146,6 +175,7 @@ export function publicAfterSaleRequest(item:AfterSaleProjectionRow):Readonly<Rec
     return_due_at:item.return_due_at??null,refund_due_at:item.refund_due_at??null,
     refund_confirmed_at:item.refund_confirmed_at??null,resolved_at:item.resolved_at??null,
     store_name:item.store_name??null,fulfillment_status:item.fulfillment_status??null,
+    refund_provider:refundProvider,
     ...(item.order_no !== undefined ? { order_no: item.order_no ? String(item.order_no) : null } : {}),
     ...(item.buyer_name !== undefined ? { buyer_name: item.buyer_name ? String(item.buyer_name) : null } : {}),
     ...(item.product_name !== undefined ? { product_name: item.product_name ? String(item.product_name) : null } : {}),

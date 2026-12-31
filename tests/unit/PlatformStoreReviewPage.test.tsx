@@ -44,7 +44,7 @@ describe("PlatformStoreReviewPage",()=>{
     await user.type(screen.getByLabelText("核验依据"),"核对测试执照");
     expect(screen.queryByLabelText("有效期")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button",{name:"保存资质"}));
-    expect(await screen.findByText("商家资质回执已确认，权威详情与治理记录已重读")).toBeInTheDocument();
+    expect(await screen.findByText("商家资质已保存，详情与记录已刷新")).toBeInTheDocument();
     expect(merchant.updateStoreQualification.mock.calls[0][1]).toMatchObject({
       qualification_type:"营业执照", qualification_number:pending.application.credit_code,
       qualification_expires_at:"9999-12-31T15:59:59.999Z", reason:"核对测试执照",
@@ -87,7 +87,7 @@ describe("PlatformStoreReviewPage",()=>{
     await user.click(screen.getByRole("button",{name:/资质版本店铺/u}));
     await user.type(await screen.findByRole("textbox",{name:"核验依据"}),"本次资质核验依据");
     await user.click(screen.getByRole("button",{name:"保存资质"}));
-    expect(await screen.findByText("商家资质回执已确认，权威详情与治理记录已重读")).toBeInTheDocument();
+    expect(await screen.findByText("商家资质已保存，详情与记录已刷新")).toBeInTheDocument();
     const calls=merchant.updateStoreQualification.mock.calls;
     expect(calls[0]?.[2]).toBe(calls[1]?.[2]);
     expect(calls[0]?.[3]).toBe("a".repeat(64));
@@ -109,7 +109,7 @@ describe("PlatformStoreReviewPage",()=>{
     await user.click(screen.getByRole("button",{name:/版本测试店铺/u}));
     await user.type(await screen.findByRole("textbox",{name:"治理说明"}),"重新核对后的原因");
     await user.click(screen.getByRole("button",{name:"退回修改"}));
-    expect(await screen.findByText("店铺驳回回执已确认，权威队列已重读")).toBeInTheDocument();
+    expect(await screen.findByText("店铺申请已退回，列表已刷新")).toBeInTheDocument();
     expect(merchant.reviewStoreApplication.mock.calls[0]?.[4]).toBe("a".repeat(64));
     expect(merchant.reviewStoreApplication.mock.calls[1]?.[4]).toBe("b".repeat(64));
     expect(merchant.reviewStoreApplication.mock.calls[0]?.[3]).not.toBe(merchant.reviewStoreApplication.mock.calls[1]?.[3]);
@@ -129,6 +129,6 @@ describe("PlatformStoreReviewPage",()=>{
     await user.click(screen.getByRole("button",{name:"加载更多治理记录"}));expect(await screen.findByText(/history-page/u)).toBeInTheDocument();
     await user.click(screen.getByRole("button",{name:"重试加载后续记录"}));expect(screen.getAllByText(/治理记录测试/u)).toHaveLength(2);
     await user.type(screen.getByRole("textbox",{name:"治理说明"}),"资料不符合平台要求");await user.click(screen.getByRole("button",{name:"退回修改"}));expect(await screen.findByText(/review-write/u)).toBeInTheDocument();
-    await user.click(screen.getByRole("button",{name:"退回修改"}));expect(await screen.findByText("店铺驳回回执已确认，权威队列已重读")).toBeInTheDocument();expect(merchant.reviewStoreApplication).toHaveBeenCalledTimes(2);expect(merchant.reviewStoreApplication.mock.calls[0]?.[3]).toBe(merchant.reviewStoreApplication.mock.calls[1]?.[3]);
+    await user.click(screen.getByRole("button",{name:"退回修改"}));expect(await screen.findByText("店铺申请已退回，列表已刷新")).toBeInTheDocument();expect(merchant.reviewStoreApplication).toHaveBeenCalledTimes(2);expect(merchant.reviewStoreApplication.mock.calls[0]?.[3]).toBe(merchant.reviewStoreApplication.mock.calls[1]?.[3]);
   });
 });

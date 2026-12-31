@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, Loader2, MessageSquareText, RefreshCw, Star, XCircle } from "lucide-react";
+import { Link, useInRouterContext } from "react-router";
+import { CheckCircle2, ExternalLink, Loader2, MessageSquareText, RefreshCw, Star, XCircle } from "lucide-react";
 
 import { apiRequest } from "../../services/httpClient";
 import { ManagementSplitView } from "../management/ManagementSplitView";
@@ -65,6 +66,7 @@ function dedupeReviews(current: OrderReviewModerationItem[], incoming: OrderRevi
 }
 
 export function OrderReviewModerationTab({ canModerate }: { canModerate: boolean }) {
+  const inRouter = useInRouterContext();
   const [status, setStatus] = useState<OrderReviewQueueStatus>("pending_review");
   const [items, setItems] = useState<OrderReviewModerationItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -151,9 +153,9 @@ export function OrderReviewModerationTab({ canModerate }: { canModerate: boolean
       intentRef.current = null;
       setReason("");
       await loadQueue(null, false);
-      setNotice({ kind: "status", message: action === "approve" ? "已通过并公开发布该评价，权威队列已重读" : isTakedown ? "已下架隐藏该买家评价，权威队列已重读" : "已驳回该买家评价，权威队列已重读" });
+      setNotice({ kind: "status", message: action === "approve" ? "已通过并公开发布该评价，队列已刷新" : isTakedown ? "已下架隐藏该买家评价，队列已刷新" : "已驳回该买家评价，队列已刷新" });
     } catch (e) {
-      setNotice({ kind: "error", message: e instanceof Error ? e.message : "评价审核提交失败；重试将复用原幂等键" });
+      setNotice({ kind: "error", message: e instanceof Error ? e.message : "评价审核提交失败，请重试" });
     } finally {
       setBusy(false);
     }
@@ -268,7 +270,7 @@ export function OrderReviewModerationTab({ canModerate }: { canModerate: boolean
                             <p className="line-clamp-2 text-xs leading-5 text-slate-700">{item.body || "（无文字评价）"}</p>
                           </td>
                           <td className="whitespace-nowrap px-3 py-3 align-top">
-                            <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badge.tone}`}>
+                            <span className={`inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold ${badge.tone}`}>
                               {badge.label}
                             </span>
                           </td>
@@ -310,12 +312,30 @@ export function OrderReviewModerationTab({ canModerate }: { canModerate: boolean
                   )}
                   <div className="min-w-0">
                     <h3 className="text-base font-bold text-slate-900">{selected.product_name}</h3>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {selected.variant_name ? `${selected.variant_name} · ` : ""}订单 <span className="font-mono">{selected.order_no}</span>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-1 text-xs text-slate-500">
+                      {selected.variant_name ? `${selected.variant_name} · ` : ""}
+                      <span>订单</span>
+                      {inRouter ? (
+                        <Link
+                          to={`/manage/platform/orders?q=${encodeURIComponent(selected.order_no)}`}
+                          className="inline-flex items-center gap-1 font-mono font-semibold text-slate-700 hover:text-slate-900 hover:underline"
+                        >
+                          {selected.order_no}
+                          <ExternalLink size={11} aria-hidden="true" />
+                        </Link>
+                      ) : (
+                        <a
+                          href={`/manage/platform/orders?q=${encodeURIComponent(selected.order_no)}`}
+                          className="inline-flex items-center gap-1 font-mono font-semibold text-slate-700 hover:text-slate-900 hover:underline"
+                        >
+                          {selected.order_no}
+                          <ExternalLink size={11} aria-hidden="true" />
+                        </a>
+                      )}
                     </p>
                   </div>
                 </div>
-                <span className={`flex-shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${(STATUS_META[selected.status] ?? STATUS_META.pending_review).tone}`}>
+                <span className={`flex-shrink-0 rounded-md border px-2.5 py-0.5 text-xs font-semibold ${(STATUS_META[selected.status] ?? STATUS_META.pending_review).tone}`}>
                   {(STATUS_META[selected.status] ?? { label: selected.status }).label}
                 </span>
               </div>

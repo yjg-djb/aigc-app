@@ -63,4 +63,93 @@ describe("merchant catalog service",()=>{
     await expect(service.executeCatalogTask(base,{task_type:"status_change",items:[{target_id:categoryId,payload:{status:"active"}}],idempotency_key:unsafeKey},unsafeKey)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_WRITE_NOT_AVAILABLE"});
     await expect(service.executeProductImport(base,{deployment_scope:"preview",items:preflight.items,idempotency_key:unsafeKey},unsafeKey)).rejects.toMatchObject({statusCode:409,code:"CATALOG_TASK_PREVIEW_EXECUTION_NOT_AVAILABLE"});
   });
+
+  it("allows platform.merchant.review to verify pending store qualification, requires govern for active stores, and attaches manufacturing_profile on detail", async () => {
+    const repository = createMemoryMerchantCatalogRepository();
+    const reviewOnly = createMerchantCatalogService(repository, platform(["platform.merchant.read", "platform.merchant.review"]));
+    const fullGovern = createMerchantCatalogService(repository, platform(["platform.merchant.read", "platform.merchant.review", "platform.merchant.govern"]));
+    const application = await reviewOnly.submitStoreApplication(base, {
+      name: "权限分层工坊",
+      store_type: "merchant",
+      description: "测试入驻审核员核验资质与制造档案详情",
+      entity_type: "company",
+      entity_name: "权限分层科技有限公司",
+      contact_name: "李工",
+      contact_phone: "13800000099",
+      product_categories: ["配饰"],
+      accept_agreement: true,
+    });
+    const detailBefore = await reviewOnly.getStoreApplicationDetail(admin, application.id);
+    expect(detailBefore.manufacturing_profile).toBeNull();
+
+    // Pending store: platform.merchant.review CAN save qualification and approve!
+    const qKey1 = crypto.randomUUID();
+    await expect(
+      reviewOnly.updateStoreQualification(
+        admin,
+        application.id,
+        {
+          qualification_type: "营业执照",
+          qualification_number: "91440300REVIEW001",
+          qualification_expires_at: new Date(Date.now() + 90 * 86_400_000).toISOString(),
+          reason: "入驻审核核对营业执照通过",
+          idempotency_key: qKey1,
+        },
+        qKey1,
+      ),
+    ).resolves.toMatchObject({ item: { qualification_number: "91440300REVIEW001" } });
+
+    const approveKey = crypto.randomUUID();
+    await reviewOnly.transitionStore(admin, application.id, { decision: "approve", reason: "", idempotency_key: approveKey }, approveKey);
+
+    // Active store: platform.merchant.review CANNOT update qualification (requires platform.merchant.govern)!
+    const qKey2 = crypto.randomUUID();
+    await expect(
+      reviewOnly.updateStoreQualification(
+        admin,
+        application.id,
+        {
+          qualification_type: "营业执照",
+          qualification_number: "91440300ACTIVE002",
+          qualification_expires_at: new Date(Date.now() + 180 * 86_400_000).toISOString(),
+          reason: "尝试修改营业中店铺资质",
+          idempotency_key: qKey2,
+        },
+        qKey2,
+      ),
+    ).rejects.toMatchObject({ statusCode: 403, code: "PLATFORM_PERMISSION_DENIED" });
+
+    // Active store: platform.merchant.govern CAN update qualification, and detail includes manufacturing_profile!
+    await fullGovern.saveManufacturingProfile(base, {
+      equipment: ["光纤激光机"],
+      materials: ["925 银", "胡桃木"],
+      process: ["激光雕刻", "激光刻字"],
+      limitations: ["单行最多 10 字"],
+      quality_checks: ["刻字清晰度"],
+      status: "active",
+    });
+    const detailAfter = await fullGovern.getStoreApplicationDetail(admin, application.id);
+    expect(detailAfter.manufacturing_profile).toEqual({
+      status: "active",
+      process: ["激光雕刻", "激光刻字"],
+      materials: ["925 银", "胡桃木"],
+      equipment: ["光纤激光机"],
+      limitations: ["单行最多 10 字"],
+      quality_checks: ["刻字清晰度"],
+    });
+    await expect(
+      fullGovern.updateStoreQualification(
+        admin,
+        application.id,
+        {
+          qualification_type: "营业执照",
+          qualification_number: "91440300ACTIVE002",
+          qualification_expires_at: new Date(Date.now() + 180 * 86_400_000).toISOString(),
+          reason: "治理管理员续期核验通过",
+          idempotency_key: qKey2,
+        },
+        qKey2,
+      ),
+    ).resolves.toMatchObject({ item: { qualification_number: "91440300ACTIVE002" } });
+  });
 });

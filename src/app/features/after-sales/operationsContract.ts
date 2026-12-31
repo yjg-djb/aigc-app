@@ -44,8 +44,9 @@ export function normalizeOperationCommand(role: OperationRole, original: AfterSa
   if (!operationActions(role, original).includes(input.action)) throw invalid("当前售后状态不允许此操作，请重新读取。");
   const note = input.note.trim(), minimum = input.action === "reject" || input.action === "request_evidence" ? 4 : 1;
   if (note.length < minimum || note.length > 1000) throw invalid(`请填写 ${minimum} 至 1000 个字符的操作说明。`);
+  const isNonMonetaryType = original.request_type === "exchange" || original.request_type === "reship";
   let approvedAmount: number | null = null;
-  if (input.action === "approve") {
+  if (input.action === "approve" && !isNonMonetaryType) {
     const raw = input.approvedAmount.trim(); approvedAmount = Number(raw);
     if (!/^\d+(?:\.\d{1,2})?$/u.test(raw) || !Number.isSafeInteger(Math.round(approvedAmount * 100)) || Math.round(approvedAmount * 100) / 100 !== approvedAmount || approvedAmount > original.requested_amount) throw invalid("核准金额必须精确到分，且不能超过申请金额。");
   }

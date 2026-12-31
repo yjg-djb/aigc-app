@@ -1,6 +1,8 @@
 import { CatalogImage } from "./CatalogImage";
-import { useCallback, useState } from "react";
-import { Ban, CheckCircle2, ChevronLeft, Clock3, Download, Loader2, PackageCheck, RefreshCw, Search, ShieldCheck, Sparkles, Truck } from "lucide-react";
+import { InfoTip } from "./InfoTip";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useInRouterContext, useLocation } from "react-router";
+import { Ban, CheckCircle2, ChevronLeft, Clock3, Download, Loader2, PackageCheck, RefreshCw, Search, ShieldCheck, Truck } from "lucide-react";
 import {
   getAdminOrder,
   listAdminOrders,
@@ -14,10 +16,33 @@ import type {
   OrderQueuePage,
 } from "../features/orders/types";
 import { AfterSalesOperationsPage } from "../features/after-sales/AfterSalesOperationsPage";
+import { OrderCustomizationSummary, type OrderItemCustomizationSummary } from "../features/orders/OrderCustomizationSummary";
 import { useOrderQueue } from "../features/orders/useOrderQueue";
 import { useOrderActionIntent } from "../features/orders/useOrderActionIntent";
 import { ManagementSplitView } from "../features/management/ManagementSplitView";
 import { paymentStatusLabel } from "../features/management/managementLabels";
+
+type PlatformOrderItem = ApiOrder["order_items"][number] & {
+  readonly customization_summary?: OrderItemCustomizationSummary | null;
+};
+
+interface PlatformOrderManagementProps {
+  onBack: () => void;
+  canManage?: boolean;
+  layout?: "panel" | "console";
+}
+
+function SafeNavLink({ to, className, children }: { to: string; className: string; children: ReactNode }) {
+  const inRouter = useInRouterContext();
+  return inRouter ? <Link to={to} className={className}>{children}</Link> : <a href={to} className={className}>{children}</a>;
+}
+
+function parseOrderSearchParams(search: string): { readonly q: string; readonly exactOrder: string } {
+  const params = new URLSearchParams(search);
+  const exactOrder = (params.get("order") || "").trim();
+  const q = exactOrder || (params.get("q") || "").trim();
+  return { q, exactOrder };
+}
 
 const STATUS_LABELS: Record<ApiOrder["status"], string> = {
   pending_payment: "待付款",
@@ -66,6 +91,10 @@ function csvCell(value: unknown): string {
   return `"${safe.replaceAll('"', '""')}"`;
 }
 
+function platformOrdersCsvFilename(now: Date = new Date()): string {
+  return `juxiang-platform-orders-${now.toISOString().slice(0, 10)}.csv`;
+}
+
 function exportOrdersCsv(orders: readonly AdminOrderQueueItem[]) {
   const header = ["订单号", "下单时间", "买家", "店铺", "商品摘要", "件数", "运单号", "实付金额", "订单状态", "支付状态"];
   const lines = [
@@ -87,16 +116,34 @@ function exportOrdersCsv(orders: readonly AdminOrderQueueItem[]) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = `ido-platform-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = platformOrdersCsvFilename();
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+function PlatformOrderManagementWithRouter(props: PlatformOrderManagementProps) {
+  const { search } = useLocation();
+  return <PlatformOrderManagementInner {...props} locationSearch={search} />;
+}
+
 /** layout="console" renders an order table with the order detail alongside; the default "panel" is the in-app layout. */
-export function PlatformOrderManagementPage({ onBack, canManage = true, layout = "panel" }: { onBack: () => void; canManage?: boolean; layout?: "panel" | "console" }) {
+export function PlatformOrderManagementPage(props: PlatformOrderManagementProps) {
+  const inRouter = useInRouterContext();
+  if (inRouter) return <PlatformOrderManagementWithRouter {...props} />;
+  const fallbackSearch = typeof window !== "undefined" ? window.location.search : "";
+  return <PlatformOrderManagementInner {...props} locationSearch={fallbackSearch} />;
+}
+
+function PlatformOrderManagementInner({
+  onBack,
+  canManage = true,
+  layout = "panel",
+  locationSearch,
+}: PlatformOrderManagementProps & { locationSearch: string }) {
+  const initialSearch = parseOrderSearchParams(locationSearch);
   const [status, setStatus] = useState<AdminOrderStatus>("all");
   // The search runs on the server (all orders, not only the loaded page); counts come with each page.
-  const [applied, setApplied] = useState("");
+  const [applied, setApplied] = useState(initialSearch.q);
   const [counts, setCounts] = useState<Record<string, number>>();
   const listOrders = useCallback(async (value: AdminOrderStatus, options: { cursor?: string | null; limit?: number } = {}): Promise<OrderQueuePage<AdminOrderQueueItem>> => {
     const page = await listAdminOrders(value, { ...options, q: applied || undefined });
@@ -106,24 +153,50 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
   const queue = useOrderQueue(status, listOrders, getAdminOrder);
   const actionIntent = useOrderActionIntent();
   const selected = queue.selected;
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialSearch.q);
   const [note, setNote] = useState("");
   const [carrier, setCarrier] = useState("");
   const [trackingNo, setTrackingNo] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: "status" | "error"; message: string } | null>(null);
   const [afterSalesOpen, setAfterSalesOpen] = useState(false);
+  const [syncedSearch, setSyncedSearch] = useState(locationSearch);
+  const autoOpenedOrderRef = useRef<string>("");
+
+  if (locationSearch !== syncedSearch) {
+    setSyncedSearch(locationSearch);
+    const parsed = parseOrderSearchParams(locationSearch);
+    setQuery(parsed.q);
+    setApplied(parsed.q);
+  }
 
   const shownOrders = queue.items;
+  const selectedQueueRow = selected ? shownOrders.find(row => row.id === selected.id) ?? null : null;
 
-  const openOrder = async (id: string) => {
+  const openOrder = useCallback(async (id: string) => {
     setNotice(null);
     const order = await queue.open(id);
     if (!order) return;
     setNote(order.admin_note || "");
     setCarrier(order.tracking_carrier || "");
     setTrackingNo(order.tracking_no || "");
-  };
+  }, [queue]);
+
+  useEffect(() => {
+    const { exactOrder } = parseOrderSearchParams(locationSearch);
+    const openKey = `${locationSearch}::${exactOrder}`;
+    if (!exactOrder || queue.loading || selected || autoOpenedOrderRef.current === openKey) return;
+    const matched = shownOrders.find(row => row.order_no.toLowerCase() === exactOrder.toLowerCase() || row.id.toLowerCase() === exactOrder.toLowerCase());
+    if (!matched) return;
+    autoOpenedOrderRef.current = openKey;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (!cancelled) void openOrder(matched.id);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [locationSearch, openOrder, queue.loading, selected, shownOrders]);
 
   const runAction = async (action: AdminOrderAction) => {
     if (!selected || busy) return;
@@ -179,14 +252,34 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
             <p className="font-mono text-xs font-semibold text-slate-500">{selected.order_no}</p>
             <h2 className="mt-1 text-xl font-bold tabular-nums text-slate-900">¥{Number(selected.total).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</h2>
           </div>
-          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass(selected.status)}`}>{STATUS_LABELS[selected.status]}</span>
+          <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {selectedQueueRow?.open_after_sale_status && (
+              <SafeNavLink
+                to={`/manage/platform/after-sales?order=${encodeURIComponent(selected.order_no)}`}
+                className="inline-flex items-center rounded-md bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100"
+              >
+                售后处理中 →
+              </SafeNavLink>
+            )}
+            <span className={`rounded-md px-2.5 py-1 text-xs font-semibold ${statusClass(selected.status)}`}>{STATUS_LABELS[selected.status]}</span>
+          </div>
         </div>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
-          <span>下单：{formatDate(selected.created_at)}</span>
-          <span>支付：{paymentStatusLabel(selected.payment_status)}</span>
-          <span>商品小计 ¥{Number(selected.subtotal).toFixed(2)}</span>
-          {Number(selected.shipping_fee) > 0 && <span>运费 ¥{Number(selected.shipping_fee).toFixed(2)}</span>}
-          {Number(selected.discount) > 0 && <span>优惠 -¥{Number(selected.discount).toFixed(2)}</span>}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-slate-500">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <span>下单：{formatDate(selected.created_at)}</span>
+            <span>支付：{paymentStatusLabel(selected.payment_status)}</span>
+            <span>商品小计 ¥{Number(selected.subtotal).toFixed(2)}</span>
+            {Number(selected.shipping_fee) > 0 && <span>运费 ¥{Number(selected.shipping_fee).toFixed(2)}</span>}
+            {Number(selected.discount) > 0 && <span>优惠 -¥{Number(selected.discount).toFixed(2)}</span>}
+          </div>
+          {!selectedQueueRow?.open_after_sale_status && (
+            <SafeNavLink
+              to={`/manage/platform/after-sales?order=${encodeURIComponent(selected.order_no)}`}
+              className="font-semibold text-indigo-700 hover:underline"
+            >
+              查看关联售后 →
+            </SafeNavLink>
+          )}
         </div>
       </section>
     ) : (
@@ -196,7 +289,7 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
             <p className="text-[10px] font-bold text-white/50">{selected.order_no}</p>
             <h2 className="mt-1 text-[18px] font-extrabold">¥{Number(selected.total).toLocaleString("zh-CN")}</h2>
           </div>
-          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-extrabold">{STATUS_LABELS[selected.status]}</span>
+          <span className="rounded-md bg-white/10 px-2.5 py-1 text-[10px] font-extrabold">{STATUS_LABELS[selected.status]}</span>
         </div>
         <p className="mt-3 text-[10px] text-white/60">下单于 {formatDate(selected.created_at)} · 支付状态 {paymentStatusLabel(selected.payment_status)}</p>
       </section>
@@ -205,28 +298,28 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
     <section className={detailCard}>
       <h3 className="mb-3 text-sm font-bold text-slate-900">商品明细</h3>
       <div className="space-y-3">
-        {selected.order_items.map(item => (
-          <div key={item.id} className="flex gap-3">
-            <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
-              {item.product_image && <CatalogImage src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <p className="truncate text-xs font-bold text-slate-900">{item.product_name}</p>
-                {item.customization && Object.keys(item.customization).length > 0 && (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">
-                    <Sparkles size={10} aria-hidden="true" />AI 定制
-                  </span>
-                )}
+        {selected.order_items.map(rawItem => {
+          const item = rawItem as PlatformOrderItem;
+          const hasCustom = Boolean(
+            (item.customization && Object.keys(item.customization).length > 0) || item.customization_summary,
+          );
+          return (
+            <div key={item.id} className="flex gap-3">
+              <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                {item.product_image && <CatalogImage src={item.product_image} alt={item.product_name} className="h-full w-full object-cover" />}
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {item.variant_name ? `${item.variant_name} · ` : ""}
-                {item.sku || "无 SKU"} · ×{item.quantity}
-              </p>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-bold text-slate-900">{item.product_name}</p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  {item.variant_name ? `${item.variant_name} · ` : ""}
+                  {item.sku || "无 SKU"} · ×{item.quantity}
+                </p>
+                <OrderCustomizationSummary item={item} role="platform" eligible={hasCustom} />
+              </div>
+              <strong className="text-xs tabular-nums text-slate-900">¥{Number(item.line_total).toLocaleString("zh-CN")}</strong>
             </div>
-            <strong className="text-xs tabular-nums text-slate-900">¥{Number(item.line_total).toLocaleString("zh-CN")}</strong>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
 
@@ -237,8 +330,13 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
           {selected.order_fulfillments?.map(fulfillment => (
             <div key={fulfillment.id} className="rounded-lg bg-slate-50 p-3">
               <div className="flex items-center justify-between gap-3">
-                <strong className="truncate text-xs text-slate-800">{fulfillment.store_name}</strong>
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${statusClass(fulfillment.status)}`}>{STATUS_LABELS[fulfillment.status]}</span>
+                <SafeNavLink
+                  to={`/manage/platform/stores?q=${encodeURIComponent(fulfillment.store_name)}`}
+                  className="truncate text-xs font-bold text-slate-800 hover:text-indigo-700 hover:underline"
+                >
+                  {fulfillment.store_name}
+                </SafeNavLink>
+                <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${statusClass(fulfillment.status)}`}>{STATUS_LABELS[fulfillment.status]}</span>
               </div>
               <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
                 <span>{fulfillment.tracking_no ? `${fulfillment.tracking_carrier} · ${fulfillment.tracking_no}` : "暂未填写物流"}</span>
@@ -260,7 +358,10 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
 
     {mainAction && (
       <section className={detailCard}>
-        <h3 className="mb-3 text-sm font-bold text-slate-900">处理订单</h3>
+        <div className="mb-3 flex items-center gap-1.5">
+          <h3 className="text-sm font-bold text-slate-900">处理订单</h3>
+          <InfoTip label="平台订单操作说明" text="所有状态流转与幂等回执均由服务端权威校验；存在未完结取消/退款售后时系统会自动拦截开始生产或发货。" />
+        </div>
         {!canManage ? (
           <p className="rounded-lg bg-slate-50 px-3 py-2 text-xs font-medium text-slate-600">当前账号仅可查看平台订单记录，无订单操作权限。</p>
         ) : (
@@ -289,9 +390,14 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
     {!mainAction && (
       <section className={`${detailCard} flex items-start gap-3 text-xs leading-5 text-slate-600`}>
         <Clock3 size={16} className="mt-0.5 shrink-0 text-slate-400" />
-        <div>
-          <strong className="text-slate-800">{selected.status === "shipped" ? "等待买家确认收货" : "订单已进入终态"}</strong>
-          <p className="mt-1">{selected.status === "shipped" ? "买家确认或系统按期收货后，订单会更新为已完成。" : selected.admin_note || "无需继续履约操作"}</p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5">
+            <strong className="text-slate-800">{selected.status === "shipped" ? "等待买家确认收货" : "订单已进入终态"}</strong>
+            {selected.status === "shipped" && (
+              <InfoTip label="自动收货说明" text="买家确认收货或发货满期后，系统将自动更新订单为已完成；若存在进行中的售后，自动收货将自动暂停。" />
+            )}
+          </div>
+          {selected.status !== "shipped" && <p className="mt-1">{selected.admin_note || "无需继续履约操作"}</p>}
         </div>
       </section>
     )}
@@ -302,21 +408,27 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
     const list = (
       <div data-console-layout="flush" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-          <div role="group" aria-label="订单状态筛选" className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
-            {PLATFORM_ORDER_FILTERS.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={status === value}
-                onClick={() => setStatus(value)}
-                className={`h-8 rounded-md px-3 text-[13px] transition ${status === value ? "bg-slate-900 font-semibold text-white shadow-sm" : "font-medium text-slate-600 hover:text-slate-900"}`}
-              >
-                {label}
-                {counts?.[value] !== undefined && (
-                  <span aria-hidden="true" className={`ml-1 tabular-nums ${status === value ? "text-slate-300" : "text-slate-400"}`}>{counts[value]}</span>
-                )}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="订单状态筛选" className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1">
+              {PLATFORM_ORDER_FILTERS.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={status === value}
+                  onClick={() => setStatus(value)}
+                  className={`h-8 rounded-md px-3 text-[13px] transition ${status === value ? "bg-slate-900 font-semibold text-white shadow-sm" : "font-medium text-slate-600 hover:text-slate-900"}`}
+                >
+                  {label}
+                  {counts?.[value] !== undefined && (
+                    <span aria-hidden="true" className={`ml-1 tabular-nums ${status === value ? "text-slate-300" : "text-slate-400"}`}>{counts[value]}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+            <InfoTip
+              label="平台订单筛选说明"
+              text="支持按订单号、买家姓名、店铺名或运单号在全平台订单中检索；点击店铺名或售后标签可直接跳转对应治理模块。"
+            />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <form
@@ -381,43 +493,67 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {shownOrders.map(order => (
-                    <tr key={order.id} aria-selected={selected?.id === order.id} className={selected?.id === order.id ? "bg-slate-900/[0.04]" : "hover:bg-slate-50/60"}>
-                      <td className="px-4 py-3 align-top">
-                        <p className="font-mono text-xs font-semibold text-slate-900">{order.order_no}</p>
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                          {order.buyer_name && <span>{order.buyer_name}</span>}
-                          {order.has_customization && (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">AI 定制</span>
-                          )}
-                          {order.open_after_sale_status && (
-                            <span className="rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">售后中</span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 align-top text-xs text-slate-600">{formatDate(order.created_at)}</td>
-                      <td className="max-w-[260px] px-3 py-3 align-top text-xs text-slate-600">
-                        <p className="truncate font-medium text-slate-900">
-                          {order.first_item_name || `${order.item_count} 件商品`}
-                          {order.first_item_name && order.item_count > 1 && <span className="text-slate-500"> 等 {order.item_count} 件</span>}
-                        </p>
-                        <p className="mt-0.5 truncate text-slate-500">{order.store_names || `${order.fulfillment_count} 个店铺`}</p>
-                        {order.tracking_no && <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">{order.tracking_carrier} {order.tracking_no}</p>}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-right align-top">
-                        <p className="font-semibold tabular-nums text-slate-900">¥{Number(order.total).toLocaleString("zh-CN")}</p>
-                        <p className="mt-0.5 text-[11px] text-slate-400">{paymentStatusLabel(order.payment_status)}</p>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-3 align-top">
-                        <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right align-top">
-                        <button type="button" onClick={() => void openOrder(order.id)} className="h-8 rounded-md px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100">
-                          {selected?.id === order.id ? "查看中" : "查看 / 处理"}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {shownOrders.map(order => {
+                    const storeNameList = order.store_names
+                      ? order.store_names.split("、").map(name => name.trim()).filter(Boolean)
+                      : [];
+                    return (
+                      <tr key={order.id} aria-selected={selected?.id === order.id} className={selected?.id === order.id ? "bg-slate-900/[0.04]" : "hover:bg-slate-50/60"}>
+                        <td className="px-4 py-3 align-top">
+                          <p className="font-mono text-xs font-semibold text-slate-900">{order.order_no}</p>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                            {order.buyer_name && <span>{order.buyer_name}</span>}
+                            {order.has_customization && (
+                              <span className="inline-flex items-center gap-0.5 rounded-md bg-violet-50 px-1.5 py-0.5 text-[10px] font-semibold text-violet-700">AI 定制</span>
+                            )}
+                            {order.open_after_sale_status && (
+                              <SafeNavLink
+                                to={`/manage/platform/after-sales?order=${encodeURIComponent(order.order_no)}`}
+                                className="inline-flex items-center rounded-md bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 hover:bg-rose-100 hover:underline"
+                              >
+                                售后中
+                              </SafeNavLink>
+                            )}
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 align-top text-xs text-slate-600">{formatDate(order.created_at)}</td>
+                        <td className="max-w-[260px] px-3 py-3 align-top text-xs text-slate-600">
+                          <p className="truncate font-medium text-slate-900">
+                            {order.first_item_name || `${order.item_count} 件商品`}
+                            {order.first_item_name && order.item_count > 1 && <span className="text-slate-500"> 等 {order.item_count} 件</span>}
+                          </p>
+                          <p className="mt-0.5 truncate text-slate-500">
+                            {storeNameList.length > 0
+                              ? storeNameList.map((storeName, idx) => (
+                                  <span key={`${order.id}-store-${storeName}`}>
+                                    {idx > 0 && "、"}
+                                    <SafeNavLink
+                                      to={`/manage/platform/stores?q=${encodeURIComponent(storeName)}`}
+                                      className="text-slate-600 hover:text-indigo-700 hover:underline"
+                                    >
+                                      {storeName}
+                                    </SafeNavLink>
+                                  </span>
+                                ))
+                              : `${order.fulfillment_count} 个店铺`}
+                          </p>
+                          {order.tracking_no && <p className="mt-0.5 truncate font-mono text-[11px] text-slate-400">{order.tracking_carrier} {order.tracking_no}</p>}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-right align-top">
+                          <p className="font-semibold tabular-nums text-slate-900">¥{Number(order.total).toLocaleString("zh-CN")}</p>
+                          <p className="mt-0.5 text-[11px] text-slate-400">{paymentStatusLabel(order.payment_status)}</p>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 align-top">
+                          <span className={`inline-flex rounded-md px-2.5 py-0.5 text-xs font-semibold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right align-top">
+                          <button type="button" onClick={() => void openOrder(order.id)} className="h-8 rounded-md px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            {selected?.id === order.id ? "查看中" : "查看 / 处理"}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -454,7 +590,7 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
         {!selected && (
           <>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
-              {PLATFORM_ORDER_FILTERS.map(([value, label]) => <button key={value} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-full px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
+              {PLATFORM_ORDER_FILTERS.map(([value, label]) => <button key={value} onClick={() => setStatus(value)} aria-pressed={status === value} className={`h-11 flex-shrink-0 rounded-md px-4 text-[11px] font-extrabold ${status === value ? "bg-slate-950 text-white" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{label}</button>)}
             </div>
             <div className="flex h-11 items-center gap-2 rounded-[14px] bg-white px-3 ring-1 ring-slate-200"><Search size={14} className="text-slate-400" /><input aria-label="搜索平台订单号" value={query} onKeyDown={event => { if (event.key === "Enter") setApplied(query.trim()); }} onChange={event => setQuery(event.target.value)} placeholder="搜索已加载的订单号" className="min-w-0 flex-1 bg-transparent text-[12px] outline-none" /></div>
 
@@ -466,7 +602,7 @@ export function PlatformOrderManagementPage({ onBack, canManage = true, layout =
               <div className="space-y-3">
                 {shownOrders.map(order => (
                   <button key={order.id} onClick={() => void openOrder(order.id)} className="min-h-11 w-full rounded-[20px] bg-white p-4 text-left shadow-sm ring-1 ring-slate-100">
-                    <div className="flex items-start justify-between gap-3"><div><h2 className="text-[13px] font-extrabold text-slate-950">{order.order_no}</h2><p className="mt-1 text-[10px] text-slate-400">{formatDate(order.created_at)} · {order.item_count} 个商品 · {order.fulfillment_count} 个履约单</p></div><span className={`rounded-full px-2 py-1 text-[9px] font-extrabold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></div>
+                    <div className="flex items-start justify-between gap-3"><div><h2 className="text-[13px] font-extrabold text-slate-950">{order.order_no}</h2><p className="mt-1 text-[10px] text-slate-400">{formatDate(order.created_at)} · {order.item_count} 个商品 · {order.fulfillment_count} 个履约单</p></div><span className={`rounded-md px-2 py-1 text-[9px] font-extrabold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></div>
                     <div className="mt-3 flex items-center justify-end"><strong className="text-[15px] text-slate-950">¥{Number(order.total).toLocaleString("zh-CN")}</strong></div>
                   </button>
                 ))}

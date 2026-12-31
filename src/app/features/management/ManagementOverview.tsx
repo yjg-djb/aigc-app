@@ -12,15 +12,15 @@ const todoTargets: Record<string, string> = { awaiting_shipment: "orders", open_
 // Platform to-dos: key, plain label, route target, permission gate, accent tone, and one-line meaning.
 const platformTodos: readonly (readonly [string, string, string, string, string, string])[] = [
   ["stores", "待审店铺", "stores", "platform.merchant.read", "border-l-amber-500", "提交入驻、等待平台审核的店铺"],
-  ["store_renewals", "待审资质续期", "stores", "platform.merchant.read", "border-l-amber-500", "营业中店铺提交的资质续期申请"],
-  ["products", "待审商品", "products", "platform.catalog.read", "border-l-amber-500", "新上架及规则 2 在售变更复审商品"],
+  ["store_renewals", "待审资质续期", "stores?status=active&qualification=renewal_pending", "platform.merchant.read", "border-l-amber-500", "营业中店铺提交的资质续期申请"],
+  ["products", "待审商品", "products", "platform.catalog.read", "border-l-amber-500", "新上架及在售变更复审商品"],
   ["crowdfunding", "待审众筹", "crowdfunding", "platform.market.read", "border-l-blue-500", "店铺提交、等待合规核验的众筹项目"],
   ["publications", "待审作品", "publications", "platform.content.read", "border-l-violet-500", "用户在 APP 提交发布及申诉复核的作品"],
   ["content", "待处理举报", "content", "platform.content.read", "border-l-rose-500", "用户举报与申诉待复核的内容案件"],
   ["order_reviews", "待审买家评价", "content?tab=reviews", "platform.content.read", "border-l-blue-500", "进入复核队列等待审核发布的商品评价"],
   ["real_name_verifications", "待审实名认证", "users?tab=real-name", "platform.trust.read", "border-l-indigo-500", "消费者提交的实名认证人工复核"],
   ["creator_certifications", "待审创作者认证", "users?tab=creator", "platform.trust.read", "border-l-indigo-500", "实名用户提交的创作者认证申请"],
-  ["after_sales", "进行中售后", "after-sales", "platform.after_sales.read", "border-l-rose-500", "需要平台介入或处理中的售后申请"],
+  ["after_sales", "待平台介入售后", "after-sales?bucket=pending", "platform.after_sales.read", "border-l-rose-500", "需要平台介入或处理中的售后申请"],
   ["ai", "AI 人工处理", "ai-tasks", "platform.ai.read", "border-l-rose-500", "生成失败或需要复核、等待人工处理的任务"],
   ["finance", "结算与调账", "finance", "platform.finance.read", "border-l-amber-500", "待审结算批次与对账差异调账申请"],
 ];
@@ -64,8 +64,9 @@ function SafeNavLink({ to, className, children }: { to: string; className: strin
 
 /** Store dashboard: today KPIs, color-coded priority to-dos, quick actions, and store health strip. */
 function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null; error: string; base: string; refresh: () => void }) {
-  const todos = data?.metrics.filter(metric => metric.key in todoTargets) ?? [], others = data?.metrics.filter(metric => !(metric.key in todoTargets)) ?? [];
-  const activeProducts = data?.metrics.find(m => m.key === "active_products");
+  const metrics = Array.isArray(data?.metrics) ? data.metrics : [];
+  const todos = metrics.filter(metric => metric.key in todoTargets), others = metrics.filter(metric => !(metric.key in todoTargets));
+  const activeProducts = metrics.find(m => m.key === "active_products");
   const totalTodos = todos.reduce((sum, item) => sum + item.value, 0);
   const permanent = isLongTermExpiryDisplay(data?.qualification_expires_at);
   const referenceNow = data?.checked_at ? Date.parse(data.checked_at) : Number.NaN;
@@ -121,7 +122,7 @@ function StoreOverview({ data, error, base, refresh }: { data: Dashboard | null;
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h3 className="font-semibold text-slate-800">{metric.label}</h3>
-              {metric.value > 0 && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${accent.badge}`}>{accent.label}</span>}
+              {metric.value > 0 && <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${accent.badge}`}>{accent.label}</span>}
             </div>
             <ChevronRight size={16} aria-hidden="true" className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-slate-700" />
           </div>
@@ -165,13 +166,14 @@ function PlatformOverview({ base, permissions, refresh }: { base: string; permis
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const queueCount = (key: string) => {
-    if (!data) return 0;
-    if (key === "after_sales" && "platform_after_sales" in data.queues) {
-      return Number(data.queues.platform_after_sales ?? 0);
+    const queues = data?.queues;
+    if (!queues) return 0;
+    if (key === "after_sales" && "platform_after_sales" in queues) {
+      return Number(queues.platform_after_sales ?? 0);
     }
-    return Number(data.queues[key] ?? 0);
+    return Number(queues[key] ?? 0);
   };
-  const visibleTodos = data ? platformTodos.filter(([key, , , perm]) => (key in data.queues || (key === "after_sales" && "platform_after_sales" in data.queues)) && can(perm)) : [];
+  const visibleTodos = data?.queues ? platformTodos.filter(([key, , , perm]) => (key in data.queues || (key === "after_sales" && "platform_after_sales" in data.queues)) && can(perm)) : [];
   const totalTodos = data ? visibleTodos.reduce((sum, [key]) => sum + queueCount(key), 0) : 0;
   const aiItems = ai?.available && ai.settings
     ? Object.keys(aiLabels).map(key => {
@@ -200,7 +202,7 @@ function PlatformOverview({ base, permissions, refresh }: { base: string; permis
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500"><span>今天 · 新订单</span><ShoppingBag size={15} aria-hidden="true" className="text-slate-400" /></div>
           <p className="mt-2"><strong className="text-3xl font-bold tabular-nums text-slate-900">{data.today.orders}</strong><span className="ml-1.5 text-xs text-slate-400">单</span></p>
-          {"orders" in data.queues && can("platform.orders.read") && <SafeNavLink to={`${base}/orders`} className="mt-1 inline-block text-xs text-slate-500 hover:text-slate-900">未完结订单 <strong className="tabular-nums text-slate-900">{data.queues.orders}</strong> →</SafeNavLink>}
+          {data.queues && "orders" in data.queues && can("platform.orders.read") && <SafeNavLink to={`${base}/orders`} className="mt-1 inline-block text-xs text-slate-500 hover:text-slate-900">未完结订单 <strong className="tabular-nums text-slate-900">{data.queues.orders}</strong> →</SafeNavLink>}
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500"><span>今天 · 成交</span><TrendingUp size={15} aria-hidden="true" className="text-emerald-500" /></div>
@@ -216,7 +218,15 @@ function PlatformOverview({ base, permissions, refresh }: { base: string; permis
           <div className="flex items-center justify-between text-xs font-medium text-slate-500"><span>今天 · AI 生成</span><Sparkles size={15} aria-hidden="true" className="text-violet-500" /></div>
           <p className="mt-2 flex items-baseline gap-2">
             <strong className="text-3xl font-bold tabular-nums text-slate-900">{data.today.ai_generations}</strong>
-            {data.today.ai_failures > 0 && <span className="rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">失败 {data.today.ai_failures}</span>}
+            {data.today.ai_failures > 0 && (
+              can("platform.ai.read") ? (
+                <SafeNavLink to={`${base}/ai-tasks`} className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">
+                  失败 {data.today.ai_failures}
+                </SafeNavLink>
+              ) : (
+                <span className="rounded-md bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">失败 {data.today.ai_failures}</span>
+              )
+            )}
           </p>
           <p className="mt-1 text-xs text-slate-500">含创作、试穿与展示任务</p>
         </div>
@@ -235,7 +245,7 @@ function PlatformOverview({ base, permissions, refresh }: { base: string; permis
         </SafeNavLink>;
       })}</div>
 
-      {!data.today && "orders" in data.queues && can("platform.orders.read") && <div className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm text-slate-600">
+      {!data.today && data.queues && "orders" in data.queues && can("platform.orders.read") && <div className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm text-slate-600">
         <SafeNavLink to={`${base}/orders`} className="hover:text-slate-900">未完结订单 <strong className="tabular-nums text-slate-900">{data.queues.orders}</strong></SafeNavLink>
       </div>}
 

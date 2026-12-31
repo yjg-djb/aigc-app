@@ -1,8 +1,25 @@
-import { useState } from "react";
-import { ArrowLeft, RefreshCw } from "lucide-react";
+import { useCallback, useState, type ReactNode } from "react";
+import { Link, useInRouterContext, useLocation, useNavigate } from "react-router";
+import { ArrowLeft, ExternalLink, RefreshCw, X } from "lucide-react";
 import { apiRequest } from "../../services/httpClient";
 import { managementLabel } from "./managementLabels";
 import { useManagementPage } from "./useManagementPage";
+
+function SafeLink({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
+  const inRouter = useInRouterContext();
+  return inRouter ? <Link to={to} className={className}>{children}</Link> : <a href={to} className={className}>{children}</a>;
+}
+
+const generationStatusLabels: Record<string, string> = {
+  queued: "排队中",
+  processing: "处理中",
+  completed: "已完成",
+  failed: "失败",
+  cancel_requested: "申请取消",
+  cancelled: "已取消",
+};
+
+const idoCode = (userRef: string) => userRef.replaceAll("-", "").slice(0, 8).toUpperCase();
 
 interface Task {
   capabilities?: { retryGeneration: boolean };
@@ -47,9 +64,72 @@ const statusTabs = [
   ["all", "全部"],
 ] as const;
 
+const validStatuses = new Set<string>(statusTabs.map(([id]) => id));
+
+function resolveManualTaskParams(search: string): { status: string; generation: string } {
+  const params = new URLSearchParams(search);
+  const rawStatus = params.get("status")?.trim() ?? "";
+  const generation = (params.get("generation") ?? params.get("q") ?? "").trim();
+  const status = validStatuses.has(rawStatus) ? rawStatus : generation ? "all" : "open";
+  return { status, generation };
+}
+
 export function AiManualTasks({ canManage }: { canManage: boolean }) {
-  const [status, setStatus] = useState("open");
+  const inRouter = useInRouterContext();
+  return inRouter
+    ? <AiManualTasksInRouter canManage={canManage} />
+    : <AiManualTasksInner canManage={canManage} locationSearch={typeof window === "undefined" ? "" : window.location.search} />;
+}
+
+function AiManualTasksInRouter({ canManage }: { canManage: boolean }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const clearGeneration = useCallback(() => {
+    const params = new URLSearchParams(location.search);
+    params.delete("generation");
+    params.delete("q");
+    const searchStr = params.toString();
+    navigate({ pathname: location.pathname, search: searchStr ? `?${searchStr}` : "", hash: location.hash }, { replace: true });
+  }, [location.hash, location.pathname, location.search, navigate]);
+  return <AiManualTasksInner canManage={canManage} locationSearch={location.search} onClearGeneration={clearGeneration} />;
+}
+
+function AiManualTasksInner({
+  canManage,
+  locationSearch,
+  onClearGeneration,
+}: {
+  canManage: boolean;
+  locationSearch: string;
+  onClearGeneration?: () => void;
+}) {
+  const initial = resolveManualTaskParams(locationSearch);
+  const [status, setStatus] = useState(initial.status);
+  const [generationFilter, setGenerationFilter] = useState(initial.generation);
+  const [prevSearch, setPrevSearch] = useState(locationSearch);
   const [revision, setRevision] = useState(0);
+
+  if (prevSearch !== locationSearch) {
+    setPrevSearch(locationSearch);
+    const next = resolveManualTaskParams(locationSearch);
+    setStatus(next.status);
+    setGenerationFilter(next.generation);
+  }
+
+  const handleClearGeneration = () => {
+    setGenerationFilter("");
+    setStatus("open");
+    if (onClearGeneration) {
+      onClearGeneration();
+    } else if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("generation");
+        url.searchParams.delete("q");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      } catch { /* ignore history sync failure */ }
+    }
+  };
 
   return (
     <section data-console-layout="flush" className="space-y-4">
@@ -72,13 +152,28 @@ export function AiManualTasks({ canManage }: { canManage: boolean }) {
           刷新
         </button>
       </div>
-      <p className="text-xs text-slate-500">处理生成失败、内容复核和额度异常任务。领取后再填写结案或重试原因，所有操作写入不可变事件链。</p>
-      <TaskQueue key={`${status}:${revision}`} status={status} canManage={canManage} />
+      {generationFilter && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs text-indigo-900">
+          <span>
+            正在筛选关联生成任务：<strong className="font-mono">{generationFilter}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={handleClearGeneration}
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-indigo-200 bg-white px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+          >
+            <X size={12} aria-hidden="true" />
+            清除筛选
+          </button>
+        </div>
+      )}
+      <p className="text-xs text-slate-500">处理生成失败、内容复核和额度异常任务。领取后再填写结案或重试原因，所有处理操作均会留档记录。</p>
+      <TaskQueue key={`${status}:${revision}`} status={status} generationFilter={generationFilter} canManage={canManage} />
     </section>
   );
 }
 
-function TaskQueue({ status, canManage }: { status: string; canManage: boolean }) {
+function TaskQueue({ status, generationFilter, canManage }: { status: string; generationFilter: string; canManage: boolean }) {
   const state = useManagementPage<Task>(`/api/admin/operations/ai/tasks?status=${status}`);
   const [selected, setSelected] = useState<Task | null>(null);
   const [error, setError] = useState("");
@@ -111,12 +206,23 @@ function TaskQueue({ status, canManage }: { status: string; canManage: boolean }
     );
   }
 
+  const visibleItems = (state.page?.items ?? []).filter(task => {
+    if (!generationFilter) return true;
+    const needle = generationFilter.toLowerCase();
+    const genId = (task.generation?.generationId ?? task.generationId ?? "").toLowerCase();
+    return genId.includes(needle) || task.id.toLowerCase().includes(needle) || task.title.toLowerCase().includes(needle);
+  });
+
   return (
     <div className="space-y-3">
       {(state.error || error) && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{state.error || error}</p>}
       {!state.page && !state.error && <p role="status" className="rounded-xl border border-slate-200 bg-white px-5 py-12 text-center text-sm text-slate-500">正在读取任务…</p>}
-      {state.page?.items.length === 0 && <div className="rounded-xl border border-slate-200 bg-white px-5 py-12 text-center text-sm text-slate-500">当前没有人工任务。</div>}
-      {(state.page?.items.length ?? 0) > 0 && (
+      {state.page && visibleItems.length === 0 && (
+        <div className="rounded-xl border border-slate-200 bg-white px-5 py-12 text-center text-sm text-slate-500">
+          {generationFilter ? "当前列表中未找到匹配该生成任务的人工工单。" : "当前没有人工任务。"}
+        </div>
+      )}
+      {visibleItems.length > 0 && (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[700px] text-left text-sm">
@@ -130,7 +236,7 @@ function TaskQueue({ status, canManage }: { status: string; canManage: boolean }
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {state.page?.items.map(task => (
+                {visibleItems.map(task => (
                   <tr key={task.id} className="hover:bg-slate-50/60">
                     <td className="px-4 py-3">
                       <button
@@ -144,13 +250,19 @@ function TaskQueue({ status, canManage }: { status: string; canManage: boolean }
                       <p className="mt-0.5 text-xs text-slate-500">{managementLabel(task.taskType)}</p>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3">
-                      <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-semibold ${priorityTone[task.priority] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
+                      <span className={`inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold ${priorityTone[task.priority] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
                         {managementLabel(task.priority)}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-xs font-medium text-slate-700">{managementLabel(task.status)}</td>
                     <td className="px-3 py-3 font-mono text-xs text-slate-500">
-                      {task.userRef.slice(0, 8).toUpperCase()} · v{task.version}
+                      <SafeLink
+                        to={`/manage/platform/users?q=${encodeURIComponent(idoCode(task.userRef))}`}
+                        className="text-slate-700 hover:text-slate-950 hover:underline"
+                      >
+                        {idoCode(task.userRef)}
+                      </SafeLink>
+                      {" · v"}{task.version}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
                       <button type="button" disabled={busy} onClick={() => void open(task.id)} className={button}>
@@ -250,7 +362,7 @@ function TaskDetail({ task, canManage, onBack, reload }: { task: Task; canManage
               {managementLabel(task.taskType)} · 状态：{managementLabel(task.status)} · 优先级：{managementLabel(task.priority)} · 版本 v{task.version}
             </p>
           </div>
-          <span className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${priorityTone[task.priority] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
+          <span className={`rounded-md border px-2.5 py-0.5 text-xs font-semibold ${priorityTone[task.priority] || "border-slate-200 bg-slate-100 text-slate-600"}`}>
             {managementLabel(task.priority)}
           </span>
         </div>
@@ -259,13 +371,32 @@ function TaskDetail({ task, canManage, onBack, reload }: { task: Task; canManage
 
         <dl className="grid gap-2 text-xs text-slate-600 sm:grid-cols-2">
           <div><dt className="inline text-slate-400">处理人：</dt><dd className="inline font-mono text-slate-800">{task.assignedTo || "未领取"}</dd></div>
-          <div><dt className="inline text-slate-400">关联用户：</dt><dd className="inline font-mono text-slate-800">{task.userRef}</dd></div>
+          <div>
+            <dt className="inline text-slate-400">关联用户：</dt>
+            <dd className="inline font-mono text-slate-800">
+              <SafeLink
+                to={`/manage/platform/users?q=${encodeURIComponent(idoCode(task.userRef))}`}
+                className="inline-flex items-center gap-1 font-semibold text-slate-800 hover:text-slate-950 hover:underline"
+              >
+                {task.userRef}
+                <ExternalLink size={11} aria-hidden="true" />
+              </SafeLink>
+            </dd>
+          </div>
           {(task.generationId || task.generation?.generationId) && (
             <div className="sm:col-span-2">
               <dt className="inline text-slate-400">关联生成任务：</dt>
               <dd className="inline break-all font-mono text-slate-800">
-                {task.generation?.generationId || task.generationId}
-                {task.generation ? `（${task.generation.status} · 第 ${task.generation.attemptCount} 次）` : ""}
+                <SafeLink
+                  to={`/manage/platform/ai?generation=${encodeURIComponent(task.generation?.generationId || task.generationId || "")}`}
+                  className="inline-flex items-center gap-1 font-semibold text-slate-800 hover:text-slate-950 hover:underline"
+                >
+                  {task.generation?.generationId || task.generationId}
+                  <ExternalLink size={11} aria-hidden="true" />
+                </SafeLink>
+                {task.generation
+                  ? `（${generationStatusLabels[task.generation.status] || managementLabel(task.generation.status)} · 第 ${task.generation.attemptCount} 次）`
+                  : ""}
               </dd>
             </div>
           )}
