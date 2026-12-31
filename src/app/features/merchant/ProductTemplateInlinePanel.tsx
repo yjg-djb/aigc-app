@@ -24,8 +24,6 @@ export interface ProductTemplateDraftState {
   readonly setAllowedProcesses: (items: readonly string[]) => void;
   readonly forbiddenChanges: readonly string[];
   readonly setForbiddenChanges: (items: readonly string[]) => void;
-  readonly exposeProcessesToBuyer: boolean;
-  readonly setExposeProcessesToBuyer: (value: boolean) => void;
   readonly zones: readonly StoredZone[];
   readonly setZones: (items: readonly StoredZone[]) => void;
   readonly templateStatus: "draft" | "active";
@@ -54,7 +52,6 @@ export function useProductTemplateDraft(
   const [requiredMaterials, setRequiredMaterials] = useState<readonly string[]>([]);
   const [forbiddenChanges, setForbiddenChanges] = useState<readonly string[]>([]);
   const [qualityChecks, setQualityChecks] = useState<readonly string[]>([]);
-  const [exposeProcessesToBuyer, setExposeProcessesToBuyer] = useState(false);
   const [zones, setZonesState] = useState<readonly StoredZone[]>([]);
   const [zonesTouched, setZonesTouched] = useState(false);
   const [templateStatus, setTemplateStatus] = useState<"draft" | "active">("active");
@@ -94,7 +91,6 @@ export function useProductTemplateDraft(
         setRequiredMaterials(current?.manufacturing_rules.required_materials || []);
         setForbiddenChanges(current?.manufacturing_rules.forbidden_changes || []);
         setQualityChecks(current?.manufacturing_rules.quality_checks || []);
-        setExposeProcessesToBuyer(current?.manufacturing_rules.expose_processes_to_buyer === true);
         setZonesState(current?.manufacturing_rules.design_zones || []);
         setZonesTouched(false);
         setTemplateStatus(current?.status === "draft" ? "draft" : "active");
@@ -158,7 +154,7 @@ export function useProductTemplateDraft(
           required_materials: [...requiredMaterials],
           forbidden_changes: [...forbiddenChanges],
           quality_checks: [...qualityChecks],
-          expose_processes_to_buyer: exposeProcessesToBuyer,
+          expose_processes_to_buyer: false,
           ...(zonesTouched || keptZones.length !== zones.length ? { design_zones: keptZones } : {}),
         },
       });
@@ -182,7 +178,6 @@ export function useProductTemplateDraft(
     baseModel,
     context?.template?.editable_attributes,
     editable,
-    exposeProcessesToBuyer,
     fixed,
     forbiddenChanges,
     product,
@@ -208,8 +203,6 @@ export function useProductTemplateDraft(
     setAllowedProcesses,
     forbiddenChanges,
     setForbiddenChanges,
-    exposeProcessesToBuyer,
-    setExposeProcessesToBuyer,
     zones,
     setZones,
     templateStatus,
@@ -352,7 +345,7 @@ export function ProductTemplateInlinePanel({
 
           <ChipField
             label="生产工艺边界"
-            hint="从店铺能力库勾选本商品支持的工艺（最多 3 项），用于约束 AI 出图与生产落地。"
+            hint="从店铺能力库勾选本商品支持的真实工艺（最多 3 项）。工艺不对 APP 买家展示，仅喂给 AI 渲染对应质感与工厂生产；如需按工艺差异计价，可在下方「定制购买计价」中按工艺分别定价。"
             value={draft.allowedProcesses}
             onChange={draft.setAllowedProcesses}
             restrictTo={profileProcesses}
@@ -360,28 +353,6 @@ export function ProductTemplateInlinePanel({
             maxItems={PRODUCT_CRAFT_MAX_ITEMS}
             craftMode
           />
-
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <input
-                id="expose-processes-to-buyer"
-                type="checkbox"
-                checked={draft.exposeProcessesToBuyer}
-                onChange={event => draft.setExposeProcessesToBuyer(event.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 accent-slate-900"
-              />
-              <label htmlFor="expose-processes-to-buyer" className="cursor-pointer text-[12px] font-medium text-slate-800">
-                在 APP 买家端展示工艺选项
-              </label>
-              <InfoTip
-                label="买家端展示工艺"
-                text="默认关闭：工艺仅在后台约束 AI 创作与工厂制作，避免复杂工艺术语打扰买家决策。"
-              />
-            </div>
-            <span className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${draft.exposeProcessesToBuyer ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
-              {draft.exposeProcessesToBuyer ? "买家可见" : "仅约束 AI"}
-            </span>
-          </div>
 
           <DesignZoneEditor
             category={product.category || ""}

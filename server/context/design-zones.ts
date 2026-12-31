@@ -13,7 +13,14 @@
 import { DESIGN_QUALITY_LINE, DESIGN_QUALITY_NEGATIVE, designStyle, styleRecipe } from "./design-styles.ts";
 import { textCommand, type CompositionText } from "./design-text.ts";
 import type { DesignZonePhoto, DesignZoneSpec, ManufacturingAttributeConstraint } from "./manufacturing-constraint-types.ts";
-import { canonicalDesignZoneProcess, designZoneProcessAliases } from "./manufacturing-process-canonical.ts";
+import {
+  canonicalCraftKey,
+  canonicalDesignZoneProcess,
+  craftRenderTexture,
+  designZoneProcessAliases,
+  isMerchantCraftAllowed,
+  resolveMerchantCraftName,
+} from "./manufacturing-process-canonical.ts";
 
 export { canonicalDesignZoneProcess };
 export type { DesignZonePhoto, DesignZoneSpec };
@@ -33,6 +40,7 @@ export const COMPOSITION_FONTS: Readonly<Record<string, { readonly id: string; r
 const LETTERING_PROCESSES = new Set(["激光刻字"]);
 const AREA_PROCESSES = new Set(["数码直喷", "热转印", "电脑刺绣", "贴片刺绣", "反光贴膜",
   "UV 打印", "热升华", "丝网印刷", "烫金", "激光雕刻图案"]);
+const AREA_LETTERING_CAPABLE = new Set(["激光雕刻图案", "烫金", "UV 打印"]);
 
 
 const record = (value: unknown): Record<string, unknown> | null =>
@@ -193,25 +201,48 @@ function chosenOption(zones: readonly DesignZoneSpec[], attributes: Readonly<Rec
   return named?.option ?? zones[0]?.option ?? null;
 }
 
-const RENDER: Readonly<Record<string, string>> = Object.freeze({
-  "数码直喷": "呈现为真实的数码直喷印花：墨水渗入布料纤维、哑光、隐约可见底下的布纹、随布料自然起伏",
-  "热转印": "呈现为真实的热转印效果：表面平滑、略带光泽、紧贴面料；面料必须保持完全平整",
-  "电脑刺绣": "呈现为真实的电脑刺绣：缎面绣线、细密整齐的针脚、略微凸起、绣线有柔和光泽",
-  "贴片刺绣": "呈现为真实的刺绣贴片：贴片边缘包边整齐、绣线细密、略微凸起，贴合在面料上",
-  "反光贴膜": "呈现为真实的反光贴膜：表面平滑、带细微的反光颗粒质感，紧贴面料",
-  "激光刻字": "呈现为真实的激光刻字：刻痕略深、哑光、边缘清晰，与金属表面的反光自然一致",
-  "UV 打印": "呈现为 UV 打印墨层：图案贴合原有表面、边缘清晰，保留底材的硬质或柔性表面，不添加布纹",
-  "热升华": "呈现为热升华染色：色彩融入原有表层、没有凸起墨层，保留原来的材质，不添加布纹",
-  "丝网印刷": "呈现为丝网印刷墨层：套色边缘清晰、色块均匀，贴合原有材质",
-  "烫金": "呈现为单色烫金的金属箔效果：保留指定箔色，随原有光线产生细微金属反光，不添加额外颜色或浮雕",
-  "激光雕刻图案": "呈现为单色激光雕刻图案的蚀刻效果：刻痕贴合原有基材、边缘清晰，不新增彩色油墨或改变商品结构",
-});
-
-function renderPrompt(process: string, productType: string): { prompt: string } | undefined {
-  const feel = RENDER[process];
+function renderPrompt(realProcess: string, engineProcess: string, productType: string): { prompt: string } | undefined {
+  const feel = craftRenderTexture(realProcess, engineProcess);
   if (!feel) return undefined;
   return { prompt: `这是${productType}商品照片的局部特写，设计已经放在最终要求的位置和大小。请输出同一张照片：设计的形状、线条粗细、颜色、大小和位置保持完全不变（不要放大或缩小），只把它${feel}；` +
     "商品的面料、材质、颜色、褶皱、缝线和光线全部保持原样，不新增任何元素、文字、阴影或纹理。" };
+}
+
+/**
+ * Resolves the merchant's real craft name locked for a design (works for both safe-zone
+ * compositions and whole-image / 3D designs, preserving "手工雕刻" vs "激光雕刻" fidelity).
+ */
+export function resolveDesignMerchantCraft(input: {
+  readonly brief?: Readonly<Record<string, unknown>> | null;
+  readonly attributes?: Readonly<Record<string, string>>;
+  readonly allowedProcesses?: readonly string[];
+  readonly compositionProcess?: string | null;
+  readonly zoneKind?: DesignZoneSpec["kind"];
+  readonly promptText?: string;
+}): string | null {
+  const allowed = (input.allowedProcesses ?? []).map(item => item.trim()).filter(Boolean);
+  const rawRequested = tagged(input.brief?.designElements, "工艺") || input.attributes?.[PROCESS_ATTRIBUTE] || null;
+  if (rawRequested) {
+    if (!allowed.length) return rawRequested;
+    const reqKey = canonicalCraftKey(rawRequested);
+    const matched = allowed.find(item => item === rawRequested || canonicalCraftKey(item) === reqKey);
+    if (matched) return matched;
+  }
+  if (input.compositionProcess) {
+    return resolveMerchantCraftName({
+      allowedProcesses: allowed,
+      engineProcess: input.compositionProcess,
+      kind: input.zoneKind ?? "area",
+      requestedRaw: rawRequested,
+      promptText: input.promptText,
+    });
+  }
+  if (allowed.length === 1) return allowed[0]!;
+  if (allowed.length > 1 && input.promptText) {
+    const mentioned = allowed.find(item => input.promptText!.includes(item));
+    if (mentioned) return mentioned;
+  }
+  return null;
 }
 
 /** Resolve the selected direction once for both composition and the generation compiler.
@@ -255,9 +286,26 @@ export function chooseComposition(input: {
   const motif = tagged(input.brief.designElements, "图案");
   // Text only ("文字：…", no picture) is typeset by the engine in a real face: exact, no image call.
   const words = tagged(input.brief.designElements, "文字");
-  const kind = lettering ? "lettering" : motif ? "artwork" : words ? "text" : null;
+  let kind: "lettering" | "artwork" | "text" | null = lettering ? "lettering" : motif ? "artwork" : words ? "text" : null;
   if (!kind) return { fallback: "BRIEF_HAS_NO_COMPOSITION" };
-  const candidates = input.zones.filter(zone => (kind === "lettering") === (zone.kind !== "area"));
+  let effectiveWords = words;
+  let candidates = input.zones.filter(zone => (kind === "lettering") === (zone.kind !== "area"));
+  // Surface engraving / foil / UV items (phone cases, cups, lighters) often have only an `area` zone:
+  // route a user's "刻字：…" request seamlessly to exact area typesetting instead of rejecting it.
+  if (!candidates.length && kind === "lettering" && lettering) {
+    const allowedArea = new Set(input.allowedProcesses.map(process => canonicalDesignZoneProcess(process, "area")));
+    const engravingAreaCandidates = input.zones.filter(zone =>
+      zone.kind === "area" && zone.processes.some(proc => {
+        const canonical = canonicalDesignZoneProcess(proc, "area");
+        return AREA_LETTERING_CAPABLE.has(canonical) && allowedArea.has(canonical);
+      }),
+    );
+    if (engravingAreaCandidates.length) {
+      kind = "text";
+      effectiveWords = lettering;
+      candidates = engravingAreaCandidates;
+    }
+  }
   if (!candidates.length) return { fallback: "NO_ZONE_FOR_DESIGN_KIND" };
   const position = input.briefSawAttributes ? tagged(input.brief.designElements, "位置") : null;
   const option = chosenOption(candidates, input.attributes, input.editableAttributes, `${motif ?? ""}${input.generationPrompt}`, position);
@@ -268,19 +316,33 @@ export function chooseComposition(input: {
   const allowed = zoneProcesses.filter(process => canonicalAllowed.has(process));
   const rawRequested = (input.briefSawAttributes ? tagged(input.brief.designElements, "工艺") : null) || input.attributes[PROCESS_ATTRIBUTE];
   const requested = rawRequested ? canonicalDesignZoneProcess(rawRequested, zone.kind) : null;
-  // Never replace an explicit process with the first available one when a store changes its capabilities.
-  if (requested && !allowed.includes(requested)) return { fallback: "PROCESS_NOT_ALLOWED" };
+  // Never replace an explicit process with another one when a store doesn't support that real craft.
+  if (rawRequested && (!requested || !allowed.includes(requested) || !isMerchantCraftAllowed(input.allowedProcesses, rawRequested))) {
+    return { fallback: "PROCESS_NOT_ALLOWED" };
+  }
   const processOptions = input.editableAttributes.find(attribute => attribute.label === "工艺")?.options;
   const canonicalProcessOptions = processOptions?.map(option => canonicalDesignZoneProcess(option, zone.kind));
   if (requested && canonicalProcessOptions?.length && !canonicalProcessOptions.includes(requested)) return { fallback: "PROCESS_NOT_ALLOWED" };
   const named = allowed.find(process => input.generationPrompt.includes(process))
-    ?? allowed.find(process => designZoneProcessAliases(process).some(alias => input.generationPrompt.includes(alias)));
+    ?? allowed.find(process =>
+      input.allowedProcesses.some(real => canonicalDesignZoneProcess(real, zone.kind) === process && input.generationPrompt.includes(real))
+      || designZoneProcessAliases(process).some(alias => input.generationPrompt.includes(alias)),
+    );
   const process = requested && allowed.includes(requested) ? requested : named ?? allowed[0];
   if (!process) return { fallback: "PROCESS_NOT_ALLOWED" };
+  const realProcess = resolveMerchantCraftName({
+    allowedProcesses: input.allowedProcesses,
+    engineProcess: process,
+    kind: zone.kind,
+    requestedRaw: rawRequested,
+    promptText: input.generationPrompt,
+  });
   const base = { zone: { ...zone.geometry, kind: zone.kind, option: zone.option, processes: zoneProcesses }, photo: zone.photo, process,
-    ...(renderPrompt(process, input.productType) ? { render: renderPrompt(process, input.productType)! } : {}) };
+    ...(renderPrompt(realProcess, process, input.productType) ? { render: renderPrompt(realProcess, process, input.productType)! } : {}) };
   if (kind === "text") {
-    const text = textCommand({ text: words!, font: tagged(input.brief.designElements, "字体"),
+    const requestedTextFont = tagged(input.brief.designElements, "字体");
+    const autoTextFont = requestedTextFont || (/[^\x20-\x7e]/u.test(effectiveWords!) ? "潮流中文体" : "现代无衬线");
+    const text = textCommand({ text: effectiveWords!, font: autoTextFont,
       color: tagged(input.brief.designElements, "文字颜色"), effect: tagged(input.brief.designElements, "文字效果") });
     if ("fallback" in text) return text;
     // Multi-colour text effects cannot be silently flattened into a single foil or engraving mask.

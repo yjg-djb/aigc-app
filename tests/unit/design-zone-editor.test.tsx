@@ -104,16 +104,17 @@ describe("console design zones", () => {
 
   it("canonicalizes craft synonyms and keeps merchant-locked single safe zones without buyer position pickers", () => {
     expect(zoneProcesses("area", ["激光雕刻"])).toEqual(["激光雕刻图案"]);
-    expect(zoneProcesses("area", ["刺绣", "UV彩印"])).toEqual(["电脑刺绣", "UV 打印"]);
-    expect(zoneProcesses("band", ["镭射刻字"])).toEqual(["激光刻字"]);
+    expect(zoneProcesses("area", ["手工雕刻", "表面微雕", "皮革压花"])).toEqual(["激光雕刻图案"]);
+    expect(zoneProcesses("area", ["刺绣", "手工刺绣", "UV彩印"])).toEqual(["电脑刺绣", "UV 打印"]);
+    expect(zoneProcesses("band", ["镭射刻字", "手工刻字", "CNC 刻字", "钢印压字"])).toEqual(["激光刻字"]);
 
     const phoneCaseZone = toStored(
       { kind: "area", option: "背面", view: "back", x: 100, y: 100, w: 120, h: 160, ppc: 20, rotate: 0, avoid: [], processes: ["激光雕刻图案"] },
       PHOTO,
-      ["激光雕刻"],
+      ["手工雕刻"],
     );
     expect(phoneCaseZone.processes).toEqual(["激光雕刻图案"]);
-    expect(filterCompatibleZones([phoneCaseZone], [], ["激光雕刻"])).toEqual([phoneCaseZone]);
+    expect(filterCompatibleZones([phoneCaseZone], [], ["手工雕刻"])).toEqual([phoneCaseZone]);
     expect(filterCompatibleZones([phoneCaseZone], [{ label: "刻字字体", options: ["无衬线体"] }], ["激光雕刻"])).toEqual([phoneCaseZone]);
     expect(filterCompatibleZones([phoneCaseZone], [{ label: "图案位置", options: ["正面"] }], ["激光雕刻"])).toEqual([]);
   });

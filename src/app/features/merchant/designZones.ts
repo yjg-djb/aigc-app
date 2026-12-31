@@ -23,21 +23,76 @@ const compactToken = (value: string): string => String(value ?? "").trim().repla
 const ZONE_LETTERING_ALIASES = new Map<string, string>([
   ["激光刻字", LETTERING_PROCESS],
   ["镭射刻字", LETTERING_PROCESS],
+  ["手工刻字", LETTERING_PROCESS],
+  ["cnc刻字", LETTERING_PROCESS],
+  ["机械刻字", LETTERING_PROCESS],
+  ["钢印刻字", LETTERING_PROCESS],
+  ["钢印压字", LETTERING_PROCESS],
+  ["手刻文字", LETTERING_PROCESS],
 ]);
 
 const ZONE_AREA_ALIASES = new Map<string, string>([
+  ["数码直喷", "数码直喷"],
+  ["热转印", "热转印"],
+  ["反光贴膜", "反光贴膜"],
+  ["热升华", "热升华"],
+  ["丝网印刷", "丝网印刷"],
+  ["烫金", "烫金"],
+  ["烫银", "烫金"],
+  ["烫箔", "烫金"],
+  ["鎏金", "烫金"],
+  ["热烫金", "烫金"],
   ["激光雕刻图案", "激光雕刻图案"],
   ["激光雕刻", "激光雕刻图案"],
   ["镭射雕刻", "激光雕刻图案"],
+  ["手工雕刻", "激光雕刻图案"],
+  ["表面微雕", "激光雕刻图案"],
+  ["微雕", "激光雕刻图案"],
+  ["cnc精雕", "激光雕刻图案"],
+  ["精雕", "激光雕刻图案"],
+  ["浮雕", "激光雕刻图案"],
+  ["木雕", "激光雕刻图案"],
+  ["金属雕刻", "激光雕刻图案"],
+  ["阴刻", "激光雕刻图案"],
+  ["阳刻", "激光雕刻图案"],
+  ["蚀刻", "激光雕刻图案"],
+  ["压花", "激光雕刻图案"],
+  ["皮革压花", "激光雕刻图案"],
+  ["压印", "激光雕刻图案"],
+  ["钢印", "激光雕刻图案"],
+  ["烙印", "激光雕刻图案"],
+  ["火漆印", "激光雕刻图案"],
+  ["喷砂", "激光雕刻图案"],
   ["雕刻", "激光雕刻图案"],
   ["电脑刺绣", "电脑刺绣"],
   ["刺绣", "电脑刺绣"],
   ["机绣", "电脑刺绣"],
+  ["手工刺绣", "电脑刺绣"],
+  ["苏绣", "电脑刺绣"],
+  ["毛巾绣", "电脑刺绣"],
+  ["平绣", "电脑刺绣"],
+  ["链式绣", "电脑刺绣"],
+  ["立体绣", "电脑刺绣"],
+  ["3d刺绣", "电脑刺绣"],
   ["贴片刺绣", "贴片刺绣"],
   ["贴布绣", "贴片刺绣"],
+  ["章仔绣", "贴片刺绣"],
+  ["徽章绣", "贴片刺绣"],
   ["uv打印", "UV 打印"],
   ["uv彩印", "UV 打印"],
   ["uv印刷", "UV 打印"],
+  ["水转印", "UV 打印"],
+  ["移印", "UV 打印"],
+  ["彩印", "UV 打印"],
+  ["柯式烫画", "UV 打印"],
+  ["白墨烫画", "UV 打印"],
+  ["热压印", "UV 打印"],
+  ["数码印花", "UV 打印"],
+  ["活性印花", "UV 打印"],
+  ["珐琅", "UV 打印"],
+  ["珐琅填色", "UV 打印"],
+  ["烤漆彩绘", "UV 打印"],
+  ["手绘", "UV 打印"],
 ]);
 
 const POSITION_ATTRIBUTE_LABELS = new Set<string>([
@@ -46,16 +101,26 @@ const POSITION_ATTRIBUTE_LABELS = new Set<string>([
   "position", "placement", "location",
 ]);
 
-/** Canonical engine process name matching server/context/manufacturing-process-canonical.ts. */
+/** Canonical engine physical channel matching server/context/manufacturing-process-canonical.ts. */
 export function canonicalZoneProcess(process: string, kind?: ZoneKind): string {
   const trimmed = String(process ?? "").trim();
   if (!trimmed) return "";
   const compact = compactToken(trimmed);
   const lettering = ZONE_LETTERING_ALIASES.get(compact);
   if (lettering) return lettering;
+  if ((!kind || kind !== "area") && /(?:刻字|压字|印字)$/u.test(compact)) {
+    return LETTERING_PROCESS;
+  }
   if (!kind || kind === "area") {
     const area = ZONE_AREA_ALIASES.get(compact);
     if (area) return area;
+    if (/烫[金银箔]/u.test(compact)) return "烫金";
+    if (/(?:贴布绣|章仔绣|徽章绣)/u.test(compact)) return "贴片刺绣";
+    if (/(?:刺绣|绣花|苏绣|湘绣|粤绣|蜀绣|毛巾绣)/u.test(compact)) return "电脑刺绣";
+    if (!/(?:刻字|压字|印字)$/u.test(compact) && /(?:雕刻|微雕|精雕|浮雕|蚀刻|压花|压印|烙印)/u.test(compact)) {
+      return "激光雕刻图案";
+    }
+    if (/(?:印花|彩印|烫画|转印|彩绘)/u.test(compact)) return "UV 打印";
   }
   return trimmed;
 }

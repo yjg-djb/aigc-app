@@ -73,9 +73,14 @@ describe("store manufacturing editor", () => {
     }));
     panel();
     const processes = await screen.findByRole("group", { name: "工艺" });
-    fireEvent.change(within(processes).getByRole("textbox", { name: "自定义工艺" }), { target: { value: "激光雕刻" } });
+    fireEvent.change(within(processes).getByRole("textbox", { name: "自定义工艺" }), { target: { value: "镭射刻字" } });
     fireEvent.click(within(processes).getByRole("button", { name: "添加" }));
     expect(within(processes).getByRole("alert")).toHaveTextContent("与已有工艺「激光刻字」同义");
+
+    // Distinct real crafts (e.g. 手工雕刻 / 激光雕刻) must NOT be falsely blocked by 激光刻字!
+    fireEvent.change(within(processes).getByRole("textbox", { name: "自定义工艺" }), { target: { value: "手工雕刻" } });
+    fireEvent.click(within(processes).getByRole("button", { name: "添加" }));
+    expect(within(processes).getByRole("button", { name: "移除工艺：手工雕刻" })).toBeInTheDocument();
 
     fireEvent.change(screen.getAllByRole("combobox")[1]!, { target: { value: product.id } });
     const allowed = await screen.findByRole("group", { name: "可用工艺" });

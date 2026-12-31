@@ -332,7 +332,7 @@ export function DesignZoneEditor({
 
             {!processes.length && (
               <p className="text-[11px] font-medium text-amber-700">
-                当前可用工艺中暂无适配「{KIND_LABEL[kind]}」的工艺（{kind === "area" ? "印花、刺绣、UV 打印、热升华、丝网印刷、烫金或激光雕刻图案" : "激光刻字"}）。
+                当前可用工艺中暂无适配「{KIND_LABEL[kind]}」的工艺（{kind === "area" ? "彩印、刺绣、激光雕刻、手工雕刻、表面微雕、压花或烫金等表面工艺" : "激光刻字、手工刻字、CNC 刻字或钢印压字等刻字工艺"}）。
               </p>
             )}
             {loading && (

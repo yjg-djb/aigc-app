@@ -30,11 +30,20 @@ export function generationCapabilities(constraints: ManufacturingConstraints): G
   const fontOptions = constraints.editableAttributes.find(item => item.label === "刻字字体")?.options;
   return Object.freeze({
     measuredPositions: (constraints.designZones ?? []).map(zone => {
-      const allowedCanonical = new Set(constraints.allowedProcesses.map(item => canonicalDesignZoneProcess(item, zone.kind)));
+      const zoneChannels = new Set(zone.processes.map(item => canonicalDesignZoneProcess(item, zone.kind)));
+      const merchantMatched = constraints.allowedProcesses
+        .map(item => item.trim())
+        .filter(item => item && zoneChannels.has(canonicalDesignZoneProcess(item, zone.kind)));
+      const processes = merchantMatched.length
+        ? [...new Set(merchantMatched)]
+        : zone.processes.filter(item => {
+            const allowedCanonical = new Set(constraints.allowedProcesses.map(proc => canonicalDesignZoneProcess(proc, zone.kind)));
+            return allowedCanonical.has(canonicalDesignZoneProcess(item, zone.kind));
+          });
       return {
         position: zone.option,
         kind: zone.kind,
-        processes: zone.processes.filter(item => allowedCanonical.has(canonicalDesignZoneProcess(item, zone.kind))),
+        processes,
         ...(typeof zone.geometry.max_characters === "number" ? { maxCharacters: zone.geometry.max_characters } : {}),
       };
     }),
@@ -66,6 +75,11 @@ export function guidanceForComposition(decision: CompositionDecision, constraint
   const position = tag(brief.designElements, "位置") || attributes["定制·刻字位置"] || attributes["定制·图案位置"];
   const zones = (constraints?.designZones ?? []).filter(zone => !position || zone.option === position);
   const processes = [...new Set(zones.flatMap(zone => {
+    const zoneChannels = new Set(zone.processes.map(item => canonicalDesignZoneProcess(item, zone.kind)));
+    const merchantMatched = (constraints?.allowedProcesses ?? [])
+      .map(item => item.trim())
+      .filter(item => item && zoneChannels.has(canonicalDesignZoneProcess(item, zone.kind)));
+    if (merchantMatched.length) return merchantMatched;
     const allowedCanonical = new Set((constraints?.allowedProcesses ?? []).map(item => canonicalDesignZoneProcess(item, zone.kind)));
     return zone.processes.filter(item => allowedCanonical.has(canonicalDesignZoneProcess(item, zone.kind)));
   }))];

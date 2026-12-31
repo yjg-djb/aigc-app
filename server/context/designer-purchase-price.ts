@@ -107,3 +107,126 @@ export function evaluateShadowRealtimePricing(
     customerVisible: rules.realtime_pricing.customer_visible,
   });
 }
+
+function asObject(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+function extractTaggedEntry(items: unknown, tag: string): string | null {
+  if (!Array.isArray(items)) return null;
+  const pattern = new RegExp(`^\\s*${tag}\\s*[:：]\\s*(.+)$`, "u");
+  for (const item of items) {
+    const match = typeof item === "string" ? item.match(pattern) : null;
+    if (match?.[1]?.trim()) return match[1].trim();
+  }
+  return null;
+}
+
+function parsePositiveNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function parseTextLength(value: unknown): number | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed ? Array.from(trimmed).length : undefined;
+}
+
+/**
+ * Extracts deterministic customization measurements (locked real craft name, area cm, lettering char count)
+ * from a persisted designer generation snapshot and/or reviewed brief JSON for realtime/shadow pricing.
+ */
+export function extractCustomizationMeasurement(input: {
+  readonly snapshot?: unknown;
+  readonly briefJson?: string | null;
+}): CustomizationMeasurement | undefined {
+  const snapshot = asObject(input.snapshot);
+  const command = asObject(snapshot?.command);
+  const commandInput = asObject(command?.input);
+  const designerOrigin = asObject(commandInput?.designer_origin);
+  const brief = asObject(designerOrigin?.brief);
+  const creativeAgent = asObject(commandInput?.creative_agent);
+  const image = asObject(creativeAgent?.image);
+  const composition = asObject(image?.composition);
+  const zone = asObject(composition?.zone);
+  const artwork = asObject(composition?.artwork);
+  const lettering = asObject(composition?.lettering);
+  const text = asObject(composition?.text);
+
+  let reviewedBrief: Record<string, unknown> | null = null;
+  if (typeof input.briefJson === "string" && input.briefJson.trim()) {
+    try {
+      reviewedBrief = asObject(JSON.parse(input.briefJson));
+    } catch {
+      reviewedBrief = null;
+    }
+  }
+
+  const process =
+    extractTaggedEntry(brief?.designElements, "工艺")
+    ?? (typeof designerOrigin?.resolved_process === "string" && designerOrigin.resolved_process.trim()
+      ? designerOrigin.resolved_process.trim()
+      : null)
+    ?? (typeof composition?.process === "string" && composition.process.trim() ? composition.process.trim() : null)
+    ?? extractTaggedEntry(reviewedBrief?.design_elements, "工艺")
+    ?? extractTaggedEntry(asObject(reviewedBrief?.preferences)?.elements, "工艺")
+    ?? (typeof reviewedBrief?.customization_process === "string" && reviewedBrief.customization_process.trim()
+      ? reviewedBrief.customization_process.trim()
+      : null)
+    ?? (typeof reviewedBrief?.process === "string" && reviewedBrief.process.trim() ? reviewedBrief.process.trim() : null)
+    ?? undefined;
+
+  let widthCm = parsePositiveNumber(artwork?.width_cm) ?? parsePositiveNumber(text?.width_cm);
+  let heightCm: number | undefined;
+  const maxWidth = parsePositiveNumber(zone?.max_width_cm);
+  const maxHeight = parsePositiveNumber(zone?.max_height_cm);
+  if (zone?.kind === "area") {
+    if (widthCm !== undefined) {
+      if (maxWidth !== undefined) widthCm = Math.min(maxWidth, widthCm);
+      heightCm = maxHeight !== undefined ? Math.min(maxHeight, widthCm) : widthCm;
+    } else if (maxWidth !== undefined && maxHeight !== undefined) {
+      widthCm = maxWidth;
+      heightCm = maxHeight;
+    }
+  }
+  if (widthCm === undefined) {
+    const motif = extractTaggedEntry(brief?.designElements, "图案");
+    if (motif) {
+      const pair = motif.match(/(\d+(?:\.\d+)?)\s*[×xX*]\s*(\d+(?:\.\d+)?)\s*(?:厘米|cm)/iu);
+      if (pair) {
+        const w = Number(pair[1]), h = Number(pair[2]);
+        if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+          widthCm = Math.min(60, w);
+          heightCm = Math.min(60, h);
+        }
+      } else {
+        const single = motif.match(/(\d+(?:\.\d+)?)\s*(?:厘米|cm)/iu);
+        if (single) {
+          const w = Number(single[1]);
+          if (Number.isFinite(w) && w > 0) {
+            widthCm = Math.min(60, w);
+            heightCm = widthCm;
+          }
+        }
+      }
+    }
+  }
+
+  const charCount =
+    parseTextLength(lettering?.text)
+    ?? parseTextLength(text?.text)
+    ?? parseTextLength(extractTaggedEntry(brief?.personalization, "刻字"))
+    ?? parseTextLength(extractTaggedEntry(brief?.designElements, "文字"))
+    ?? parseTextLength(extractTaggedEntry(reviewedBrief?.personalization, "刻字"))
+    ?? parseTextLength(extractTaggedEntry(reviewedBrief?.design_elements, "文字"));
+
+  if (!process && widthCm === undefined && heightCm === undefined && charCount === undefined) {
+    return undefined;
+  }
+  return Object.freeze({
+    ...(process ? { process } : {}),
+    ...(widthCm !== undefined ? { widthCm } : {}),
+    ...(heightCm !== undefined ? { heightCm } : {}),
+    ...(charCount !== undefined ? { charCount } : {}),
+  });
+}

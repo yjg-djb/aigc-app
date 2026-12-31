@@ -22,8 +22,11 @@ import {
 } from "../../server/context/designer-generation-preflight.ts";
 import {
   evaluateShadowRealtimePricing,
+  extractCustomizationMeasurement,
   priceDesignerSelection,
 } from "../../server/context/designer-purchase-price.ts";
+import { compileDesignerGeneration } from "../../server/context/designer-generation.ts";
+import { DESIGNER_GUIDE_INSTRUCTIONS } from "../../server/engines/designer-guide-prompt.ts";
 import {
   canonicalCraftKey,
   deduplicateManufacturingProcesses,
@@ -85,7 +88,12 @@ describe("Defect A: process synonym separation & canonical design zone alignment
     expect(canonicalCraftKey("激光雕刻图案")).toBe("激光雕刻图案");
     expect(canonicalCraftKey("激光雕刻")).toBe("激光雕刻图案");
     expect(canonicalCraftKey("镭射雕刻")).toBe("激光雕刻图案");
-    expect(canonicalCraftKey("雕刻")).toBe("激光雕刻图案");
+    // Distinct real crafts must NEVER be merged into 激光雕刻!
+    expect(canonicalCraftKey("手工雕刻")).toBe("手工雕刻");
+    expect(canonicalCraftKey("表面微雕")).toBe("表面微雕");
+    expect(canonicalCraftKey("手工刻字")).toBe("手工刻字");
+    expect(canonicalCraftKey("手工雕刻")).not.toBe(canonicalCraftKey("激光雕刻"));
+    expect(canonicalCraftKey("手工刻字")).not.toBe(canonicalCraftKey("激光刻字"));
     expect(canonicalCraftKey("激光刻字")).not.toBe(canonicalCraftKey("激光雕刻"));
 
     expect(canonicalCraftKey("刺绣")).toBe("电脑刺绣");
@@ -99,8 +107,9 @@ describe("Defect A: process synonym separation & canonical design zone alignment
       deduplicateManufacturingProcesses([
         "激光刻字",
         "镭射刻字",
+        "手工刻字",
         "激光雕刻",
-        "雕刻",
+        "手工雕刻",
         "激光雕刻图案",
         "电脑刺绣",
         "刺绣",
@@ -109,7 +118,7 @@ describe("Defect A: process synonym separation & canonical design zone alignment
         "UV打印",
         "uv印刷",
       ]),
-    ).toEqual(["激光刻字", "激光雕刻", "电脑刺绣", "UV 彩印"]);
+    ).toEqual(["激光刻字", "手工刻字", "激光雕刻", "手工雕刻", "电脑刺绣", "UV 彩印"]);
   });
 
   it("canonicalizes area and lettering aliases in canonicalDesignZoneProcess, zoneGeometryIssue, and designZones", () => {
@@ -295,10 +304,10 @@ describe("Defect B & C: merchant-locked single safe zone + buyer process visibil
     // Buyer-facing APP panel hides factory process (and returns null when no buyer options exist).
     expect(publicCustomizationView(constraints)).toBeNull();
 
-    // Design styles and generation capabilities resolve cleanly through canonical process matching.
+    // Design styles and generation capabilities resolve cleanly with real merchant craft names.
     expect(designStyleOptions(constraints).map(s => s.name)).toEqual(["极简线描", "单色版画"]);
     expect(generationCapabilities(constraints).measuredPositions).toEqual([
-      { position: "手机壳背板", kind: "area", processes: ["激光雕刻图案"] },
+      { position: "手机壳背板", kind: "area", processes: ["激光雕刻"] },
     ]);
 
     // Composition & preflight work end-to-end with empty buyer attributes!
@@ -735,5 +744,200 @@ describe("Deliverable 3: natural designer preflight guidance copy", () => {
       expect(guidance!.reply).not.toContain("先不开始生成");
       expect(normalizeAiGuideResult(clarificationGuide(base, guidance!)).status).toBe("needs_clarification");
     }
+  });
+});
+
+describe("Decoupled real merchant crafts, craft-specific texture, surface lettering & quote measurement chain", () => {
+  it("preserves distinct visual render texture and independent pricing for 激光雕刻 vs 手工雕刻 while blocking unsupported crafts", () => {
+    const dualCraftConstraints = resolveManufacturingConstraints({
+      template: {
+        status: "active",
+        fixed_attributes: [],
+        editable_attributes: [],
+        manufacturing_rules: {
+          allowed_processes: ["激光雕刻", "手工雕刻"],
+          required_materials: ["胡桃木"],
+          design_zones: [PHONE_BACK_ZONE],
+          expose_processes_to_buyer: false,
+        },
+      },
+      profile: { status: "active", materials: ["胡桃木"], process: ["激光雕刻", "手工雕刻"], limitations: [] },
+      category: null,
+    });
+
+    expect(generationCapabilities(dualCraftConstraints).measuredPositions).toEqual([
+      { position: "手机壳背板", kind: "area", processes: ["激光雕刻", "手工雕刻"] },
+    ]);
+
+    const handCarve = chooseComposition({
+      zones: dualCraftConstraints.designZones!,
+      allowedProcesses: dualCraftConstraints.allowedProcesses,
+      editableAttributes: [],
+      attributes: {},
+      brief: { designElements: ["图案：极简山峰线描，约 6 厘米", "工艺：手工雕刻"], colors: ["原木色"] },
+      generationPrompt: "手工雕刻山峰线描",
+      productType: "手机壳",
+      briefSawAttributes: true,
+    });
+    expect(handCarve).toMatchObject({
+      command: {
+        process: "激光雕刻图案", // Python engine physical channel stays 100% valid
+        render: { prompt: expect.stringContaining("手工雕刻") },
+      },
+    });
+    expect("command" in handCarve && handCarve.command.render?.prompt).toContain("手工刀韵");
+
+    // Store supporting ONLY 激光雕刻 must REJECT 手工雕刻 even though both map to monochrome etch channel.
+    const laserOnly = chooseComposition({
+      zones: dualCraftConstraints.designZones!,
+      allowedProcesses: ["激光雕刻"],
+      editableAttributes: [],
+      attributes: {},
+      brief: { designElements: ["图案：极简山峰线描", "工艺：手工雕刻"], colors: ["原木色"] },
+      generationPrompt: "手工雕刻山峰线描",
+      productType: "手机壳",
+      briefSawAttributes: true,
+    });
+    expect(laserOnly).toEqual({ fallback: "PROCESS_NOT_ALLOWED" });
+
+    // Surface engraving phone case seamlessly handles "刻字：Keep Going" via area typesetting instead of rejecting!
+    const phoneCaseLettering = chooseComposition({
+      zones: dualCraftConstraints.designZones!,
+      allowedProcesses: ["激光雕刻"],
+      editableAttributes: [],
+      attributes: {},
+      brief: { personalization: ["刻字：Keep Going"], designElements: [] },
+      generationPrompt: "手机壳背面刻字 Keep Going",
+      productType: "手机壳",
+      briefSawAttributes: true,
+    });
+    expect(phoneCaseLettering).toMatchObject({
+      command: {
+        process: "激光雕刻图案",
+        text: { text: "Keep Going", effect: "none" },
+      },
+    });
+  });
+
+  it("supports non-laser lettering crafts (手工刻字) on ring band zones with authentic texture", () => {
+    const handLetteringRing = resolveManufacturingConstraints({
+      template: {
+        status: "active",
+        fixed_attributes: [],
+        editable_attributes: [],
+        manufacturing_rules: {
+          allowed_processes: ["手工刻字"],
+          required_materials: ["925 银"],
+          design_zones: [{ ...RING_INNER_ZONE, processes: ["手工刻字"] }],
+          expose_processes_to_buyer: false,
+        },
+      },
+      profile: { status: "active", materials: ["925 银"], process: ["手工刻字"], limitations: [] },
+      category: null,
+    });
+
+    expect(handLetteringRing.designZones?.[0]?.processes).toEqual(["激光刻字"]);
+    expect(generationCapabilities(handLetteringRing).measuredPositions).toEqual([
+      { position: "内侧", kind: "band", processes: ["手工刻字"], maxCharacters: 10 },
+    ]);
+
+    const decision = chooseComposition({
+      zones: handLetteringRing.designZones!,
+      allowedProcesses: handLetteringRing.allowedProcesses,
+      editableAttributes: [],
+      attributes: {},
+      brief: { personalization: ["刻字：Forever"], designElements: ["工艺：手工刻字"] },
+      generationPrompt: "内侧手工刻字 Forever",
+      productType: "戒指",
+      briefSawAttributes: true,
+    });
+    expect(decision).toMatchObject({
+      command: {
+        process: "激光刻字",
+        lettering: { text: "Forever", font: "builtin-latin" },
+        render: { prompt: expect.stringContaining("手工刻字") },
+      },
+    });
+  });
+
+  it("locks real craft in compiled generation snapshot and feeds extractCustomizationMeasurement -> priceDesignerSelection while keeping AI dialogue price-free", () => {
+    expect(DESIGNER_GUIDE_INSTRUCTIONS).toContain("绝不在对话中提及定制价格、加价或报价");
+    expect(DESIGNER_GUIDE_INSTRUCTIONS).not.toContain("工艺、字体以用户在定制选项里的选择为准");
+
+    const handCarveConstraints = resolveManufacturingConstraints({
+      template: {
+        status: "active",
+        fixed_attributes: [],
+        editable_attributes: [],
+        manufacturing_rules: {
+          allowed_processes: ["激光雕刻", "手工雕刻"],
+          required_materials: ["胡桃木"],
+          design_zones: [PHONE_BACK_ZONE],
+          expose_processes_to_buyer: false,
+        },
+      },
+      profile: { status: "active", materials: ["胡桃木"], process: ["激光雕刻", "手工雕刻"], limitations: [] },
+      category: null,
+    });
+
+    const baseGuide = designerGuide("原木色");
+    const readyGuide = {
+      ...baseGuide,
+      mode: "live" as const,
+      brief: { ...baseGuide.brief, designElements: ["图案：极简山峰线描，约 5 厘米", "工艺：手工雕刻"], colors: ["原木色"] },
+    };
+    const decision = chooseComposition({
+      zones: handCarveConstraints.designZones!,
+      allowedProcesses: handCarveConstraints.allowedProcesses,
+      editableAttributes: [],
+      attributes: {},
+      brief: readyGuide.brief,
+      generationPrompt: "手工雕刻极简山峰",
+      productType: "手机壳",
+      briefSawAttributes: true,
+    });
+    expect("command" in decision).toBe(true);
+
+    const compiled = compileDesignerGeneration(
+      {
+        id: randomUUID(),
+        version: 2,
+        template: { id: "tpl-1", title: "胡桃木手机壳", productType: "手机壳", productId: randomUUID(), storeId: randomUUID() },
+        design: readyGuide,
+      },
+      { idempotencyKey: randomUUID(), expectedVersion: 2, expectedPriceVersion: "pv-1" },
+      undefined,
+      handCarveConstraints,
+      "command" in decision ? decision.command : undefined,
+    );
+
+    const measurement = extractCustomizationMeasurement({ snapshot: { command: compiled } });
+    expect(measurement).toMatchObject({ process: "手工雕刻", widthCm: 5, heightCm: 5 });
+
+    const rules = {
+      version: 1,
+      mode: "realtime",
+      fee_minor: 0,
+      scope: "支持激光雕刻或手工雕刻",
+      realtime_pricing: {
+        enabled: true,
+        customer_visible: true,
+        fallback_mode: "included",
+        fallback_fee_minor: 0,
+        craft_fees_minor: { 激光雕刻: 0, 手工雕刻: 8000 },
+        area_tiers_minor: { small: 0, medium: 1000, large: 2500 },
+      },
+    };
+    const quoted = priceDesignerSelection({
+      rules,
+      basePrice: "129.00",
+      shippingFee: "0.00",
+      currency: "CNY",
+      quantity: 1,
+      measuredCustomization: measurement,
+    });
+    // 手工雕刻 (¥80) + small tier <= 10cm (¥0) = ¥80 customization fee; unit = ¥209.
+    expect(quoted.customizationFeeMinor).toBe(8000);
+    expect(quoted.unitPriceMinor).toBe(20900);
   });
 });

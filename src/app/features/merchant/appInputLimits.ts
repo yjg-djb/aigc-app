@@ -55,10 +55,12 @@ export function validateSpecOptionVisualWidth(value: string): string | null {
 }
 
 const CRAFT_SYNONYM_GROUPS: readonly (readonly string[])[] = [
-  ["激光刻字", "激光雕刻", "镭射刻字", "镭射雕刻"],
-  ["刺绣", "电脑刺绣", "机绣"],
-  ["uv彩印", "uv打印", "uv印刷"],
-  ["3d打印", "3d立体打印"],
+  ["激光刻字", "镭射刻字"],
+  ["激光雕刻图案", "激光雕刻", "镭射雕刻"],
+  ["电脑刺绣", "刺绣", "机绣"],
+  ["贴片刺绣", "贴布绣"],
+  ["UV 打印", "UV 彩印", "UV 印刷", "uv打印", "uv彩印", "uv印刷"],
+  ["3D 打印", "3D 立体打印", "3d打印", "3d立体打印"],
 ];
 
 const CRAFT_CANONICAL_MAP = new Map<string, string>(

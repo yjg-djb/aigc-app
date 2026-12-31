@@ -418,12 +418,11 @@ describe("Track 3: 3-Tab Product Editor, inline variant table & Order Console po
     await waitFor(() => expect(catalogMocks.updateMerchantProductVariant).toHaveBeenCalledOnce());
     expect(catalogMocks.updateMerchantProductVariant.mock.calls[0]![2]).toMatchObject({ price: 219, stock: 5 });
 
-    // Switch to Tab 3 -> AI boundaries (default expose_processes_to_buyer=false) + quick safe zone presets + 3-mode pricing
+    // Switch to Tab 3 -> AI boundaries (always hidden from APP buyers, no redundant toggle) + quick safe zone presets + 3-mode pricing
     await user.click(screen.getByRole("tab", { name: /③ AI 边界、安全区与定价/u }));
     const craftGroup = await screen.findByRole("group", { name: "生产工艺边界" });
     await user.click(within(craftGroup).getByRole("button", { name: "添加生产工艺边界：刺绣" }));
-    const exposeCheckbox = screen.getByLabelText("在 APP 买家端展示工艺选项") as HTMLInputElement;
-    expect(exposeCheckbox.checked).toBe(false);
+    expect(screen.queryByLabelText("在 APP 买家端展示工艺选项")).toBeNull();
     expect(screen.getByRole("button", { name: "左胸" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "后背主体" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "手机壳背板" })).toBeInTheDocument();

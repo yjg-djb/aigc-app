@@ -10,7 +10,7 @@ import {
   validateCraftEntry,
   validateCustomScopeLabel,
 } from "./appInputLimits";
-import { addItem, ITEM_LIMIT } from "./manufacturingPresets";
+import { addItem, ITEM_LIMIT, type CraftPresetGroup } from "./manufacturingPresets";
 
 /** Selected items as removable tags, unselected presets as one-tap additions, plus a custom entry. */
 export function ChipField({
@@ -19,6 +19,7 @@ export function ChipField({
   value,
   onChange,
   presets,
+  presetGroups,
   restrictTo,
   restrictHint,
   maxItems,
@@ -29,6 +30,7 @@ export function ChipField({
   value: readonly string[];
   onChange: (value: readonly string[]) => void;
   presets?: readonly string[];
+  presetGroups?: readonly CraftPresetGroup[];
   restrictTo?: readonly string[];
   restrictHint?: string;
   maxItems?: number;
@@ -38,9 +40,14 @@ export function ChipField({
   const [warning, setWarning] = useState("");
   const restricted = restrictTo !== undefined;
   const reachedLimit = maxItems !== undefined && value.length >= maxItems;
-  const suggestions = (restricted ? restrictTo : presets ?? []).filter(item =>
-    craftMode ? !findDuplicateCraft(value, item) : !value.includes(item),
-  );
+  const filterUnselected = (items: readonly string[]) =>
+    items.filter(item => (craftMode ? !findDuplicateCraft(value, item) : !value.includes(item)));
+  const suggestions = filterUnselected(restricted ? restrictTo : presets ?? []);
+  const groupedSuggestions = !restricted && presetGroups?.length
+    ? presetGroups
+        .map(group => ({ ...group, items: filterUnselected(group.items) }))
+        .filter(group => group.items.length > 0)
+    : null;
 
   const add = (raw: string, fromPreset = false) => {
     const item = raw.trim();
@@ -104,7 +111,33 @@ export function ChipField({
             </button>
           )) : <span className="text-[11px] text-slate-400">尚未选择</span>}
         </div>
-        {suggestions.length > 0 && (
+        {groupedSuggestions && groupedSuggestions.length > 0 ? (
+          <div className="space-y-2 pt-0.5" aria-label={`可添加的${label}`}>
+            {groupedSuggestions.map(group => (
+              <div key={group.group} className="space-y-1">
+                <div className="flex items-center gap-1.5 text-[10px] font-medium text-slate-500">
+                  <span className="font-semibold text-slate-600">{group.group}</span>
+                  <span>·</span>
+                  <span>{group.hint}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {group.items.map(item => (
+                    <button
+                      key={item}
+                      type="button"
+                      disabled={reachedLimit}
+                      onClick={() => add(item, true)}
+                      aria-label={`添加${label}：${item}`}
+                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      + {item}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : suggestions.length > 0 && (
           <div className="flex flex-wrap gap-1.5" aria-label={`可添加的${label}`}>
             {suggestions.map(item => (
               <button

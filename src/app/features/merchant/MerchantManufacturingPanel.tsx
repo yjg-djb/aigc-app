@@ -6,7 +6,7 @@ import { getManufacturingProfile, getProductTemplate, saveManufacturingProfile, 
 import type { ManufacturingProfile, ProductTemplateContext } from "./types";
 import { ChipField, EditableRows, FixedRows, type EditableRow, type FixedRow } from "./ManufacturingFields";
 import { PRODUCT_CRAFT_MAX_ITEMS, PRODUCT_CUSTOM_SCOPE_MAX_ITEMS, validateCustomScopeLabel } from "./appInputLimits";
-import { MANUFACTURING_PRESETS as presets, type ManufacturingListKey } from "./manufacturingPresets";
+import { CRAFT_PRESET_GROUPS, MANUFACTURING_PRESETS as presets, type ManufacturingListKey } from "./manufacturingPresets";
 import { DesignZoneEditor } from "./DesignZoneEditor";
 import { filterCompatibleZones, type StoredZone } from "./designZones";
 
@@ -50,7 +50,6 @@ export function MerchantManufacturingPanel({
   const [requiredMaterials, setRequiredMaterials] = useState<readonly string[]>([]);
   const [forbiddenChanges, setForbiddenChanges] = useState<readonly string[]>([]);
   const [qualityChecks, setQualityChecks] = useState<readonly string[]>([]);
-  const [exposeProcessesToBuyer, setExposeProcessesToBuyer] = useState(false);
   const [templateStatus, setTemplateStatus] = useState<"draft" | "active">("draft");
   const [zones, setZones] = useState<readonly StoredZone[]>([]);
   const [zonesTouched, setZonesTouched] = useState(false);
@@ -94,7 +93,6 @@ export function MerchantManufacturingPanel({
           setRequiredMaterials(current?.manufacturing_rules.required_materials || []);
           setForbiddenChanges(current?.manufacturing_rules.forbidden_changes || []);
           setQualityChecks(current?.manufacturing_rules.quality_checks || []);
-          setExposeProcessesToBuyer(current?.manufacturing_rules.expose_processes_to_buyer === true);
           setTemplateStatus(current?.status === "active" ? "active" : "draft");
           setZones(current?.manufacturing_rules.design_zones || []);
           setZonesTouched(false);
@@ -154,7 +152,7 @@ export function MerchantManufacturingPanel({
           required_materials: [...requiredMaterials],
           forbidden_changes: [...forbiddenChanges],
           quality_checks: [...qualityChecks],
-          expose_processes_to_buyer: exposeProcessesToBuyer,
+          expose_processes_to_buyer: false,
           ...(zonesTouched || keptZones.length !== zones.length ? { design_zones: keptZones } : {}),
         },
       });
@@ -209,6 +207,7 @@ export function MerchantManufacturingPanel({
             hint={field.hint}
             value={profile[field.key]}
             presets={presets[field.key]}
+            presetGroups={field.key === "process" ? CRAFT_PRESET_GROUPS : undefined}
             craftMode={field.key === "process"}
             onChange={value => setProfile(current => ({ ...current, [field.key]: [...value] }))}
           />
