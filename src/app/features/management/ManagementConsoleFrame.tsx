@@ -1,3 +1,4 @@
+import { managementLogo } from "./managementLogo";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import "./management-console.css";
@@ -64,7 +65,7 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
       <div className="flex items-center justify-between gap-3 px-5 py-4 md:block">
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-700">
-            <img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" className="h-6 w-6 rounded-md object-cover" />
+            <img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" srcSet={managementLogo} className="h-6 w-6 rounded-md object-cover" />
             <span>具象运营管理</span>
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{area}</span>
           </p>

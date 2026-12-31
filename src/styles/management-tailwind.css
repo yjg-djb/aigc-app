@@ -111,6 +111,7 @@
 @source '../app/features/management/UserTrustWorkspace.tsx';
 @source '../app/features/management/ai-experience-client.ts';
 @source '../app/features/management/managementLabels.ts';
+@source '../app/features/management/managementLogo.ts';
 @source '../app/features/management/productLinkApi.ts';
 @source '../app/features/management/storeOnboardingApi.ts';
 @source '../app/features/management/storeQualification.ts';

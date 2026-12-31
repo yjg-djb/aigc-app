@@ -59,7 +59,15 @@ export default defineConfig(({ command, mode }) => {
       rollupOptions: {
         ...(managementBuild ? { input: path.resolve(__dirname, 'management.html') } : {}),
         output: {
+          // Keep management-only pricing panels and collaboration code independently cacheable.
+          ...(managementBuild ? { onlyExplicitManualChunks: true } : {}),
           manualChunks(id) {
+            if (managementBuild) {
+              const source = id.replaceAll('\\', '/')
+              if (/\/features\/catalog\/(?:merchantCommerceRules|MerchantCommerceRulesFields)\.tsx?$/u.test(source)) return 'merchant-pricing'
+              if (/\/features\/catalog\/(?:productReviewCommerce|ProductReviewCommerceSection)\.tsx?$/u.test(source)) return 'review-pricing'
+              if (/\/features\/after-sales\/(?:AfterSalesQueueSection|AfterSalesOperationForm|operationsLabels|operationsCollabClient|operationsContract)\.tsx?$/u.test(source)) return 'after-sales-queue'
+            }
             if (!id.includes('node_modules')) return undefined
             if (id.includes('lucide-react')) return 'icons'
             if (id.includes('react') || id.includes('scheduler')) return 'react-vendor'

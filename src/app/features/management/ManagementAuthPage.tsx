@@ -1,3 +1,4 @@
+import { managementLogo } from "./managementLogo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Loader2, LockKeyhole } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
@@ -66,7 +67,7 @@ export function ManagementAuthPage({ domain, registering = false }: { domain: "s
       <main className={`management-auth management-auth--transition ${internal ? "management-auth--internal" : ""}`}>
         <section className="management-auth__transition-card" aria-label={internal ? "平台管理登录跳转" : "商家中心登录跳转"}>
           <div className="management-auth__logo">
-            <img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" width={68} height={68} draggable={false} />
+            <img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" srcSet={managementLogo} width={68} height={68} draggable={false} />
           </div>
           <h1 ref={title} tabIndex={-1} className="management-auth__transition-title">具象 · 正在安全验证登录…</h1>
           <p role="status" className="management-auth__transition-status">
@@ -87,7 +88,7 @@ export function ManagementAuthPage({ domain, registering = false }: { domain: "s
       <div className="management-auth__layout">
         <section className="management-auth__panel" aria-label={internal ? "平台管理登录" : "店铺账号"}>
           <div className="management-auth__logo">
-            <img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" width={68} height={68} draggable={false} />
+            <img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" srcSet={managementLogo} width={68} height={68} draggable={false} />
           </div>
           <h1 ref={title} tabIndex={-1}>
             {internal ? "具象 · 内部管理" : registering ? "注册店铺账号" : "具象 · 商家中心"}
