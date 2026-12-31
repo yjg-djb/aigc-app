@@ -50,11 +50,13 @@ function publicView(row: Row): AgentAppTaskView {
     reason = row.termination_reason === "input_unavailable" ? "AI_DESIGNER_REFERENCE_UNAVAILABLE" : row.termination_reason;
   }
   if (row.failure_reason) {
-    state = row.status === "failed" ? "failed" : "needs_review";
+    state = "needs_review";
     reason = row.failure_reason === "upstream_failed" ? "AI_AGENT_UPSTREAM_FAILED" : row.failure_reason === "partial_result" ? "AI_DISPLAY_PARTIAL_RESULT_REQUIRES_REVIEW"
       : row.failure_reason === "review_unavailable" ? "AI_AGENT_OUTPUT_REVIEW_UNAVAILABLE"
       : row.agent === "creative" ? "AI_AGENT_CONTENT_REVIEW_REQUIRED" : "AI_DISPLAY_CONTENT_REVIEW_REQUIRED";
   }
+  // An unbound dispatch can end without a failure receipt. Never resume a terminal job.
+  if (row.status === "failed") state = "failed";
   if (state === "completed") reason = null;
   const tryOn = isTryOnIntent(row.job_input?.display_agent) ? captureTryOnIntent(row.job_input.display_agent) : null;
   const assets: AgentAppTaskView["assets"][number][] = [];
