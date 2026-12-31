@@ -28,4 +28,8 @@ export interface ManufacturingConstraints {
   readonly limitations: readonly string[];
   /** Store-measured placement zones (product templates only); absent when the template has none. */
   readonly designZones?: readonly DesignZoneSpec[];
+  /** Whether buyer-facing APP views should display factory process names. Omitted keeps legacy behavior. */
+  readonly exposeProcessesToBuyer?: boolean;
+  /** Optional buyer-friendly display labels keyed by raw or canonical process name. */
+  readonly processDisplayLabels?: Readonly<Record<string, string>>;
 }

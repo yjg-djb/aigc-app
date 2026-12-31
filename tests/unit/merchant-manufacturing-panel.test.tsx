@@ -19,6 +19,9 @@ describe("store manufacturing editor", () => {
     const processes = await screen.findByRole("group", { name: "工艺" });
     fireEvent.click(within(processes).getByRole("button", { name: "添加工艺：激光刻字" }));
     fireEvent.click(within(processes).getByRole("button", { name: "移除工艺：电脑刺绣" }));
+    // Advanced fields (equipment / limitations / quality checks) are collapsed by default.
+    expect(screen.queryByRole("group", { name: "生产限制" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /高级配置（设备 \/ 通用限制 \/ 质检能力）/u }));
     const limits = screen.getByRole("group", { name: "生产限制" });
     fireEvent.change(within(limits).getByRole("textbox", { name: "自定义生产限制" }), { target: { value: "刻字最多 8 个字" } });
     fireEvent.keyDown(within(limits).getByRole("textbox", { name: "自定义生产限制" }), { key: "Enter" });

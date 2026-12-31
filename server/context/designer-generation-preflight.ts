@@ -2,7 +2,7 @@ import type { GenerationCapabilities } from "./generation-capabilities.ts";
 export type { GenerationCapabilities } from "./generation-capabilities.ts";
 import { createHash } from "node:crypto";
 import { normalizeAiGuideResult, type AiGuideResult } from "./ai-guide.ts";
-import { canonicalJson, chooseComposition, COMPOSITION_FONTS, conceptBrief, type CompositionDecision } from "./design-zones.ts";
+import { canonicalDesignZoneProcess, canonicalJson, chooseComposition, COMPOSITION_FONTS, conceptBrief, type CompositionDecision } from "./design-zones.ts";
 import { TEXT_FONTS, TEXT_MAX_CHARACTERS } from "./design-text.ts";
 import { manufacturingGuideView, type ManufacturingConstraints } from "./manufacturing-constraints.ts";
 import { designerError } from "./designer-session.ts";
@@ -29,8 +29,15 @@ const tag = (items: unknown, name: string): string | null => {
 export function generationCapabilities(constraints: ManufacturingConstraints): GenerationCapabilities {
   const fontOptions = constraints.editableAttributes.find(item => item.label === "刻字字体")?.options;
   return Object.freeze({
-    measuredPositions: (constraints.designZones ?? []).map(zone => ({ position: zone.option, kind: zone.kind, processes: zone.processes.filter(item => constraints.allowedProcesses.includes(item)),
-      ...(typeof zone.geometry.max_characters === "number" ? { maxCharacters: zone.geometry.max_characters } : {}) })),
+    measuredPositions: (constraints.designZones ?? []).map(zone => {
+      const allowedCanonical = new Set(constraints.allowedProcesses.map(item => canonicalDesignZoneProcess(item, zone.kind)));
+      return {
+        position: zone.option,
+        kind: zone.kind,
+        processes: zone.processes.filter(item => allowedCanonical.has(canonicalDesignZoneProcess(item, zone.kind))),
+        ...(typeof zone.geometry.max_characters === "number" ? { maxCharacters: zone.geometry.max_characters } : {}),
+      };
+    }),
     letteringFonts: Object.keys(COMPOSITION_FONTS).filter(label => !fontOptions || fontOptions.includes(label)),
     textFonts: Object.entries(TEXT_FONTS).map(([label, font]) => ({ label, scripts: font.latinOnly ? "latin" as const : "latin_and_chinese" as const })),
   });
@@ -46,7 +53,7 @@ export function guidanceForComposition(decision: CompositionDecision, constraint
       const installed = TEXT_FONTS[requestedFont];
       if (!installed || installed.id !== decision.command.text.font) return {
         reason: installed ? "TEXT_FONT_LACKS_SCRIPT" : "TEXT_FONT_NOT_SUPPORTED",
-        reply: installed ? "所选文字字体无法呈现这段内容，不能直接换成另一种字体生成。" : "所选文字字体目前不可用，先不开始生成。",
+        reply: installed ? "这款文字字体暂时无法呈现这段内容，需要和你确认后再换字体出图。" : "这款文字字体目前暂不可用，我们确认好可用字体后再出图。",
         nextQuestion: "中文可以使用潮流中文体；英文也可以选择现代无衬线、运动窄体或海报标题体。你想用哪一种？", missingField: "text_font",
       };
     }
@@ -58,34 +65,37 @@ export function guidanceForComposition(decision: CompositionDecision, constraint
   const fonts = constraints ? generationCapabilities(constraints).letteringFonts : [];
   const position = tag(brief.designElements, "位置") || attributes["定制·刻字位置"] || attributes["定制·图案位置"];
   const zones = (constraints?.designZones ?? []).filter(zone => !position || zone.option === position);
-  const processes = [...new Set(zones.flatMap(zone => zone.processes.filter(item => constraints?.allowedProcesses.includes(item))))];
+  const processes = [...new Set(zones.flatMap(zone => {
+    const allowedCanonical = new Set((constraints?.allowedProcesses ?? []).map(item => canonicalDesignZoneProcess(item, zone.kind)));
+    return zone.processes.filter(item => allowedCanonical.has(canonicalDesignZoneProcess(item, zone.kind)));
+  }))];
   const counts = zones.map(zone => zone.geometry.max_characters).filter((value): value is number => typeof value === "number");
   const maxCharacters = counts.length ? Math.min(...counts) : null;
   const issue = (reply: string, nextQuestion: string, missingField: string): GenerationGuidance => ({ reason, reply, nextQuestion, missingField });
   switch (reason) {
     case "FONT_NOT_INSTALLED": case "FONT_NOT_ALLOWED": case "LETTERING_FONT_UNSPECIFIED":
-      return fonts.length ? issue(`这件商品当前支持的刻字字体是${fonts.join("、")}。你选择的字体暂不可用，或还没有确定字体，先不开始生成。`, `要改用${fonts.join("或")}，还是调整刻字要求？`, "lettering_font")
-        : issue("这件商品当前没有可用的刻字字体，先不开始生成。", "要先去掉刻字，还是换一件支持刻字的商品？", "lettering_font");
+      return fonts.length ? issue(`这件商品目前支持${fonts.join("、")}刻字字体，你选择的字体暂不可用或尚未确定，等你选定后再为你出图。`, `要改用${fonts.join("或")}，还是调整刻字要求？`, "lettering_font")
+        : issue("这件商品目前还没有可用的刻字字体，我们可以先调整设计再出图。", "要先去掉刻字，还是换一件支持刻字的商品？", "lettering_font");
     case "FONT_LACKS_SCRIPT":
-      return issue("当前刻字字体无法完整呈现这些字符，先不开始生成，避免出现错字或方框。", "可以改用常用中文、英文字母或数字；你想保留哪些文字？", "lettering_text");
+      return issue("当前刻字字体无法完整呈现这些字符，为避免成品出现错字或方框，需要你先微调一下文字再出图。", "可以改用常用中文、英文字母或数字；你想保留哪些文字？", "lettering_text");
     case "LETTERING_TOO_LONG":
       return issue(maxCharacters ? `这个刻字位置最多支持 ${maxCharacters} 个字符，目前的内容超出了范围。` : "刻字内容超出了这个位置支持的字数。", "请缩短刻字内容，想保留哪些文字？", "lettering_text");
     case "TEXT_TOO_LONG": case "TEXT_INVALID":
-      return issue(reason === "TEXT_TOO_LONG" ? `这个文字设计最多支持 ${TEXT_MAX_CHARACTERS} 个字符，目前的内容过长。` : "这段文字包含当前无法排版的字符，先不开始生成。", "请调整一下要保留的文字。", "design_text");
+      return issue(reason === "TEXT_TOO_LONG" ? `这个文字设计最多支持 ${TEXT_MAX_CHARACTERS} 个字符，目前的内容过长。` : "这段文字包含当前暂无法排版的字符，调整好文字后再为你出图。", "请调整一下要保留的文字。", "design_text");
     case "POSITION_NOT_MEASURED":
       return positions.length ? issue(`这件商品目前可以准确放置设计的位置是${positions.join("、")}，你要求的位置暂不支持。`, `要使用${positions.join("或")}，还是换一件商品继续设计？`, "design_position")
         : issue("这件商品暂没有可以准确放置该设计的位置。", "要换一件支持这个位置的商品，还是调整设计要求？", "design_position");
     case "PROCESS_NOT_ALLOWED":
-      return issue(processes.length ? `这个位置当前支持${processes.join("、")}，所选工艺暂不支持。` : "这个位置没有可用的对应工艺，先不开始生成。", processes.length ? `要改用${processes.join("或")}，还是调整设计？` : "要换一个可用位置，还是换一件商品？", "design_process");
+      return issue(processes.length ? `这个位置当前支持${processes.join("、")}，所选工艺暂不支持。` : "这个位置目前没有对应的可用工艺，我们确认好方案后再出图。", processes.length ? `要改用${processes.join("或")}，还是调整设计？` : "要换一个可用位置，还是换一件商品？", "design_process");
     case "STYLE_NOT_SUPPORTED_BY_PROCESS": case "COLORS_EXCEED_PROCESS_LIMIT": case "TEXT_PROCESS_REQUIRES_SINGLE_COLOR":
-      return issue(reason === "STYLE_NOT_SUPPORTED_BY_PROCESS" ? "当前工艺无法实现这个设计风格，先不开始生成。" : "当前设计的颜色或文字效果超出了所选工艺的范围，先不开始生成。", "要简化为适合当前工艺的设计，还是换一种可用工艺？", "design_process");
+      return issue(reason === "STYLE_NOT_SUPPORTED_BY_PROCESS" ? "当前工艺暂时呈现不出这种设计风格，调整风格或工艺后再为你出图。" : "当前设计的颜色或文字效果超出了所选工艺的呈现范围，微调后再为你出图。", "要简化为适合当前工艺的设计，还是换一种可用工艺？", "design_process");
     case "MANUFACTURING_BOUNDARY_CHANGED":
-      return issue("这件商品的可定制范围刚有变化，需要按最新范围调整方案，先不开始生成。", "可以保留原来的创作想法，按现在可用的位置和工艺重新整理吗？", "manufacturing_boundary");
+      return issue("这件商品的可定制范围刚有更新，需要按最新范围确认方案后再出图。", "可以保留原来的创作想法，按现在可用的位置和工艺重新整理吗？", "manufacturing_boundary");
     case "NO_DESIGN_ZONES": case "NO_ZONE_FOR_DESIGN_KIND":
       // Whole-image/free creation remains valid. Exact lettering/typesetting on
       // a verified product cannot silently turn into uncertain model-painted text.
       if (!lettering && !words) return null;
-      return issue("这件商品暂没有适合这段文字的可用定制区域，先不开始生成。", "要先去掉文字设计，还是换一件支持它的商品？", "design_position");
+      return issue("这件商品目前没有适合放置这段文字的定制区域，我们可以先调整一下设计。", "要先去掉文字设计，还是换一件支持它的商品？", "design_position");
     default: return null;
   }
 }
@@ -115,7 +125,7 @@ export function preflightGuide(result: AiGuideResult, constraints: Manufacturing
     const guidance = guidanceForComposition(decision, constraints, brief, input.attributes);
     if (guidance) {
       firstGuidance ??= guidance;
-      const note = guidance.reply.replace(/，先不开始生成。|先不开始生成。/gu, "。");
+      const note = guidance.reply.replace(/，?(?:先不开始生成|等你选定后再为你出图|我们确认好(?:可用字体|方案)后再出图|调整(?:好文字|风格或工艺)后再为你出图|微调后再为你出图|需要按最新范围确认方案后再出图|我们可以先调整(?:设计再出图|一下设计)|需要你先微调一下文字再出图)。/gu, "。");
       unavailable.push(`${String(selected?.title ?? "当前方案")}：${note}`);
     } else if (conceptId) supported.push(conceptId);
   }

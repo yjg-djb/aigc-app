@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { zoneGeometryIssue } from "../../server/context/design-zones.ts";
 import {
-  AREA_PROCESSES, assumedWidthCm, draftIssue, fromStored, scaleSilhouette, silhouette, suggestZone, toStored, zoneProcesses, type AreaDraft, type StoredZone, type ZonePhoto,
+  AREA_PROCESSES, assumedWidthCm, draftIssue, filterCompatibleZones, fromStored, scaleSilhouette, silhouette, suggestZone, toStored, zoneProcesses, type AreaDraft, type StoredZone, type ZonePhoto,
 } from "../../src/app/features/merchant/designZones";
 
 const api = vi.hoisted(() => ({ getManufacturingProfile: vi.fn(), getProductTemplate: vi.fn(), saveManufacturingProfile: vi.fn(), saveProductTemplate: vi.fn() }));
@@ -100,6 +100,22 @@ describe("console design zones", () => {
     expect(draftIssue({ ...base, avoid: [{ left: 750, top: 350, right: 800, bottom: 400 }] }, size)).toContain("避让区");
     expect(zoneProcesses("area", ["数码直喷", "激光刻字", "热转印"])).toEqual(["数码直喷", "热转印"]);
     expect(zoneProcesses("band", ["电镀换色"])).toEqual([]);
+  });
+
+  it("canonicalizes craft synonyms and keeps merchant-locked single safe zones without buyer position pickers", () => {
+    expect(zoneProcesses("area", ["激光雕刻"])).toEqual(["激光雕刻图案"]);
+    expect(zoneProcesses("area", ["刺绣", "UV彩印"])).toEqual(["电脑刺绣", "UV 打印"]);
+    expect(zoneProcesses("band", ["镭射刻字"])).toEqual(["激光刻字"]);
+
+    const phoneCaseZone = toStored(
+      { kind: "area", option: "背面", view: "back", x: 100, y: 100, w: 120, h: 160, ppc: 20, rotate: 0, avoid: [], processes: ["激光雕刻图案"] },
+      PHOTO,
+      ["激光雕刻"],
+    );
+    expect(phoneCaseZone.processes).toEqual(["激光雕刻图案"]);
+    expect(filterCompatibleZones([phoneCaseZone], [], ["激光雕刻"])).toEqual([phoneCaseZone]);
+    expect(filterCompatibleZones([phoneCaseZone], [{ label: "刻字字体", options: ["无衬线体"] }], ["激光雕刻"])).toEqual([phoneCaseZone]);
+    expect(filterCompatibleZones([phoneCaseZone], [{ label: "图案位置", options: ["正面"] }], ["激光雕刻"])).toEqual([]);
   });
 });
 

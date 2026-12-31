@@ -121,7 +121,7 @@ export type ProductTemplate = {
   base_model: string;
   fixed_attributes: ProductTemplateAttribute[];
   editable_attributes: ProductTemplateAttribute[];
-  manufacturing_rules: { allowed_processes:string[];required_materials:string[];forbidden_changes:string[];quality_checks:string[];design_zones?:StoredZone[] };
+  manufacturing_rules: { allowed_processes:string[];required_materials:string[];forbidden_changes:string[];quality_checks:string[];expose_processes_to_buyer?:boolean;design_zones?:StoredZone[] };
   status: "draft" | "active" | "archived";
   version: number;
 };

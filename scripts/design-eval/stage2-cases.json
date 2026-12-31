@@ -1059,7 +1059,7 @@
       "id": "unknown-process-name",
       "fixtureId": "phone-case",
       "request": "合成边界测试：unknown-process-name",
-      "process": "UV打印",
+      "process": "未知工艺",
       "briefFixture": {
         "kind": "artwork",
         "motif": "一条山峰线",

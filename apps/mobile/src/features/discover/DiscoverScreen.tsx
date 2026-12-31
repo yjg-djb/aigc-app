@@ -18,6 +18,7 @@ import {
 } from "react-native";
 
 import { zhCN } from "../../shared/messages/zh-CN";
+import { formatMoney } from "../../shared/commerce/money.ts";
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { mobileApiConfiguration } from "../../shared/config/mobileRuntime.ts";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
@@ -146,7 +147,7 @@ function RelatedProductSheet({ items, onCheckout, onCustomize, onOpenProduct }: 
                 <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={touchTargets.compactIconHitSlop} onPress={() => setQuickBuy(undefined)} style={({ pressed }) => [styles.actionClose, pressed && styles.pressed]}><AppIcon color={colors.ink} name="close" size={20} /></Pressable>
               </View>
               <LocalPreviewNotice message={zhCN.boundaries.localCommerce} style={styles.quickBuyBoundary} />
-              <View style={styles.quickBuyCost}><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>购买方式</Text><Text style={styles.quickBuyValue}>购买模板成品</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>定制服务</Text><Text style={styles.quickBuyValue}>¥0</Text></View><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>顺丰配送</Text><Text style={styles.quickBuyValue}>已包含</Text></View></View>
+              <View style={styles.quickBuyCost}><View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>购买方式</Text><Text style={styles.quickBuyValue}>购买模板成品</Text></View>{quickBuy?.customizationFee && quickBuy.customizationFee > 0 ? <View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>定制服务</Text><Text style={styles.quickBuyValue}>{formatMoney(quickBuy.customizationFee)}</Text></View> : null}<View style={styles.quickBuyRow}><Text style={styles.quickBuyLabel}>顺丰配送</Text><Text style={styles.quickBuyValue}>已包含</Text></View></View>
               <View style={styles.quickBuyActions}><Pressable accessibilityRole="button" onPress={() => { if (!quickBuy) return; const id = quickBuy.id; setQuickBuy(undefined); onOpenProduct(id); }} style={styles.quickBuySecondary}><Text style={styles.quickBuySecondaryText}>查看详情</Text></Pressable><Pressable accessibilityHint="打开本地结算演示，不会创建真实订单" accessibilityRole="button" onPress={() => { if (!quickBuy) return; const id = quickBuy.id; setQuickBuy(undefined); onCheckout(id); }} style={styles.quickBuyPrimary}><Text style={styles.quickBuyPrimaryText}>进入结算预览</Text></Pressable></View>
             </ScrollView>
           </SheetSurface>

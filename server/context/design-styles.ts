@@ -7,6 +7,7 @@
  * other products keep the whole-image path unchanged.
  */
 import type { ManufacturingConstraints } from "./manufacturing-constraint-types.ts";
+import { canonicalDesignZoneProcess } from "./manufacturing-process-canonical.ts";
 
 const PRINT = ["数码直喷", "热转印", "UV 打印", "热升华"] as const;
 const SPOT = ["丝网印刷"] as const;
@@ -74,9 +75,12 @@ export function designStyle(name: string | null | undefined): DesignStyle | null
 
 /** Processes an area zone of this product can actually use (zone processes the store still allows). */
 function areaProcesses(value: ManufacturingConstraints): Set<string> {
-  const allowed = new Set(value.allowedProcesses), usable = new Set<string>();
+  const allowed = new Set(value.allowedProcesses.map(process => canonicalDesignZoneProcess(process, "area"))), usable = new Set<string>();
   for (const zone of value.designZones ?? [])
-    if (zone.kind === "area") for (const process of zone.processes) if (allowed.has(process)) usable.add(process);
+    if (zone.kind === "area") for (const process of zone.processes) {
+      const canonical = canonicalDesignZoneProcess(process, "area");
+      if (allowed.has(canonical)) usable.add(canonical);
+    }
   return usable;
 }
 

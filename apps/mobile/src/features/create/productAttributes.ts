@@ -1,4 +1,9 @@
-import type { PublicProductCustomization, PublicProductVariant } from "../../shared/catalog/publicCatalogTypes.ts";
+import type {
+  PublicProductCustomization,
+  PublicProductCustomizationRules,
+  PublicProductVariant,
+} from "../../shared/catalog/publicCatalogTypes.ts";
+import { formatMoney } from "../../shared/commerce/money.ts";
 import { productAttributeCopy } from "../../shared/messages/productAttributes.ts";
 
 export type BasicAttributes = Readonly<Record<string, string>>;
@@ -17,12 +22,32 @@ export type ProductAttributes = {
   readonly variants: readonly BasicAttributes[];
   /** Full merchant SKU rows aligned with `variants`, preserving id, imageUrl, price, and stock. */
   readonly variantRecords?: readonly ProductVariantRecord[];
+  readonly basePrice?: number;
   readonly currency?: string;
   readonly coverUrl?: string | null;
   readonly verifiedByStore?: boolean;
+  readonly customizationRules?: PublicProductCustomizationRules | null;
   /** Store-declared customization choices. Independent of variants: they only tell the designer what to make. */
   readonly customGroups?: readonly AttributeGroup[];
 };
+
+export function effectiveUnitPrice(basePriceYuan: number, rules?: PublicProductCustomizationRules | null): number {
+  if (!Number.isFinite(basePriceYuan)) return basePriceYuan;
+  if (rules && (rules.mode === "fixed" || rules.mode === "realtime") && Number.isSafeInteger(rules.feeMinor) && rules.feeMinor > 0) {
+    return (Math.round(basePriceYuan * 100) + rules.feeMinor) / 100;
+  }
+  return basePriceYuan;
+}
+
+export function formatEffectiveUnitPrice(
+  basePriceYuan: number,
+  currency = "CNY",
+  rules?: PublicProductCustomizationRules | null,
+  fromRange = false,
+): string {
+  const formatted = formatMoney(effectiveUnitPrice(basePriceYuan, rules), currency);
+  return fromRange || rules?.mode === "realtime" ? productAttributeCopy.priceFrom(formatted) : formatted;
+}
 /** Readable to the designer model as-is; within the server's 64-character attribute key bound. */
 export const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
 // Only physical product specifications belong here. Artwork, lettering and

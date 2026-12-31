@@ -217,18 +217,18 @@ describe("Batch 1: Server variant key normalization, craft dedup, no store leaka
     const profile = {
       status: "active",
       materials: ["925 银", "纯棉"],
-      process: ["激光刻字", "激光雕刻", "电脑刺绣", "刺绣", "UV彩印", "UV 打印"],
+      process: ["激光刻字", "镭射刻字", "激光雕刻", "激光雕刻图案", "电脑刺绣", "刺绣", "UV彩印", "UV 打印"],
       limitations: [],
     };
     const noTemplate = resolveManufacturingConstraints({ template: null, profile, category: null });
     expect(noTemplate.source).toBe("store_profile");
-    expect(noTemplate.allowedProcesses).toEqual(["激光刻字", "电脑刺绣", "UV彩印"]);
+    expect(noTemplate.allowedProcesses).toEqual(["激光刻字", "激光雕刻", "电脑刺绣", "UV彩印"]);
     // Buyer-facing APP panel receives null when product has no active template!
     expect(publicCustomizationView(noTemplate)).toBeNull();
 
-    expect(deduplicateManufacturingProcesses(["激光刻字", "激光雕刻", "激光雕刻图案", "刺绣", "电脑刺绣"])).toEqual([
+    expect(deduplicateManufacturingProcesses(["激光刻字", "镭射刻字", "激光雕刻", "激光雕刻图案", "刺绣", "电脑刺绣"])).toEqual([
       "激光刻字",
-      "激光雕刻图案",
+      "激光雕刻",
       "刺绣",
     ]);
 

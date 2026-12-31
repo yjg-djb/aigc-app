@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Boxes, Image as ImageIcon, Loader2, PauseCircle, Pencil, PlayCircle, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Boxes, Check, Image as ImageIcon, Loader2, PauseCircle, Pencil, PlayCircle, Plus, RotateCcw, Sparkles, Trash2, Upload, X } from "lucide-react";
 
 import { CatalogImage } from "../../components/CatalogImage";
+import { InfoTip } from "../../components/InfoTip";
 import {
   SPEC_DIMENSION_MAX_OPTIONS,
   SPEC_OPTION_MAX_WIDTH,
@@ -300,6 +301,10 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
   const [uploadingGroup, setUploadingGroup] = useState<string | null>(null);
   const [form, setForm] = useState<VariantForm>(EMPTY_FORM);
   const [generation, setGeneration] = useState({ axes: defaultAxes(), skuPrefix: product.sku || `SKU-${product.id.slice(0, 8)}`, price: String(product.base_price), stock: "0", lowStockThreshold: "5" });
+  const [inlineDrafts, setInlineDrafts] = useState<Readonly<Record<string, { price?: string; stock?: string }>>>({});
+  const [batchPrice, setBatchPrice] = useState("");
+  const [batchStock, setBatchStock] = useState("");
+
   const locked = product.status === "pending_review" || product.status === "suspended";
   const batchPhotoLocked = locked || product.status === "active";
   const totalStock = useMemo(() => controller.items.reduce((sum, item) => sum + Number(item.stock || 0), 0), [controller.items]);
@@ -327,6 +332,87 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
     const succeeded = editing ? await controller.update(editing, payload) : await controller.create(payload);
     if (succeeded) { setEditing(null); setForm(EMPTY_FORM); setFormOpen(false); }
   };
+
+  const saveInlineRow = async (variant: ProductVariant) => {
+    const draft = inlineDrafts[variant.id];
+    if (!draft) return;
+    const rawPrice = draft.price ?? String(variant.price);
+    const rawStock = draft.stock ?? String(variant.stock);
+    const nextPrice = Number(rawPrice);
+    const nextStock = Number(rawStock);
+    if (rawPrice.trim() === "" || !Number.isFinite(nextPrice) || nextPrice < 0) {
+      controller.reportError("售价须为大于等于 0 的有效数字");
+      return;
+    }
+    if (rawStock.trim() === "" || !Number.isInteger(nextStock) || nextStock < 0) {
+      controller.reportError("库存须为大于等于 0 的整数");
+      return;
+    }
+    const succeeded = await controller.update(variant, {
+      name: variant.name,
+      sku: variant.sku || null,
+      barcode: variant.barcode || null,
+      image_url: variant.image_url || null,
+      price: nextPrice,
+      stock: nextStock,
+      low_stock_threshold: Number(variant.low_stock_threshold ?? 5),
+      weight_grams: variant.weight_grams ?? null,
+      attributes: variant.attributes || {},
+      manufacturing_spec: variant.manufacturing_spec || {},
+    });
+    if (succeeded) {
+      setInlineDrafts(current => {
+        const next = { ...current };
+        delete next[variant.id];
+        return next;
+      });
+    }
+  };
+
+  const applyBatchPrice = async () => {
+    const trimmed = batchPrice.trim();
+    const numeric = Number(trimmed);
+    if (!trimmed || !Number.isFinite(numeric) || numeric < 0) {
+      controller.reportError("批量售价须为大于等于 0 的有效数字");
+      return;
+    }
+    if (controller.batchUpdatePriceOrStock) {
+      const ok = await controller.batchUpdatePriceOrStock(controller.items, { price: numeric }, `统一售价 ¥${numeric}`);
+      if (ok) { setBatchPrice(""); setInlineDrafts({}); }
+    } else {
+      for (const variant of controller.items) {
+        await controller.update(variant, {
+          name: variant.name, sku: variant.sku || null, barcode: variant.barcode || null, image_url: variant.image_url || null,
+          price: numeric, stock: Number(variant.stock), low_stock_threshold: Number(variant.low_stock_threshold ?? 5),
+          weight_grams: variant.weight_grams ?? null, attributes: variant.attributes || {}, manufacturing_spec: variant.manufacturing_spec || {},
+        });
+      }
+      setBatchPrice("");
+    }
+  };
+
+  const applyBatchStock = async () => {
+    const trimmed = batchStock.trim();
+    const numeric = Number(trimmed);
+    if (!trimmed || !Number.isInteger(numeric) || numeric < 0) {
+      controller.reportError("批量库存须为大于等于 0 的整数");
+      return;
+    }
+    if (controller.batchUpdatePriceOrStock) {
+      const ok = await controller.batchUpdatePriceOrStock(controller.items, { stock: numeric }, `统一库存 ${numeric}`);
+      if (ok) { setBatchStock(""); setInlineDrafts({}); }
+    } else {
+      for (const variant of controller.items) {
+        await controller.update(variant, {
+          name: variant.name, sku: variant.sku || null, barcode: variant.barcode || null, image_url: variant.image_url || null,
+          price: Number(variant.price), stock: numeric, low_stock_threshold: Number(variant.low_stock_threshold ?? 5),
+          weight_grams: variant.weight_grams ?? null, attributes: variant.attributes || {}, manufacturing_spec: variant.manufacturing_spec || {},
+        });
+      }
+      setBatchStock("");
+    }
+  };
+
   const uploadVariantPhoto = async (file?: File) => {
     if (!file || uploadingImage) return;
     setUploadingImage(true);
@@ -396,24 +482,71 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
   const validForm = Boolean(form.name.trim()) && form.price.trim() !== "" && Number.isFinite(Number(form.price)) && Number(form.price) >= 0 && form.stock.trim() !== "" && Number.isInteger(Number(form.stock)) && Number(form.stock) >= 0 && !singleFormIssue;
 
   return <section aria-label="商品规格与库存" aria-busy={controller.loading || controller.loadingMore || controller.busy || uploadingImage} className="space-y-4">
-    <section className="rounded-xl bg-slate-900 p-4 text-white">
-      <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-[11px] font-medium text-white/60">当前商品</p><h2 className="mt-1 truncate text-[15px] font-semibold">{product.name}</h2><p className="mt-1 text-[11px] text-white/65">基础售价 ¥{Number(product.base_price).toLocaleString("zh-CN")}</p></div><div className="flex flex-shrink-0 gap-2 text-center"><div className="rounded-lg bg-white/10 px-3 py-2"><p className="text-[15px] font-bold tabular-nums">{controller.items.length}</p><p className="text-[10px] text-white/60">已加载规格</p></div><div className="rounded-lg bg-white/10 px-3 py-2"><p className="text-[15px] font-bold tabular-nums">{totalStock}</p><p className="text-[10px] text-white/60">已加载库存</p></div></div></div>
-      <p className="mt-3 text-[11px] leading-5 text-white/75">颜色、尺码、材质、型号会同步到 APP「市场」选规格与「创作」页基础规格；每个维度最多 {SPEC_DIMENSION_MAX_OPTIONS} 个选项，每项 {SPEC_OPTION_MIN_WIDTH}–{SPEC_OPTION_MAX_WIDTH} 字。调整库存、预警或停用/恢复规格均免审即时生效。</p>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3"><button disabled={locked || controller.busy} onClick={openGeneration} className="flex h-10 items-center justify-center gap-2 rounded-lg bg-white text-[12px] font-semibold text-slate-900 hover:bg-slate-100 disabled:opacity-35"><Sparkles aria-hidden="true" size={14} />批量生成组合</button><button disabled={locked || controller.busy} onClick={openCreate} className="flex h-10 items-center justify-center gap-2 rounded-lg bg-white/10 text-[12px] font-semibold text-white ring-1 ring-white/20 hover:bg-white/15 disabled:opacity-35"><Plus aria-hidden="true" size={14} />新增单个规格</button>{visualPhotoGroups.length > 0 && <button type="button" disabled={batchPhotoLocked || controller.busy || uploadingImage} onClick={() => setBatchPhotoOpen(open => !open)} aria-expanded={batchPhotoOpen} className="col-span-2 flex h-10 items-center justify-center gap-2 rounded-lg bg-white/10 text-[12px] font-semibold text-white ring-1 ring-white/20 hover:bg-white/15 disabled:opacity-35 sm:col-span-1"><ImageIcon aria-hidden="true" size={14} />按{visualPhotoGroups[0]!.axisLabel}批量配图</button>}</div>
-      {product.status === "active" && visualPhotoGroups.length > 0 && (
-        <p className="mt-2 text-[12px] text-white/80">在售商品更换规格图需重新审核，暂不支持直接批量配图。库存和预警仍可单独调整。</p>
-      )}
-    </section>
+    {/* Clean 1-line B&W-slate toolbar (replaces the old giant dark banner) */}
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <h2 className="truncate text-[15px] font-semibold text-slate-900">销售规格与库存</h2>
+        <InfoTip
+          label="规格与库存说明"
+          text={`颜色、尺码、材质、型号会同步到 APP「市场」选规格与「创作」页基础规格；每个维度最多 ${SPEC_DIMENSION_MAX_OPTIONS} 个选项，每项 ${SPEC_OPTION_MIN_WIDTH}–${SPEC_OPTION_MAX_WIDTH} 字。调整库存、预警或停用/恢复规格均免审即时生效。`}
+        />
+        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-700">
+          {controller.items.length} 个规格
+        </span>
+        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-700">
+          库存 {totalStock}
+        </span>
+        <span className="text-[12px] text-slate-500">· {product.name}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={locked || controller.busy}
+          onClick={openGeneration}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-slate-900 px-3.5 text-[12px] font-semibold text-white hover:bg-slate-800 disabled:opacity-35"
+        >
+          <Sparkles aria-hidden="true" size={14} />
+          批量生成组合
+        </button>
+        <button
+          type="button"
+          disabled={locked || controller.busy}
+          onClick={openCreate}
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-35"
+        >
+          <Plus aria-hidden="true" size={14} />
+          新增单个规格
+        </button>
+        {visualPhotoGroups.length > 0 && (
+          <button
+            type="button"
+            disabled={batchPhotoLocked || controller.busy || uploadingImage}
+            onClick={() => setBatchPhotoOpen(open => !open)}
+            aria-expanded={batchPhotoOpen}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 text-[12px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-35"
+          >
+            <ImageIcon aria-hidden="true" size={14} />
+            按{visualPhotoGroups[0]!.axisLabel}批量配图
+          </button>
+        )}
+      </div>
+    </div>
+
+    {product.status === "active" && visualPhotoGroups.length > 0 && (
+      <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[12px] text-slate-600">
+        在售商品更换规格图需重新审核，暂不支持直接批量配图；价格（±20% 内）和库存仍可直接调整。
+      </p>
+    )}
 
     {!batchPhotoLocked && batchPhotoOpen && visualPhotoGroups.length > 0 && (
       <section aria-label="按属性批量同步规格图" className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="mb-3 flex items-start justify-between gap-2">
-          <div>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5">
             <h3 className="text-[14px] font-semibold text-slate-900">按{visualPhotoGroups[0]!.axisLabel}批量同步规格实拍图</h3>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              为每个{visualPhotoGroups[0]!.axisLabel}上传或选用 1 张实拍图，自动同步到该{visualPhotoGroups[0]!.axisLabel}下全部尺码/圈号规格。
-              {controller.hasMore ? "（仅作用于当前已加载规格，如需覆盖更多请先加载下一页）" : ""}
-            </p>
+            <InfoTip
+              label="批量同步规格图"
+              text={`为每个${visualPhotoGroups[0]!.axisLabel}上传或选用 1 张实拍图，自动同步到该${visualPhotoGroups[0]!.axisLabel}下全部尺码/圈号规格。`}
+            />
           </div>
           <button type="button" onClick={() => setBatchPhotoOpen(false)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200" aria-label="关闭批量配图"><X aria-hidden="true" size={14} /></button>
         </div>
@@ -428,20 +561,20 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
                   <p className="truncate text-[13px] font-semibold text-slate-900">{group.value}</p>
                   <p className="text-[11px] text-slate-500">共 {group.variants.length} 个规格 · {group.previewUrl ? `${group.syncedCount}/${group.variants.length} 已用同图` : "尚未配图"}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-slate-900 px-2.5 text-[11px] font-semibold text-white hover:bg-slate-800">
+                    <label className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md bg-slate-900 px-2.5 text-[11px] font-semibold text-white hover:bg-slate-800">
                       <Upload size={12} aria-hidden="true" />
                       {uploadingGroup === group.value ? "同步中..." : "上传并同步"}
                       <input type="file" accept="image/jpeg,image/png,image/webp" disabled={locked || controller.busy || uploadingImage} className="hidden" onChange={event => { void uploadGroupPhoto(group, event.target.files?.[0]); event.currentTarget.value = ""; }} />
                     </label>
                     {group.previewUrl && (
-                      <button type="button" disabled={locked || controller.busy || uploadingImage} onClick={() => void controller.batchUpdateImages(group.variants, null, `${group.axisLabel}：${group.value}`)} className="h-8 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40">清除本组图</button>
+                      <button type="button" disabled={locked || controller.busy || uploadingImage} onClick={() => void controller.batchUpdateImages(group.variants, null, `${group.axisLabel}：${group.value}`)} className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40">清除本组图</button>
                     )}
                   </div>
                 </div>
               </div>
               {productPhotos.length > 0 && (
                 <div className="mt-2.5 border-t border-slate-200/70 pt-2">
-                  <p className="mb-1.5 text-[11px] font-medium text-slate-500">或点选商品图一键同步给「{group.value}」全部规格：</p>
+                  <p className="mb-1.5 text-[11px] font-medium text-slate-500">点选商品图同步给「{group.value}」：</p>
                   <div className="flex flex-wrap gap-1.5">
                     {productPhotos.map((url, index) => (
                       <button key={url} type="button" disabled={locked || controller.busy || uploadingImage} onClick={() => void controller.batchUpdateImages(group.variants, url, `${group.axisLabel}：${group.value}`)} aria-label={`将商品图 ${index + 1} 同步给${group.value}`}
@@ -467,54 +600,53 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
     )}
 
     {generationOpen && <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Sparkles aria-hidden="true" size={16} className="text-slate-700" /><h2 className="text-[15px] font-semibold text-slate-900">批量生成规格组合</h2></div><button disabled={controller.busy} onClick={() => setGenerationOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200" aria-label="关闭规格组合生成器"><X aria-hidden="true" size={15} /></button></div>
+      <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Sparkles aria-hidden="true" size={16} className="text-slate-700" /><h2 className="text-[15px] font-semibold text-slate-900">批量生成规格组合</h2></div><button disabled={controller.busy} onClick={() => setGenerationOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200" aria-label="关闭规格组合生成器"><X aria-hidden="true" size={15} /></button></div>
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         <span className="text-[11px] font-medium text-slate-500">常用组合：</span>
         {QUICK_AXIS_TEMPLATES.map(template => (
-          <button key={template.label} type="button" onClick={() => setGeneration(current => ({ ...current, axes: template.axes() }))} className="h-7 rounded-full border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100">{template.label}</button>
+          <button key={template.label} type="button" onClick={() => setGeneration(current => ({ ...current, axes: template.axes() }))} className="h-7 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100">{template.label}</button>
         ))}
       </div>
-      <div className="space-y-2">{generation.axes.map((axis, index) => <div key={index} className="flex items-end gap-2"><div className="w-24 shrink-0"><TextField label={`属性 ${index + 1}`} value={axis.label} placeholder="颜色" onChange={value => setAxis(index, { label: value })} /></div><div className="min-w-0 flex-1"><TextField label={`${axis.label.trim() || `属性 ${index + 1}`}选项（逗号分隔，最多 ${SPEC_DIMENSION_MAX_OPTIONS} 项，每项 ${SPEC_OPTION_MIN_WIDTH}–${SPEC_OPTION_MAX_WIDTH} 字）`} value={axis.values} placeholder={index === 0 ? "极夜黑，冰川蓝 / 925银，18K金" : "S，M，L / 12号，14号"} onChange={value => setAxis(index, { values: value })} /></div><button type="button" disabled={generation.axes.length <= 1} onClick={() => setGeneration(current => ({ ...current, axes: current.axes.filter((_, position) => position !== index) }))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 disabled:opacity-30" aria-label={`删除属性${axis.label || index + 1}`}><X aria-hidden="true" size={14} /></button></div>)}</div>
-      {generation.axes.length < 3 && <div className="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setGeneration(current => ({ ...current, axes: [...current.axes, { label: "", values: "" }] }))} className="h-8 rounded-lg border border-slate-300 bg-white px-3 text-[11px] font-semibold text-slate-800 hover:bg-slate-50">+ 添加属性</button>
+      <div className="space-y-2">{generation.axes.map((axis, index) => <div key={index} className="flex items-end gap-2"><div className="w-24 shrink-0"><TextField label={`属性 ${index + 1}`} value={axis.label} placeholder="颜色" onChange={value => setAxis(index, { label: value })} /></div><div className="min-w-0 flex-1"><TextField label={`${axis.label.trim() || `属性 ${index + 1}`}选项（逗号分隔，最多 ${SPEC_DIMENSION_MAX_OPTIONS} 项）`} value={axis.values} placeholder={index === 0 ? "极夜黑，冰川蓝 / 925银，18K金" : "S，M，L / 12号，14号"} onChange={value => setAxis(index, { values: value })} /></div><button type="button" disabled={generation.axes.length <= 1} onClick={() => setGeneration(current => ({ ...current, axes: current.axes.filter((_, position) => position !== index) }))} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 disabled:opacity-30" aria-label={`删除属性${axis.label || index + 1}`}><X aria-hidden="true" size={14} /></button></div>)}</div>
+      {generation.axes.length < 3 && <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <button type="button" onClick={() => setGeneration(current => ({ ...current, axes: [...current.axes, { label: "", values: "" }] }))} className="h-8 rounded-md border border-slate-300 bg-white px-3 text-[11px] font-semibold text-slate-800 hover:bg-slate-50">+ 添加属性</button>
         {PRESET_EXTRA_AXES.filter(preset => !generation.axes.some(axis => canonicalVariantKey(axis.label) === canonicalVariantKey(preset))).map(preset => (
-          <button key={preset} type="button" onClick={() => setGeneration(current => current.axes.length < 3 ? ({ ...current, axes: [...current.axes, { label: preset, values: "" }] }) : current)} className="h-8 rounded-full border border-slate-200 bg-slate-50 px-3 text-[11px] font-medium text-slate-700 hover:bg-slate-100">+ {preset}</button>
+          <button key={preset} type="button" onClick={() => setGeneration(current => current.axes.length < 3 ? ({ ...current, axes: [...current.axes, { label: preset, values: "" }] }) : current)} className="h-8 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100">+ {preset}</button>
         ))}
       </div>}
       {generationIssue && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{generationIssue}</p>}
-      <div id="variant-generation-help" aria-live="polite" className="mt-3 rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">{combinations ? <><p className={combinations > 100 ? "font-semibold text-rose-700" : "font-semibold text-slate-900"}>{combinations > 100 ? `共 ${combinations} 个组合，单次最多 100 个，请减少选项` : `将生成 ${combinations} 个规格`}</p><p className="mt-1 break-words">{preview.join("、")}{combinations > preview.length ? " …" : ""}</p><p className="mt-1 text-[11px] text-slate-500">生成后可点单个规格的「编辑规格」为各颜色/材质上传专属实拍图。</p></> : <p>填写属性和选项后，这里会预览全部组合。最多 3 个维度，每个维度最多 {SPEC_DIMENSION_MAX_OPTIONS} 个选项。</p>}</div>
+      <div id="variant-generation-help" aria-live="polite" className="mt-3 rounded-lg bg-slate-50 p-3 text-[11px] leading-5 text-slate-600">{combinations ? <><p className={combinations > 100 ? "font-semibold text-rose-700" : "font-semibold text-slate-900"}>{combinations > 100 ? `共 ${combinations} 个组合，单次最多 100 个，请减少选项` : `将生成 ${combinations} 个规格`}</p><p className="mt-1 break-words">{preview.join("、")}{combinations > preview.length ? " …" : ""}</p></> : <p>填写属性和选项后自动预览组合（最多 3 个维度，每维最多 {SPEC_DIMENSION_MAX_OPTIONS} 项）。</p>}</div>
       <div className="mt-2 grid grid-cols-2 gap-2"><TextField label="规格编码前缀" value={generation.skuPrefix} onChange={value => setGeneration(current => ({ ...current, skuPrefix: value }))} /><TextField label="统一售价（元）" value={generation.price} inputMode="decimal" onChange={value => setGeneration(current => ({ ...current, price: value }))} /><TextField label="初始库存" value={generation.stock} inputMode="numeric" onChange={value => setGeneration(current => ({ ...current, stock: value }))} /><TextField label="低库存阈值" value={generation.lowStockThreshold} inputMode="numeric" onChange={value => setGeneration(current => ({ ...current, lowStockThreshold: value }))} /></div>
       <button disabled={controller.busy || !combinations || combinations > 100 || Boolean(generationIssue)} onClick={() => void generate()} className="mt-3 h-10 w-full rounded-lg bg-slate-900 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40">{controller.busy ? "正在生成..." : "生成全部规格组合"}</button>
     </section>}
 
     {formOpen && <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Boxes aria-hidden="true" size={16} /><h2 className="text-[15px] font-semibold text-slate-900">{editing ? "编辑规格" : "新增规格"}</h2></div><button disabled={controller.busy || uploadingImage} onClick={() => setFormOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200" aria-label="关闭规格表单"><X aria-hidden="true" size={15} /></button></div>
+      <div className="mb-3 flex items-center justify-between"><div className="flex items-center gap-2"><Boxes aria-hidden="true" size={16} /><h2 className="text-[15px] font-semibold text-slate-900">{editing ? "编辑规格" : "新增规格"}</h2></div><button disabled={controller.busy || uploadingImage} onClick={() => setFormOpen(false)} className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500 hover:bg-slate-200" aria-label="关闭规格表单"><X aria-hidden="true" size={15} /></button></div>
       <div className="mb-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="h-[72px] w-[72px] flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
-            {form.imageUrl ? <CatalogImage src={form.imageUrl} alt="规格实拍图预览" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col items-center justify-center gap-1 text-slate-400"><ImageIcon size={18} aria-hidden="true" /><span className="text-[10px]">未设规格图</span></div>}
+          <div className="h-[68px] w-[68px] flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white">
+            {form.imageUrl ? <CatalogImage src={form.imageUrl} alt="规格实拍图预览" className="h-full w-full object-cover" /> : <div className="flex h-full flex-col items-center justify-center gap-1 text-slate-400"><ImageIcon size={16} aria-hidden="true" /><span className="text-[10px]">未设图</span></div>}
           </div>
           <div className="min-w-0 flex-1 space-y-2">
-            <div>
-              <p className="text-[12px] font-semibold text-slate-900">规格实拍图（推荐为各颜色/材质上传对应图片）</p>
-              <p className="text-[11px] text-slate-500">买家在 APP「创作」页切换此规格时，将实时展示对应实拍底图。</p>
+            <div className="flex items-center gap-1.5">
+              <p className="text-[12px] font-semibold text-slate-900">规格实拍图</p>
+              <InfoTip label="规格实拍图" text="推荐为各颜色/材质上传对应实拍图，买家在 APP 切换规格时会实时展示对应底图。" />
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-[12px] font-semibold text-white hover:bg-slate-800">
+              <label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-slate-900 px-3 text-[12px] font-semibold text-white hover:bg-slate-800">
                 <Upload size={13} aria-hidden="true" />
                 {uploadingImage ? "正在上传..." : "上传规格图"}
                 <input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploadingImage || controller.busy} className="hidden" onChange={event => { void uploadVariantPhoto(event.target.files?.[0]); event.currentTarget.value = ""; }} />
               </label>
-              {form.imageUrl && <button type="button" onClick={() => update("imageUrl", "")} className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-[12px] font-medium text-slate-600 hover:bg-slate-100">清除规格图</button>}
+              {form.imageUrl && <button type="button" onClick={() => update("imageUrl", "")} className="h-8 rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-600 hover:bg-slate-100">清除规格图</button>}
             </div>
           </div>
         </div>
-        {productPhotos.length > 0 && <div className="mt-2.5 border-t border-slate-200/70 pt-2.5">
-          <p className="mb-1.5 text-[11px] font-medium text-slate-500">或从当前商品图集快速选用：</p>
+        {productPhotos.length > 0 && <div className="mt-2.5 border-t border-slate-200/70 pt-2">
           <div className="flex flex-wrap gap-1.5">
             {productPhotos.map((url, index) => (
               <button key={url} type="button" onClick={() => update("imageUrl", url)} aria-label={`选用商品图 ${index + 1}`}
-                className={`h-11 w-11 overflow-hidden rounded-lg bg-white ring-2 transition ${form.imageUrl === url ? "ring-slate-900" : "ring-transparent hover:ring-slate-300"}`}>
+                className={`h-10 w-10 overflow-hidden rounded-md bg-white ring-2 transition ${form.imageUrl === url ? "ring-slate-900" : "ring-transparent hover:ring-slate-300"}`}>
                 <CatalogImage src={url} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
@@ -523,13 +655,12 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
       </div>
       <div className="grid grid-cols-2 gap-2.5">
         <div className="col-span-2"><TextField label="规格名称（必填）" value={form.name} onChange={value => update("name", value)} placeholder="如 冰川蓝 / 防水尼龙 / M" /></div>
-        <div className="col-span-2"><TextField label="规格编码" value={form.sku} onChange={value => update("sku", value)} placeholder="选填，可留空" /></div>
+        <TextField label="规格编码" value={form.sku} onChange={value => update("sku", value)} placeholder="选填，可留空" />
         <TextField label="条码" value={form.barcode} onChange={value => update("barcode", value)} />
-        <TextField label="规格图片地址" value={form.imageUrl} onChange={value => update("imageUrl", value)} placeholder="https://" />
-        <TextField label="颜色" value={form.color} onChange={value => update("color", value)} placeholder="如 极夜黑 / 冰川蓝（1–6 字）" />
-        <TextField label="材质" value={form.material} onChange={value => update("material", value)} placeholder="如 925银 / 18K金（1–6 字）" />
-        <TextField label="尺码" value={form.size} onChange={value => update("size", value)} placeholder="如 S / M / L / 14号（1–6 字）" />
-        <TextField label="型号" value={form.model} onChange={value => update("model", value)} placeholder="如 iPhone 16（1–6 字）" />
+        <TextField label="颜色" value={form.color} onChange={value => update("color", value)} placeholder="如 极夜黑（1–6 字）" />
+        <TextField label="材质" value={form.material} onChange={value => update("material", value)} placeholder="如 925银（1–6 字）" />
+        <TextField label="尺码" value={form.size} onChange={value => update("size", value)} placeholder="如 S / M / 14号" />
+        <TextField label="型号" value={form.model} onChange={value => update("model", value)} placeholder="如 iPhone 16" />
         <TextField label="销售价格（元）" value={form.price} inputMode="decimal" onChange={value => update("price", value)} />
         <TextField label="库存数量" value={form.stock} inputMode="numeric" onChange={value => update("stock", value)} />
         <TextField label="低库存阈值" value={form.lowStockThreshold} inputMode="numeric" onChange={value => update("lowStockThreshold", value)} />
@@ -537,64 +668,228 @@ export function MerchantProductVariantManager({ product, onChanged }: { product:
       </div>
       <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
         <div className="flex items-center justify-between gap-2">
-          <div>
+          <div className="flex items-center gap-1.5">
             <p className="text-[12px] font-semibold text-slate-900">其他销售规格属性（选填）</p>
-            <p className="text-[11px] text-slate-500">如 版型、款式、圈号等，每项值 {SPEC_OPTION_MIN_WIDTH}–{SPEC_OPTION_MAX_WIDTH} 字，保存后会同步到 APP「创作」页基础规格。</p>
+            <InfoTip label="扩展规格属性" text={`如版型、款式、圈号等，每项 ${SPEC_OPTION_MIN_WIDTH}–${SPEC_OPTION_MAX_WIDTH} 字，保存后同步到 APP。`} />
           </div>
-          <button type="button" onClick={() => update("extraAttributes", [...form.extraAttributes, { key: "", value: "" }])} className="h-8 flex-shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">+ 添加属性</button>
+          <button type="button" onClick={() => update("extraAttributes", [...form.extraAttributes, { key: "", value: "" }])} className="h-8 shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-100">+ 添加属性</button>
         </div>
         {form.extraAttributes.length > 0 && <div className="mt-2 space-y-2">
           {form.extraAttributes.map((row, index) => (
             <div key={index} className="flex items-center gap-2">
               <input aria-label={`扩展属性名 ${index + 1}`} value={row.key} placeholder="属性名（如 版型）" onChange={event => update("extraAttributes", form.extraAttributes.map((item, pos) => pos === index ? { ...item, key: event.target.value } : item))} className="h-9 w-28 rounded-lg border border-slate-200 bg-white px-2.5 text-[12px] outline-none focus:border-slate-400" />
               <input aria-label={`扩展属性值 ${index + 1}`} value={row.value} placeholder="属性值（1–6 字）" onChange={event => update("extraAttributes", form.extraAttributes.map((item, pos) => pos === index ? { ...item, value: event.target.value } : item))} className="h-9 min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-[12px] outline-none focus:border-slate-400" />
-              <button type="button" aria-label={`删除扩展属性 ${index + 1}`} onClick={() => update("extraAttributes", form.extraAttributes.filter((_, pos) => pos !== index))} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-rose-50 hover:text-rose-700"><X size={13} aria-hidden="true" /></button>
+              <button type="button" aria-label={`删除扩展属性 ${index + 1}`} onClick={() => update("extraAttributes", form.extraAttributes.filter((_, pos) => pos !== index))} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-rose-50 hover:text-rose-700"><X size={13} aria-hidden="true" /></button>
             </div>
           ))}
         </div>}
       </div>
       {singleFormIssue && <p role="alert" className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-[12px] font-medium text-rose-700">{singleFormIssue}</p>}
-      <p className="mt-2 text-[11px] leading-4 text-slate-500">更新和删除会校验当前规格版本；若另一端已修改，刷新后重新保存即可。</p>
       <button disabled={controller.busy || uploadingImage || !validForm} onClick={() => void save()} className="mt-3 h-10 w-full rounded-lg bg-slate-900 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40">{controller.busy ? "正在保存..." : editing ? "保存规格与库存" : "添加规格"}</button>
     </section>}
 
     {controller.notice && <p role={controller.notice.kind} aria-live={controller.notice.kind === "alert" ? "assertive" : "polite"} aria-atomic="true" className={`rounded-lg px-3 py-2.5 text-center text-[12px] font-medium ${controller.notice.kind === "alert" ? "border border-rose-200 bg-rose-50 text-rose-700" : "border border-emerald-200 bg-emerald-50 text-emerald-700"}`}>{controller.notice.text}</p>}
+
+    {/* One-click batch fill 同价 / 同库存 */}
+    {!controller.loading && !controller.error && controller.items.length > 0 && !locked && (
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[12px] font-semibold text-slate-700">快速批量填充</span>
+          <InfoTip label="快速批量填充" text="一键将统一售价或库存应用到当前已加载的全部规格，也可直接在下方表格行内改价改库存。" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5">
+            <input
+              aria-label="批量统一售价"
+              value={batchPrice}
+              onChange={event => setBatchPrice(event.target.value)}
+              inputMode="decimal"
+              placeholder="统一售价（元）"
+              className="h-8 w-28 rounded-md border border-slate-200 bg-white px-2.5 text-[12px] text-slate-900 outline-none focus:border-slate-400"
+            />
+            <button
+              type="button"
+              disabled={controller.busy || !batchPrice.trim()}
+              onClick={() => void applyBatchPrice()}
+              className="h-8 shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+            >
+              应用同价
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <input
+              aria-label="批量统一库存"
+              value={batchStock}
+              onChange={event => setBatchStock(event.target.value)}
+              inputMode="numeric"
+              placeholder="统一库存"
+              className="h-8 w-24 rounded-md border border-slate-200 bg-white px-2.5 text-[12px] text-slate-900 outline-none focus:border-slate-400"
+            />
+            <button
+              type="button"
+              disabled={controller.busy || !batchStock.trim()}
+              onClick={() => void applyBatchStock()}
+              className="h-8 shrink-0 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-40"
+            >
+              应用同库存
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
     {controller.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-12 text-[12px] font-medium text-slate-500"><Loader2 aria-hidden="true" size={17} className="animate-spin" />正在读取规格库存</div>
       : controller.error ? <div role="alert" className="rounded-xl border border-rose-200 bg-white px-4 py-10 text-center"><p className="text-[12px] font-medium text-rose-700">{controller.error}</p><button onClick={() => void controller.reload()} className="mt-3 h-10 rounded-lg bg-slate-900 px-5 text-[12px] font-semibold text-white">重试读取规格</button></div>
-      : controller.items.length === 0 ? <section className="rounded-xl border border-slate-200 bg-white py-12 text-center"><Boxes aria-hidden="true" size={27} className="mx-auto mb-3 text-slate-300" /><p className="text-[13px] font-semibold text-slate-700">还没有商品规格</p><p className="mt-1 text-[12px] text-slate-500">可先添加颜色、材质、尺码、型号、实拍图和库存</p></section>
-      : <div className="grid gap-3 xl:grid-cols-2">{controller.items.map(variant => {
-        const attributeEntries = Object.entries(variant.attributes || {}).filter(([, value]) => Boolean(String(value).trim()));
-        const paused = variant.manufacturing_spec?.sale_paused === true;
-        const previewSrc = variant.image_url || product.cover_url;
-        return <article key={variant.id} className={`rounded-xl border bg-white p-3.5 ${paused ? "border-amber-200 bg-amber-50/20" : "border-slate-200"}`}>
-          <div className="flex items-start gap-3">
-            <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
-              {previewSrc ? <CatalogImage src={previewSrc} alt={variant.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={18} className="text-slate-300" aria-hidden="true" /></div>}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <h3 className="truncate text-[13px] font-semibold text-slate-900">{variant.name}</h3>
-                  <span className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${paused ? "bg-amber-100 text-amber-800" : variant.stock > 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{paused ? "已停用" : variant.stock > 0 ? "有货" : "缺货"}</span>
-                </div>
-                <p className="flex-shrink-0 text-[14px] font-bold tabular-nums text-slate-900">¥{Number(variant.price).toLocaleString("zh-CN")}</p>
-              </div>
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500">
-                <span className="truncate">{variant.sku || "未设置编码"} · {variant.image_url ? "独立规格图" : "沿用主图"}</span>
-                <span className="font-semibold text-slate-700 tabular-nums">库存 {variant.stock}</span>
-              </div>
-              {attributeEntries.length > 0 && <div className="mt-1.5 flex flex-wrap gap-1">
-                {attributeEntries.map(([key, value]) => <span key={key} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">{displayVariantKeyLabel(key)}：{value}</span>)}
-              </div>}
-            </div>
+      : controller.items.length === 0 ? <section className="rounded-xl border border-slate-200 bg-white py-10 text-center"><Boxes aria-hidden="true" size={26} className="mx-auto mb-2 text-slate-300" /><p className="text-[13px] font-semibold text-slate-700">还没有商品规格</p><p className="mt-1 text-[12px] text-slate-500">点击上方「批量生成组合」或「新增单个规格」开始配置</p></section>
+      : <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table className="w-full min-w-[740px] text-left text-[13px]">
+          <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" className="px-4 py-2.5">规格与属性</th>
+              <th scope="col" className="px-3 py-2.5">状态</th>
+              <th scope="col" className="px-3 py-2.5 text-right">售价（元）</th>
+              <th scope="col" className="px-3 py-2.5 text-right">库存</th>
+              <th scope="col" className="px-4 py-2.5 text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {controller.items.map(variant => {
+              const attributeEntries = Object.entries(variant.attributes || {}).filter(([, value]) => Boolean(String(value).trim()));
+              const paused = variant.manufacturing_spec?.sale_paused === true;
+              const previewSrc = variant.image_url || product.cover_url;
+              const rowDraft = inlineDrafts[variant.id];
+              const priceValue = rowDraft?.price ?? String(variant.price);
+              const stockValue = rowDraft?.stock ?? String(variant.stock);
+              const dirty = (rowDraft?.price !== undefined && rowDraft.price !== String(variant.price))
+                || (rowDraft?.stock !== undefined && rowDraft.stock !== String(variant.stock));
+
+              return (
+                <tr key={variant.id} className={paused ? "bg-amber-50/25" : "hover:bg-slate-50/60"}>
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-3">
+                      <div className="h-11 w-11 flex-shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100">
+                        {previewSrc ? <CatalogImage src={previewSrc} alt={variant.name} className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center"><ImageIcon size={16} className="text-slate-300" aria-hidden="true" /></div>}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">{variant.name}</p>
+                        <p className="text-[11px] text-slate-500">{variant.sku || "未设编码"} · {variant.image_url ? "独立规格图" : "沿用主图"}</p>
+                        {attributeEntries.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {attributeEntries.map(([key, value]) => (
+                              <span key={key} className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                                {displayVariantKeyLabel(key)}：{value}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className={`inline-flex rounded-md px-2 py-0.5 text-[11px] font-semibold ${paused ? "bg-amber-100 text-amber-800" : variant.stock > 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
+                      {paused ? "已停用" : variant.stock > 0 ? "有货" : "缺货"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5 text-right">
+                    <input
+                      aria-label={`${variant.name} 售价`}
+                      value={priceValue}
+                      disabled={locked || controller.busy || !variant.updated_at}
+                      inputMode="decimal"
+                      onChange={event => setInlineDrafts(cur => ({ ...cur, [variant.id]: { ...cur[variant.id], price: event.target.value } }))}
+                      onKeyDown={event => { if (event.key === "Enter" && dirty) { event.preventDefault(); void saveInlineRow(variant); } }}
+                      className="h-8 w-24 rounded-md border border-slate-200 bg-white px-2 text-right text-[12px] font-semibold tabular-nums text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-50 disabled:opacity-60"
+                    />
+                  </td>
+                  <td className="px-3 py-2.5 text-right">
+                    <input
+                      aria-label={`${variant.name} 库存`}
+                      value={stockValue}
+                      disabled={locked || controller.busy || !variant.updated_at}
+                      inputMode="numeric"
+                      onChange={event => setInlineDrafts(cur => ({ ...cur, [variant.id]: { ...cur[variant.id], stock: event.target.value } }))}
+                      onKeyDown={event => { if (event.key === "Enter" && dirty) { event.preventDefault(); void saveInlineRow(variant); } }}
+                      className="h-8 w-20 rounded-md border border-slate-200 bg-white px-2 text-right text-[12px] font-semibold tabular-nums text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-50 disabled:opacity-60"
+                    />
+                  </td>
+                  <td className="px-4 py-2.5">
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
+                      {dirty && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={controller.busy}
+                            aria-label={`保存 ${variant.name} 价格与库存`}
+                            onClick={() => void saveInlineRow(variant)}
+                            className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-slate-900 px-2.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                          >
+                            <Check size={12} aria-hidden="true" />
+                            保存
+                          </button>
+                          <button
+                            type="button"
+                            disabled={controller.busy}
+                            aria-label={`重置 ${variant.name}`}
+                            onClick={() => setInlineDrafts(cur => { const next = { ...cur }; delete next[variant.id]; return next; })}
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-50"
+                          >
+                            <RotateCcw size={12} aria-hidden="true" />
+                          </button>
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        disabled={locked || controller.busy || !variant.updated_at}
+                        onClick={() => openEdit(variant)}
+                        className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-35"
+                      >
+                        <Pencil aria-hidden="true" size={12} />
+                        编辑规格
+                      </button>
+                      <button
+                        type="button"
+                        disabled={locked || controller.busy || !variant.updated_at}
+                        onClick={() => void toggleSalePause(variant)}
+                        className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2.5 text-[11px] font-medium disabled:opacity-35 ${paused ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-amber-50 text-amber-800 hover:bg-amber-100"}`}
+                      >
+                        {paused ? <><PlayCircle aria-hidden="true" size={12} />恢复售卖</> : <><PauseCircle aria-hidden="true" size={12} />停用规格</>}
+                      </button>
+                      {canDeleteVariants && (
+                        <button
+                          type="button"
+                          disabled={locked || controller.busy || !variant.updated_at}
+                          onClick={() => void remove(variant)}
+                          className="inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-rose-50 px-2.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-40"
+                        >
+                          <Trash2 aria-hidden="true" size={12} />
+                          删除
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>}
+
+    {!controller.loading && !controller.error && controller.items.length > 0 && (
+      <div className="space-y-2 text-center">
+        {controller.continuationError ? (
+          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-[12px] font-medium text-rose-700">
+            <p>{controller.continuationError}</p>
+            <button onClick={() => void controller.loadMore()} className="mt-2 h-9 rounded-lg border border-rose-200 bg-white px-5 text-[12px] font-medium text-rose-700">重试加载下一页规格</button>
           </div>
-          <div className={`mt-3 grid gap-2 ${canDeleteVariants ? "grid-cols-3" : "grid-cols-2"}`}>
-            <button disabled={locked || controller.busy || !variant.updated_at} onClick={() => openEdit(variant)} className="flex h-9 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white text-[11px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-35"><Pencil aria-hidden="true" size={12} />编辑规格</button>
-            <button disabled={locked || controller.busy || !variant.updated_at} onClick={() => void toggleSalePause(variant)} className={`flex h-9 items-center justify-center gap-1 rounded-lg text-[11px] font-medium disabled:opacity-35 ${paused ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>{paused ? <><PlayCircle aria-hidden="true" size={12} />恢复售卖</> : <><PauseCircle aria-hidden="true" size={12} />停用规格</>}</button>
-            {canDeleteVariants && <button disabled={locked || controller.busy || !variant.updated_at} onClick={() => void remove(variant)} className="flex h-9 items-center justify-center gap-1 rounded-lg bg-rose-50 text-[11px] font-medium text-rose-700 disabled:opacity-40"><Trash2 aria-hidden="true" size={12} />删除</button>}
-          </div>
-        </article>;
-      })}</div>}
-    {!controller.loading && !controller.error && controller.items.length > 0 && <div className="space-y-2 text-center">{controller.continuationError ? <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-3 text-[12px] font-medium text-rose-700"><p>{controller.continuationError}</p><button onClick={() => void controller.loadMore()} className="mt-2 h-9 rounded-lg border border-rose-200 bg-white px-5 text-[12px] font-medium text-rose-700">重试加载下一页规格</button></div> : controller.hasMore && <button disabled={controller.loadingMore} onClick={() => void controller.loadMore()} className="h-10 w-full rounded-lg border border-slate-200 bg-white text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">{controller.loadingMore ? "正在加载更多规格..." : "加载更多规格"}</button>}<p role="status" aria-live="polite" aria-atomic="true" className="text-[11px] text-slate-500">{controller.loadingMore ? "正在加载下一页规格" : controller.hasMore ? `已加载 ${controller.items.length} 个规格，可继续加载` : `已加载全部 ${controller.items.length} 个规格`}</p></div>}
+        ) : controller.hasMore && (
+          <button disabled={controller.loadingMore} onClick={() => void controller.loadMore()} className="h-9 w-full rounded-lg border border-slate-200 bg-white text-[12px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+            {controller.loadingMore ? "正在加载更多规格..." : "加载更多规格"}
+          </button>
+        )}
+        <p role="status" aria-live="polite" aria-atomic="true" className="text-[11px] text-slate-500">
+          {controller.loadingMore ? "正在加载下一页规格" : controller.hasMore ? `已加载 ${controller.items.length} 个规格，可继续加载` : `已加载全部 ${controller.items.length} 个规格`}
+        </p>
+      </div>
+    )}
   </section>;
 }

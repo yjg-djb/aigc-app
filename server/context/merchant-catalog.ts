@@ -1,4 +1,5 @@
-import { designZones, zoneGeometryIssue } from "./design-zones.ts";
+import { canonicalDesignZoneProcess, designZones, zoneGeometryIssue } from "./design-zones.ts";
+import { canonicalCraftKey, declaredPositionOptions } from "./manufacturing-process-canonical.ts";
 import { createHash } from "node:crypto";
 import { requireTrustUuid, validateUnifiedSocialCreditCode } from "./trust-governance.ts";
 
@@ -153,6 +154,10 @@ export interface ManufacturingRules {
   readonly quality_checks: readonly string[];
   /** Store-measured placement zones (see design-zones.ts). Omitted on save = keep the stored zones. */
   readonly design_zones?: readonly Readonly<Record<string,unknown>>[];
+  /** Whether buyer-facing APP views should show factory process names. */
+  readonly expose_processes_to_buyer?: boolean;
+  /** Optional buyer-friendly display labels keyed by raw or canonical process name. */
+  readonly process_display_labels?: Readonly<Record<string,string>>;
 }
 
 export interface ProductTemplate {
@@ -516,26 +521,69 @@ function normalizeAttributes(value: unknown,label: string,prefix: string): reado
   return items;
 }
 
-/** Zones are all-or-nothing: each must be well formed, sit at one of the template's options and use its processes. */
+function normalizeExposeProcessesToBuyer(value: unknown): { expose_processes_to_buyer?: boolean } {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== "boolean") throw merchantCatalogError("是否向买家展示工艺必须为布尔值",400,"MERCHANT_INPUT_INVALID");
+  return { expose_processes_to_buyer: value };
+}
+
+function normalizeProcessDisplayLabels(value: unknown): { process_display_labels?: Readonly<Record<string,string>> } {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== "object" || Array.isArray(value)) throw merchantCatalogError("工艺展示名称映射格式无效",400,"MERCHANT_INPUT_INVALID");
+  const entries = Object.entries(value as Record<string,unknown>);
+  if (entries.length > 30) throw merchantCatalogError("工艺展示名称映射最多 30 项",400,"MERCHANT_LIST_INVALID");
+  const result: Record<string,string> = {};
+  for (const [rawKey,rawLabel] of entries) {
+    const key = String(rawKey ?? "").trim();
+    const label = String(rawLabel ?? "").trim();
+    if (!key || key.length > 80 || !label || label.length > 80
+      || [...key].some(ch => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)
+      || [...label].some(ch => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) {
+      throw merchantCatalogError("工艺展示名称映射每项长度须为 1-80 个有效字符",400,"MERCHANT_INPUT_INVALID");
+    }
+    result[key] = label;
+  }
+  return Object.keys(result).length ? { process_display_labels: Object.freeze(result) } : {};
+}
+
+function profileSupportsProcess(profileProcesses: readonly string[], candidate: string): boolean {
+  if (profileProcesses.includes(candidate)) return true;
+  const candidateKey = canonicalCraftKey(candidate);
+  return Boolean(candidateKey) && profileProcesses.some(item => canonicalCraftKey(item) === candidateKey);
+}
+
+/** Zones are all-or-nothing: each must be well formed, sit at one of the template's options (when a position selector is declared) and use its processes. */
 function templateZones(value: unknown,editable: readonly ProductTemplateAttribute[],processesSource: unknown): { design_zones?: readonly Readonly<Record<string,unknown>>[] } {
   if (value===undefined || value===null) return {};
   if (!Array.isArray(value) || value.length>12) throw merchantCatalogError("设计区域最多 12 个",400,"TEMPLATE_DESIGN_ZONES_INVALID");
-  const options=new Set(editable.flatMap(item=>item.options ?? [])),processes=new Set(uniqueList(processesSource,"可用工艺"));
-  const seen=new Set<string>();
+  const allowedProcesses=uniqueList(processesSource,"可用工艺");
+  const parsed: Array<{ raw: Record<string,unknown>; zone: ReturnType<typeof designZones>[number] }> = [];
   for (const item of value) {
     const source=item && typeof item==="object" && !Array.isArray(item) ? item as Record<string,unknown> : {};
     const issue=zoneGeometryIssue(source);
     if (issue) throw merchantCatalogError(`设计区域「${String(source.option ?? "")}」的 ${issue} 不符合要求，请在区域编辑器里重新调整`,400,"TEMPLATE_DESIGN_ZONES_INVALID");
     const zone=designZones([item])[0];
     if (!zone) throw merchantCatalogError(`设计区域「${String(source.option ?? "")}」的照片需来自平台图库并已校验`,400,"TEMPLATE_DESIGN_ZONES_INVALID");
+    parsed.push({ raw: source, zone });
+  }
+  const positionOptions=declaredPositionOptions(editable,parsed.map(entry=>entry.zone.option));
+  const seen=new Set<string>();
+  const normalizedZones: Readonly<Record<string,unknown>>[] = [];
+  for (const { raw, zone } of parsed) {
     const key=`${zone.kind}:${zone.option}`;
-    if (!options.has(zone.option) || zone.processes.some(process=>!processes.has(process)) || seen.has(key)) {
+    const canonicalAllowed=new Set(allowedProcesses.map(process=>canonicalDesignZoneProcess(process,zone.kind)));
+    if ((positionOptions && !positionOptions.has(zone.option))
+      || zone.processes.some(process=>!canonicalAllowed.has(canonicalDesignZoneProcess(process,zone.kind)))
+      || seen.has(key)) {
       throw merchantCatalogError("设计区域需使用模板的可选位置与可用工艺，且每个位置只能有一个区域",400,"TEMPLATE_DESIGN_ZONES_INVALID");
     }
     seen.add(key);
+    const cloned = JSON.parse(JSON.stringify(raw)) as Record<string,unknown>;
+    cloned.processes = [...zone.processes];
+    normalizedZones.push(Object.freeze(cloned));
   }
   // An explicit empty list clears the stored zones; an omitted key keeps them (see saveProductTemplate).
-  return { design_zones:Object.freeze(value.map(item=>Object.freeze(JSON.parse(JSON.stringify(item)) as Record<string,unknown>))) };
+  return { design_zones:Object.freeze(normalizedZones) };
 }
 
 export function normalizeProductTemplate(body: Record<string,unknown>,product: ManagedProduct,profile: ManufacturingProfile | null) {
@@ -549,6 +597,8 @@ export function normalizeProductTemplate(body: Record<string,unknown>,product: M
     forbidden_changes:uniqueList(rulesSource.forbidden_changes ?? rulesSource.forbiddenChanges,"禁止变更"),
     quality_checks:uniqueList(rulesSource.quality_checks ?? rulesSource.qualityChecks,"质检要求"),
     ...templateZones(rulesSource.design_zones ?? rulesSource.designZones,editable,rulesSource.allowed_processes ?? rulesSource.allowedProcesses),
+    ...normalizeExposeProcessesToBuyer(rulesSource.expose_processes_to_buyer ?? rulesSource.exposeProcessesToBuyer),
+    ...normalizeProcessDisplayLabels(rulesSource.process_display_labels ?? rulesSource.processDisplayLabels),
   };
   const rawBaseModel = body.base_model ?? body.baseModel;
   const baseModelInput = typeof rawBaseModel === "string" && rawBaseModel.trim() ? rawBaseModel : product.name;
@@ -564,7 +614,7 @@ export function normalizeProductTemplate(body: Record<string,unknown>,product: M
     if (fixed.some(item=>!item.value) || editable.some(item=>!item.options?.length)) throw merchantCatalogError("固定属性需填写边界，可编辑属性需填写选项",400,"TEMPLATE_ATTRIBUTES_INCOMPLETE");
     const fixedLabels=new Set(fixed.map(item=>item.label));
     if (editable.some(item=>fixedLabels.has(item.label))) throw merchantCatalogError("固定属性与可编辑属性不能重名",400,"TEMPLATE_ATTRIBUTE_CONFLICT");
-    if (rules.allowed_processes.some(item=>!profile.process.includes(item)) || rules.required_materials.some(item=>!profile.materials.includes(item))) {
+    if (rules.allowed_processes.some(item=>!profileSupportsProcess(profile.process,item)) || rules.required_materials.some(item=>!profile.materials.includes(item))) {
       throw merchantCatalogError("模板使用了制造档案未声明的工艺或材料",409,"TEMPLATE_PROFILE_MISMATCH");
     }
   }
@@ -578,7 +628,7 @@ export function evaluateManufacturingBinding(product: ManagedProduct,profile: Ma
   if (!profile || profile.status!=="active") issues.push({ code:"PROFILE_NOT_ACTIVE",message:"制造档案未启用" });
   if (!template || template.status!=="active") issues.push({ code:"TEMPLATE_NOT_ACTIVE",message:"商品模板未启用" });
   if (profile && template) {
-    if (template.manufacturing_rules.allowed_processes.some(item=>!profile.process.includes(item))) issues.push({ code:"PROCESS_UNSUPPORTED",message:"存在制造档案不支持的工艺" });
+    if (template.manufacturing_rules.allowed_processes.some(item=>!profileSupportsProcess(profile.process,item))) issues.push({ code:"PROCESS_UNSUPPORTED",message:"存在制造档案不支持的工艺" });
     if (template.manufacturing_rules.required_materials.some(item=>!profile.materials.includes(item))) issues.push({ code:"MATERIAL_UNSUPPORTED",message:"存在制造档案不支持的材料" });
   }
   return { status:issues.length ? "blocked" : "ready",issues };

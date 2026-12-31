@@ -1,6 +1,7 @@
 import type { PublicProductListItem } from "../../shared/catalog/publicCatalogTypes.ts";
 import { formatMoney } from "../../shared/commerce/money.ts";
 import type { CreateTemplate } from "./CreatePanels.tsx";
+import { effectiveUnitPrice } from "./productAttributes.ts";
 import { shopTemplateCopy as copy } from "../../shared/messages/shopTemplates.ts";
 
 export const emptyShopTemplate: CreateTemplate = { id: "choose-shop-template", title: copy.choose, productType: "", category: "recommended", source: "", sourceType: "", image: undefined };
@@ -36,10 +37,14 @@ export function extractProductShortKind(title: string, fallbackCategory?: string
   return cleanTitle.length <= 4 ? cleanTitle : cleanTitle.slice(0, 4);
 }
 
-export function formatTemplatePrice(product: Pick<PublicProductListItem, "basePrice" | "currency" | "hasVariants" | "variantCount">): string | undefined {
+export function formatTemplatePrice(
+  product: Pick<PublicProductListItem, "basePrice" | "currency" | "hasVariants" | "variantCount" | "customizationRules">,
+): string | undefined {
   if (!Number.isFinite(product.basePrice) || product.basePrice <= 0) return undefined;
-  const formatted = formatMoney(product.basePrice, product.currency);
-  return product.hasVariants && product.variantCount > 1 ? `${formatted} 起` : formatted;
+  const formatted = formatMoney(effectiveUnitPrice(product.basePrice, product.customizationRules), product.currency);
+  return (product.hasVariants && product.variantCount > 1) || product.customizationRules?.mode === "realtime"
+    ? `${formatted} 起`
+    : formatted;
 }
 
 export function inferTemplateCustomizationCue(title: string, category?: string): string {

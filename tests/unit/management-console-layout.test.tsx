@@ -7,7 +7,11 @@ const catalog=vi.hoisted(()=>({
   createMerchantProductVariant:vi.fn(),createProduct:vi.fn(),deleteMerchantProductVariant:vi.fn(),generateMerchantProductVariants:vi.fn(),importProducts:vi.fn(),
   listMerchantPolicyOptions:vi.fn(),listMerchantProductVariants:vi.fn(),listMerchantProducts:vi.fn(),listProductCategorySchemas:vi.fn(),updateMerchantProductVariant:vi.fn(),updateMerchantProduct:vi.fn(),uploadProductImage:vi.fn(),
 }));
+const merchantApi=vi.hoisted(()=>({
+  getManufacturingProfile:vi.fn(),getProductTemplate:vi.fn(),saveManufacturingProfile:vi.fn(),saveProductTemplate:vi.fn(),
+}));
 vi.mock("../../src/app/features/catalog/api",()=>catalog);
+vi.mock("../../src/app/features/merchant/api",()=>merchantApi);
 vi.mock("../../src/app/features/merchant/MerchantManufacturingPanel",()=>({MerchantManufacturingPanel:()=>null}));
 vi.mock("../../src/app/features/merchant/MerchantInventoryCenter",()=>({MerchantInventoryCenter:()=>null}));
 
@@ -29,10 +33,13 @@ async function openForm(layout?:"panel"|"console"){
 }
 
 describe("management console layout",()=>{
-  beforeEach(()=>{for(const mock of Object.values(catalog))mock.mockReset();
+  beforeEach(()=>{for(const mock of Object.values(catalog))mock.mockReset();for(const mock of Object.values(merchantApi))mock.mockReset();
     catalog.listMerchantProducts.mockResolvedValue({items:[],next_cursor:null,has_more:false});
     catalog.listProductCategorySchemas.mockResolvedValue({items:[category],next_cursor:null,has_more:false});
-    catalog.listMerchantPolicyOptions.mockResolvedValue({checked_at:"2026-09-02T01:02:03.123456Z",store_id:store.id,collection:"all",brands:[],brand_has_more:false,brand_next_cursor:null,licenses:[],license_has_more:false,license_next_cursor:null});});
+    catalog.listMerchantPolicyOptions.mockResolvedValue({checked_at:"2026-09-02T01:02:03.123456Z",store_id:store.id,collection:"all",brands:[],brand_has_more:false,brand_next_cursor:null,licenses:[],license_has_more:false,license_next_cursor:null});
+    merchantApi.getManufacturingProfile.mockResolvedValue(null);
+    merchantApi.getProductTemplate.mockResolvedValue({product:{id:"c2000000-0000-4000-8000-000000000002",name:"定制戒指",status:"active",customizable:true},template:null,manufacturingProfile:null,manufacturingBinding:{status:"blocked",issues:[]}});
+  });
 
   it("console list is a table with the same row actions as the in-app panel",async()=>{
     catalog.listMerchantProducts.mockResolvedValue({items:[{id:"c2000000-0000-4000-8000-000000000002",store_id:store.id,name:"表格商品",category:"平台配饰",resource_type:"product",base_price:99,status:"draft",updated_at:"2026-09-01T00:00:00.000Z"}],next_cursor:null,has_more:false});
@@ -70,7 +77,7 @@ describe("management console layout",()=>{
     expect(screen.getByRole("button",{name:"返回商品列表"})).toBeInTheDocument();
   });
 
-  it.each(["active", "pending_review"])("returns from variants to the unsaved %s form without a product write", async status => {
+  it.each(["active", "pending_review"])("switches between basic and specs tabs on unsaved %s form without a product write", async status => {
     const item = { id: "c2000000-0000-4000-8000-000000000002", store_id: store.id, name: "定制戒指", category: category.name,
       category_id: category.id, resource_type: "product", description: "原文", base_price: 99, status };
     catalog.listMerchantProducts.mockResolvedValue({ items: [item], next_cursor: null, has_more: false });
@@ -79,15 +86,15 @@ describe("management console layout",()=>{
     render(<StoreProductManagerPage store={store} onBack={vi.fn()} onChanged={vi.fn(async () => undefined)} layout="console" />);
     await user.click(await screen.findByRole("button", { name: "编辑" }));
     await user.type(await screen.findByLabelText(/^商品描述/u), "补充刻字位置");
-    await user.click(screen.getByRole("button", { name: "管理规格与库存" }));
-    await screen.findByText("当前商品");
-    await user.click(screen.getByRole("button", { name: "返回商品编辑" }));
+    await user.click(screen.getByRole("tab", { name: /② 规格与买家选项/u }));
+    await screen.findByRole("heading", { name: "销售规格与库存" });
+    await user.click(screen.getByRole("tab", { name: /① 基本信息与详情/u }));
     expect(await screen.findByLabelText(/^商品描述/u)).toHaveValue("原文补充刻字位置");
     expect(catalog.updateMerchantProduct).not.toHaveBeenCalled();
     // A subsequent visit from the list must not reopen a stale editor.
     await user.click(screen.getByRole("button", { name: "返回商品列表" }));
     await user.click(await screen.findByRole("button", { name: "规格" }));
-    await screen.findByText("当前商品");
+    await screen.findByRole("heading", { name: "销售规格与库存" });
     expect(screen.getByRole("button", { name: "返回商品列表" })).toBeInTheDocument();
   });
 

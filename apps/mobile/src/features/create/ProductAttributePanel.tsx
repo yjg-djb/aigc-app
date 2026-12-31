@@ -1,6 +1,7 @@
 import { useProductAttributes } from "./useProductAttributes.ts";
 import { AttributePanel, type AttributePanelPreview } from "./CreatePanels.tsx";
 import {
+  formatEffectiveUnitPrice,
   matchedProductVariant,
   optionHasInStockVariant,
   selectProductAttribute,
@@ -8,7 +9,6 @@ import {
   type BasicAttributes,
   type ProductAttributes,
 } from "./productAttributes.ts";
-import { formatMoney } from "../../shared/commerce/money.ts";
 import { productAttributeCopy as copy } from "../../shared/messages/productAttributes.ts";
 import { LOW_STOCK_URGENT_THRESHOLD, PUBLIC_STOCK_VISIBLE_MAX } from "../market/productVariantOptions.ts";
 
@@ -34,10 +34,12 @@ export function ProductAttributePanel({ productId, title, value, fallbackCoverUr
     const prices = (model.variantRecords ?? []).map(item => item.price).filter(price => Number.isFinite(price));
     const minPrice = prices.length ? Math.min(...prices) : undefined;
     const priceText = matched
-      ? formatMoney(matched.price, currency)
+      ? formatEffectiveUnitPrice(matched.price, currency, model.customizationRules)
       : minPrice !== undefined
-        ? (prices.every(price => price === minPrice) ? formatMoney(minPrice, currency) : copy.priceFrom(formatMoney(minPrice, currency)))
-        : undefined;
+        ? formatEffectiveUnitPrice(minPrice, currency, model.customizationRules, !prices.every(price => price === minPrice))
+        : model.basePrice && Number.isFinite(model.basePrice) && model.basePrice > 0
+          ? formatEffectiveUnitPrice(model.basePrice, currency, model.customizationRules)
+          : undefined;
     const stockText = matched
       ? matched.salePaused
         ? "已暂停售卖"

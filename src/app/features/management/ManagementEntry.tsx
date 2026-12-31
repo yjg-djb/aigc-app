@@ -53,8 +53,8 @@ export function ManagementEntry() {
   if (!scope) return <main className="p-8"><h1>页面不存在</h1><a href="/manage/store">返回店铺登录</a></main>;
   if (location.pathname === "/manage/platform/register") return <main className="management-auth"><section className="management-auth__panel mx-auto my-auto w-full max-w-md"><h1>平台账号仅限内部授权</h1><p className="management-auth__subtitle">请联系内部管理员开通账号。</p><a href="/manage/platform">返回平台登录</a></section></main>;
   if (location.pathname === "/manage/store/register") return <Suspense fallback={<p role="status" className="p-8">正在加载注册页面…</p>}><ManagementAuthPage domain="store" registering /></Suspense>;
-  if (!ready) return <main className="management-auth"><p className="m-auto" role="status">正在验证登录状态…</p></main>;
-  if (!session) return <Suspense fallback={<p role="status" className="p-8">正在加载登录页面…</p>}><ManagementAuthPage domain={scope} /></Suspense>;
+  if (!ready) return <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-slate-700"><img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" className="h-12 w-12 rounded-xl border border-slate-200 object-cover" /><p className="text-sm font-medium" role="status">具象 · 正在验证登录状态…</p></main>;
+  if (!session) return <Suspense fallback={<main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 text-slate-700"><img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" className="h-12 w-12 rounded-xl border border-slate-200 object-cover" /><p className="text-sm font-medium" role="status">具象 · 正在安全验证登录…</p></main>}><ManagementAuthPage domain={scope} /></Suspense>;
   return <ManagementConsole key={`${session.user.id}:${session.assuranceLevel}:${scope}`} scope={scope} />;
 }
 function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
@@ -120,7 +120,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
     void load(); return () => { active = false; };
   }, [scope, revision]);
   const permitted = (permission: string) => hasPlatformPermission(access?.permissions, permission);
-  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["inbox", "客服与评价"], ["products", "商品 · 规格 · 素材模板"], ["product-links", "商品关联授权"], ["crowdfunding", "众筹"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
+  const entries = scope === "store" ? [["overview", "店铺看板"], ["profile", "店铺资料"], ["after-sales", "店铺售后"], ["inbox", "客服与评价"], ["products", "商品管理"], ["product-links", "商品关联授权"], ["crowdfunding", "众筹"], ["orders", "订单与履约"], ["settlements", "结算与对账"]] : [
     ["overview", "平台看板"],
     ...(permitted("platform.roles.read") || permitted("platform.roles.manage") ? [["store-accounts", "店铺管理账号"], ["platform-accounts", "平台管理账号"]] : []),
     ...(permitted("platform.users.read") ? [["users", "用户账号 · AI 次数额度"]] : []),
@@ -171,7 +171,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
       {reminder.arrived > 0 && <ArrivalNotice text={`有 ${reminder.arrived} 个新订单待处理`} onOpen={() => { reminder.dismiss(); navigate(`${base}/orders`); }} onDismiss={reminder.dismiss} />}
       {afterSaleReminder.arrived > 0 && <ArrivalNotice text={`有 ${afterSaleReminder.arrived} 个新售后申请待处理`} onOpen={() => { afterSaleReminder.dismiss(); navigate(`${base}/after-sales`); }} onDismiss={afterSaleReminder.dismiss} />}
     </> : null}
-    note={<>{scope === "store" ? "仅限当前账号有权管理的店铺。" : `平台角色：${access?.roles.map(platformRoleLabel).join("、")}`}<br />数据和操作结果以服务端为准。</>} onSignOut={signOutNow}>
+    note={scope === "store" ? null : <>平台角色：{access?.roles.map(platformRoleLabel).join("、")}</>} onSignOut={signOutNow}>
     <ManagementPageBoundary key={section}><Suspense fallback={<p role="status">正在加载管理功能…</p>}>
         {!entries.some(([id]) => id === section) ? <p role="alert">此管理功能不存在或当前角色无权访问。</p> : section === "overview" ? <ManagementOverview scope={scope} storeId={store?.id} base={base} permissions={access?.permissions} /> : scope === "store" && store ? <>
           {section === "profile" && <StoreProfile store={store} onChanged={updated => setStore(updated)} />}
@@ -206,7 +206,7 @@ function ManagementConsole({ scope }: { scope: "store" | "platform" }) {
       </Suspense></ManagementPageBoundary>
   </ManagementConsoleFrame></Suspense>;
   return <div className="min-h-screen bg-slate-50 text-slate-900">
-    <header className="z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur md:sticky md:top-0"><div><p className="text-sm font-semibold text-slate-500">IDO 运营管理</p><h1 className="text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
+    <header className="z-30 flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur md:sticky md:top-0"><div><p className="flex items-center gap-2 text-sm font-semibold text-slate-600"><img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" className="h-6 w-6 rounded-md object-cover" />具象运营管理</p><h1 className="mt-1 text-xl font-bold">{scope === "store" ? `店铺管理${store ? ` · ${store.name}` : ""}` : "平台管理"}</h1></div><button className="min-h-11 rounded-lg border px-4" onClick={() => void signOut().catch(e => setError(e instanceof Error ? e.message : "退出失败"))}>退出登录</button></header>
     {error ? <main className="p-8"><p role="alert" className="rounded-lg bg-rose-50 p-4 text-rose-800">{error}</p><div className="mt-4 flex gap-4"><button className="min-h-11 rounded-lg border px-4" onClick={reload}>重新验证权限</button><button className="min-h-11 rounded-lg border px-4" onClick={() => void authenticateAgain()}>{scope === "store" ? "重新登录" : "重新登录并验证"}</button></div></main> : onboarding ? <main className="p-4 sm:p-8"><Suspense fallback={<p role="status">正在加载入驻申请…</p>}><StoreOnboarding key={revision} initial={onboarding} onRefresh={reload} /></Suspense></main> : !ready ? <p role="status" className="p-8">正在验证管理权限…</p> : null}
   </div>;
 }

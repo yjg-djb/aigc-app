@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import "./management-console.css";
 import {
-  BadgeCheck, Banknote, Bot, Boxes, ClipboardCheck, FileSearch, FolderTree, Gauge, Headset, KeyRound, Link2, LogOut, Menu, MessageCircle, MessageSquareWarning,
+  BadgeCheck, Banknote, Bot, ClipboardCheck, FileSearch, FolderTree, Gauge, Headset, KeyRound, Link2, LogOut, Menu, MessageCircle, MessageSquareWarning,
   Package, ReceiptText, ScrollText, Settings2, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Store, Target, UserCog, Users, Wand2, X,
 } from "lucide-react";
 
@@ -55,7 +55,7 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
         const Icon = icons[id] || FileSearch, active = id === section;
         return <li key={id}><Link to={`${base}/${id}`} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined}
           className={`flex min-h-8 items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] transition-colors ${active ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}>
-          <Icon size={16} aria-hidden="true" className={active ? "text-white" : "text-slate-400"} /><span className="truncate">{label}</span>{badges?.[id] && <span aria-label={`${badges[id]} 个待处理`} className="ml-auto rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{badges[id]}</span>}</Link></li>;
+          <Icon size={16} aria-hidden="true" className={active ? "text-white" : "text-slate-400"} /><span className="truncate">{label}</span>{badges?.[id] && <span aria-label={`${badges[id]} 个待处理`} className="ml-auto rounded-md bg-rose-500 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">{badges[id]}</span>}</Link></li>;
       })}</ul>
     </div>)}
   </nav>;
@@ -63,8 +63,12 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
     <aside className="border-b border-slate-200 bg-white md:sticky md:top-0 md:flex md:h-screen md:flex-col md:border-b-0 md:border-r">
       <div className="flex items-center justify-between gap-3 px-5 py-4 md:block">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-500"><Boxes size={16} aria-hidden="true" />IDO 运营管理<span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{area}</span></p>
-          <p className="mt-1 truncate text-[15px] font-bold text-slate-900" title={heading}>{heading}</p>
+          <p className="flex items-center gap-2 text-[13px] font-semibold text-slate-700">
+            <img src="/brand/ido-mobile-app-icon.png" alt="具象 Logo" className="h-6 w-6 rounded-md object-cover" />
+            <span>具象运营管理</span>
+            <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{area}</span>
+          </p>
+          <p className="mt-1.5 truncate text-[15px] font-bold text-slate-900" title={heading}>{heading}</p>
         </div>
         <button type="button" aria-expanded={menuOpen} aria-controls={`management-nav-${scope}`} onClick={() => setMenuOpen(value => !value)}
           className="flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 px-3 text-[13px] font-semibold md:hidden">
@@ -72,8 +76,8 @@ export function ManagementConsoleFrame({ scope, heading, entries, section, base,
       </div>
       <div className={`${menuOpen ? "block" : "hidden"} border-t border-slate-100 md:block md:min-h-0 md:flex-1 md:overflow-y-auto`}>{navigation}</div>
       <div className={`${menuOpen ? "block" : "hidden"} border-t border-slate-100 px-5 py-3.5 md:block`}>
-        <p className="text-[12px] leading-5 text-slate-500">{note}</p>
-        <button type="button" onClick={onSignOut} className="mt-2.5 flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"><LogOut size={15} aria-hidden="true" />退出登录</button>
+        {note && <p className="mb-2.5 text-[12px] leading-5 text-slate-500">{note}</p>}
+        <button type="button" onClick={onSignOut} className="flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 text-[13px] font-semibold text-slate-700 hover:bg-slate-50"><LogOut size={15} aria-hidden="true" />退出登录</button>
       </div>
     </aside>
     <div className="min-w-0">

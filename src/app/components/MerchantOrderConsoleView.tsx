@@ -1,4 +1,5 @@
 import { CatalogImage } from "./CatalogImage";
+import { InfoTip } from "./InfoTip";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, ClipboardList, Clock3, Edit3, Loader2, MessageCircle, Package, PackageCheck, Search, Sparkles, Truck, X } from "lucide-react";
 import type { MerchantFulfillmentQueueItem, MerchantOrderAction, MerchantOrderStatus } from "../features/orders/types";
@@ -124,9 +125,15 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
 
   return <div className="space-y-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label="订单状态筛选" className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
-        {MERCHANT_ORDER_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={ctx.status === value} onClick={() => ctx.setStatus(value)}
-          className={`h-8 rounded-md px-3 text-[13px] ${ctx.status === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="订单状态筛选" className="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1">
+          {MERCHANT_ORDER_FILTERS.map(([value, label]) => <button key={value} type="button" aria-pressed={ctx.status === value} onClick={() => ctx.setStatus(value)}
+            className={`h-8 rounded-md px-3 text-[13px] ${ctx.status === value ? "bg-slate-900 font-semibold text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}
+        </div>
+        <InfoTip
+          label="订单履约说明"
+          text={`仅显示 ${ctx.store.name} 商品所在的履约单；存在未完结取消/退款售后的订单会自动拦截发货，防止发出已退款包裹。`}
+        />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex h-10 w-64 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3"><Search size={16} className="text-slate-400" aria-hidden="true" />
@@ -155,7 +162,6 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
       </div>
     )}
 
-    <p className="text-[13px] text-slate-500">只显示 {ctx.store.name} 的商品所在的履约单；存在未完结取消/退款售后的订单会自动拦截发货，防止发出已退款包裹。</p>
     <div className={`grid gap-5 ${selected || ctx.detailLoading || ctx.detailError ? "xl:grid-cols-[minmax(0,1fr)_420px]" : ""}`}>
       <section aria-label="店铺订单列表" aria-busy={ctx.loading || ctx.loadingMore} className={`${card} overflow-hidden`}>
         {ctx.loading ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 py-16 text-[14px] text-slate-500"><Loader2 size={18} className="animate-spin" aria-hidden="true" />正在读取店铺订单</div>
@@ -197,7 +203,7 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
                 </td>
                 <td className="px-4 py-3 text-slate-600">{formatDate(order.order_created_at)}</td>
                 <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{money(order.subtotal)}</td>
-                <td className="px-4 py-3"><span className={`inline-flex rounded-full px-2.5 py-1 text-[12px] font-semibold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></td>
+                <td className="px-4 py-3"><span className={`inline-flex rounded-md px-2.5 py-1 text-[12px] font-semibold ${statusClass(order.status)}`}>{STATUS_LABELS[order.status]}</span></td>
                 <td className="px-5 py-3 text-right"><button type="button" onClick={() => ctx.openOrder(order.id)} className="h-8 rounded-md px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-100">{active ? "查看中" : "查看 / 处理"}</button></td>
               </tr>;
             })}</tbody></table></div>}
@@ -212,7 +218,7 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
           <section className={`${card} p-5`}>
             <div className="flex items-start justify-between gap-3">
               <div><p className="text-[13px] text-slate-500">{selected.orders?.order_no || selected.id}</p><p className="mt-1 text-[24px] font-bold tabular-nums text-slate-900">{money(selected.subtotal)}</p></div>
-              <div className="flex items-center gap-2"><span className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${statusClass(selected.status)}`}>{STATUS_LABELS[selected.status]}</span>
+              <div className="flex items-center gap-2"><span className={`rounded-md px-2.5 py-1 text-[12px] font-semibold ${statusClass(selected.status)}`}>{STATUS_LABELS[selected.status]}</span>
                 <button type="button" onClick={ctx.closeOrder} aria-label="关闭订单详情" className="flex h-8 w-8 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100"><X size={16} aria-hidden="true" /></button></div>
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -305,10 +311,12 @@ export function MerchantOrderConsoleView({ ctx }: { ctx: MerchantOrderConsoleCon
       <div role="dialog" aria-modal="true" aria-label={batchModal === "ship" ? "批量发货" : "批量开始生产"} className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4">
         <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-base font-bold text-slate-900">{batchModal === "ship" ? "批量填写运单并发货" : "批量开始生产"}</h3>
+            <div className="flex items-center gap-1.5">
+              <h3 className="text-base font-bold text-slate-900">{batchModal === "ship" ? "批量填写运单并发货" : "批量开始生产"}</h3>
+              <InfoTip label="批量履约说明" text="系统先执行服务端批量预检，再逐单写入独立幂等回执；存在取消/退款售后的订单会自动拦截跳过。" />
+            </div>
             <button type="button" disabled={batchBusy} onClick={() => setBatchModal(null)} aria-label="关闭批量操作弹窗" className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><X size={16} /></button>
           </div>
-          <p className="mt-2 text-xs text-slate-500">系统先执行服务端批量预检，再逐单写入独立幂等回执；存在取消/退款售后的订单会自动拦截跳过。</p>
 
           {!batchResults ? (
             <div className="mt-4 space-y-2.5">

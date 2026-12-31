@@ -45,11 +45,13 @@ describe("multi-category measured surface processes", () => {
     expect(zoneProcesses("area", [process])).toEqual([process]);
   });
 
-  it("accepts all ten area processes while refusing unknown, duplicate and lettering-only processes", () => {
+  it("accepts all ten area processes and canonical aliases while refusing unknown, duplicate and lettering-only processes", () => {
     expect(zoneGeometryIssue(zone(ALL_PROCESSES))).toBeNull();
     expect(designZones([zone(ALL_PROCESSES)])).toHaveLength(1);
     expect(zoneProcesses("area", ALL_PROCESSES)).toEqual(ALL_PROCESSES);
-    for (const processes of [["UV打印"], ["未知工艺"], ["激光刻字"], ["UV 打印", "UV 打印"], [...ALL_PROCESSES, "其他"]]) {
+    expect(zoneGeometryIssue(zone(["UV打印"]))).toBeNull();
+    expect(designZones([zone(["UV打印"])])[0]?.processes).toEqual(["UV 打印"]);
+    for (const processes of [["UV 打印", "UV打印"], ["未知工艺"], ["激光刻字"], ["UV 打印", "UV 打印"], [...ALL_PROCESSES, "其他"]]) {
       expect(zoneGeometryIssue(zone(processes))).toBe("processes");
       expect(designZones([zone(processes)])).toEqual([]);
     }

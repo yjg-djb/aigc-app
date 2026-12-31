@@ -7,6 +7,7 @@ export type DiscoverProduct = {
   title: string;
   meta: string;
   image: ImageSourcePropType;
+  customizationFee?: number;
 };
 
 export type DiscoverStory = {

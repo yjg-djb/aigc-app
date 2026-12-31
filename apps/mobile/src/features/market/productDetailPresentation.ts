@@ -39,7 +39,9 @@ export function productDetailPresentation(detail: ProductSummary) {
   const customizationFee = customizationAllowed && rules
     ? rules.mode === "fixed" && rules.feeMinor > 0
       ? copy.customizationFeeFixed(formatMoneyMinor(rules.feeMinor, detail.product.currency ?? "CNY"))
-      : copy.customizationFeeIncluded
+      : rules.mode === "realtime"
+        ? copy.customizationFeeRealtime
+        : null
     : null;
   const customizationScope = customizationAllowed && rules ? (customerCopy(rules.scope) || null) : null;
   return {

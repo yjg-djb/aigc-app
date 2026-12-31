@@ -62,4 +62,28 @@ it("surfaces merchant material, size reference, and customization rules while hi
   expect(placeholder.sizeReference).toBeNull();
   expect(placeholder.customizationFee).toBeNull();
   expect(placeholder.customizationScope).toBeNull();
+
+  const included = productDetailPresentation({
+    product: {
+      description: "纯银扭结戒指",
+      currency: "CNY",
+      customizable: true,
+      customizationRules: { mode: "included", feeMinor: 0, scope: "支持内圈刻字" },
+    },
+    commerce: { deliveryDays: { minimum: 3, maximum: 5 }, shipping: { method: "顺丰", fee: 0 }, afterSalesSummary: "" },
+  });
+  expect(included.customizationFee).toBeNull();
+  expect(included.customizationScope).toBe("支持内圈刻字");
+
+  const realtime = productDetailPresentation({
+    product: {
+      description: "重工刺绣夹克",
+      currency: "CNY",
+      customizable: true,
+      customizationRules: { mode: "realtime", feeMinor: 0, scope: "按刺绣面积与针数实时计价" },
+    },
+    commerce: { deliveryDays: { minimum: 7, maximum: 14 }, shipping: { method: "顺丰", fee: 0 }, afterSalesSummary: "" },
+  });
+  expect(realtime.customizationFee).toBe("按定制工艺与尺寸实时计价");
+  expect(realtime.customizationScope).toBe("按刺绣面积与针数实时计价");
 });

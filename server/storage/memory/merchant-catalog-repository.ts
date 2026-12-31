@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { canonicalCraftKey } from "../../context/manufacturing-constraints.ts";
 import {
   assertCatalogTaskExecutionSupported,
   assertCatalogTaskWriteSupported,
@@ -78,7 +79,8 @@ export function createMemoryMerchantCatalogRepository(seedProducts: readonly Man
     async getManufacturingProfile(storeId) { return clone(profiles.get(storeId) || null); },
     async saveManufacturingProfile(storeId,input) {
       const current=profiles.get(storeId);const timestamp=now();const saved: ManufacturingProfile={ id:current?.id || crypto.randomUUID(),store_id:storeId,...clone(input),version:(current?.version || 0)+1,created_at:current?.created_at || timestamp,updated_at:timestamp };
-      profiles.set(storeId,saved);let deactivated=0;for (const [key,item] of templates) if (item.store_id===storeId && item.status==="active" && (item.manufacturing_rules.allowed_processes.some(value=>!saved.process.includes(value)) || item.manufacturing_rules.required_materials.some(value=>!saved.materials.includes(value)))) { templates.set(key,{ ...item,status:"draft",version:item.version+1,updated_at:timestamp });deactivated+=1; }
+      const savedProcessKeys = new Set(saved.process.map(canonicalCraftKey));
+      profiles.set(storeId,saved);let deactivated=0;for (const [key,item] of templates) if (item.store_id===storeId && item.status==="active" && (item.manufacturing_rules.allowed_processes.some(value=>!saved.process.includes(value) && !savedProcessKeys.has(canonicalCraftKey(value))) || item.manufacturing_rules.required_materials.some(value=>!saved.materials.includes(value)))) { templates.set(key,{ ...item,status:"draft",version:item.version+1,updated_at:timestamp });deactivated+=1; }
       return { profile:clone(saved),templatesDeactivated:deactivated };
     },
     async getProductTemplateContext(storeId,productId) { const product=products.get(productId);if (!product || product.store_id!==storeId) return null;const manufacturingProfile=profiles.get(storeId) || null;const productTemplate=templates.get(`${storeId}:${productId}`) || null;return clone({ product,template:productTemplate,manufacturingProfile,manufacturingBinding:evaluateManufacturingBinding(product,manufacturingProfile,productTemplate) }); },

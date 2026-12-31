@@ -1,7 +1,7 @@
 import { useCreativeMaterials } from "../materials/useCreativeMaterials.ts";
 import { MaterialSelection } from "../materials/MaterialSelection.tsx";
 import { ProductAttributePanel } from "./ProductAttributePanel.tsx";
-import { CUSTOM_ATTRIBUTE_PREFIX, matchedProductVariant, physicalAttributeSummary, visibleBasicAttributes } from "./productAttributes.ts";
+import { CUSTOM_ATTRIBUTE_PREFIX, formatEffectiveUnitPrice, matchedProductVariant, physicalAttributeSummary, visibleBasicAttributes } from "./productAttributes.ts";
 import { useProductAttributes } from "./useProductAttributes.ts";
 import { rememberConfirmedDesignVariant } from "./confirmedDesignVariantMemory.ts";
 import { CreationSaveButton, type CreationSaveState } from "./CreationSaveButton.tsx";
@@ -26,7 +26,6 @@ import { ScreenFocusContext, useScreenActivity } from "../../platform/navigation
 import { useReducedMotion } from "../../shared/accessibility/useReducedMotion";
 import { resolveMobileLayoutPolicy } from "../../shared/layout/mobileLayoutPolicy";
 import { useManagedTimeouts } from "../../shared/lifecycle/useManagedTimeouts";
-import { formatMoney } from "../../shared/commerce/money.ts";
 import { colors, radii, spacing, touchTargets, typography } from "../../shared/theme/tokens";
 import { AppIcon } from "../../shared/ui/AppIcon";
 import { CanvasActionButton } from "../../shared/ui/CanvasActionButton";
@@ -174,10 +173,10 @@ function CreationCanvas({ onComplete, onOpenAccount, onOpenRealName, onConfirmed
   }, [attributes, displayVariant, productAttributesState.model]);
   const specPriceText = useMemo(() => {
     const model = productAttributesState.model;
-    if (displayVariant && Number.isFinite(displayVariant.price) && displayVariant.price > 0) {
-      return formatMoney(displayVariant.price, model?.currency ?? "CNY");
-    }
-    return selectedTemplate.priceText;
+    const basePrice = displayVariant && Number.isFinite(displayVariant.price) && displayVariant.price > 0
+      ? displayVariant.price
+      : model?.basePrice && Number.isFinite(model.basePrice) && model.basePrice > 0 ? model.basePrice : undefined;
+    return basePrice !== undefined ? formatEffectiveUnitPrice(basePrice, model?.currency ?? "CNY", model?.customizationRules) : selectedTemplate.priceText;
   }, [displayVariant, productAttributesState.model, selectedTemplate.priceText]);
   const hasSelectableSpecs = Boolean(
     localPreview

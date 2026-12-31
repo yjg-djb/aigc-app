@@ -42,7 +42,7 @@ export function ProductVariantPicker({ product, presentation, selected, disabled
     ListHeaderComponent={<View style={[styles.summary, compact && styles.summaryCompact]}>
       {imageUrl ? <RemoteImage uri={imageUrl} label={presentation.label || product.name} usage="thumbnail" style={styles.summaryImage} />
         : <View style={[styles.summaryImage, styles.emptyImage]}><Text style={styles.meta}>{copy.noImage}</Text></View>}
-      <View style={styles.summaryCopy}><Text style={styles.price}>{copy.amount(selected?.price ?? product.basePrice, product.currency)}</Text>
+      <View style={styles.summaryCopy}><Text style={styles.price}>{`${copy.amount(presentation.previewPrice ?? selected?.price ?? product.basePrice, product.currency)}${presentation.previewPriceIsRange ? " 起" : ""}`}</Text>
         <Text numberOfLines={2} style={styles.productName}>{product.name}</Text>
         <Text accessibilityLiveRegion="polite" style={styles.meta}>{status}</Text>
         {stockHint ? <Text style={stockHint.tone === "urgent" ? styles.lowStock : styles.meta}>{stockHint.tone === "urgent" ? copy.lowStock(stockHint.count) : copy.stockCount(stockHint.count)}</Text> : null}

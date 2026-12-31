@@ -40,7 +40,7 @@ export type PublicProductVariant = {
 };
 
 export type PublicProductCustomizationRules = {
-  readonly mode: "included" | "fixed" | "disabled";
+  readonly mode: "included" | "fixed" | "realtime" | "disabled";
   readonly feeMinor: number;
   readonly scope: string;
 };

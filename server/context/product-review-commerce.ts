@@ -20,7 +20,10 @@ export function buildProductReviewCommerce(product: Product, source: ReviewComme
   if (source.schema_type !== "object" || source.rules_present !== true) return { ...empty, status: "invalid" };
   try {
     const rules = parseDesignerCommerceRules(source.rules);
-    return { review_version_id: product.current_review_version_id, status: "configured", mode: rules.mode, fee_minor: rules.fee_minor, scope: rules.scope };
+    const projectedMode: "included" | "fixed" | "disabled" = rules.mode === "realtime"
+      ? (rules.realtime_pricing?.fallback_mode ?? "included")
+      : rules.mode;
+    return { review_version_id: product.current_review_version_id, status: "configured", mode: projectedMode, fee_minor: rules.fee_minor, scope: rules.scope };
   } catch (error) {
     if (!(error instanceof Error) || !["AI_DESIGNER_PURCHASE_RULES_INVALID", "AI_DESIGNER_PURCHASE_RULES_REQUIRED"].includes(String((error as Error & { code?: string }).code))) throw error;
     return { ...empty, status: "invalid" };

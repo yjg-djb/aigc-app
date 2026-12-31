@@ -478,6 +478,35 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     }
   };
 
+  const saveDraftInPlace = async () => {
+    if (nameIssue) { setNotice(nameIssue); return false; }
+    if (commerceIssue) { setNotice(commerceIssue); return false; }
+    if (!form.name.trim()) { setNotice("请先在「① 基本信息与详情」填写商品名称"); return false; }
+    const data = draft("draft");
+    const signature = JSON.stringify({ operation: editing ? "update" : "create", productId: editing?.id || null, expectedUpdatedAt: editing?.updated_at || null, data });
+    const key = productIntent.keyFor(signature);
+    setBusy(true);
+    setNotice("");
+    try {
+      const savedProduct = editing
+        ? await updateMerchantProduct(editing.id, data, editing.updated_at, key)
+        : await createProduct(data, key);
+      await loadOwnProducts({ status: filter, query });
+      await onChanged();
+      productIntent.clear(signature);
+      setEditing(savedProduct);
+      setForm(productToForm(savedProduct));
+      setCommerceRules(readCommerceRuleForm(savedProduct.customization_schema));
+      setNotice("商品草稿已保存，可继续配置规格与 AI 边界");
+      return true;
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "保存商品草稿失败，请稍后重试");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleVariantsChanged = useCallback(async () => {
     await loadOwnProducts({ status: filter, query });
     await onChanged();
@@ -537,7 +566,7 @@ export function StoreProductManagerPage({ store, onBack, onChanged, layout = "pa
     store, mode, setMode, onChanged, onVariantsChanged: handleVariantsChanged, products, filter, setFilter, query, setQuery, counts, loading, loadingMore, listError, continuationError, hasMore, nextCursor,
     loadMoreProducts, retryProducts: () => void loadOwnProducts({ status: filter, query }),
     retryManufacturingProducts: () => void loadOwnProducts({ status: "all", cursor: nextCursor, append: Boolean(nextCursor) }), refreshAfterImport,
-    startNew, startEdit, startDuplicate, startVariants, saveAndOpenVariants, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm, setDisplayMode, liveEditTier,
+    startNew, startEdit, startDuplicate, startVariants, saveAndOpenVariants, saveDraftInPlace, changeStatus, busy, uploading, notice, setNotice, editing, form, updateForm, setDisplayMode, liveEditTier,
     nameVisualWidth, nameIssue, nameLegacyHint,
     setCategory: selection => setForm(current => ({ ...current, category: selection.categoryName, categoryId: selection.categoryId })),
     setPolicy: selection => setForm(current => ({ ...current, policyMode: selection.mode, brandId: selection.brandId, licenseId: selection.licenseId })),

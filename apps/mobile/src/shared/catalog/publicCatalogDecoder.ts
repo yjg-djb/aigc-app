@@ -133,9 +133,11 @@ function decodeCustomizationRules(schema: unknown): PublicProductCustomizationRu
   const raw = (schema as UnknownRecord).commerce_rules;
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
   const rule = raw as UnknownRecord;
+  // Shadow real-time calibration may attach an internal `realtime_pricing` object
+  // alongside `mode: "included" | "fixed"`; ignore it so internal config never leaks to buyers.
   if (
     rule.version !== 1
-    || (rule.mode !== "included" && rule.mode !== "fixed" && rule.mode !== "disabled")
+    || (rule.mode !== "included" && rule.mode !== "fixed" && rule.mode !== "realtime" && rule.mode !== "disabled")
     || typeof rule.fee_minor !== "number"
     || !Number.isSafeInteger(rule.fee_minor)
     || rule.fee_minor < 0

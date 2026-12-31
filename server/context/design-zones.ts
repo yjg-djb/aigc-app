@@ -13,7 +13,9 @@
 import { DESIGN_QUALITY_LINE, DESIGN_QUALITY_NEGATIVE, designStyle, styleRecipe } from "./design-styles.ts";
 import { textCommand, type CompositionText } from "./design-text.ts";
 import type { DesignZonePhoto, DesignZoneSpec, ManufacturingAttributeConstraint } from "./manufacturing-constraint-types.ts";
+import { canonicalDesignZoneProcess, designZoneProcessAliases } from "./manufacturing-process-canonical.ts";
 
+export { canonicalDesignZoneProcess };
 export type { DesignZonePhoto, DesignZoneSpec };
 
 export const CUSTOM_ATTRIBUTE_PREFIX = "定制·";
@@ -99,8 +101,10 @@ export function zoneGeometryIssue(source: Readonly<Record<string, unknown>>): st
   if (kind === "area" && source.avoid !== undefined && !boxes(source.avoid)) return "avoid";
   const processes = Array.isArray(source.processes) ? source.processes : [];
   const allowedProcesses = kind === "area" ? AREA_PROCESSES : LETTERING_PROCESSES;
-  if (!processes.length || processes.length > allowedProcesses.size || new Set(processes).size !== processes.length
-    || processes.some(process => typeof process !== "string" || !allowedProcesses.has(process))) return "processes";
+  if (!processes.length || processes.length > allowedProcesses.size || processes.some(process => typeof process !== "string")) return "processes";
+  const canonicalProcesses = processes.map(process => canonicalDesignZoneProcess(process, kind));
+  if (new Set(canonicalProcesses).size !== canonicalProcesses.length
+    || canonicalProcesses.some(process => !allowedProcesses.has(process))) return "processes";
   return null;
 }
 
@@ -112,14 +116,16 @@ export function designZones(value: unknown): readonly DesignZoneSpec[] {
     const source = record(item);
     if (!source || JSON.stringify(source).length > 4096) continue;
     const kind = source.kind, option = text(source.option, 40), shot = photo(source.photo);
-    const processes = Array.isArray(source.processes) ? source.processes.filter((p): p is string => typeof p === "string") : [];
-    if ((kind !== "area" && kind !== "band" && kind !== "plate") || !option || !shot || !processes.length) continue;
+    const rawProcesses = Array.isArray(source.processes) ? source.processes.filter((p): p is string => typeof p === "string") : [];
+    if ((kind !== "area" && kind !== "band" && kind !== "plate") || !option || !shot || !rawProcesses.length) continue;
+    const processes = rawProcesses.map(p => canonicalDesignZoneProcess(p, kind));
     const allowed = kind === "area" ? AREA_PROCESSES : LETTERING_PROCESSES;
     if (processes.some(p => !allowed.has(p)) || zoneGeometryIssue(source) !== null) continue;
     const geometry: Record<string, string | number | readonly unknown[]> = {};
     let valid = true;
     for (const [key, raw] of Object.entries(source)) {
       if (key === "photo") continue;
+      if (key === "processes") { geometry[key] = Object.freeze([...processes]); continue; }
       if (typeof raw === "number" ? !Number.isFinite(raw) : typeof raw !== "string" && !Array.isArray(raw)) { valid = false; break; }
       geometry[key] = raw as string | number | readonly unknown[];
     }
@@ -257,16 +263,21 @@ export function chooseComposition(input: {
   const option = chosenOption(candidates, input.attributes, input.editableAttributes, `${motif ?? ""}${input.generationPrompt}`, position);
   const zone = candidates.find(item => item.option === option);
   if (!zone) return { fallback: "POSITION_NOT_MEASURED" };
-  const allowed = zone.processes.filter(process => input.allowedProcesses.includes(process));
-  const requested = (input.briefSawAttributes ? tagged(input.brief.designElements, "工艺") : null) || input.attributes[PROCESS_ATTRIBUTE];
+  const canonicalAllowed = new Set(input.allowedProcesses.map(process => canonicalDesignZoneProcess(process, zone.kind)));
+  const zoneProcesses = [...new Set(zone.processes.map(process => canonicalDesignZoneProcess(process, zone.kind)))];
+  const allowed = zoneProcesses.filter(process => canonicalAllowed.has(process));
+  const rawRequested = (input.briefSawAttributes ? tagged(input.brief.designElements, "工艺") : null) || input.attributes[PROCESS_ATTRIBUTE];
+  const requested = rawRequested ? canonicalDesignZoneProcess(rawRequested, zone.kind) : null;
   // Never replace an explicit process with the first available one when a store changes its capabilities.
   if (requested && !allowed.includes(requested)) return { fallback: "PROCESS_NOT_ALLOWED" };
   const processOptions = input.editableAttributes.find(attribute => attribute.label === "工艺")?.options;
-  if (requested && processOptions?.length && !processOptions.includes(requested)) return { fallback: "PROCESS_NOT_ALLOWED" };
-  const named = allowed.find(process => input.generationPrompt.includes(process));
+  const canonicalProcessOptions = processOptions?.map(option => canonicalDesignZoneProcess(option, zone.kind));
+  if (requested && canonicalProcessOptions?.length && !canonicalProcessOptions.includes(requested)) return { fallback: "PROCESS_NOT_ALLOWED" };
+  const named = allowed.find(process => input.generationPrompt.includes(process))
+    ?? allowed.find(process => designZoneProcessAliases(process).some(alias => input.generationPrompt.includes(alias)));
   const process = requested && allowed.includes(requested) ? requested : named ?? allowed[0];
   if (!process) return { fallback: "PROCESS_NOT_ALLOWED" };
-  const base = { zone: { ...zone.geometry, kind: zone.kind, option: zone.option, processes: zone.processes }, photo: zone.photo, process,
+  const base = { zone: { ...zone.geometry, kind: zone.kind, option: zone.option, processes: zoneProcesses }, photo: zone.photo, process,
     ...(renderPrompt(process, input.productType) ? { render: renderPrompt(process, input.productType)! } : {}) };
   if (kind === "text") {
     const text = textCommand({ text: words!, font: tagged(input.brief.designElements, "字体"),

@@ -4,6 +4,7 @@ import { storeAccountPredicate } from "./management-store-scope.ts";
 import { authorizeStoreApplicant } from "./management-account-repository.ts";
 import { synchronizeIdentityRole } from "./identity-role-sync.ts";
 import { createHash } from "node:crypto";
+import { expandCanonicalCraftTokens } from "../../context/manufacturing-process-canonical.ts";
 
 import {
   assertCatalogTaskExecutionSupported,
@@ -95,6 +96,9 @@ function template(row: JsonObject): ProductTemplate {
       forbidden_changes:list(rules.forbidden_changes),
       quality_checks:list(rules.quality_checks),
       ...(Array.isArray(rules.design_zones) ? { design_zones:rules.design_zones as NonNullable<ProductTemplate["manufacturing_rules"]["design_zones"]> } : {}),
+      ...(typeof rules.expose_processes_to_buyer === "boolean" ? { expose_processes_to_buyer:rules.expose_processes_to_buyer } : {}),
+      ...(rules.process_display_labels && typeof rules.process_display_labels === "object" && !Array.isArray(rules.process_display_labels)
+        ? { process_display_labels:rules.process_display_labels as Readonly<Record<string,string>> } : {}),
     },
     status:row.status as ProductTemplate["status"],version:number(row.version),created_at:timestamp(row.created_at),updated_at:timestamp(row.updated_at),
   };
@@ -413,9 +417,9 @@ export function createPostgresMerchantCatalogRepository(database: Database, inde
         if (!row) throw merchantCatalogError("制造档案保存失败",500,"MANUFACTURING_PROFILE_FAILED");
         const changed=await tx.query(`update product_templates set status='draft',version=version+1,updated_at=now()
           where store_id=$1::uuid and status='active' and (
-            exists(select 1 from jsonb_array_elements_text(manufacturing_rules->'allowed_processes') p where not ($2::jsonb ? p))
+            exists(select 1 from jsonb_array_elements_text(manufacturing_rules->'allowed_processes') p where not ($2::jsonb ? lower(regexp_replace(btrim(p), '\\s+', '', 'g'))))
             or exists(select 1 from jsonb_array_elements_text(manufacturing_rules->'required_materials') m where not ($3::jsonb ? m))
-          )`,[storeId,JSON.stringify(input.process.reduce<JsonObject>((all,item)=>({ ...all,[item]:true }),{})),JSON.stringify(input.materials.reduce<JsonObject>((all,item)=>({ ...all,[item]:true }),{}))]);
+          )`,[storeId,JSON.stringify(expandCanonicalCraftTokens(input.process)),JSON.stringify(input.materials.reduce<JsonObject>((all,item)=>({ ...all,[item]:true }),{}))]);
         return { profile:profile(row),templatesDeactivated:changed.rowCount };
       });
     },

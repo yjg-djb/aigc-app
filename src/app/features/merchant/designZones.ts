@@ -18,15 +18,103 @@ export const AREA_PROCESSES = ["数码直喷", "热转印", "电脑刺绣", "贴
 export const LETTERING_PROCESS = "激光刻字";
 const LIMITS = { cm: 60, ppc: [1, 200], letterMm: [0.3, 20], arc: [5, 160], chars: [1, 40] } as const;
 
+const compactToken = (value: string): string => String(value ?? "").trim().replace(/\s+/gu, "").toLowerCase();
+
+const ZONE_LETTERING_ALIASES = new Map<string, string>([
+  ["激光刻字", LETTERING_PROCESS],
+  ["镭射刻字", LETTERING_PROCESS],
+]);
+
+const ZONE_AREA_ALIASES = new Map<string, string>([
+  ["激光雕刻图案", "激光雕刻图案"],
+  ["激光雕刻", "激光雕刻图案"],
+  ["镭射雕刻", "激光雕刻图案"],
+  ["雕刻", "激光雕刻图案"],
+  ["电脑刺绣", "电脑刺绣"],
+  ["刺绣", "电脑刺绣"],
+  ["机绣", "电脑刺绣"],
+  ["贴片刺绣", "贴片刺绣"],
+  ["贴布绣", "贴片刺绣"],
+  ["uv打印", "UV 打印"],
+  ["uv彩印", "UV 打印"],
+  ["uv印刷", "UV 打印"],
+]);
+
+const POSITION_ATTRIBUTE_LABELS = new Set<string>([
+  "位置", "图案位置", "刻字位置", "定制位置", "印花位置", "刺绣位置", "雕刻位置",
+  "打印位置", "印刷位置", "区域位置", "定制区域", "可定制位置",
+  "position", "placement", "location",
+]);
+
+/** Canonical engine process name matching server/context/manufacturing-process-canonical.ts. */
+export function canonicalZoneProcess(process: string, kind?: ZoneKind): string {
+  const trimmed = String(process ?? "").trim();
+  if (!trimmed) return "";
+  const compact = compactToken(trimmed);
+  const lettering = ZONE_LETTERING_ALIASES.get(compact);
+  if (lettering) return lettering;
+  if (!kind || kind === "area") {
+    const area = ZONE_AREA_ALIASES.get(compact);
+    if (area) return area;
+  }
+  return trimmed;
+}
+
 export function defaultKind(category: string): ZoneKind {
   if (/戒指|手环|手镯|指环/u.test(category)) return "band";
   if (/项链|吊坠|手链|牌/u.test(category)) return "plate";
   return "area";
 }
 
-/** Which processes a zone of this kind may carry, from the template's allowed processes. */
+/** Which processes a zone of this kind may carry, canonically resolved from the template's allowed processes. */
 export function zoneProcesses(kind: ZoneKind, allowed: readonly string[]): string[] {
-  return kind === "area" ? [...new Set(allowed)].filter(item => (AREA_PROCESSES as readonly string[]).includes(item)) : allowed.includes(LETTERING_PROCESS) ? [LETTERING_PROCESS] : [];
+  const valid = kind === "area" ? new Set<string>(AREA_PROCESSES) : new Set<string>([LETTERING_PROCESS]);
+  const seen = new Set<string>();
+  const resolved: string[] = [];
+  for (const raw of allowed) {
+    const canonical = canonicalZoneProcess(raw, kind);
+    if (!canonical || !valid.has(canonical) || seen.has(canonical)) continue;
+    seen.add(canonical);
+    resolved.push(canonical);
+  }
+  return resolved;
+}
+
+function isPositionAttributeLabel(label: string): boolean {
+  const compact = compactToken(label);
+  return Boolean(compact) && (POSITION_ATTRIBUTE_LABELS.has(compact) || compact.endsWith("位置") || compact.endsWith("部位"));
+}
+
+/**
+ * Mirrors server `declaredPositionOptions`: returns the explicit buyer position options when the
+ * template declares a position selector, or null when safe zones are merchant-locked (no buyer position picker).
+ */
+export function declaredZoneOptions(
+  editable: readonly { readonly label: string; readonly options: readonly string[] }[],
+  zoneOptions: readonly string[],
+): ReadonlySet<string> | null {
+  const zoneSet = new Set(zoneOptions);
+  const positionRows = editable.filter(
+    row => row.options.length > 0 && (isPositionAttributeLabel(row.label) || row.options.some(opt => zoneSet.has(opt))),
+  );
+  if (!positionRows.length) return null;
+  return new Set(positionRows.flatMap(row => row.options));
+}
+
+/** Filters zones against current template position rules & canonical allowed processes without dropping merchant-locked zones or craft aliases. */
+export function filterCompatibleZones(
+  zones: readonly StoredZone[],
+  editable: readonly { readonly label: string; readonly options: readonly string[] }[],
+  allowedProcesses: readonly string[],
+): StoredZone[] {
+  const allowedArea = new Set(zoneProcesses("area", allowedProcesses));
+  const allowedLettering = new Set(zoneProcesses("band", allowedProcesses));
+  const declared = declaredZoneOptions(editable, zones.map(zone => zone.option));
+  return zones.filter(zone => {
+    if (declared && !declared.has(zone.option)) return false;
+    const allowedSet = zone.kind === "area" ? allowedArea : allowedLettering;
+    return zone.processes.length > 0 && zone.processes.every(proc => allowedSet.has(canonicalZoneProcess(proc, zone.kind)));
+  });
 }
 
 const round = (value: number, digits = 1) => Math.round(value * 10 ** digits) / 10 ** digits;
@@ -41,7 +129,7 @@ export function toStored(draft: ZoneDraft, photo: ZonePhoto, allowed: readonly s
       ...(draft.rotate ? { rotate_degrees: round(clamp(draft.rotate, -45, 45)) } : {}),
       ...(draft.avoid.length ? { avoid: draft.avoid.map(box => ({ left: Math.round(box.left), top: Math.round(box.top), right: Math.round(box.right), bottom: Math.round(box.bottom) })) } : {}),
       ...(draft.maxColors === undefined ? {} : { max_colors: draft.maxColors }),
-      processes: zoneProcesses("area", draft.processes).filter(item => allowed.includes(item)), photo };
+      processes: zoneProcesses("area", draft.processes).filter(item => zoneProcesses("area", allowed).includes(item)), photo };
   }
   if (draft.kind === "band") {
     return { kind: "band", option: draft.option, side: draft.side, center_x: round(draft.cx), center_y: round(draft.cy), radius_x: round(Math.max(5, draft.rx)),
@@ -59,7 +147,7 @@ export function fromStored(zone: StoredZone): ZoneDraft {
   if (zone.kind === "area") {
     const ppc = num(zone.px_per_cm), w = num(zone.max_width_cm) * ppc, h = num(zone.max_height_cm) * ppc;
     return { kind: "area", option: zone.option, view: zone.view === "back" ? "back" : "front", x: num(zone.center_x) - w / 2, y: num(zone.center_y) - h / 2, w, h, ppc,
-      rotate: num(zone.rotate_degrees), avoid: Array.isArray(zone.avoid) ? zone.avoid as ZoneBox[] : [], processes: [...zone.processes],
+      rotate: num(zone.rotate_degrees), avoid: Array.isArray(zone.avoid) ? zone.avoid as ZoneBox[] : [], processes: zoneProcesses("area", zone.processes),
       ...(zone.max_colors === undefined ? {} : { maxColors: num(zone.max_colors, Number.NaN) }) };
   }
   if (zone.kind === "band") {

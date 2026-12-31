@@ -10,16 +10,21 @@ import { productAttributeCopy as copy } from "../../shared/messages/productAttri
 export async function readProductAttributes(repository: Pick<PublicCatalogRepository, "getProductDetail">, productId: string) {
   const variants: PublicProductVariant[] = [], cursors = new Set<string>();
   let cursor: string | undefined, version: string | undefined, customGroups: ProductAttributes["customGroups"];
-  let currency: string | undefined, coverUrl: string | null | undefined, verifiedByStore: boolean | undefined;
+  let basePrice: number | undefined, currency: string | undefined, coverUrl: string | null | undefined, verifiedByStore: boolean | undefined;
+  let customizationRules: ProductAttributes["customizationRules"];
   // 2026-10-27: a limit of 50 exceeded the repository's maximum, so every product's attributes failed
   // before any request; the page loop below already reads further pages.
   for (let page = 0; page < 10; page++) {
     const { value } = await repository.getProductDetail(productId, { variantLimit: PUBLIC_PRODUCT_VARIANT_PAGE_MAX, reviewLimit: 1, variantCursor: cursor });
     if (value.product.id !== productId || version !== undefined && value.product.priceVersion !== version) throw Error("PRODUCT_CHANGED");
     version = value.product.priceVersion;
+    if (basePrice === undefined) basePrice = value.product.basePrice;
     currency ??= value.product.currency;
     if (coverUrl === undefined) coverUrl = value.product.coverUrl;
     if (verifiedByStore === undefined) verifiedByStore = value.customization?.verifiedByStore;
+    if (customizationRules === undefined) {
+      customizationRules = value.product.customizable !== false ? (value.product.customizationRules ?? null) : null;
+    }
     customGroups ??= customizationGroups(value.customization);
     if (value.variants.items.some(item => item.productId !== productId)) throw Error("PRODUCT_CHANGED");
     for (const item of value.variants.items) {
@@ -30,9 +35,11 @@ export async function readProductAttributes(repository: Pick<PublicCatalogReposi
       return {
         ...productAttributes(variants, productId),
         customGroups: customGroups ?? [],
+        basePrice,
         currency,
         coverUrl: coverUrl ?? null,
         verifiedByStore: Boolean(verifiedByStore),
+        customizationRules: customizationRules ?? null,
       };
     }
     if (cursors.has(value.variants.nextCursor)) throw Error("VARIANT_CURSOR_REPEATED");

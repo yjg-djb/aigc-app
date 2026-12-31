@@ -32,6 +32,14 @@ export function useProductVariantPresentation(variants: readonly PublicProductVa
   const imageUrl = explicit ? explicit.imageUrl : selected?.imageUrl ?? candidates.find(v => v.imageUrl)?.imageUrl ?? null;
   const label = explicit?.label ?? Object.values(current).join(" · ");
   const remaining = model.axes.filter(axis => current[axis.key] === undefined).map(axis => axis.label);
+  const candidatePrices = (() => {
+    if (selected || explicit?.variant || Object.keys(current).length === 0 || candidates.length === 0) return [];
+    const buyable = candidates.filter(isVariantBuyable);
+    return (buyable.length > 0 ? buyable : candidates).map(variant => variant.price).filter(Number.isFinite);
+  })();
+  const previewPrice = selected?.price ?? explicit?.variant?.price ?? (candidatePrices.length > 0 ? Math.min(...candidatePrices) : undefined);
+  const previewPriceIsRange = candidatePrices.length > 1 && Math.min(...candidatePrices) !== Math.max(...candidatePrices);
   return { model, choices: current, remaining, previews, choose, chooseVariant, preview, hasPreview, imageUrl, label,
+    previewPrice, previewPriceIsRange,
     previewKey: model.primaryKey ? current[model.primaryKey] ?? null : previewId ?? selected?.id ?? null };
 }

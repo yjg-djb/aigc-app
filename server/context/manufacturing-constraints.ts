@@ -9,7 +9,9 @@
  */
 import { designZones } from "./design-zones.ts";
 import type { DesignZoneSpec, ManufacturingAttributeConstraint, ManufacturingConstraintSource, ManufacturingConstraints } from "./manufacturing-constraint-types.ts";
+import { canonicalCraftKey, canonicalDesignZoneProcess, declaredPositionOptions } from "./manufacturing-process-canonical.ts";
 
+export { canonicalCraftKey };
 export type { ManufacturingAttributeConstraint, ManufacturingConstraintSource, ManufacturingConstraints };
 
 
@@ -38,32 +40,12 @@ export const NO_MANUFACTURING_CONSTRAINTS: ManufacturingConstraints = Object.fre
 
 const MAX_ITEMS = 30, MAX_TEXT = 80;
 
-const CRAFT_SYNONYM_GROUPS: readonly (readonly string[])[] = Object.freeze([
-  Object.freeze(["激光刻字", "激光雕刻", "镭射刻字", "镭射雕刻"]),
-  Object.freeze(["刺绣", "电脑刺绣", "机绣"]),
-  Object.freeze(["uv彩印", "uv打印", "uv印刷"]),
-  Object.freeze(["3d打印", "3d立体打印"]),
-]);
-
-const CRAFT_CANONICAL_MAP = new Map<string, string>(
-  CRAFT_SYNONYM_GROUPS.flatMap(group => {
-    const canonical = group[0]!;
-    return group.map(term => [term.replace(/\s+/gu, "").toLowerCase(), canonical] as const);
-  }),
-);
-
 const PHYSICAL_SPEC_LABELS = new Set<string>([
   "颜色", "主色", "色系", "color", "colour", "tone",
   "尺码", "尺寸", "size",
   "材质", "面料", "材质成分", "material",
   "型号", "适配型号", "model",
 ]);
-
-export function canonicalCraftKey(value: string): string {
-  const compact = String(value ?? "").trim().replace(/\s+/gu, "").toLowerCase();
-  if (!compact) return "";
-  return CRAFT_CANONICAL_MAP.get(compact) ?? compact;
-}
 
 export function deduplicateManufacturingProcesses(values: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -113,6 +95,27 @@ function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
+function cleanLabelText(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > MAX_TEXT) return null;
+  if ([...trimmed].some(ch => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) === 127)) return null;
+  return trimmed;
+}
+
+function sanitizeProcessDisplayLabels(value: unknown): Readonly<Record<string, string>> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value as Record<string, unknown>).slice(0, MAX_ITEMS);
+  const sanitized: Record<string, string> = {};
+  for (const [rawKey, rawValue] of entries) {
+    const key = cleanLabelText(rawKey);
+    const label = cleanLabelText(rawValue);
+    if (!key || !label) continue;
+    sanitized[key] = label;
+  }
+  return Object.keys(sanitized).length ? Object.freeze(sanitized) : undefined;
+}
+
 function attributes(value: unknown, kind: "fixed" | "editable"): ManufacturingAttributeConstraint[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 20).flatMap((item): ManufacturingAttributeConstraint[] => {
@@ -141,6 +144,8 @@ export function resolveManufacturingConstraints(rows: ManufacturingSourceRows): 
     const materialsAllowed = materials.every(item => stocked.has(item));
     // The same binding the store console enforces: a template may never exceed its store profile.
     if ((processes.length > 0 || editable.length > 0) && processesAllowed && materialsAllowed) {
+      const exposeProcessesToBuyer = typeof rules.expose_processes_to_buyer === "boolean" ? rules.expose_processes_to_buyer : undefined;
+      const processDisplayLabels = sanitizeProcessDisplayLabels(rules.process_display_labels);
       return Object.freeze({
         source: "product_template", verifiedByStore: true, allowedProcesses: Object.freeze(processes),
         materials: Object.freeze(materials), materialsRequired: materials.length > 0,
@@ -149,6 +154,8 @@ export function resolveManufacturingConstraints(rows: ManufacturingSourceRows): 
         forbiddenChanges: Object.freeze(strings(rules.forbidden_changes)),
         limitations: Object.freeze(strings(profile.limitations)),
         ...withZones(designZones(rules.design_zones), processes, editable),
+        ...(exposeProcessesToBuyer !== undefined ? { exposeProcessesToBuyer } : {}),
+        ...(processDisplayLabels ? { processDisplayLabels } : {}),
       });
     }
   }
@@ -177,9 +184,16 @@ const join = (items: readonly string[]) => items.join("、");
 /** Only zones whose processes the template allows; the key is omitted when none remain. */
 function withZones(zones: readonly DesignZoneSpec[], processes: readonly string[],
                    editable: readonly ManufacturingAttributeConstraint[]): { designZones?: readonly DesignZoneSpec[] } {
-  // A zone counts only at a position the template still offers and with a process it still allows.
-  const options = new Set(editable.flatMap(item => item.options ?? []));
-  const usable = zones.filter(zone => options.has(zone.option) && zone.processes.some(process => processes.includes(process)));
+  // When the template explicitly declares a buyer position selector, only zones at its offered
+  // options survive. When no position selector exists (merchant-locked safe zone), keep the zones.
+  const positionOptions = declaredPositionOptions(editable, zones.map(zone => zone.option));
+  const usable = zones.filter(zone => {
+    if (positionOptions && !positionOptions.has(zone.option)) return false;
+    const allowedCanonical = new Set(processes.map(process => canonicalDesignZoneProcess(process, zone.kind)));
+    return zone.processes.some(process =>
+      processes.includes(process) || allowedCanonical.has(canonicalDesignZoneProcess(process, zone.kind)),
+    );
+  });
   return usable.length ? { designZones: Object.freeze(usable) } : {};
 }
 
@@ -237,12 +251,19 @@ export function restoreManufacturingConstraints(value: unknown): ManufacturingCo
   const processes = strings(source.allowedProcesses);
   if (!processes.length) return NO_MANUFACTURING_CONSTRAINTS;
   const verified = source.source !== "platform_category" && source.verifiedByStore === true;
+  const restoredEditable = attributes(source.editableAttributes, "editable");
+  const exposeProcessesToBuyer = source.source === "product_template" && typeof source.exposeProcessesToBuyer === "boolean"
+    ? source.exposeProcessesToBuyer : undefined;
+  const processDisplayLabels = source.source === "product_template"
+    ? sanitizeProcessDisplayLabels(source.processDisplayLabels) : undefined;
   return Object.freeze({
     source: source.source as ManufacturingConstraintSource, verifiedByStore: verified, allowedProcesses: Object.freeze(processes),
     materials: Object.freeze(strings(source.materials)), materialsRequired: source.source === "product_template" && source.materialsRequired === true,
-    fixedAttributes: Object.freeze(attributes(source.fixedAttributes, "fixed")), editableAttributes: Object.freeze(attributes(source.editableAttributes, "editable")),
+    fixedAttributes: Object.freeze(attributes(source.fixedAttributes, "fixed")), editableAttributes: Object.freeze(restoredEditable),
     forbiddenChanges: Object.freeze(strings(source.forbiddenChanges)), limitations: Object.freeze(strings(source.limitations)),
-    ...(source.source === "product_template" ? withZones(restoreZones(source.designZones), processes, attributes(source.editableAttributes, "editable")) : {}),
+    ...(source.source === "product_template" ? withZones(restoreZones(source.designZones), processes, restoredEditable) : {}),
+    ...(exposeProcessesToBuyer !== undefined ? { exposeProcessesToBuyer } : {}),
+    ...(processDisplayLabels ? { processDisplayLabels } : {}),
   });
 }
 
@@ -261,13 +282,27 @@ export interface PublicProductCustomization {
   readonly options: readonly { readonly label: string; readonly options: readonly string[] }[];
 }
 
+function resolveProcessDisplayLabel(process: string, labels: Readonly<Record<string, string>>): string {
+  if (Object.hasOwn(labels, process)) return labels[process]!;
+  const canonical = canonicalCraftKey(process);
+  for (const [key, label] of Object.entries(labels)) {
+    if (canonicalCraftKey(key) === canonical) return label;
+  }
+  return process;
+}
+
 /** Buyer-facing subset for the APP's product attribute panel: only product-specific active templates expose processes and choosable options (never leak all store-level crafts). */
 export function publicCustomizationView(
   value: ManufacturingConstraints,
   physicalVariantKeys: readonly string[] = [],
 ): PublicProductCustomization | null {
   if (value.source !== "product_template") return null;
-  const processes = deduplicateManufacturingProcesses(value.allowedProcesses);
+  const dedupedProcesses = deduplicateManufacturingProcesses(value.allowedProcesses);
+  const processes = value.exposeProcessesToBuyer === false
+    ? []
+    : value.exposeProcessesToBuyer === true && value.processDisplayLabels
+      ? [...new Set(dedupedProcesses.map(process => resolveProcessDisplayLabel(process, value.processDisplayLabels!)))]
+      : dedupedProcesses;
   const editable = deduplicateEditableAttributes(value.editableAttributes, physicalVariantKeys);
   if (!processes.length && !editable.length) return null;
   return Object.freeze({

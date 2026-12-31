@@ -77,7 +77,9 @@ export function createDesignerPurchaseClient(transport: AgentAppTransport, fence
       const money = (value: unknown) => integer(value, 0, 999_999_999_999);
       const base = money(raw.basePriceMinor), fee = money(raw.customizationFeeMinor), unit = money(raw.unitPriceMinor), subtotal = money(raw.subtotalMinor), shipping = money(raw.shippingFeeMinor), total = money(raw.totalMinor);
       const rules = record(raw.rules, ["version", "mode", "fee_minor", "scope"]);
-      if (rules.version !== 1 || !["included", "fixed"].includes(String(rules.mode)) || rules.fee_minor !== fee || rules.mode === "included" && fee !== 0 || unit !== base + fee || subtotal !== unit * selection.quantity || total !== subtotal + shipping) return invalid();
+      const ruleMode = String(rules.mode);
+      const ruleFeeMinor = integer(rules.fee_minor, 0, 100_000_000);
+      if (rules.version !== 1 || !["included", "fixed", "realtime"].includes(ruleMode) || (ruleMode !== "realtime" && ruleFeeMinor !== fee) || (ruleMode === "included" && fee !== 0) || unit !== base + fee || subtotal !== unit * selection.quantity || total !== subtotal + shipping) return invalid();
       const delivery = record(raw.delivery, ["minimumDays", "maximumDays", "shippingMethod"]);
       if (delivery.minimumDays === null) { if (delivery.maximumDays !== null) return invalid(); }
       else integer(delivery.maximumDays, integer(delivery.minimumDays, 0, 365), 365);

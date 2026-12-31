@@ -190,7 +190,7 @@ function ProductDetailContent({
       data={detail.reviews.items}
       keyExtractor={review => review.id}
       ListHeaderComponent={<>
-        <ProductDetailOverview detail={detail} preview={!allVariantsPaused && variants.hasPreview ? { imageUrl: variants.imageUrl, label: variants.label } : undefined} selectedPrice={selected?.price}>
+        <ProductDetailOverview detail={detail} preview={!allVariantsPaused && variants.hasPreview ? { imageUrl: variants.imageUrl, label: variants.label } : undefined} selectedPrice={allVariantsPaused ? undefined : variants.previewPrice} selectedPriceFrom={!allVariantsPaused && variants.previewPriceIsRange}>
           {allVariantsPaused ? (
             <View testID="product-all-paused-banner" accessibilityLiveRegion="polite" style={styles.offShelfBanner}>
               <Text style={styles.offShelfTitle}>该商品已下架</Text>
@@ -228,9 +228,9 @@ function ProductDetailContent({
   </View>;
 }
 
-export function ProductDetailOverview({ detail, preview, selectedPrice, children }: {
+export function ProductDetailOverview({ detail, preview, selectedPrice, selectedPriceFrom = false, children }: {
   readonly detail: PublicProductDetailPageView; readonly preview?: { imageUrl: string | null; label: string };
-  readonly selectedPrice?: number; readonly children?: ReactNode;
+  readonly selectedPrice?: number; readonly selectedPriceFrom?: boolean; readonly children?: ReactNode;
 }) {
   const { product } = detail;
   const presentation = productDetailPresentation(detail);
@@ -287,7 +287,7 @@ export function ProductDetailOverview({ detail, preview, selectedPrice, children
       {children}
     </View>
     <View testID="product-detail-summary" style={styles.summaryCard}>
-      <Text style={styles.productPrice}>{formatAmount(selectedPrice ?? product.basePrice, product.currency)}</Text>
+      <Text style={styles.productPrice}>{`${formatAmount(selectedPrice ?? product.basePrice, product.currency)}${selectedPriceFrom ? " 起" : ""}`}</Text>
       <Text accessibilityRole="header" style={styles.productName}>{product.name}</Text>
       {presentation.description ? <Text style={styles.description}>{presentation.description}</Text> : null}
     </View>

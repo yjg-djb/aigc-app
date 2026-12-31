@@ -10,6 +10,7 @@ export const productDetailCopy = {
   customizationDetails: "定制说明",
   customizationFeeIncluded: "商品价格已包含基础定制费",
   customizationFeeFixed: (amount: string) => `每件另收定制费 ${amount}`,
+  customizationFeeRealtime: "按定制工艺与尺寸实时计价",
   customizable: "支持个性定制",
   standardProduct: "标准商品",
   customizationPending: "待核实",
