@@ -39,17 +39,8 @@ export function managementCrowdfunding(db:Database):CrowdfundingRepository{
     endEarly:(_store,id,version)=>transition(id,version,"end"),
     price:(_store,id,product,version)=>transition(id,version,"price",product),
     review:(_actor,id,action,note,version,settings)=>transition(id,version,action,null,note,settings.crowdfunding),
-    async platformCancel(actorId,id,reason,expectedVersion){
-      const canDirect=(await db.query<{ok:boolean}>("select has_table_privilege(current_user,'public.crowdfunding_campaigns','UPDATE') ok")).rows[0]?.ok;
-      if(canDirect)return base.platformCancel(actorId,id,reason,expectedVersion);
-      try{
-        return await transition(id,expectedVersion,"platform_cancel",null,reason);
-      }catch(error){
-        if(error && typeof error==="object" && "code" in error && error.code==="22023"){
-          throw crowdfundingError("当前受限数据库暂未部署众筹平台下架函数，请联系运维同步数据库权限脚本",503,"CROWDFUNDING_PLATFORM_CANCEL_UNAVAILABLE");
-        }
-        throw error;
-      }
+    async platformCancel(_actor,id,reason,expectedVersion){
+      return accepted((await db.query<Result>("select * from ido_management_ops.cancel_campaign($1,$2,$3)",[id,expectedVersion,reason])).rows[0]).item;
     },
     async findOwnedStore(id){
       return (await db.query<{id:string;name:string}>("select id,name from ido_management_ops.owned_store() where $1::uuid=nullif(current_setting('ido.book.actor',true),'')::uuid",[id])).rows[0]??null;
@@ -64,13 +55,7 @@ export function managementCrowdfunding(db:Database):CrowdfundingRepository{
       if(filter==="reviewing"){
         return (await db.query<{item:Row}>("select item from ido_management_ops.campaign_queue()")).rows.map(row=>row.item);
       }
-      const hasFiltered=(await db.query<{ok:boolean}>("select to_regprocedure('ido_management_ops.campaign_queue(text)') is not null and has_function_privilege(current_user,'ido_management_ops.campaign_queue(text)','EXECUTE') ok")).rows[0]?.ok;
-      if(hasFiltered){
-        return (await db.query<{item:Row}>("select item from ido_management_ops.campaign_queue($1)",[filter])).rows.map(row=>row.item);
-      }
-      const canDirect=(await db.query<{ok:boolean}>("select has_table_privilege(current_user,'public.crowdfunding_campaigns','SELECT') ok")).rows[0]?.ok;
-      if(canDirect)return base.listReviewQueue(filter);
-      return [];
+      return (await db.query<{item:Row}>("select item from ido_management_ops.filtered_campaign_queue($1)",[filter])).rows.map(row=>row.item);
     },
     async readSettings(){
       const row=(await db.query<{settings:unknown;version:number;updated_at:string}>("select * from ido_management_ops.community_rules()")).rows[0];

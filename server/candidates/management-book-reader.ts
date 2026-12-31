@@ -103,7 +103,7 @@ function scopedDatabase(base:Database,principal:IdentityPrincipal,scope:string,o
   const authority=scope.startsWith("store.onboarding.") ? "ido_management_ops.applicant"
     : operations ? (scope.startsWith("platform.") ? "ido_management_ops.platform_actor" : "ido_management_ops.actor") : scope==="store.dashboard" || scope==="platform.dashboard.read" ? "ido_management_book.dashboard_actor" : "ido_management_book.capability";
   const catalogSchema=scope==="store.products.read" || scope==="store.products.edit" || scope==="store.inventory.read" || scope==="store.variants.manage" || scope==="store.policy.read" ? "ido_store_catalog"
-    : scope==="platform.catalog.read" ? "ido_catalog_review" : scope==="platform.cases.read" ? "ido_moderation_cases" : null;
+    : scope==="platform.catalog.read" ? "ido_catalog_review_v2" : scope==="platform.cases.read" ? "ido_moderation_cases" : null;
   const schema=scope.startsWith("platform.inventory.effects.") ? "ido_refund_inventory" : scope.startsWith("platform.observability.") ? "ido_observation" : scope.startsWith("platform.ai.tickets.") ? "ido_ai_tasks" : operations ? catalogSchema ?? "ido_management_ops" : scope.startsWith("store.") ? "ido_store_book" : "ido_platform_book";
   const run = <T>(operation:(tx:QueryExecutor)=>Promise<T>):Promise<T> => base.run(async tx=>{
     await tx.query(`set local search_path=pg_catalog,${schema},pg_temp`);
@@ -133,6 +133,17 @@ function scopedDatabase(base:Database,principal:IdentityPrincipal,scope:string,o
 export function createManagementBookHandler(database:Database,providers:{store:IdentityProvider|null;platform:IdentityProvider|null},operationsDb?:Database) {
   return async(req:IncomingMessage,res:ServerResponse,url:URL)=>{
     if(req.method==="GET" && url.pathname.startsWith("/internal/store-files/")){
+      const platformItem=url.pathname.match(/^\/internal\/store-files\/platform-deliveries\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/u);
+      if(platformItem && !url.search){
+        res.setHeader("Cache-Control","private, no-store");
+        const p=await authenticateManagementIdentity(providers.platform,req.headers.authorization);
+        if(p.accountDomain!=="platform" || p.role!=="admin" || p.assuranceLevel!=="aal2")throw forbidden();
+        const {db}=scopedDatabase(database,p,"platform.orders.read");
+        const row=(await db.query<{store_id:string}>("select * from ido_management_book.platform_delivery($1)",[platformItem[1]])).rows[0];
+        if(!row)throw Object.assign(Error("未找到订单设计资料"),{statusCode:404,code:"DESIGNER_MERCHANT_DELIVERY_UNAVAILABLE"});
+        send(res,200,{actorId:p.accountId,storeId:row.store_id,item:row});
+        return true;
+      }
       const upload=url.pathname==="/internal/store-files/upload";
       const delivery=url.pathname.match(/^\/internal\/store-files\/deliveries\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/iu);
       if(url.search || (!upload && !delivery))return false;
@@ -258,7 +269,7 @@ export function createManagementBookHandler(database:Database,providers:{store:I
           const repo={...createPostgresContentRepository(db),...handlers.reviews,ensurePrincipal};
           return createContentCommunityRoutes({...common,optionalAuthenticate:async()=>p,service:createContentCommunityService(repo,platform)})({req,res,url});
         }
-        const repo={...createPostgresPlatformSupervisionRepository(db),...handlers.settings};
+        const repo={...createPostgresPlatformSupervisionRepository(db,true),...handlers.settings};
         return createPlatformSupervisionRoutes({...common,service:createPlatformSupervisionService(repo,platform)})({req,res,url});
       }
       if(op.startsWith("store.products.") || op==="store.inventory.read" || op==="store.variants.manage" || op==="platform.catalog.read" || op==="platform.catalog.review"){
@@ -272,7 +283,7 @@ export function createManagementBookHandler(database:Database,providers:{store:I
         return createProductGovernanceRoutes({service:createProductGovernanceService(repo,platform),
           authenticate:async()=>p,readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
       }
-      return createMerchantCatalogRoutes({service:storeOperations(db,ensurePrincipal,platform),authenticate:async()=>p,
+      return createMerchantCatalogRoutes({service:storeOperations(db,ensurePrincipal,platform,op),authenticate:async()=>p,
         readJsonBody:request=>readJsonBody(request,65536),send})({req,res,url});
     }
     const afterSale=managementAfterSaleRead(req.method??"",url.pathname);

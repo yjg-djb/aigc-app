@@ -21,7 +21,8 @@ async function detail(tx: QueryExecutor, id: string) {
   const experience = credit && !["deletion_executing", "deleted"].includes(String(user.account_status)) ? await readExperienceAvailability(tx, id, "product") : null;
   return { user: userView(user), quota: credit ? quotaView(credit) : null, ...(experience ? { experience } : {}), platform_roles: roles, deletion, checked_at: new Date().toISOString() };
 }
-export function createPostgresPlatformSupervisionRepository(database: Database): PlatformSupervisionRepository {
+export function createPostgresPlatformSupervisionRepository(database: Database, restricted = false): PlatformSupervisionRepository {
+  const publicationsTable = restricted ? "ido_management_ops.publication_review_items" : "creation_projects";
   return {
     async contentSettings() { const settings = (await database.query("select require_publication_review,version,updated_at from platform_content_settings where singleton=true")).rows[0]; if(!settings) throw governanceError("平台发布审核配置缺失",503); return settings; },
     updateContentSettings(actor, requireReview, version, reason, key) { return database.run(async tx => {
@@ -56,7 +57,7 @@ export function createPostgresPlatformSupervisionRepository(database: Database):
       if (query.status === "appeals") {
         const result = await database.query<Row>(
           `select c.id,c.user_id,
-             coalesce(to_jsonb(c)->>'author_name',(select display_name from profiles p where p.id=c.user_id)) author_name,
+             ${restricted ? "c.author_name" : "coalesce(to_jsonb(c)->>'author_name',(select display_name from profiles p where p.id=c.user_id))"} author_name,
              c.public_title,c.public_body,c.cover_asset_ref,c.video_asset_ref,
              c.publication_status,c.moderation_status,c.publication_version,c.publication_policy_decision,
              to_jsonb(c)->>'publication_review_note' publication_review_note,
@@ -65,7 +66,7 @@ export function createPostgresPlatformSupervisionRepository(database: Database):
              to_jsonb(c)->>'publication_reviewed_at' publication_reviewed_at,
              c.updated_at,
              a.id appeal_id,a.reason appeal_reason,to_jsonb(a)->>'created_at' appeal_created_at
-           from content_publication_appeals a join creation_projects c on c.id=a.creation_id
+           from content_publication_appeals a join ${publicationsTable} c on c.id=a.creation_id
            where a.status='pending'
              and ($1='' or strpos(lower(coalesce(c.public_title,'')),lower($1))>0 or strpos(lower(coalesce(a.reason,'')),lower($1))>0)
              and ($2::uuid is null or a.id<$2::uuid)
@@ -77,7 +78,7 @@ export function createPostgresPlatformSupervisionRepository(database: Database):
       }
       const result = await database.query<Row>(
         `select id,user_id,
-           coalesce(to_jsonb(creation_projects)->>'author_name',(select display_name from profiles p where p.id=creation_projects.user_id)) author_name,
+           ${restricted ? "creation_projects.author_name" : "coalesce(to_jsonb(creation_projects)->>'author_name',(select display_name from profiles p where p.id=creation_projects.user_id))"} author_name,
            public_title,public_body,cover_asset_ref,video_asset_ref,
            publication_status,moderation_status,publication_version,publication_policy_decision,
            to_jsonb(creation_projects)->>'publication_review_note' publication_review_note,
@@ -85,7 +86,7 @@ export function createPostgresPlatformSupervisionRepository(database: Database):
            coalesce(to_jsonb(creation_projects)->'related_product_ids','[]'::jsonb) related_product_ids,
            to_jsonb(creation_projects)->>'publication_reviewed_at' publication_reviewed_at,
            updated_at
-         from creation_projects
+         from ${publicationsTable} creation_projects
          where publication_status<>'draft'
            and ($1='all' or ($1='withdrawn' and publication_status in ('withdrawn','deleted')) or publication_status=$1)
            and ($2='' or strpos(lower(coalesce(public_title,'')),lower($2))>0 or strpos(lower(coalesce(public_body,'')),lower($2))>0)

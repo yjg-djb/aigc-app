@@ -78,6 +78,7 @@ export function buildOrderItemCustomizationSummary(input:{readonly deliverySnaps
   const reviewedElements=reviewedBrief?.design_elements??reviewedBrief?.designElements??reviewedPrefs?.elements;
   const resolvedProcess=
     sanitizeBriefText(designerOrigin?.resolved_process)
+    ??sanitizeBriefText(delivery?.resolved_process)
     ??extractTaggedBrief(originBrief?.designElements,"工艺")
     ??sanitizeBriefText(composition?.process)
     ??extractTaggedBrief(reviewedElements,"工艺")

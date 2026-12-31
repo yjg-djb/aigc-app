@@ -32,9 +32,12 @@ export function createDesignerMerchantDeliveryService(database:Database,reader:P
       [itemId,principal.accountId,principal.issuer,principal.subject])).rows[0];
     if(!row)throw denied();return row;
   }
-  async function authorizePlatform(principal:IdentityPrincipal,itemId:string):Promise<MerchantDeliveryRecord> {
+  function assertPlatform(principal:IdentityPrincipal) {
     if(principal.accountDomain!=="platform"||principal.role!=="admin"||principal.accountId!==managementAccountId("platform",principal.issuer,principal.subject))throw denied();
     if(principal.assuranceLevel!=="aal2")throw forbidden("AAL2_REQUIRED","平台管理员查看订单设计资料需要完成双重验证。");
+  }
+  async function authorizePlatform(principal:IdentityPrincipal,itemId:string):Promise<MerchantDeliveryRecord> {
+    assertPlatform(principal);
     const roleRows=(await database.query<{role:PlatformRole}>(`select r.role
       from management_accounts a
       join profiles p on p.id=a.id and p.account_domain='platform' and p.account_status='active'
@@ -82,6 +85,7 @@ export function createDesignerMerchantDeliveryService(database:Database,reader:P
       return readWith(principal,item,external,lookup??authorize);
     },
     async readPlatform(principal:IdentityPrincipal,item:string,external:AbortSignal,lookup=authorizePlatform) {
+      assertPlatform(principal);
       return readWith(principal,item,external,lookup);
     },
   };

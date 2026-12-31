@@ -1,5 +1,5 @@
 import { COMMERCE_CHECKOUT_CAPABILITIES,ORDER_AUTO_RECEIPT_REMINDER_LEAD_DAYS,resolveOrderAutoReceiptDays } from "./context/commerce.ts";
-import {createStoreFileAuthority,storeFileScope} from "./candidates/store-file-authority.ts";
+import {createStoreFileAuthority,platformDeliveryItem,storeFileScope} from "./candidates/store-file-authority.ts";
 import { createIsolatedServiceIngress } from "./api/isolated-service-ingress.ts";
 import { createManagementOperationsAuthorization } from "./api/routes/management-operations-authorization.ts";
 import { createPhoneRegistrationRoutes } from "./api/routes/phone-registration-routes.ts";
@@ -378,6 +378,14 @@ async function loadRequestIdentity(req) {
   const domain = managementRequestDomain(req.url,req.headers["x-ido-identity-scope"],req.method);
   if (domain) {
     const principal = await authenticateManagementIdentity(domain==="store"?storeIdentityProvider:platformIdentityProvider,authorization);
+    const previewItem=domain==="platform" && platformDeliveryItem(req.method,new URL(req.url,"http://localhost").pathname);
+    if(storeFiles && previewItem){
+      if(principal.accountDomain!=="platform" || principal.role!=="admin" || principal.assuranceLevel!=="aal2")
+        throw Object.assign(new Error("需要平台管理员双重验证"),{statusCode:403,code:"AAL2_REQUIRED"});
+      // The private book reader verifies the active account and order role in its own transaction.
+      await storeFiles.platformDelivery(req,principal.accountId,previewItem);
+      return principal;
+    }
     if(storeFiles && domain==="store" && storeFileScope(req.method,new URL(req.url,"http://localhost").pathname)){
       await storeFiles.uploadStore(req,principal.accountId);
       return principal;
@@ -953,7 +961,7 @@ export async function startServer(options = {}) {
       if (!designerOrders) throw Error("DESIGNER_ORDER_API_COMPANION_REQUIRED");
     }
     const designerMerchantRoute = designerOrders && MANAGEMENT_ACCOUNTS_ENABLED
-      ? designerOrders.createMerchantDeliveryRoute(authenticateIdentity,storeFiles?.delivery) : null;
+      ? designerOrders.createMerchantDeliveryRoute(authenticateIdentity,storeFiles?.delivery,storeFiles?.platformDelivery) : null;
     const privateOperationsRuntime = candidateConfiguration ? await createPrivateOperationsRuntime({
       database: postgresRuntime.database, submissionScope: candidateConfiguration.submissionScope,
       authenticate: async req => {

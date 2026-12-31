@@ -1,4 +1,5 @@
 import type { IncomingMessage,ServerResponse } from "node:http";
+import { pipeline } from "node:stream/promises";
 import { send } from "../http.mjs";
 
 const MERCHANT_DESIGN_CONTENT_PATH=/^\/api\/merchant\/order-items\/([0-9a-f-]+)\/design-content$/u;
@@ -33,8 +34,16 @@ export function createDesignerMerchantDeliveryRoutes<Principal>(options:{
         :await options.read(principal,itemId,stop.signal,req);
       stop.signal.throwIfAborted();
       res.setHeader("Content-Type",result.contentType);res.setHeader("Content-Length",result.bytes.byteLength);
-      res.setHeader("Content-Disposition","attachment; filename=\"order-design\"");res.end(Buffer.from(result.bytes));
+      res.setHeader("Content-Disposition","attachment; filename=\"order-design\"");
+      // Bytes have passed the digest and final permission check. Stream with backpressure,
+      // without a second full-size copy or a public/signed URL.
+      function* chunks(bytes:Uint8Array) {
+        const size=64*1024;
+        for(let offset=0;offset<bytes.length;offset+=size)yield bytes.subarray(offset,offset+size);
+      }
+      await pipeline(chunks(result.bytes),res,{signal:stop.signal});
     }catch(error){
+      if(res.headersSent && !res.writableEnded){res.destroy();return true;}
       if(!res.destroyed&&!res.writableEnded){
         const status=(error as {statusCode?:unknown}|null)?.statusCode;
         const code=(error as {code?:unknown}|null)?.code;

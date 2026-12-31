@@ -102,9 +102,13 @@ export async function createDesignerOrderRuntimeCandidate(options:{
   }});
   return Object.freeze({
     createMerchantDeliveryRoute(authenticate:(req:IncomingMessage)=>Promise<IdentityPrincipal>,
-      lookup?:(req:IncomingMessage,actor:string,itemId:string)=>Promise<MerchantDeliveryRecord>) {
+      lookup?:(req:IncomingMessage,actor:string,itemId:string)=>Promise<MerchantDeliveryRecord>,
+      platformLookup?:(req:IncomingMessage,actor:string,itemId:string)=>Promise<MerchantDeliveryRecord>) {
       const delivery=createDesignerMerchantDeliveryService(database,reader);
-      const merchantRoute=createDesignerMerchantDeliveryRoutes({authenticate,read:async(principal,itemId,signal,req)=>{
+      const merchantRoute=createDesignerMerchantDeliveryRoutes({authenticate,readAdmin:async(principal,itemId,signal,req)=>{
+        const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);
+        return delivery.readPlatform(principal,itemId,combined,platformLookup?(actor,id)=>platformLookup(req,actor.accountId,id):undefined);
+      },read:async(principal,itemId,signal,req)=>{
         const combined=AbortSignal.any([signal,termination.signal]);await gate(combined);
         return delivery.read(principal,itemId,combined,lookup?(actor,id)=>lookup(req,actor.accountId,id):undefined);
       }});

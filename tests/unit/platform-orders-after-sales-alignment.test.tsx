@@ -229,6 +229,28 @@ describe("Backend alignment: customization summary, platform design preview, and
     expect(JSON.stringify(summary)).not.toContain(VERSION_ID);
   });
 
+  it("requires a bound AAL2 principal and rechecks the restricted permission after reading", async () => {
+    const fixture = makeDeliveryFixture();
+    const read = vi.fn(async () => IMAGE_BYTES);
+    const db: Database = { query: vi.fn(), run: vi.fn(), health: vi.fn(), close: vi.fn() };
+    const service = createDesignerMerchantDeliveryService(db, { storageIdentity: STORAGE_ID, read });
+    const lookup = vi.fn(async () => fixture.row);
+    const signal = new AbortController().signal;
+    await expect(service.readPlatform(makePlatformPrincipal({ assuranceLevel: "aal1" }), ITEM_ID, signal, lookup))
+      .rejects.toMatchObject({ code: "AAL2_REQUIRED" });
+    await expect(service.readPlatform(makePlatformPrincipal({ accountDomain: "store" }), ITEM_ID, signal, lookup)).rejects.toThrow();
+    await expect(service.readPlatform(makePlatformPrincipal({ subject: "different" }), ITEM_ID, signal, lookup)).rejects.toThrow();
+    expect(lookup).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    lookup.mockResolvedValueOnce(fixture.row).mockRejectedValueOnce(new Error("revoked"));
+    await expect(service.readPlatform(makePlatformPrincipal(), ITEM_ID, signal, lookup)).rejects.toThrow("revoked");
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledTimes(2);
+    await expect(service.readPlatform(makePlatformPrincipal(), ITEM_ID, signal, lookup)).resolves.toMatchObject({bytes:IMAGE_BYTES});
+    expect(lookup).toHaveBeenCalledTimes(4);
+    expect(db.query).not.toHaveBeenCalled();
+  });
+
   it("serves GET /api/admin/order-items/:id/design-content only to AAL2 platform admins with orders/after_sales read permission", async () => {
     const fixture = makeDeliveryFixture();
     let roles: string[] = ["order_operator"];
@@ -572,6 +594,10 @@ describe("Frontend alignment: After-Sales P0 privacy fix, P1 forms, refund chann
         );
       }
       if (path.endsWith("/messages")) {
+        // The buyer joined after the merchant started composing a private note.
+        if (postedBodies.length === 0 && fetcher.mock.calls.filter(([url]) => String(url).includes("/messages")).length > 1) {
+          return new Response(JSON.stringify({items:[], next_cursor:null}));
+        }
         // Backend returns newest-first: latest message is platform -> merchant_platform
         return new Response(
           JSON.stringify({
@@ -622,6 +648,14 @@ describe("Frontend alignment: After-Sales P0 privacy fix, P1 forms, refund chann
     fireEvent.change(screen.getByRole("textbox", { name: "工单留言内容" }), {
       target: { value: "已核对工厂出货照片，仅商平同步" },
     });
+    fireEvent.click(publicBtn);
+    expect(screen.getByRole("textbox", { name: "工单留言内容" })).toHaveValue("");
+    expect(screen.getByRole("button", { name: "发送" })).toBeDisabled();
+    fireEvent.click(privateBtn);
+    fireEvent.click(screen.getByRole("button", { name: /举证图片与售后工单留言/ }));
+    fireEvent.click(screen.getByRole("button", { name: /举证图片与售后工单留言/ }));
+    expect(await screen.findByRole("textbox", {name:"工单留言内容"})).toHaveValue("已核对工厂出货照片，仅商平同步");
+    expect(screen.getByRole("button", {name:"仅商平协同（买家不可见）"})).toHaveAttribute("aria-pressed","true");
     fireEvent.click(screen.getByRole("button", { name: "发送" }));
 
     await waitFor(() => expect(postedBodies).toHaveLength(1));
@@ -630,9 +664,10 @@ describe("Frontend alignment: After-Sales P0 privacy fix, P1 forms, refund chann
       body: "已核对工厂出货照片，仅商平同步",
     });
 
-    // Merchant can also explicitly switch to participants
-    fireEvent.click(publicBtn);
-    expect(publicBtn).toHaveAttribute("aria-pressed", "true");
+    // The reopened drawer has new DOM nodes.
+    const reopenedPublic = screen.getByRole("button", { name: "发送给买家与平台" });
+    fireEvent.click(reopenedPublic);
+    expect(reopenedPublic).toHaveAttribute("aria-pressed", "true");
     fireEvent.change(screen.getByRole("textbox", { name: "工单留言内容" }), {
       target: { value: "您好，我们正在核实中" },
     });

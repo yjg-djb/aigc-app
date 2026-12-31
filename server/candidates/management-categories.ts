@@ -4,7 +4,7 @@ import {categoryError, type CategoryGovernanceRepository, type ManagedCategory} 
 export function categoryOperations(db:Database):CategoryGovernanceRepository {
   async function change(command:string,id:string,input:object,fingerprint:string):Promise<ManagedCategory> {
     const row=(await db.query<{result:string;item:ManagedCategory|null}>(
-      "select * from ido_management_ops.change_category($1,$2,$3::jsonb,$4)",[command,id,input,fingerprint])).rows[0];
+      "select * from ido_management_ops.change_category_v2($1,$2,$3::jsonb,$4)",[command,id,input,fingerprint])).rows[0];
     if(row?.result==="ok" && row.item)return row.item;
     switch(row?.result){
       case "denied":throw categoryError("当前账号没有管理分类的权限",403,"PLATFORM_PERMISSION_DENIED");
@@ -22,7 +22,7 @@ export function categoryOperations(db:Database):CategoryGovernanceRepository {
   }
   return {
     async listCategories(){
-      return (await db.query<ManagedCategory>("select id,name,slug,allows_products,status,sort_order,updated_at,product_count::int,live_product_count::int from ido_management_ops.managed_categories order by status,sort_order,name,id limit 500")).rows;
+      return (await db.query<ManagedCategory>("select id,name,slug,allows_products,status,sort_order,updated_at,product_count::int,live_product_count::int,manufacturing_requirements from ido_management_ops.managed_categories_v2 order by status,sort_order,name,id limit 500")).rows;
     },
     createCategory(_actor,input,fp){return change("create",input.id,input,fp);},
     updateCategory(_actor,id,input,fp){return change("update",id,input,fp);},

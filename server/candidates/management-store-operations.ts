@@ -73,6 +73,8 @@ export function managementOperation(method:string, path:string):string|null {
   if(method==="GET" && /^\/api\/merchant\/catalog-tasks(?:\/[^/]+\/items)?$/u.test(path))return "store.catalog.read";
   if(method==="POST" && (path==="/api/merchant/catalog-tasks/preflight" || path==="/api/products/import/preflight"))return "store.catalog.preflight";
   if(method==="GET" && /^\/api\/admin\/store-applications(?:\/[^/]+(?:\/history)?)?$/u.test(path))return "platform.merchant.read";
+  // review_store(qualification_update) requires govern, including pending stores.
+  // The restricted merchant_reviewer role already carries both review and govern.
   if(method==="PATCH" && /^\/api\/admin\/store-applications\/[^/]+\/qualification$/u.test(path))return "platform.merchant.govern";
   if(method==="PATCH" && /^\/api\/admin\/store-applications\/[^/]+$/u.test(path))return "platform.merchant.review";
   if(path==="/api/merchant/store") {
@@ -106,7 +108,7 @@ export function managementOperation(method:string, path:string):string|null {
   return null;
 }
 
-export function storeOperations(db:Database, ensurePrincipal:(p:IdentityPrincipal)=>Promise<void>,platform:PlatformGovernanceRepository) {
+export function storeOperations(db:Database, ensurePrincipal:(p:IdentityPrincipal)=>Promise<void>,platform:PlatformGovernanceRepository,scope?:string) {
   async function templateContext(tx:QueryExecutor,storeId:string,productId:string) {
     const row=(await tx.query<{product:ManagedProduct;manufacturing:Record<string,unknown>|null;template:Record<string,unknown>|null}>(
       "select * from ido_management_ops.template_context($1)",[productId])).rows[0];
@@ -171,7 +173,10 @@ export function storeOperations(db:Database, ensurePrincipal:(p:IdentityPrincipa
       return mapManagedStore(row);
     },
     async getManufacturingProfile(storeId) {
-      const row=(await db.query("select * from ido_management_ops.manufacturing() where store_id=$1",[storeId])).rows[0];
+      const query=scope==="platform.merchant.read"
+        ? "select * from ido_management_ops.review_manufacturing where store_id=$1"
+        : "select * from ido_management_ops.manufacturing() where store_id=$1";
+      const row=(await db.query(query,[storeId])).rows[0];
       return row ? mapManufacturingProfile(row) : null;
     },
     async saveManufacturingProfile(storeId,input) {

@@ -250,7 +250,9 @@ function AfterSaleCollabDrawer({
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [audience, setAudience] = useState<AfterSaleCollabAudience>("participants");
-  const [draft, setDraft] = useState("");
+  // A private draft must never follow a refresh or a case switch into the buyer conversation.
+  const [drafts, setDrafts] = useState<Partial<Record<AfterSaleCollabAudience, string>>>({});
+  const audiencePinned = useRef(false);
   const [sending, setSending] = useState(false);
   const thumbsRef = useRef<Record<string, string>>({});
   const attThumbsRef = useRef<Record<string, string>>({});
@@ -260,6 +262,7 @@ function AfterSaleCollabDrawer({
     role === "merchant" && audience === "platform_internal" ? "merchant_platform" : audience;
   const audienceOptions = role === "platform" ? PLATFORM_AUDIENCE_OPTIONS : MERCHANT_AUDIENCE_OPTIONS;
   const composerBanner = composerAudienceNotice(effectiveAudience);
+  const draft = drafts[effectiveAudience] ?? "";
 
   useEffect(() => {
     thumbsRef.current = thumbs;
@@ -282,6 +285,8 @@ function AfterSaleCollabDrawer({
     setNextCursor(null);
     setError("");
     setAudience("participants");
+    audiencePinned.current = false;
+    setDrafts({});
     sendIntentRef.current = null;
     setThumbs(prev => {
       Object.values(prev).forEach(url => URL.revokeObjectURL(url));
@@ -291,7 +296,7 @@ function AfterSaleCollabDrawer({
       Object.values(prev).forEach(url => URL.revokeObjectURL(url));
       return {};
     });
-  }, [requestId]);
+  }, [requestId, role]);
 
   useEffect(() => {
     if (!open || !scope || messages.length === 0) return;
@@ -333,6 +338,7 @@ function AfterSaleCollabDrawer({
     let active = true;
     const controller = new AbortController();
     const load = async () => {
+      setLoadedOnce(false);
       setLoading(true);
       setError("");
       try {
@@ -346,12 +352,9 @@ function AfterSaleCollabDrawer({
         const chronological = [...page.items].reverse() as CollabMessage[];
         setMessages(chronological);
         const latestAudience = chronological.at(-1)?.audience;
-        if (latestAudience === "merchant_platform") {
-          setAudience("merchant_platform");
-        } else if (role === "platform" && latestAudience === "platform_internal") {
-          setAudience("platform_internal");
-        } else {
-          setAudience("participants");
+        if (!audiencePinned.current) {
+          setAudience(latestAudience === "merchant_platform" || (role === "platform" && latestAudience === "platform_internal")
+            ? latestAudience : "participants");
         }
         setNextCursor(page.nextCursor);
         setLoadedOnce(true);
@@ -399,7 +402,7 @@ function AfterSaleCollabDrawer({
 
   const sendMessage = async () => {
     const trimmed = draft.trim();
-    if (!trimmed || sending || !canWrite) return;
+    if (!trimmed || sending || !loadedOnce || !canWrite) return;
     setSending(true);
     setError("");
     try {
@@ -411,7 +414,8 @@ function AfterSaleCollabDrawer({
       const created = await postAfterSaleCollabMessage(role, requestId, trimmed, sendIntentRef.current.key, targetAudience);
       sendIntentRef.current = null;
       setMessages(cur => (cur.some(m => m.id === created.id) ? cur : [...cur, created]));
-      setDraft("");
+      setDrafts(current => ({ ...current, [targetAudience]: "" }));
+      audiencePinned.current = false;
     } catch (e) {
       setError(e instanceof Error ? e.message : "留言发送失败");
     } finally {
@@ -543,7 +547,8 @@ function AfterSaleCollabDrawer({
                           key={opt.value}
                           type="button"
                           aria-pressed={effectiveAudience === opt.value}
-                          onClick={() => setAudience(opt.value)}
+                          disabled={sending}
+                          onClick={() => { audiencePinned.current = true; setAudience(opt.value); }}
                           className={`rounded-md px-2 py-0.5 font-semibold transition ${
                             effectiveAudience === opt.value ? "bg-slate-900 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
                           }`}
@@ -563,13 +568,17 @@ function AfterSaleCollabDrawer({
                         value={draft}
                         maxLength={1000}
                         disabled={sending}
-                        onChange={e => setDraft(e.target.value)}
+                        onChange={e => {
+                          const value = e.target.value;
+                          audiencePinned.current = true;
+                          setDrafts(current => ({ ...current, [effectiveAudience]: value }));
+                        }}
                         placeholder={composerBanner.placeholder}
                         className="h-9 flex-1 rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-slate-400"
                       />
                       <button
                         type="button"
-                        disabled={sending || !draft.trim()}
+                        disabled={!loadedOnce || sending || !draft.trim()}
                         onClick={() => void sendMessage()}
                         className="inline-flex h-9 items-center gap-1 rounded-lg bg-slate-900 px-3 text-xs font-semibold text-white disabled:opacity-40"
                       >
@@ -1066,7 +1075,7 @@ function AfterSalesQueueSectionInner({
                   )}
                 </div>
 
-                <AfterSaleCollabDrawer role={role} requestId={queue.selected.id} scope={scope} canWrite={canManage} />
+                <AfterSaleCollabDrawer key={`${role}:${queue.selected.id}`} role={role} requestId={queue.selected.id} scope={scope} canWrite={canManage} />
 
                 {queue.action ? (
                   <AfterSalesOperationForm
