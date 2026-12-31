@@ -13,7 +13,8 @@ describe("public payment preflight repository admission", () => {
     const result = JSON.parse(command.stdout);
     expect(result.publicConfigurationConsistent).toBe(true);
     expect(result.admissionSource.providers.wechatpay).toMatchObject({ registryStatus: "spike-required", adapterStatus: "unavailable", adapterReason: "registry-not-approved" });
-    expect(result.admissionSource.providers.alipay).toMatchObject({ registryStatus: "spike-required", adapterStatus: "unavailable" });
+    // The checked-in SDK approval is independent of availability in this offline runtime.
+    expect(result.admissionSource.providers.alipay).toMatchObject({ capability: "alipay-app-sdk", registryStatus: "approved", adapterStatus: "unavailable" });
     expect(result.status).toBe("blocked"); expect(result.paymentEnabled).toBe(false); expect(result.paymentAccepted).toBe(false);
   });
   it.each(["consistent", "missing", "conflict"])("executes the fixed synthetic %s scenario without credentials or channel requests", scenario => {

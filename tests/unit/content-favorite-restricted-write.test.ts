@@ -33,6 +33,7 @@ function makeDatabase() {
     async run<T>(operation: (executor: QueryExecutor) => Promise<T>) {
       return operation(tx);
     },
+    async health() { throw new Error("Unexpected health check in a repository test"); },
     async close() {},
   };
   return { database, queries };
