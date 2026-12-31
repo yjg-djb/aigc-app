@@ -6,9 +6,11 @@ import { materialError, materialKey, verifyMaterialBytes, type Material, type Re
 export function createMaterialOssStore(config: OssPrivateResultStorageConfig, privacy: (signal: AbortSignal) => Promise<void>, fetcher: typeof fetch = fetch): MaterialObjectStore {
   const origin = ossOrigin({ ...config, internal: false });
   const check = (m: Material) => { if (m.objectKey !== materialKey(m.ownerId, m.id, m.contentType)) throw materialError("STORAGE_INVALID", 500); };
-  async function read(m: Material, signal: AbortSignal) {
+  async function read(m: Material, signal: AbortSignal, route?: "public") {
     check(m); await privacy(signal);
-    const response = await fetcher(`${origin}/${m.objectKey}`, { method: "GET", redirect: "error", signal,
+    // Only a publication read may use the configured VPC endpoint. Signed uploads stay public.
+    const readOrigin = route === "public" ? ossOrigin(config) : origin;
+    const response = await fetcher(`${readOrigin}/${m.objectKey}`, { method: "GET", redirect: "error", signal,
       headers: signOssRequest({ ...config, key: m.objectKey, method: "GET", headers: {}, now: new Date() }) });
     if (response.status !== 200 || response.headers.get("content-length") !== String(m.byteLength)
       || response.headers.get("content-type") !== m.contentType || response.headers.get("x-oss-server-side-encryption") !== "AES256"

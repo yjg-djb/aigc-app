@@ -45,7 +45,7 @@ export interface MaterialUpload {
 }
 export interface MaterialObjectStore {
   sign(material: Material): Promise<MaterialUpload>;
-  read(material: Material, signal: AbortSignal): Promise<Uint8Array>;
+  read(material: Material, signal: AbortSignal, route?: "public"): Promise<Uint8Array>;
   write(material: Material, bytes: Uint8Array, signal: AbortSignal): Promise<void>;
   /** Deletes the object and confirms it is absent (account deletion only). */
   remove(material: RevokedMaterial, signal: AbortSignal): Promise<void>;

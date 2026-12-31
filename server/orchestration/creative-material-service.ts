@@ -7,6 +7,15 @@ export function createCreativeMaterialService(options: { repository: MaterialRep
   const { repository: repo, store } = options;
   if (options.publicBase !== "https://api.fcztcx.com/app-api" && !/^https:\/\/[^/?#@]+(?:\/mobile-candidate\/app-api)?$/u.test(options.publicBase)) throw materialError("CONFIGURATION_INVALID",500);
   const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+  const production = options.publicBase === "https://api.fcztcx.com/app-api";
+  async function published(id: string) {
+    requireContentUuid(id,"素材");
+    return repo.isPublic(id,`${options.publicBase}/api/ai/materials/${id}/public`);
+  }
+  function metadata(m: Material) {
+    if (m.state !== "ready" || !m.sha256 || !/^[0-9a-f]{64}$/u.test(m.sha256)) throw materialError("NOT_AVAILABLE",404);
+    return { contentType:m.contentType, byteLength:m.byteLength, etag:`"sha256-${m.sha256}"` };
+  }
   async function dto(m: Material, viewer = m.ownerId) {
     const token = randomBytes(32).toString("base64url");
     const expiresAt=await repo.issuePreview(viewer,m.id,digest(token));
@@ -45,10 +54,16 @@ export function createCreativeMaterialService(options: { repository: MaterialRep
       const m=await repo.readPreview(digest(token)); const bytes=await store.read(m,signal);
       await repo.readPreview(digest(token));return {bytes,contentType:m.contentType};
     },
+    // Nginx checks this on every cache hit, including conditional and partial reads.
+    ...(production ? { async publicMetadata(id: string) { return metadata(await published(id)); } } : {}),
     async readPublic(id: string,signal: AbortSignal) {
-      requireContentUuid(id,"素材"); const url=`${options.publicBase}/api/ai/materials/${id}/public`;
-      const m=await repo.isPublic(id,url);const bytes=await store.read(m,signal);
-      await repo.isPublic(id,url); return {bytes,contentType:m.contentType};
+      const m=await published(id);
+      const bytes=await store.read(m,signal,production ? "public" : undefined);
+      const current=await published(id);
+      if (!production) return {bytes,contentType:m.contentType};
+      if (current.sha256!==m.sha256 || current.contentType!==m.contentType || current.byteLength!==bytes.byteLength)
+        throw materialError("CONTENT_MISMATCH");
+      return {bytes,...metadata(current)};
     },
     async listIp(owner: string) { return { items:await repo.listIp(owner) }; },
     async works(owner: string) { return {items:await repo.works(owner)}; },

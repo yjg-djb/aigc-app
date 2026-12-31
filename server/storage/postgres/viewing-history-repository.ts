@@ -1,4 +1,5 @@
 import { synchronizeWebConsumer } from "./web-consumer-identity.ts";
+import { publicWorkTitle } from "../../context/content-community.ts";
 import { ensureAiCreditAccount } from "./ai-credit-account.ts";
 import type { Database, QueryExecutor } from "../../core/database.ts";
 import type { IdentityPrincipal } from "../../context/account.ts";
@@ -17,7 +18,7 @@ const visibleProducts = `
     ${productHasSellableVariantPredicate}`;
 /** Same public visibility as the content feed. */
 const visibleContent = `
-  select creation.id,coalesce(nullif(creation.public_title,''),nullif(creation.title,''),'未命名作品') title,creation.cover_asset_ref,
+  select creation.id,creation.public_title title,creation.public_body,creation.cover_asset_ref,
     coalesce(nullif(author.display_name,''),'IDO 创作者') author_name
   from creation_projects creation left join profiles author on author.id=creation.user_id
   where creation.publication_status='published' and creation.moderation_status='active'
@@ -40,13 +41,13 @@ const restrictedProducts = `select p.id,p.name,p.cover_url,p.base_price,p.curren
   from ido_consumer_writes.linkable_product_ids eligible join public.products p on p.id=eligible.id`;
 function contentById(idSql: string, restricted: boolean): string {
   return restricted
-    ? `select c.id,coalesce(nullif(c.public_title,''),'未命名作品') title,c.cover_asset_ref,
+    ? `select c.id,c.public_title title,c.public_body,c.cover_asset_ref,
          coalesce(nullif(c.author_name,''),'IDO 创作者') author_name
          from public.read_visible_creations(${idSql},null,null,false,1) c where c.published_at is not null`
     : `select c.* from (${visibleContent}) c where c.id=${idSql}`;
 }
 
-type Row = { type: ViewingResourceType; id: string; title: string; image_url: string | null; viewed_at: string;
+type Row = { type: ViewingResourceType; id: string; title: string; public_body: string | null; image_url: string | null; viewed_at: string;
   price: string | number | null; currency: string | null; author_name: string | null };
 
 export function createPostgresViewingHistoryRepository(database: Database): ViewingHistoryRepository {
@@ -89,7 +90,7 @@ export function createPostgresViewingHistoryRepository(database: Database): View
       parameters.push(limit + 1);
       const rows = (await withUser(userId, false, tx => tx.query<Row>(`
         select history.resource_type type,history.resource_id::text id,coalesce(product.name,content.title) title,
-          coalesce(product.cover_url,content.cover_asset_ref) image_url,
+          content.public_body,coalesce(product.cover_url,content.cover_asset_ref) image_url,
           product.base_price price,product.currency currency,content.author_name author_name,
           to_char(history.viewed_at at time zone 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') viewed_at
         from viewing_history history
@@ -99,7 +100,9 @@ export function createPostgresViewingHistoryRepository(database: Database): View
           and ($3::text is null or history.resource_type=$3) and (product.id is not null or content.id is not null) ${cursorSql}
         order by history.viewed_at desc,history.resource_type desc,history.resource_id desc limit $${parameters.length}`, parameters))).rows;
       const page = rows.slice(0, limit), last = page.at(-1);
-      return { items: page.map((row): ViewingHistoryItem => ({ ...row, price: row.price === null ? null : Number(row.price) })),
+      return { items: page.map(({public_body,...row}): ViewingHistoryItem => ({ ...row,
+          title: row.type === "content" ? publicWorkTitle(row.title, public_body) : row.title,
+          price: row.price === null ? null : Number(row.price) })),
         next: rows.length > limit && last ? { at: last.viewed_at, type: last.type, id: last.id } : null };
     },
 

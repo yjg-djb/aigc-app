@@ -1,8 +1,10 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { readJsonBody, send } from "../http.mjs";
+import { publicEdition } from "./public-media-edition.ts";
 const materialError=(code:string,statusCode=409)=>Object.assign(Error("素材暂不可用，请重新选择或重试"),{code:"MATERIAL_"+code,statusCode,expose:true});
 interface MaterialHttpService {
-  readPublic(id:string,signal:AbortSignal):Promise<{bytes:Uint8Array;contentType:string}>;
+  publicMetadata?(id:string):Promise<{byteLength:number;contentType:string;etag:string}>;
+  readPublic(id:string,signal:AbortSignal):Promise<{bytes:Uint8Array;contentType:string;etag?:string}>;
   readPreview(token:string,signal:AbortSignal):Promise<{bytes:Uint8Array;contentType:string}>;
   listIp(owner:string):Promise<unknown>;
   works(owner:string):Promise<unknown>;
@@ -15,7 +17,9 @@ interface MaterialHttpService {
 export function createCreativeMaterialRoutes(options: {
   authenticate(req: IncomingMessage): Promise<{ accountId: string }>;
   service?: MaterialHttpService;
+  edition?: ReturnType<typeof publicEdition>;
 }) {
+  const edition=options.edition ?? publicEdition();
   return async ({req,res,url}:{req:IncomingMessage;res:ServerResponse;url:URL}) => {
     if (!url.pathname.startsWith("/api/ai/materials")) return false;
     res.setHeader("Cache-Control","private, no-store");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("X-Content-Type-Options","nosniff");
@@ -27,23 +31,51 @@ export function createCreativeMaterialRoutes(options: {
       const asset=url.pathname.match(/^\/api\/ai\/materials\/([a-f0-9-]{36})\/(public|complete|preview)$/u);
       if((req.method==="GET"||req.method==="HEAD")&&(url.pathname==="/api/ai/materials/preview"||asset?.[2]==="public")){
         if(asset?!!url.search:[...url.searchParams.keys()].join(",")!=="token")throw materialError("INPUT_INVALID",400);
-        const file=asset?await service.readPublic(asset[1]!,signal):await service.readPreview(url.searchParams.get("token")??"",signal);
+        const anonymous=!req.headers.authorization && !req.headers.cookie && !req.headers["x-ido-identity-scope"]
+          && req.headers["x-ido-media-private"]!=="1";
+        const variant=asset && anonymous && service.publicMetadata
+          ? await edition(asset[1]!,req.headers.accept,req.method==="HEAD",signal,
+              ()=>service.publicMetadata!(asset[1]!),()=>res.setHeader("Vary","Accept"))
+          : undefined;
+        if(variant==="unacceptable"){res.statusCode=406;res.end();return true;}
+        const file=variant ?? (asset
+          ? req.method==="HEAD" && service.publicMetadata
+            ? await service.publicMetadata(asset[1]!)
+            : await service.readPublic(asset[1]!,signal)
+          : await service.readPreview(url.searchParams.get("token")??"",signal));
         signal.throwIfAborted();res.setHeader("Content-Type",file.contentType);res.setHeader("Accept-Ranges","bytes");
-        const range=req.headers.range;
+        const length="bytes" in file ? file.bytes.byteLength : file.byteLength;
+        const etag=asset && "etag" in file && typeof file.etag==="string" &&
+          anonymous ? file.etag : undefined;
+        if(asset && req.headers["x-ido-media-version"] && req.headers["x-ido-media-version"]!==etag)
+          throw materialError("CONTENT_MISMATCH",503);
+        function cachePublic() {
+          if (!etag) return;
+          res.setHeader("ETag",etag);
+          res.setHeader("Cache-Control","public, max-age=86400");
+        }
+        if (etag && req.headers["if-none-match"]?.split(",").some(value=>{
+          const tag=value.trim();
+          return tag==="*" || tag===etag || tag==="W/"+etag;
+        })) {
+          cachePublic();res.statusCode=304;res.end();return true;
+        }
+        const range=req.headers["if-range"] && req.headers["if-range"]!==etag ? undefined : req.headers.range;
         if(range){
-          const match=/^bytes=(\d*)-(\d*)$/u.exec(range),length=file.bytes.byteLength;
+          const match=/^bytes=(\d*)-(\d*)$/u.exec(range);
           const suffix=!!match&&!match[1]&&!!match[2],amount=Number(match?.[2]);
           const start=suffix?Math.max(0,length-amount):Number(match?.[1]);
           const requestedEnd=suffix?length-1:match?.[2]?Number(match[2]):length-1;
           const end=Math.min(requestedEnd,length-1);
           if(!match||(!match[1]&&!match[2])||suffix&&(!Number.isSafeInteger(amount)||amount<=0)
             ||!Number.isSafeInteger(start)||!Number.isSafeInteger(requestedEnd)||start>end||start>=length){
-            res.statusCode=416;res.setHeader("Content-Range",`bytes */${file.bytes.byteLength}`);res.end();return true;
+            res.statusCode=416;res.setHeader("Content-Range",`bytes */${length}`);res.end();return true;
           }
-          res.statusCode=206;res.setHeader("Content-Range",`bytes ${start}-${end}/${file.bytes.byteLength}`);
-          res.setHeader("Content-Length",end-start+1);res.end(req.method==="HEAD"?undefined:file.bytes.subarray(start,end+1));return true;
+          cachePublic();res.statusCode=206;res.setHeader("Content-Range",`bytes ${start}-${end}/${length}`);
+          res.setHeader("Content-Length",end-start+1);res.end(req.method==="HEAD"||!("bytes" in file)?undefined:file.bytes.subarray(start,end+1));return true;
         }
-        res.statusCode=200;res.setHeader("Content-Length",file.bytes.byteLength);res.end(req.method==="HEAD"?undefined:file.bytes);return true;
+        cachePublic();res.statusCode=200;res.setHeader("Content-Length",length);
+        res.end(req.method==="HEAD"||!("bytes" in file)?undefined:file.bytes);return true;
       }
       if(url.search)throw materialError("INPUT_INVALID",400);
       const owner=(await options.authenticate(req)).accountId;

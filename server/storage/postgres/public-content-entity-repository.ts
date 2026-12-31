@@ -1,4 +1,5 @@
 import type { Database } from "../../core/database.ts";
+import { publicWorkTitle } from "../../context/content-community.ts";
 import { encodePublicContentEntityCursor, encodePublicContentEntityOffsetCursor, type PublicContentEntityPage, type PublicContentEntityProfile, type PublicContentEntityQuery, type PublicContentEntityType } from "../../context/public-content-entity.ts";
 import { productHasSellableVariantPredicate, productPolicyAuthorityPredicate } from "./catalog-read-repository.ts";
 
@@ -72,7 +73,7 @@ ${productHasSellableVariantPredicate}
   select case when count(*)=1 then min(id::text)::uuid else null end id from creators
 ), results as (
   select work.id,work.published_at at,jsonb_build_object('type','content','id',work.id,
-    'title',coalesce(nullif(work.public_title,''),nullif(work.title,''),'未命名作品'),'subtitle',coalesce(work.public_body,''),
+    'title',work.public_title,'subtitle',coalesce(work.public_body,''),
     'image_url',work.cover_asset_ref,'badge',work.content_kind,'score',0,'target',jsonb_build_object('type','content','resource_id',work.id)) item,
     null::numeric price,null::bigint popularity
   from works work where $4='content'
@@ -158,7 +159,9 @@ export async function readPublicContentEntity(database: Database, viewerId: stri
   }
   const page = row.items.slice(0, query.limit), last = page.at(-1), more = row.items.length > query.limit && last;
   const ordered = query.sort !== "newest" || query.q !== null;
-  return { profile, items: page.map(value => value.item), next_cursor: !more ? null : ordered
+  const items = page.map(({item}) => item.type === "content"
+    ? { ...item, title: publicWorkTitle(item.title, item.subtitle) } : item);
+  return { profile, items, next_cursor: !more ? null : ordered
     ? encodePublicContentEntityOffsetCursor(query.offset + query.limit, viewerId, type, id, query.sort, query.q)
     : encodePublicContentEntityCursor(last.at, String(last.item.id), viewerId, type, id, query.tab) };
 }

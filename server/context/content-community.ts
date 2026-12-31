@@ -3,6 +3,16 @@ import { createHash } from "node:crypto";
 import type { IdentityPrincipal } from "./account.ts";
 import type { NotificationOutboxDispatcher } from "./notification-outbox.ts";
 
+/** Derive a literal prefix so the mobile reader can suppress duplicate captions. */
+export function publicWorkTitle(title: unknown, body: unknown): string {
+  const explicit = String(title ?? "").trim();
+  if (explicit && explicit !== "未命名作品") return explicit;
+  const text = String(body ?? "").trimStart();
+  if (!text) return "作品分享";
+  const first = text.split(/[。！？!?\r\n]/u, 1)[0]?.trimEnd() || text;
+  return Array.from(first).slice(0, 36).join("").trimEnd();
+}
+
 export type ContentResourceType="creation"|"comment";
 export interface ContentMutationResult{readonly status:200|201;readonly item:Readonly<Record<string,unknown>>;readonly replayed:boolean;}
 export interface OwnedCollectionCursor{readonly at:string;readonly id:string;}
