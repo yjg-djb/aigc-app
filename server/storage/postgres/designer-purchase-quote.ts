@@ -2,9 +2,10 @@ import { readConsumerPurchaseCatalog } from "./designer-consumer-purchase.ts";
 import { createHash } from "node:crypto";
 import type { Database } from "../../core/database.ts";
 import { designerError } from "../../context/designer-session.ts";
-import { extractCustomizationMeasurement, priceDesignerSelection } from "../../context/designer-purchase-price.ts";
+import { channel } from "node:diagnostics_channel";
+import { canMeasureCustomization, parseDesignerCommerceRules } from "../../context/designer-commerce-rules.ts";
+import { evaluateShadowRealtimePricing, extractCustomizationMeasurement, priceDesignerSelection } from "../../context/designer-purchase-price.ts";
 import { createDesignerPurchaseSelectionRepository, type DesignerPurchaseSelectionInput } from "./designer-purchase-selection.ts";
-import { createDesignerPurchaseVersionRepository } from "./designer-purchase-version-repository.ts";
 
 type Product = { base_price: string; shipping_fee: string; currency: string; price_version: string;
   customization_schema: { commerce_rules?: unknown }; delivery_min_days: number; delivery_max_days: number; shipping_method: string };
@@ -18,7 +19,9 @@ export function createDesignerPurchaseQuoteRepository(database: Database) {
       return database.run(async tx => {
         const bound: Database = { query: (sql, params) => tx.query(sql, params), run: work => work(tx), health: () => database.health(),
           close: async () => { throw Error("CALLER_OWNS_TRANSACTION"); } };
-        const selection = await createDesignerPurchaseSelectionRepository(bound).resolve(user, captured);
+        let verifiedSource: Parameters<typeof extractCustomizationMeasurement>[0] | undefined;
+        const selection = await createDesignerPurchaseSelectionRepository(bound).resolve(user, captured,
+          source => { verifiedSource = source; });
         // Selection holds source/catalog/variant locks for this transaction.
         const catalog = process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" ? await readConsumerPurchaseCatalog(tx,selection.designVersionId) : null;
         const product = catalog ?? (await tx.query<Product>(`select base_price::text,shipping_fee::text,currency,price_version,customization_schema,
@@ -28,24 +31,24 @@ export function createDesignerPurchaseQuoteRepository(database: Database) {
           "select price::text,price_version from product_variants where id=$1 and product_id=$2", [selection.variantId,selection.productId])).rows[0];
         if (selection.variantId !== null && !variant) throw designerError("PURCHASE_VARIANT_UNAVAILABLE", 409);
         const rawRules = product.customization_schema?.commerce_rules;
-        const needsRealtimeMeasurement = Boolean(rawRules && typeof rawRules === "object" && !Array.isArray(rawRules) && (rawRules as { mode?: unknown }).mode === "realtime");
-        let measuredCustomization = undefined;
-        if (needsRealtimeMeasurement) {
-          const version = await createDesignerPurchaseVersionRepository(bound).resolve(user, selection.designVersionId);
-          const snapshotRow = process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1"
-            ? null
-            : (await tx.query<{ snapshot: unknown }>(
-                "select snapshot from ai_designer_generations where id=$1::uuid and user_id=$2::uuid",
-                [version.generationId, version.source.userId],
-              )).rows[0] ?? null;
-          measuredCustomization = extractCustomizationMeasurement({
-            snapshot: snapshotRow?.snapshot,
-            briefJson: version.source.briefJson,
-          });
-        }
+        const rules = parseDesignerCommerceRules(rawRules);
+        const measuredCustomization = rules.realtime_pricing && verifiedSource
+          ? extractCustomizationMeasurement(verifiedSource) : undefined;
         const price = priceDesignerSelection({ rules: rawRules, basePrice: variant?.price ?? product.base_price,
           shippingFee: product.shipping_fee, currency: product.currency, quantity: selection.quantity,
           ...(measuredCustomization ? { measuredCustomization } : {}) });
+        if (rules.realtime_pricing?.customer_visible === false && measuredCustomization
+          && canMeasureCustomization(rules.realtime_pricing, measuredCustomization)) {
+          // Calibration is private, never part of a buyer response or an order amount.
+          const diagnostics = channel("ido.designer.shadow-pricing");
+          try {
+            const comparison = evaluateShadowRealtimePricing(rules, measuredCustomization);
+            if (comparison) diagnostics.publish({ productId: selection.productId, paid: comparison.paidCustomFeeMinor, estimated: comparison.estimatedFeeMinor });
+          } catch (error) {
+            if ((error as { code?: string })?.code !== "AI_DESIGNER_PURCHASE_AMOUNT_INVALID") throw error;
+            diagnostics.publish({ productId: selection.productId, error: "PURCHASE_AMOUNT_INVALID" });
+          }
+        }
         const min = product.delivery_min_days, max = product.delivery_max_days;
         const daysKnown = Number.isSafeInteger(min) && min >= 0 && Number.isSafeInteger(max) && max >= min && max <= 365;
         const delivery = Object.freeze({ minimumDays: daysKnown ? min : null, maximumDays: daysKnown ? max : null, shippingMethod: product.shipping_method });

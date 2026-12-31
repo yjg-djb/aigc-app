@@ -17,7 +17,7 @@ type Product = { id: string; store_id: string; category_id: string | null; brand
  */
 export function createDesignerPurchaseSelectionRepository(database: Database) {
   return {
-    resolve(user: string, input: DesignerPurchaseSelectionInput) {
+    resolve(user: string, input: DesignerPurchaseSelectionInput, onVerifiedSource?: (source: { snapshot: unknown; briefJson: string }) => void) {
       const userId = privateResultId(user), designVersionId = privateResultId(input.designVersionId);
       const variantId = input.variantId === null ? null : privateResultId(input.variantId), quantity = input.quantity;
       if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 99) throw designerError("PURCHASE_QUANTITY_INVALID", 400);
@@ -27,7 +27,14 @@ export function createDesignerPurchaseSelectionRepository(database: Database) {
         await tx.query("select pg_advisory_xact_lock(hashtextextended($1,0))", [`designer-purchase:${userId}`]);
         const bound: Database = { query: (sql, params) => tx.query(sql, params), run: work => work(tx), health: () => database.health(),
           close: async () => { throw Error("CALLER_OWNS_TRANSACTION"); } };
-        const version = await createDesignerPurchaseVersionRepository(bound).resolve(userId, designVersionId);
+        const versions = createDesignerPurchaseVersionRepository(bound);
+        const version = await versions.resolve(userId, designVersionId);
+        // Reuse the post-lock validation, without returning any private fields in the selection.
+        async function revalidate() {
+          let snapshot: unknown;
+          const verified = await versions.resolve(userId, designVersionId, value => { snapshot = value; });
+          onVerifiedSource?.({ snapshot, briefJson: verified.source.briefJson });
+        }
         const { productId, storeId } = version.source;
         // Source -> product/store -> category -> policy resources (UUID order) -> variant.
         // UPDATE on the parent also excludes a new child variant's FK key-share
@@ -40,7 +47,7 @@ export function createDesignerPurchaseSelectionRepository(database: Database) {
             if(!variant||variant.sale_paused===true)throw designerError("PURCHASE_VARIANT_UNAVAILABLE",409);
             if(!Number.isSafeInteger(variant.stock)||variant.stock<quantity)throw designerError("PURCHASE_STOCK_SHORTAGE",409);
           }
-          await createDesignerPurchaseVersionRepository(bound).resolve(userId,designVersionId);
+          await revalidate();
         } else {
           const product = (await tx.query<Product>(`select product.id,product.store_id,product.category_id,product.brand_id,product.ip_license_id
             from products product join stores store on store.id=product.store_id
@@ -57,7 +64,7 @@ export function createDesignerPurchaseSelectionRepository(database: Database) {
             if (!Number.isSafeInteger(variant.stock) || variant.stock < quantity) throw designerError("PURCHASE_STOCK_SHORTAGE", 409);
           }
           // Lock waits can outlive time-limited source/store/license validity.
-          await createDesignerPurchaseVersionRepository(bound).resolve(userId, designVersionId);
+          await revalidate();
           const eligible = (await tx.query(`select product.id from products product join stores store on store.id=product.store_id
             where product.id=$1 and store.id=$2 and product.status='active' and product.customizable
              and product.brand_rights_current and product.ip_rights_current and store.status='active'

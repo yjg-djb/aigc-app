@@ -24,14 +24,28 @@ beforeEach(() => {
 });
 it("uses the minimum in-stock variant plus the authoritative rule, without adding shipping to the per-piece display", async () => {
   expect(await readDesignerPurchaseSummary(db, owner, version)).toMatchObject({ unitPriceMinor: 12900, customizationFeeMinor: 0, priceKind: "from" });
-  expect(scope.selection).toHaveBeenCalledWith(owner, { designVersionId: version, variantId: "c", quantity: 1 });
+  expect(scope.selection).toHaveBeenCalledWith(owner, { designVersionId: version, variantId: "c", quantity: 1 }, expect.any(Function));
   rules = { version: 1, mode: "fixed", fee_minor: 125, scope: "印花" };
   expect(await readDesignerPurchaseSummary(db, owner, version)).toMatchObject({ unitPriceMinor: 13025, customizationFeeMinor: 125 });
 });
 it("returns the base amount only for a product with no variants and an explicit rule", async () => {
   variants = [];
   expect(await readDesignerPurchaseSummary(db, owner, version)).toMatchObject({ unitPriceMinor: 12900, priceKind: "exact" });
-  expect(scope.selection).toHaveBeenCalledWith(owner, { designVersionId: version, variantId: null, quantity: 1 });
+  expect(scope.selection).toHaveBeenCalledWith(owner, { designVersionId: version, variantId: null, quantity: 1 }, expect.any(Function));
+});
+it("uses the locked process after stock checks and never charges the private shadow result", async () => {
+  const rate = { enabled: true, fallback_mode: "included", fallback_fee_minor: 0,
+    craft_fees_minor: { "手工雕刻": 900, "激光雕刻": 300 } };
+  scope.selection.mockImplementation(async (_user, input, verified) => {
+    verified({snapshot: {command: {input: {designer_origin: {resolved_process: "手工雕刻"}}}},
+      briefJson: JSON.stringify({design_elements: ["工艺：激光雕刻"]})});
+    return {...input, productId, storeId, selectionKey: "selection", sourceSha256: "a".repeat(64)};
+  });
+  rules = {version: 1, mode: "included", fee_minor: 0, scope: "雕刻", realtime_pricing: {...rate, customer_visible: false}};
+  expect(await readDesignerPurchaseSummary(db, owner, version)).toMatchObject({unitPriceMinor: 12900, customizationFeeMinor: 0});
+  rules = {version: 1, mode: "realtime", fee_minor: 0, scope: "雕刻", realtime_pricing: {...rate, customer_visible: true}};
+  expect(await readDesignerPurchaseSummary(db, owner, version)).toMatchObject({unitPriceMinor: 13800, customizationFeeMinor: 900});
+  expect(scope.resolve).toHaveBeenCalledTimes(2);
 });
 it("rejects stock and source failures without using a catalog fallback", async () => {
   variants.forEach(v => v.stock = 0);

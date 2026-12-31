@@ -249,6 +249,14 @@ function resolveCraftFee(
   return null;
 }
 
+/** Partial legacy measurements must not silently drop a required fee. */
+export function canMeasureCustomization(config: RealtimePricingConfig, measurement: CustomizationMeasurement): boolean {
+  if (Object.keys(config.craft_fees_minor).length > 0 && !resolveCraftFee(config.craft_fees_minor, measurement.process)) return false;
+  if (config.lettering && (measurement.charCount ?? 0) > 0) return true;
+  if (config.area_tiers_minor) return Math.max(measurement.widthCm ?? 0, measurement.heightCm ?? 0) > 0;
+  return !config.lettering || Object.keys(config.craft_fees_minor).length > 0;
+}
+
 /**
  * Pure deterministic calculator for realtime & shadow customization fees.
  * Area tier rule: maxDim = Math.max(widthCm, heightCm): <= 10 -> small, <= 25 -> medium, > 25 -> large.

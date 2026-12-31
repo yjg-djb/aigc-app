@@ -21,6 +21,7 @@ import {
   preflightGuide,
 } from "../../server/context/designer-generation-preflight.ts";
 import {
+  buyerQuoteRules,
   evaluateShadowRealtimePricing,
   extractCustomizationMeasurement,
   priceDesignerSelection,
@@ -43,6 +44,7 @@ import {
   type ProductTemplate,
 } from "../../server/context/merchant-catalog.ts";
 import { buildProductReviewCommerce } from "../../server/context/product-review-commerce.ts";
+import { publicCustomizationSchema } from "../../server/storage/postgres/catalog-read-repository.ts";
 import { designerGuide } from "../fixtures/designer-guide.ts";
 
 const PHOTO = {
@@ -139,6 +141,7 @@ describe("Defect A: process synonym separation & canonical design zone alignment
     expect(zoneGeometryIssue({ ...PHONE_BACK_ZONE, processes: ["激光雕刻", "激光雕刻图案"] })).toBe("processes");
     expect(zoneGeometryIssue({ ...PHONE_BACK_ZONE, processes: ["刺绣", "电脑刺绣"] })).toBe("processes");
     expect(zoneGeometryIssue({ ...PHONE_BACK_ZONE, processes: ["镭射刻字"] })).toBe("processes");
+    expect(zoneGeometryIssue({ ...PHONE_BACK_ZONE, processes: ["激光刻字", "镭射刻字"] })).toBe("processes");
     expect(zoneGeometryIssue({ ...RING_INNER_ZONE, processes: ["激光雕刻"] })).toBe("processes");
 
     const parsedArea = designZones([{ ...PHONE_BACK_ZONE, processes: ["雕刻", "刺绣", "UV打印"] }]);
@@ -593,6 +596,11 @@ describe("Deliverable 2: 3-mode customization pricing & shadow realtime pricing 
       totalMinor: 44800,
     });
     expect(shadowPrice).not.toHaveProperty("realtimeBreakdown");
+    expect(shadowPrice.rules).not.toHaveProperty("realtime_pricing");
+    const buyerRules = buyerQuoteRules(shadowPrice);
+    expect(buyerRules).toEqual({ version: 1, mode: "fixed", scope: shadowFixedRules.scope, fee_minor: 2000 });
+    expect(publicCustomizationSchema({ other: "preserved", commerce_rules: shadowFixedRules }))
+      .toEqual({ other: "preserved", commerce_rules: buyerRules });
 
     const shadowDiff = evaluateShadowRealtimePricing(shadowFixedRules, {
       process: "电脑刺绣",
@@ -640,6 +648,8 @@ describe("Deliverable 2: 3-mode customization pricing & shadow realtime pricing 
       ],
     });
 
+    expect(buyerQuoteRules(livePrice)).toEqual({ version: 1, mode: "fixed", fee_minor: 4000, scope: liveRealtimeRules.scope });
+    expect(priceDesignerSelection({ ...baseInput, rules: liveRealtimeRules, measuredCustomization: { widthCm: 18, heightCm: 12 } }).customizationFeeMinor).toBe(2000);
     // Without measurement -> safely falls back to fallback_fee_minor (2000 / unit)
     const fallbackPrice = priceDesignerSelection({ ...baseInput, rules: liveRealtimeRules });
     expect(fallbackPrice).toMatchObject({
@@ -817,6 +827,13 @@ describe("Decoupled real merchant crafts, craft-specific texture, surface letter
     expect(laserOnly).toEqual({ fallback: "PROCESS_NOT_ALLOWED" });
 
     // Surface engraving phone case seamlessly handles "刻字：Keep Going" via area typesetting instead of rejecting!
+    const surface = chooseComposition({
+      zones: designZones([{ ...PHONE_BACK_ZONE, processes: ["电脑刺绣", "激光雕刻"] }]),
+      allowedProcesses: ["电脑刺绣", "激光雕刻"], editableAttributes: [], attributes: {},
+      brief: { personalization: ["刻字：Keep Going"], designElements: [] },
+      generationPrompt: "手机壳背面刻字 Keep Going", productType: "手机壳", briefSawAttributes: true,
+    });
+    expect(surface).toMatchObject({ resolvedProcess: "激光雕刻", command: { process: "激光雕刻图案", text: { text: "Keep Going" } } });
     const phoneCaseLettering = chooseComposition({
       zones: dualCraftConstraints.designZones!,
       allowedProcesses: ["激光雕刻"],
@@ -918,7 +935,7 @@ describe("Decoupled real merchant crafts, craft-specific texture, surface letter
       {
         id: randomUUID(),
         version: 2,
-        template: { id: "tpl-1", title: "胡桃木手机壳", productType: "手机壳", productId: randomUUID(), storeId: randomUUID() },
+        template: { id: "tpl-1", title: "胡桃木手机壳", productType: "手机壳", productId: randomUUID(), storeId: randomUUID(), storeName: "测试工坊" },
         design: readyGuide,
       },
       { idempotencyKey: randomUUID(), expectedVersion: 2, expectedPriceVersion: "pv-1" },
@@ -927,6 +944,19 @@ describe("Decoupled real merchant crafts, craft-specific texture, surface letter
       "command" in decision ? decision.command : undefined,
     );
 
+    const changed = chooseComposition({
+      zones: handCarveConstraints.designZones!, allowedProcesses: handCarveConstraints.allowedProcesses,
+      editableAttributes: [], attributes: { "定制·工艺": "激光雕刻" }, brief: readyGuide.brief,
+      generationPrompt: "手工雕刻极简山峰", productType: "手机壳", briefSawAttributes: false,
+    });
+    if (!("command" in changed)) throw new Error(changed.fallback);
+    const updated = compileDesignerGeneration({
+      id: randomUUID(), version: 3, template: { id: "tpl-2", title: "手机壳", productType: "手机壳",
+        productId: randomUUID(), storeId: randomUUID(), storeName: "工坊" }, design: readyGuide,
+    }, { idempotencyKey: randomUUID(), expectedVersion: 3, expectedPriceVersion: "pv-1" },
+    undefined, handCarveConstraints, changed.command, null, changed.resolvedProcess);
+    expect(changed.command.render?.prompt).toContain("激光雕刻");
+    expect(extractCustomizationMeasurement({ snapshot: { command: updated } })?.process).toBe("激光雕刻");
     const measurement = extractCustomizationMeasurement({ snapshot: { command: compiled } });
     expect(measurement).toMatchObject({ process: "手工雕刻", widthCm: 5, heightCm: 5 });
 

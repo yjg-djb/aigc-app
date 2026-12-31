@@ -43,19 +43,21 @@ export function createDesignerPurchaseVersionRepository(database: Database) {
         return Object.freeze({ ...receipt(row), replayed: false });
       });
     },
-    resolve(user: string, version: string) {
+    resolve(user: string, version: string, observeSnapshot?: (snapshot: unknown) => void) {
       const userId = privateResultId(user), id = privateResultId(version);
       return database.run(async tx => {
         await tx.query("select set_config('app.account_id',$1,true)", [userId]);
         const row = (await tx.query<VersionRow>((process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" ? "select * from ido_designer_web.purchase_version($1,null) where user_id=$2::uuid" : "select * from designer_purchase_versions where id=$1::uuid and user_id=$2::uuid"), [id, userId])).rows[0];
         if (!row) throw designerError("PURCHASE_VERSION_UNAVAILABLE", 404);
         const saved = JSON.parse(row.source_json) as DesignerPurchaseSelection;
-        const source = await resolveDesignerPurchaseSource(tx, userId, saved);
+        let snapshot: unknown;
+        const source = await resolveDesignerPurchaseSource(tx, userId, saved, value => { snapshot = value; });
         if (!matches(row, source)) throw conflict();
         // Keep the immutable source fingerprint unchanged when private retention is enabled.
         // Authorization lifetime is a fresh observation, never part of the stored snapshot.
         const authorized = (process.env.WEB_CONSUMER_IDENTITY_SYNC === "restricted-v1" ? (await tx.query<{expires_at: Date}>("select (asset->>'expires_at')::timestamptz expires_at from ido_designer_web.private_asset($1,$2) asset where asset is not null",[source.generationId,savedWorkRetentionChecksum])).rows[0] : (await tx.query<{ expires_at: Date }>(`select expires_at from ${await savedWorkReadTable(tx)} where generation_id=$1 and user_id=$2 and state='active' and expires_at>clock_timestamp()`, [source.generationId, userId])).rows[0]);
         if (!authorized) throw designerError("PURCHASE_SOURCE_UNAVAILABLE", 404);
+        observeSnapshot?.(snapshot);
         return Object.freeze({ ...receipt(row), source, authorizedUntil: authorized.expires_at.toISOString() });
       });
     },

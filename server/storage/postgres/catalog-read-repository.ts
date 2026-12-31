@@ -213,6 +213,14 @@ function mapReviewRows(value: unknown): readonly PublicProductReview[] {
   }) : [];
 }
 
+/** Merchant-only rate tables never belong in a buyer catalogue, even in shadow mode. */
+export function publicCustomizationSchema(schema: JsonObject): JsonObject {
+  const rules = objectValue(schema?.commerce_rules);
+  if (!Object.hasOwn(rules, "realtime_pricing")) return schema;
+  const { version, mode, fee_minor, scope } = rules;
+  return { ...schema, commerce_rules: { version, mode, fee_minor, scope } };
+}
+
 function mapProductBase(row: ProductBaseRow): Omit<PublicProduct, "product_variants"> {
   return {
     id:row.id,
@@ -238,7 +246,7 @@ function mapProductBase(row: ProductBaseRow): Omit<PublicProduct, "product_varia
     price_version:row.price_version,
     price_updated_at:iso(row.price_updated_at),
     customizable:row.customizable,
-    customization_schema:row.customization_schema,
+    customization_schema:publicCustomizationSchema(row.customization_schema),
     status:row.status,
     metadata:row.metadata,
     created_at:iso(row.created_at),

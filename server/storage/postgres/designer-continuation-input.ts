@@ -58,7 +58,8 @@ export function prepareDesignerDecision(user:string,current:Current,originalDesi
   // Diagnostics use bounded codes, never model prose, private image URLs or font guesses.
   const compositionRouting={version:1,mode:composition?"composition":"whole_image",
     reason:"command" in decision?"STORE_MEASURED_ZONE":decision.fallback};
-  const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing,composition,selectedVariant);
+  const command=compileDesignerGeneration({...current,template:{...current.template,productType:generationProductType}},input,previous,manufacturing,composition,selectedVariant,
+    "command" in decision ? decision.resolvedProcess : undefined);
   captureCreativeAgentCommand(user,command.input.creative_agent);
   return {kind:"generate" as const,command,snapshot:{template:current.template,attributes:current.attributes,design:originalDesign,command,referenceCatalog,referenceMaterialIds,compositionRouting}};
 }

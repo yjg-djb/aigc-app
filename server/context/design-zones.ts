@@ -158,7 +158,7 @@ export interface CompositionCommand {
   readonly text?: CompositionText;
   readonly render?: { readonly prompt: string };
 }
-export type CompositionDecision = { readonly command: CompositionCommand } | { readonly fallback: string };
+export type CompositionDecision = { readonly command: CompositionCommand; readonly resolvedProcess?: string } | { readonly fallback: string };
 
 const LIGHT_INK = /白|米色|米白|奶油|象牙|银|浅|淡|荧光|亮黄|柠檬/u;
 // A dark subject on a black ground cannot be cut out (2026-10-19: a black gorilla with cream teeth lost its face).
@@ -289,6 +289,7 @@ export function chooseComposition(input: {
   let kind: "lettering" | "artwork" | "text" | null = lettering ? "lettering" : motif ? "artwork" : words ? "text" : null;
   if (!kind) return { fallback: "BRIEF_HAS_NO_COMPOSITION" };
   let effectiveWords = words;
+  let surfaceLettering = false;
   let candidates = input.zones.filter(zone => (kind === "lettering") === (zone.kind !== "area"));
   // Surface engraving / foil / UV items (phone cases, cups, lighters) often have only an `area` zone:
   // route a user's "刻字：…" request seamlessly to exact area typesetting instead of rejecting it.
@@ -303,6 +304,7 @@ export function chooseComposition(input: {
     if (engravingAreaCandidates.length) {
       kind = "text";
       effectiveWords = lettering;
+      surfaceLettering = true;
       candidates = engravingAreaCandidates;
     }
   }
@@ -313,7 +315,7 @@ export function chooseComposition(input: {
   if (!zone) return { fallback: "POSITION_NOT_MEASURED" };
   const canonicalAllowed = new Set(input.allowedProcesses.map(process => canonicalDesignZoneProcess(process, zone.kind)));
   const zoneProcesses = [...new Set(zone.processes.map(process => canonicalDesignZoneProcess(process, zone.kind)))];
-  const allowed = zoneProcesses.filter(process => canonicalAllowed.has(process));
+  const allowed = zoneProcesses.filter(process => canonicalAllowed.has(process) && (!surfaceLettering || AREA_LETTERING_CAPABLE.has(process)));
   const rawRequested = (input.briefSawAttributes ? tagged(input.brief.designElements, "工艺") : null) || input.attributes[PROCESS_ATTRIBUTE];
   const requested = rawRequested ? canonicalDesignZoneProcess(rawRequested, zone.kind) : null;
   // Never replace an explicit process with another one when a store doesn't support that real craft.
@@ -348,7 +350,7 @@ export function chooseComposition(input: {
     // Multi-colour text effects cannot be silently flattened into a single foil or engraving mask.
     if ((process === "烫金" || process === "激光雕刻图案") && text.effect !== "none")
       return { fallback: "TEXT_PROCESS_REQUIRES_SINGLE_COLOR" };
-    return { command: Object.freeze({ ...base, text }) };
+    return { resolvedProcess: realProcess, command: Object.freeze({ ...base, text }) };
   }
   if (kind === "lettering") {
     const explicit = (input.briefSawAttributes ? tagged(input.brief.designElements, "刻字字体") : null) || input.attributes[FONT_ATTRIBUTE];
@@ -367,7 +369,7 @@ export function chooseComposition(input: {
       fontId = font.cjkId;
     }
     if (lettering!.length > Number(zone.geometry.max_characters ?? 0)) return { fallback: "LETTERING_TOO_LONG" };
-    return { command: Object.freeze({ ...base, lettering: { text: lettering!, font: fontId } }) };
+    return { resolvedProcess: realProcess, command: Object.freeze({ ...base, lettering: { text: lettering!, font: fontId } }) };
   }
   const colors = strings(input.brief.colors), style = typeof input.brief.style === "string" ? input.brief.style.trim() : "";
   // A library style the designer chose ("风格：…") becomes its tested recipe; any other style stays the user's words.
@@ -397,6 +399,6 @@ export function chooseComposition(input: {
     look + DESIGN_QUALITY_LINE +
     `图案完整居中、四周留白，背景是纯${light ? "黑" : "白"}色，背景上没有投影、边框或任何场景。`;
   const negative = [ARTWORK_NEGATIVE, DESIGN_QUALITY_NEGATIVE, recipe?.avoid].filter(Boolean).join("，");
-  return { command: Object.freeze({ ...base, artwork: { prompt: prompt.slice(0, 2000), negative_prompt: negative.slice(0, 1000),
+  return { resolvedProcess: realProcess, command: Object.freeze({ ...base, artwork: { prompt: prompt.slice(0, 2000), negative_prompt: negative.slice(0, 1000),
     background: light ? "black" as const : "white" as const, ...(size ? { width_cm: Math.min(60, Number(size[1])) } : {}) } }) };
 }

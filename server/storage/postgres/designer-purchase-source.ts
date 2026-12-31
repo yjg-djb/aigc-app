@@ -45,6 +45,7 @@ function object(value: unknown): Record<string, unknown> {
  */
 export async function resolveDesignerPurchaseSource(
   tx: QueryExecutor, user: string, selection: DesignerPurchaseSelection,
+  observeSnapshot?: (snapshot: unknown) => void,
 ): Promise<DesignerPurchaseSource> {
   const userId = privateResultId(user), choice = Object.freeze({
     confirmationId: selection.confirmationId, generationId: selection.generationId,
@@ -98,6 +99,8 @@ export async function resolveDesignerPurchaseSource(
     byteLength: Number(row.byte_length), contentType: row.content_type, expiresAt: new Date(row.expires_at).toISOString(),
     storageIdentity: requirePrivateStorageIdentity(row.storage_identity) });
   if (privateResultKey(descriptor) !== row.object_key) throw conflict();
+  // Keep the authenticated snapshot out of the immutable version JSON and its digest.
+  observeSnapshot?.(row.snapshot);
   return Object.freeze({ ...choice, userId, sessionId: row.session_id, sessionVersion: row.session_version,
     productId, storeId, templateId: template.id, productType: template.productType,
     briefJson: row.brief_json, identityJson: row.identity_json, asset: Object.freeze({ ...descriptor, objectKey: row.object_key }) });

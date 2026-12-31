@@ -1,4 +1,5 @@
 import {
+  canMeasureCustomization,
   estimateRealtimeCustomizationFee,
   parseDesignerCommerceRules,
   type CustomizationMeasurement,
@@ -52,12 +53,14 @@ export function priceDesignerSelection(input: {
     mode: rules.mode,
     fee_minor: Number(rules.fee_minor),
     scope: rules.scope.trim(),
-    ...(rules.realtime_pricing ? { realtime_pricing: rules.realtime_pricing } : {}),
+    // Private shadow rates must not invalidate an unchanged customer quote.
+    ...(rules.realtime_pricing?.customer_visible ? { realtime_pricing: rules.realtime_pricing } : {}),
   });
   const basePriceMinor = minor(input.basePrice);
   const useLiveRealtime = rules.mode === "realtime"
     && rules.realtime_pricing?.customer_visible === true
-    && input.measuredCustomization !== undefined;
+    && input.measuredCustomization !== undefined
+    && canMeasureCustomization(rules.realtime_pricing, input.measuredCustomization);
   const realtimeEstimate = useLiveRealtime
     ? estimateRealtimeCustomizationFee(rules.realtime_pricing!, input.measuredCustomization!)
     : null;
@@ -78,6 +81,13 @@ export function priceDesignerSelection(input: {
     totalMinor,
     ...(realtimeEstimate ? { realtimeBreakdown: realtimeEstimate.breakdown } : {}),
   });
+}
+
+/** The purchase-quote wire format is shared by the installed iOS app and current clients.
+ * A measured fee is fixed for this exact selection. Checkout still revalidates the original quote. */
+export function buyerQuoteRules(quote: ReturnType<typeof priceDesignerSelection>) {
+  const { version, mode, scope } = quote.rules;
+  return { version, mode: mode === "realtime" ? "fixed" as const : mode, fee_minor: quote.customizationFeeMinor, scope };
 }
 
 /**
@@ -163,11 +173,12 @@ export function extractCustomizationMeasurement(input: {
   }
 
   const process =
-    extractTaggedEntry(brief?.designElements, "工艺")
-    ?? (typeof designerOrigin?.resolved_process === "string" && designerOrigin.resolved_process.trim()
+    (typeof designerOrigin?.resolved_process === "string" && designerOrigin.resolved_process.trim()
       ? designerOrigin.resolved_process.trim()
       : null)
+    ?? extractTaggedEntry(brief?.designElements, "工艺")
     ?? (typeof composition?.process === "string" && composition.process.trim() ? composition.process.trim() : null)
+    ?? extractTaggedEntry(reviewedBrief?.designElements, "工艺")
     ?? extractTaggedEntry(reviewedBrief?.design_elements, "工艺")
     ?? extractTaggedEntry(asObject(reviewedBrief?.preferences)?.elements, "工艺")
     ?? (typeof reviewedBrief?.customization_process === "string" && reviewedBrief.customization_process.trim()

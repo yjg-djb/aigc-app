@@ -1,3 +1,4 @@
+import { buyerQuoteRules } from "../context/designer-purchase-price.ts";
 import { readConsumerPurchaseCatalog } from "../storage/postgres/designer-consumer-purchase.ts";
 import type { IdentityPrincipal } from "../context/account.ts";
 import type { Database, QueryExecutor } from "../core/database.ts";
@@ -114,7 +115,7 @@ export function createDesignerPurchaseService(database: Database) {
       return run(principal, signal, async (db, user) => {
         const quote = await createDesignerPurchaseQuoteRepository(db).quote(user, { designVersionId, variantId, quantity });
         return { designVersionId, variantId, quantity, quoteVersion: quote.quoteVersion, currency: quote.currency,
-          amountUnit: quote.amountUnit, rules: quote.rules, basePriceMinor: quote.basePriceMinor,
+          amountUnit: quote.amountUnit, rules: buyerQuoteRules(quote), basePriceMinor: quote.basePriceMinor,
           customizationFeeMinor: quote.customizationFeeMinor, unitPriceMinor: quote.unitPriceMinor,
           subtotalMinor: quote.subtotalMinor, shippingFeeMinor: quote.shippingFeeMinor, totalMinor: quote.totalMinor,
           delivery: quote.delivery, validity: quote.validity };
